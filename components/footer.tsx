@@ -2,9 +2,10 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowUp, ArrowUpRight } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, Tag } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { companies, projects, sources } from '@/lib/data'
+import { APP_VERSION } from '@/lib/site'
 
 const exploreLinks = [
   { href: '/', label: 'Overview' },
@@ -124,8 +125,11 @@ export function Footer() {
 
         <div className="footer-bottom">
           <span>&copy; {new Date().getFullYear()} Drishti · Public data for public good.</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.9rem' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.55rem .9rem', flexWrap: 'wrap' }}>
             <span className="footer-meta">Built from published records · live where marked</span>
+            <Link href="/releases" className="footer-version" aria-label={`Drishti version ${APP_VERSION}; open release notes`}>
+              <Tag size={11} /> v{APP_VERSION}
+            </Link>
             <button
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               style={{
