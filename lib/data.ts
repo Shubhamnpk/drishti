@@ -4317,6 +4317,83 @@ export const projects: Project[] = [
       { "label": "Construction", "state": "Active", "date": "Nov 2026", "note": "Foundation stone laid; no percentage complete reported." },
       { "label": "Testing and commissioning", "state": "Unknown", "date": "Not reported", "note": "No verified milestone date found." }
     ]
+  },
+  {
+    "name": "Mahendra (East–West) Highway Upgrade: Kakarbhitta–Laukahi (Asian Highway 2)",
+    "ministry": "Ministry of Physical Infrastructure and Transport / Department of Roads",
+    "location": "Kakarbhitta, Jhapa → Labipur, Sunsari (contracted 95.76 km); planned corridor continues to Laukahi",
+    "province": "Koshi",
+    "budget": "50.77B (design estimate)",
+    "budgetNote": "The 2022 Detailed Design Report EIA gives an estimated cost of रु 50.77B. SASEC lists total financing of USD 362.47M: USD 300M from ADB and USD 62.47M from the Government of Nepal. The different currency totals reflect their source dates and conversion basis.",
+    "progress": null,
+    "status": "Delayed",
+    "category": "Highway",
+    "description": "Upgrade of Nepal’s existing Mahendra (East–West) Highway at the eastern end of Asian Highway 2. The planned Kakarbhitta–Laukahi corridor is about 120 km, but civil-work contracts currently cover 95.76 km from Kakarbhitta to Labipur. The contracted route is being widened from two lanes to a four-lane dual carriageway, with bridges, safer crossings and urban service roads. Asian Highway 2 is the regional route designation; it is not a separate road project.",
+    "updated": "3 Oct 2026",
+    "spent": "Unavailable",
+    "spentNote": "A reliable, current cumulative expenditure figure was not located.",
+    "target": "1 Feb 2027 contract deadline; extension expected",
+    "source": "Asian Development Bank project record; latest progress reported by Ratopati",
+    "sourceUrl": "https://www.adb.org/projects/52097-003/main",
+    "image": "https://npcdn.ratopati.com/media/news/asian_highway_npl_pct-(3)_Ud7zVogBo0.jpg",
+    "management": {
+      "agency": "Department of Roads, Project Directorate (ADB) — SASEC Highway Enhancement Project",
+      "note": "Eastern Section Office: Damak. Western Section Office: Itahari. The work is divided into five civil-works packages covering road sections and major bridges."
+    },
+    "contractors": [
+      { "name": "EVRASCON–Kalika JV", "packages": "Package 1 — Kakarbhitta–Sitapuri, chainage 0+000–45+000 (45 km); roadworks", "origin": "Azerbaijan–Nepal" },
+      { "name": "CRFG–Tundi JV", "packages": "Package 2 — Sitapuri–Gothgaon roadworks", "origin": "China–Nepal" },
+      { "name": "COVEC–CREGC–Tundi JV", "packages": "Package 3 — Gothgaon–Labipur roadworks; Packages 4 and 5 — major bridges", "origin": "China–Nepal" }
+    ],
+    "updates": [
+      { "date": "27 Jan 2026", "title": "About 35% progress reported", "type": "Update", "text": "The project information office reported about 35% overall construction progress after two years. At that point, contracts covered 95.76 km of the planned 120 km corridor." },
+      { "date": "26 Jul 2026", "title": "Package progress reported", "type": "Update", "text": "Reported physical progress was 47% for Package 1, 42% for Package 2 and 19% for Package 3. The eastern section had blacktopped 16.5 km; its current contract deadline was 1 February 2027." },
+      { "date": "3 Oct 2026", "title": "Eastern section blacktopping reaches 52%", "type": "Update", "text": "The latest located report says 52% of the eastern section had been blacktopped and bridge construction there was 31% complete. This is a section-specific paving figure, not total project completion." }
+    ],
+    "changeLog": [
+      {
+        "date": "2023",
+        "field": "Project scope and financing",
+        "from": "Two-lane East–West Highway",
+        "to": "Four-lane upgrade of about 95 km within the planned 120 km Kakarbhitta–Laukahi corridor; USD 362.47M total financing",
+        "source": "Asian Development Bank / SASEC",
+        "sourceUrl": "https://www.sasec.asia/index.php?page=project&pid=268&url=nep-sasec-highway-enhancement-kakarbhitta-laukahi",
+        "note": "ADB financing: USD 300M; Government of Nepal counterpart: USD 62.47M. The contracted 95.76 km currently reaches Labipur, short of the full planned corridor to Laukahi."
+      },
+      {
+        "date": "2 Feb 2024",
+        "field": "Construction start / contract schedule",
+        "from": "Contract award",
+        "to": "Construction started; current package deadline reported as 1 Feb 2027",
+        "source": "Kakarbhitta–Laukahi project office, reported by Khabarhub",
+        "sourceUrl": "https://english.khabarhub.com/2026/27/560481/"
+      },
+      {
+        "date": "26 Jul 2026",
+        "field": "Physical progress by road package",
+        "from": "35% overall reported in Jan 2026",
+        "to": "Package 1: 47%; Package 2: 42%; Package 3: 19%",
+        "source": "Project progress report, reported by Khabarhub",
+        "sourceUrl": "https://english.khabarhub.com/2026/26/560302/",
+        "note": "The package figures are not an independently calculated whole-project completion rate."
+      },
+      {
+        "date": "3 Oct 2026",
+        "field": "Eastern-section blacktopping / bridges",
+        "from": "35% reported overall in Jan 2026",
+        "to": "52% of eastern section blacktopped; bridges at 31%",
+        "source": "Kakarbhitta–Laukahi project chief, reported by Ratopati",
+        "sourceUrl": "https://english.ratopati.com/story/82050/kakarbhitta-laukahi-connecting-to-international-road-network",
+        "note": "Paving progress for the eastern section is not comparable to the earlier whole-project physical-progress figure. No newer whole-project percentage was located."
+      }
+    ],
+    "checklist": [
+      { "label": "Package 1 — Kakarbhitta–Sitapuri", "state": "Active", "date": "Oct 2026", "note": "Eastern section; 52% blacktopping reported, which is not the package’s total physical progress." },
+      { "label": "Package 2 — Sitapuri–Gothgaon", "state": "Active", "date": "Jul 2026", "note": "42% physical progress reported." },
+      { "label": "Package 3 — Gothgaon–Labipur", "state": "Active", "date": "Jul 2026", "note": "19% physical progress reported." },
+      { "label": "Major bridges — Packages 4 and 5", "state": "Active", "date": "Oct 2026", "note": "Eastern-section bridge works were reported at 31%; bridge construction continues across the corridor." },
+      { "label": "Completion and opening", "state": "Blocked", "date": "1 Feb 2027 contract deadline", "note": "The contractor period is nearing its end and project officials have said an extension will be required." }
+    ]
   }
 ]
 

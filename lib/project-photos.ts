@@ -15,11 +15,13 @@ export const PROJECT_PHOTOS: Record<string, ProjectPhoto[]> = {
     { src: 'https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/99-1769778052.jpg', credit: 'Hemanta Shrestha / The Kathmandu Post', publishedAt: '2026-01-30', sourceUrl: 'https://kathmandupost.com/visual-stories/2026/01/30/towering-bridges-rise-over-makawanpur-tunnels', caption: 'A view of the bridge and tunnel works.' },
   ],
   'Mid-Hill (Pushpalal) Highway': [
+    { src: 'https://media.laganinews.com/uploads/2026/10/202610070939-7712b023-722c-4723-ab39-d402c307b8ed_medium.jpg', credit: 'Lagani News (photographer not stated)', publishedAt: '2026-10-07', sourceUrl: 'https://laganinews.com/en/2026/10/07/mid-hill-highway-three-motorables-constructed-in-kaski-2/', caption: 'A newly completed motorable bridge on the Mid-Hill Highway in Kaski.' },
     { src: 'https://thehimalayantimes.com/thehimalayantimes/uploads/images/2022/12/05/19872.jpg', credit: 'Rastriya Samachar Samiti / The Himalayan Times', publishedAt: '2022-12-05', sourceUrl: 'https://thehimalayantimes.com/kathmandu/mid-hill-highway-makes-64-percent-headway-in-one-and-half-decade', caption: 'Excavators cut a new road section into a hillside.' },
     { src: 'https://gorkhapatraonline.com/storage/media/269625/road.jpg', credit: 'Gorkhapatra Online', publishedAt: '', sourceUrl: 'https://gorkhapatraonline.com/news/152963', caption: 'Road surfacing on the Gorkha–Palungtar section.' },
     { src: 'https://upload.wikimedia.org/wikipedia/commons/f/f3/Mid-Hill_Highway_in_Baglung_District.jpg', credit: 'गणेश कक्षे / Wikimedia Commons (CC BY-SA 4.0)', publishedAt: '', capturedAt: '2017-10-17', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Mid-Hill_Highway_in_Baglung_District.jpg', caption: 'Mid-Hill Highway in Baglung District.' },
   ],
   'Postal Highway (Hulaki Rajmarg)': [
+    { src: 'https://english.nepalnews.com/wp-content/uploads/2026/08/hulaki-rajmarga1-e1775785984912-1-e1785649599431.jpg', credit: 'Nepal News (photographer not stated)', publishedAt: '2026-08-02', sourceUrl: 'https://english.nepalnews.com/s/nation/siraha-sarlahi-section-of-postal-highway-in-final-stage/', caption: 'The Siraha–Sarlahi section of the Postal Highway nearing completion.' },
     { src: 'https://assets-cdn.ekantipur.com/uploads/source/news/kantipur/2024/third-party/hulaki-raajmarga-1-28112024012624-watermarked.jpg', credit: 'Bimal Khatiwoda / Kantipur Publications', publishedAt: '2024-11-28', sourceUrl: 'https://ekantipur.com/business/2024/11/28/en/the-postal-highway-was-not-built-even-in-a-decade-and-a-half-00-05.html', caption: 'A grader works on a gravel section of the Postal Highway.' },
   ],
   'Madan Bhandari Highway': [
@@ -29,6 +31,9 @@ export const PROJECT_PHOTOS: Record<string, ProjectPhoto[]> = {
     { src: 'https://www.capitalnepal.com/uploads/posts/kaligandaki-corridore-1740445112.jpg', credit: 'Capital Nepal', publishedAt: '2025-07-24', sourceUrl: 'https://www.capitalnepal.com/detail/64328', caption: 'A completed stretch handed to the road divisions for maintenance.' },
     { src: 'https://lktcdn2.prixacdn.net/media/Kaligandaki_Corridore_8_1_T2ggbRMmcU.jpg', credit: 'Lokaantar', publishedAt: '2025-06-15', sourceUrl: 'https://lokaantar.com/story/290850/2025/6/15/economy/kaligandaki-corridore', caption: 'A gravel section follows a narrow mountain gorge.' },
   ],
+  'North-South Koshi Corridor': [
+    { src: 'https://en.himalpress.com/wp-content/uploads/2026/05/Nepal-Army-kimathanka.jpg', credit: 'Himal Press (photographer not stated)', publishedAt: '2026-05-12', sourceUrl: 'https://en.himalpress.com/nc-completes-construction-of-crucial-10-81-km-section-of-koshi-corridor-road/', caption: 'A completed section of the Khandbari–Kimathanka road in the Koshi Corridor.' },
+  ],
   'North-South Karnali Corridor': [
     { src: 'https://upload.wikimedia.org/wikipedia/commons/c/ce/Karnali_Highway_view.jpg', credit: 'Prabinkhadka / Wikimedia Commons (CC BY-SA 4.0)', publishedAt: '', capturedAt: '2015-01-05', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Karnali_Highway_view.jpg', caption: 'Karnali Highway near Kalikot.' },
   ],
@@ -37,6 +42,26 @@ export const PROJECT_PHOTOS: Record<string, ProjectPhoto[]> = {
   ],
   'MCC Nepal Compact - Electricity Transmission Project': [
     { src: 'https://assets-cdn.kathmandupost.com/uploads/source/news/2026/third-party/GetFile-1789286561.jpg', credit: 'Courtesy of MCC / The Kathmandu Post', publishedAt: '2026-09-13', sourceUrl: 'https://kathmandupost.com/national/2026/09/13/18-km-cross-border-transmission-line-under-mcc-completed', caption: 'MCC transmission line connecting the New Butwal substation to the India border.' },
+  ],
+  'Lower Arun Hydropower (669 MW)': [
+    { src: 'https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/img20261123wa0007231120261107421000x0-1795513233.jpg', credit: 'Dipendra Shakya / The Kathmandu Post', publishedAt: '2026-11-23', sourceUrl: 'https://kathmandupost.com/money/2026/11/23/nepal-and-india-pms-inaugurate-669mw-lower-arun-project', caption: 'Foundation-stone ceremony for the 669 MW Lower Arun project; site construction is at its starting stage.' },
+  ],
+  'Budhigandaki Hydropower (1,200 MW)': [
+    { src: 'https://english.nepalnews.com/wp-content/uploads/2026/11/50f2f449-6593-447a-8a5b-cc1a7e07f837-Copy-768x512-1.jpg', credit: 'Nepal News (photographer not stated)', publishedAt: '2026-11-25', sourceUrl: 'https://english.nepalnews.com/s/nation/speaker-aryal-lays-foundation-stone-for-budhigandaki-hydropower-office/', caption: 'Foundation-stone ceremony for the project office, staff housing and bridge; main dam and powerhouse construction has not started.' },
+  ],
+  'Mahendra (East–West) Highway Upgrade: Kakarbhitta–Laukahi (Asian Highway 2)': [
+    { src: 'https://npcdn.ratopati.com/media/news/asian_highway_npl_pct-(3)_Ud7zVogBo0.jpg', credit: 'Prakash Chand Timilsena / Nepal Photo Library / Ratopati', publishedAt: '2026-03-07', sourceUrl: 'https://english.ratopati.com/story/52477/this-is-how-the-asian-highway-is-being-built-photos', caption: 'Road construction on the Kakarbhitta–Laukahi section of Asian Highway 2.' },
+    { src: 'https://npcdn.ratopati.com/media/news/asian_highway_npl_pct-(1)_msC9Nvem0n.jpg', credit: 'Prakash Chand Timilsena / Nepal Photo Library / Ratopati', publishedAt: '2026-03-07', sourceUrl: 'https://english.ratopati.com/story/52477/this-is-how-the-asian-highway-is-being-built-photos', caption: 'A construction view from the Kakarbhitta–Laukahi road upgrade.' },
+    { src: 'https://npcdn.ratopati.com/media/news/asian_highway_npl_pct-(2)_AGTQLJT20O.jpg', credit: 'Prakash Chand Timilsena / Nepal Photo Library / Ratopati', publishedAt: '2026-03-07', sourceUrl: 'https://english.ratopati.com/story/52477/this-is-how-the-asian-highway-is-being-built-photos', caption: 'Work along the East–West Highway section being upgraded to Asian Highway standards.' },
+  ],
+  'Nagdhunga-Naubise Tunnel': [
+    { src: 'https://english.nepalnews.com/wp-content/uploads/2026/07/Naagdhunga-8.png', credit: 'Nepal News (photographer not stated)', publishedAt: '2026-07-01', sourceUrl: 'https://english.nepalnews.com/s/gallery/nagdhunga-tunnel-prepares-for-mid-july-launch-photo-feature/', caption: 'Nagdhunga Tunnel and its approach works ahead of opening.' },
+  ],
+  'Siddhababa Tunnel (1,126 m)': [
+    { src: 'https://assets-cdn.kathmandupost.com/uploads/source/news/2026/third-party/thumb1-1793765713.jpg', credit: 'Ghanashyam Gautam / The Kathmandu Post', publishedAt: '2026-11-04', sourceUrl: 'https://kathmandupost.com/national/2026/11/04/floods-push-back-siddhababa-tunnel-opening-to-mid-january', caption: 'Completed structures at the Butwal entrance; flood damage delayed the tunnel opening.' },
+  ],
+  'Gautam Buddha International Cricket Stadium': [
+    { src: 'https://english.nepalnews.com/wp-content/uploads/2026/07/Gautam-Buddha_international-Cricket-stadium.png', credit: 'Nepal News (photographer not stated)', publishedAt: '2026-07-02', sourceUrl: 'https://english.nepalnews.com/s/sports/funding-gaps-and-delays-hit-gautam-buddha-international-cricket-stadium-photo-feature/', caption: 'Construction at the Gautam Buddha International Cricket Stadium in Bharatpur.' },
   ],
   'Melamchi Water Supply (Phase 1)': [
     { src: 'https://assets-cdn.kathmandupost.com/uploads/source/news/2019/miscellaneous/Melamchi-Pipeline-04062019075122.jpg', credit: 'Post File Photo / The Kathmandu Post', publishedAt: '2019-06-04', sourceUrl: 'https://kathmandupost.com/valley/2019/06/04/melamchi-project-to-take-at-least-18-months-to-complete', caption: 'Workers install a Melamchi water pipeline at Chabahil.' },
