@@ -84,13 +84,21 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const { slug } = await params
   const project = findProjectBySlug(slug)
   if (!project) notFound()
-  const projectImages = PROJECT_PHOTOS[project.name] ?? Array.from(new Set([project.image, ...(project.gallery ?? [])])).map((src, index) => ({
-    src,
-    credit: 'Photo credit not listed in the project record',
-    publishedAt: '',
-    sourceUrl: '',
-    caption: `Project photo ${index + 1}`,
-  }))
+  const curatedPhotos = [...(PROJECT_PHOTOS[project.name] ?? []), ...(project.photos ?? [])]
+  const knownPhotoSources = new Set(curatedPhotos.map(photo => photo.src))
+  const previousPhotoSources = Array.from(new Set([project.image, ...(project.gallery ?? [])]))
+    .filter(src => src && !knownPhotoSources.has(src))
+  const projectImages = [
+    ...curatedPhotos,
+    ...previousPhotoSources.map((src, index) => ({
+      src,
+      credit: project.galleryCredit || 'Credit not listed in the original project record',
+      publishedAt: '',
+      sourceUrl: project.gallerySourceUrl || '',
+      caption: `Additional image from the existing ${project.name} project record${index ? ` (${index + 1})` : ''}.`,
+    })),
+  ]
+  const heroPhoto = [...curatedPhotos].sort((a, b) => (b.capturedAt || b.publishedAt || '').localeCompare(a.capturedAt || a.publishedAt || ''))[0]
 
   const idx = projects.findIndex(p => slugify(p.name) === slug)
   const prev = idx > 0 ? projects[idx - 1] : null
@@ -160,8 +168,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       >
         <div className="project-detail-cover bg-sunken" style={{ position: 'relative', height: 'clamp(200px, 32vw, 320px)', overflow: 'hidden' }}>
           <img
-            src={project.image}
+            src={heroPhoto?.src ?? project.image}
             alt=""
+            referrerPolicy="no-referrer"
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />
           <div

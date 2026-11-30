@@ -36,7 +36,7 @@ export function ProjectGallery({ images, projectName }: ProjectGalleryProps) {
 
   return (
     <>
-      <div className="project-gallery-grid">
+      <div className={`project-gallery-grid${orderedImages.length === 1 ? ' single' : ''}`}>
         {orderedImages.map((photo, index) => (
           <button
             key={`${photo.src}-${index}`}
@@ -45,7 +45,13 @@ export function ProjectGallery({ images, projectName }: ProjectGalleryProps) {
             onClick={() => showImage(index)}
             aria-label={`Open image ${index + 1} of ${images.length} for ${projectName}`}
           >
-            <img src={photo.src} alt={photo.caption || `Photo ${index + 1} for ${projectName}`} loading={index === 0 ? 'eager' : 'lazy'} />
+            <img src={photo.src} alt={photo.caption || `Photo ${index + 1} for ${projectName}`} loading={index === 0 ? 'eager' : 'lazy'} referrerPolicy="no-referrer" />
+            {index === 0 && (
+              <span className="project-gallery-feature-copy">
+                <strong>{photo.caption || `${projectName} project photo`}</strong>
+                <span>{photo.credit || 'Photo credit not provided'}{photo.capturedAt ? ` · ${formatPhotoDate(photo.capturedAt)}` : photo.publishedAt ? ` · Published ${formatPhotoDate(photo.publishedAt)}` : ''}</span>
+              </span>
+            )}
             <span className="project-gallery-expand"><Expand size={15} /> View</span>
           </button>
         ))}
@@ -65,7 +71,7 @@ export function ProjectGallery({ images, projectName }: ProjectGalleryProps) {
               </div>
             </header>
             <div className="gallery-stage">
-              <img src={orderedImages[activeIndex].src} alt={orderedImages[activeIndex].caption || `Photo ${activeIndex + 1} for ${projectName}`} />
+              <img src={orderedImages[activeIndex].src} alt={orderedImages[activeIndex].caption || `Photo ${activeIndex + 1} for ${projectName}`} referrerPolicy="no-referrer" />
               {orderedImages.length > 1 && <>
                 <button type="button" className="gallery-arrow previous" onClick={() => showImage(activeIndex - 1)} aria-label="Previous image"><ChevronLeft size={22} /></button>
                 <button type="button" className="gallery-arrow next" onClick={() => showImage(activeIndex + 1)} aria-label="Next image"><ChevronRight size={22} /></button>
@@ -78,7 +84,7 @@ export function ProjectGallery({ images, projectName }: ProjectGalleryProps) {
             </div>
             {orderedImages.length > 1 && <div className="gallery-filmstrip" aria-label="Choose a photo">
               {orderedImages.map((photo, index) => <button type="button" key={`${photo.src}-${index}`} onClick={() => setActiveIndex(index)} aria-label={`Show image ${index + 1}: ${photo.caption}`} aria-current={index === activeIndex}>
-                <img src={photo.src} alt="" />
+                <img src={photo.src} alt="" referrerPolicy="no-referrer" />
               </button>)}
             </div>}
             <footer className="gallery-lightbox-footer"><span>Use arrow keys to browse</span><span>{activeIndex + 1} of {orderedImages.length} photos · newest first</span></footer>

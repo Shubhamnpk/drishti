@@ -183,7 +183,7 @@ export default function ProjectsPage() {
                   className="project-card"
                   style={{ display: 'block', textDecoration: 'none', height: '100%' }}
                 >
-                  <img src={p.image} alt={p.name} />
+                  <img src={p.image} alt={p.name} referrerPolicy="no-referrer" />
                   <div className="project-top">
                     <span className="project-sector"><FolderKanban size={13} /> {p.category}</span>
                     <StatusBadge status={p.status} />
