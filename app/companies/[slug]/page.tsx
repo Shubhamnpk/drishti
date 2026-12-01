@@ -1,15 +1,16 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowRight, ExternalLink, FileText, Building2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, FileText, Building2, CalendarDays } from 'lucide-react'
 import { companies, slugify, findCompanyBySlug } from '@/lib/data'
 import { StatusBadge } from '@/components/shared'
 import { CompanyLogo } from '@/components/company-logo'
-import { CompanyFinancialYear, CompanyLiveResult, CompanyMarketProvider, CompanyMarketSections } from '@/components/company-market'
+import { CompanyFinancialYear, CompanyLiveResult, CompanyMarketProvider, CompanyMarketSections, CompanyRevenue } from '@/components/company-market'
 import { RelatedDatasets } from '@/components/related-datasets'
 import { CompanyAccountability } from '@/components/company-accountability'
 import { companyProfiles } from '@/lib/company-profiles'
-import { formatNprOrNA, formatNprText } from '@/lib/currency'
+import { formatNprText } from '@/lib/currency'
 import { getCompanyCategory } from '@/lib/company-categories'
+import { formatCompanyUpdatedDate, resolveCompanyFinancials, formatMoney, fyLabel } from '@/lib/financials'
 import { pageMetadata, truncate } from '@/lib/seo'
 
 export function generateStaticParams() {
@@ -20,9 +21,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const company = findCompanyBySlug(slug)
   if (!company) return { title: 'Company not found' }
+  const financials = resolveCompanyFinancials(company)
+  const headline = financials.result ?? financials.headline
+  const fact = headline
+    ? `${headline.label}: ${formatMoney(headline.value)} · FY ${fyLabel(headline.fy)}`
+    : `Latest filing: ${financials.latestValuedFiling?.title ?? 'none published'}`
   return pageMetadata({
     title: `${company.name} financial profile`,
-    description: truncate(`${getCompanyCategory(company)} · ${company.operatingStatus} · ${formatNprText(company.result)} · ${formatNprText(company.note)}`, 155),
+    description: truncate(`${getCompanyCategory(company)} · ${company.operatingStatus} · ${fact} · ${company.source}`, 155),
     path: `/companies/${slug}`,
     image: company.logo,
     imageAlt: `${company.name} logo`,
@@ -38,9 +44,10 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
   const prev = idx > 0 ? companies[idx - 1] : null
   const next = idx < companies.length - 1 ? companies[idx + 1] : null
   const companyProfile = companyProfiles[company.name]
+  const lastUpdated = formatCompanyUpdatedDate(resolveCompanyFinancials(company).lastUpdated)
 
   return (
-    <CompanyMarketProvider companyName={company.name}>
+    <CompanyMarketProvider company={company}>
     <div className="content-wrap">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '1rem' }}>
         <Link
@@ -204,13 +211,11 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
           }}
         >
           <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
-            <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>Revenue</span>
-            <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '.15rem', letterSpacing: '-.02em' }}>{formatNprOrNA(company.revenue)}</strong>
-            <span className="text-secondary" style={{ fontSize: '.64rem' }}>{company.year}</span>
+            <CompanyRevenue company={company} />
           </div>
           <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
             <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>Fiscal year</span>
-            <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '.15rem' }}>{company.year}</strong>
+            <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '.15rem' }}><CompanyFinancialYear company={company} /></strong>
             <span className="text-secondary" style={{ fontSize: '.64rem' }}>{company.operatingStatus}</span>
           </div>
           {company.ownership && <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
@@ -218,6 +223,11 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
             <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '.15rem' }}>{company.ownership}</strong>
             <span className="text-secondary" style={{ fontSize: '.64rem' }}>{company.entityType ? 'Not a share-based ownership structure' : 'As stated in the attached ownership record'}</span>
           </div>}
+          <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
+            <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>Last updated</span>
+            <strong style={{ display: 'flex', alignItems: 'center', gap: '.35rem', fontSize: '.95rem', marginTop: '.2rem' }}><CalendarDays size={14} className="text-primary" />{lastUpdated}</strong>
+            <span className="text-secondary" style={{ fontSize: '.64rem' }}>Based on the latest dated filing we found</span>
+          </div>
         </div>
       </section>
 

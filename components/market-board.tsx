@@ -143,7 +143,11 @@ function indexMove(index: NepseIndex): { change: number; pct: number } {
 
 function heatTint(pct: number): CSSProperties {
   if (!Number.isFinite(pct) || Math.abs(pct) < 0.005) {
-    return { background: 'var(--bg-sunken)', color: 'var(--text)' }
+    return {
+      background: 'var(--heat-flat)',
+      color: 'var(--text)',
+      boxShadow: 'inset 0 0 0 1px var(--heat-flat-border)',
+    }
   }
   const t = Math.min(Math.sqrt(Math.abs(pct) / 6), 1)
   const mix = Math.round(8 + t * 52)
@@ -722,7 +726,7 @@ export function MarketBoard({
         </div>
 
         {heatMode === 'mixed' ? (
-          <div ref={heatRef} style={{ position: 'relative', width: '100%', height: 'clamp(330px, 46vw, 510px)', background: 'var(--bg-sunken)', borderRadius: 10, overflow: 'hidden' }}>
+          <div ref={heatRef} style={{ position: 'relative', width: '100%', height: 'clamp(330px, 46vw, 510px)', background: 'var(--heat-flat)', borderRadius: 10, overflow: 'hidden' }}>
             {heatItems.length === 0 && (
               <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: 'var(--text-tertiary)', fontSize: '.72rem' }}>No traded securities in this slice.</div>
             )}
@@ -788,8 +792,8 @@ export function MarketBoard({
               : `${groupedSecurityCount} securities across ${groupLayouts.length} sectors · ${groupedTileCount} tiles`}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
-            <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: 'color-mix(in oklab, var(--danger) 42%, var(--bg-elevated))' }} /> −5%
-            <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: 'var(--bg-sunken)', border: '1px solid var(--border)' }} /> 0
+            <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: 'color-mix(in oklab, var(--danger) 42%, var(--bg-elevated))' }} /> -5%
+            <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: 'var(--heat-flat)', border: '1px solid var(--heat-flat-border)' }} /> 0
             <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: 'color-mix(in oklab, var(--accent) 42%, var(--bg-elevated))' }} /> +5%
           </span>
         </div>

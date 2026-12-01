@@ -1,4 +1,5 @@
 import type { Company, Project, Source } from './types'
+import { financialRecords } from './financials/records'
 
 export function slugify(name: string): string {
   return name
@@ -19,1469 +20,393 @@ export function projectSlug(p: Project): string {
   return slugify(p.name)
 }
 
-export const companies: Company[] = [
+type CompanyRegistry = Omit<Company, 'year' | 'revenue' | 'result' | 'resultType' | 'quarters' | 'annualFinancials' | 'publicFundFinancials' | 'financialFilings'>
+
+// Financial figures live in lib/financials/records.json, one compact record per company keyed by slug.
+const companyRegistry: CompanyRegistry[] = [
   {
     "name": "Nepal Electricity Authority",
     "sector": "Energy & utilities",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "125.74B",
-    "result": "6.44B",
-    "resultType": "up",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXUB1yU3Ys0vD7S9NNpq0sx6oLGhqkhAy-wvVCBNm_8g&s=10",
-    "note": "FY 2081/82 figures from the Ministry of Finance public-enterprise tables. Revenue is operating income; result is reported net profit/loss. NPR lakh values converted to NPR billion.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "FY 2081/82 figures from the Ministry of Finance public-enterprise tables. Revenue is operating income; result is reported net profit/loss. NPR lakh values converted to NPR billion."
   },
   {
     "name": "Nepal Telecom",
     "sector": "Telecommunications",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "34.43B",
-    "result": "6.01B",
-    "resultType": "up",
     "ownership": "91.49% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF 2083 review / Nepal Telecom audited statements",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://ntc.net.np/_nuxt/img/logo.6aa152d.png",
-    "note": "Ministry review gives operating income and net result for FY 2081/82; the standalone audited profit is NPR 6.007B. Government owns 91.49%.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Ministry review gives operating income and net result for FY 2081/82; the standalone audited profit is NPR 6.007B. Government owns 91.49%."
   },
   {
     "name": "Citizen Investment Trust",
     "sector": "Financial services",
-    "year": "FY 2022/23",
-    "revenue": "Unavailable",
-    "result": "3.85B",
-    "resultType": "up",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of PEs",
     "sourceUrl": "https://mof.gov.np/",
     "logo": "https://www.nlk.org.np/media/setting/nlk-logo_9i3fQp9bF5.png",
-    "note": "Among the five most profitable public enterprises in the MoF FY 2022/23 review.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "1.0B",
-        "state": "Done"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "0.9B",
-        "state": "Done"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Among the five most profitable public enterprises in the MoF FY 2022/23 review."
   },
   {
     "name": "Rastriya Banijya Bank",
     "sector": "Banking & finance",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "27.31B",
-    "result": "2.84B",
-    "resultType": "up",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://www.rbb.com.np/frontend/images/favicon_rbb.png",
-    "note": "FY 2081/82 operating income and net profit from the Ministry review. Bank income is sector-specific and should not be compared directly with industrial sales.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "FY 2081/82 operating income and net profit from the Ministry review. Bank income is sector-specific and should not be compared directly with industrial sales."
   },
   {
     "name": "Nepal Oil Corporation",
     "sector": "Trade & supply",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "366.05B",
-    "result": "13.68B",
-    "resultType": "up",
     "ownership": "99.46% Government of Nepal; 0.54% other state-owned enterprises",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083 / NOC audited statements",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://www.noc.org.np/nepal-oil.jpg",
-    "note": "FY 2081/82 Ministry table. NOC states that 99.46% is held by GoN and the rest by four state-owned enterprises. Revenue is operating income, not profit; high turnover reflects petroleum trading.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "FY 2081/82 Ministry table. NOC states that 99.46% is held by GoN and the rest by four state-owned enterprises. Revenue is operating income, not profit; high turnover reflects petroleum trading."
   },
   {
     "name": "Salt Trading Corporation",
     "sector": "Trade & supply",
-    "year": "FY 2023/24",
-    "revenue": "3.31B",
-    "result": "Dividend 320M",
-    "resultType": "up",
     "operatingStatus": "Operating",
     "source": "STC 58th Annual Report / Republica",
     "sourceUrl": "https://stcnepal.com/",
     "logo": "https://en.wikipedia.org/wiki/Special:FilePath/Salt_Trading_Corporation,_Nepal.png",
-    "note": "Sole national salt supplier (PPP, 11.5% GoN). Paid-up capital Rs 32.07M; distributed Rs 320.7M total dividend from FY 2023/24 profit. Audit qualified opinion for FY 2022/23 (profit before tax Rs 90.8M) flagged control over subsidiaries.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "820M",
-        "result": "Dividend 80M",
-        "state": "Done"
-      },
-      {
-        "label": "Q2",
-        "revenue": "830M",
-        "result": "Dividend 80M",
-        "state": "Done"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Sole national salt supplier (PPP, 11.5% GoN). Paid-up capital Rs 32.07M; distributed Rs 320.7M total dividend from FY 2023/24 profit. Audit qualified opinion for FY 2022/23 (profit before tax Rs 90.8M) flagged control over subsidiaries."
   },
   {
     "name": "Deposit and Credit Guarantee Fund",
     "sector": "Financial services",
-    "year": "FY 2082/83 (2025/26; unaudited Q4)",
-    "revenue": "4.82B",
-    "result": "3.91B",
-    "resultType": "up",
     "operatingStatus": "Operating",
     "source": "DCGF unaudited 4th-quarter financial statement, FY 2082/83",
     "sourceUrl": "https://dcgf.gov.np/uploads/report/1787132325_1.%20Final%20DCGF%204th%20Quarter%20Financial.pdf",
     "logo": "https://dcgf.gov.np/front/dcgf-backup-img.jpg",
-    "note": "The official unaudited Q4 statement reports full-year net profit after tax of NPR 3,906,693,887 (about NPR 3.91B) and operating income of NPR 4,817,393,558 (about NPR 4.82B) for FY 2082/83. Q4 alone net profit was NPR 1,025,098,664 (about NPR 1.03B).",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "1.03B",
-        "state": "Done"
-      }
-    ]
+    "note": "The official unaudited Q4 statement reports full-year net profit after tax of NPR 3,906,693,887 (about NPR 3.91B) and operating income of NPR 4,817,393,558 (about NPR 4.82B) for FY 2082/83. Q4 alone net profit was NPR 1,025,098,664 (about NPR 1.03B)."
   },
   {
     "name": "Civil Aviation Authority of Nepal",
     "sector": "Aviation",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "14.70B",
-    "result": "2.26B",
-    "resultType": "up",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://caanepal.gov.np/themes/caan-main-website-theme/assets/images/Civil_Aviation_Authority_of_Nepal.png",
-    "note": "Latest Ministry operating income and net profit. CAAN remains among the leading contributors to accumulated PE profits, though annual results can vary.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Latest Ministry operating income and net profit. CAAN remains among the leading contributors to accumulated PE profits, though annual results can vary."
   },
   {
     "name": "Nepal Airlines Corporation",
     "sector": "Transport",
-    "year": "FY 2022/23",
-    "revenue": "Unavailable",
-    "result": "-652.9M",
-    "resultType": "down",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of PEs",
     "sourceUrl": "https://mof.gov.np/",
     "logo": "https://www.nepalairlines.com.np/frontend/img/logo_sticky_2x.png",
-    "note": "Persistent loss-maker; among the highest losses in the FY 2022/23 MoF review. Fleet downsized to two operational aircraft in 2025.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Done"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Done"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Persistent loss-maker; among the highest losses in the FY 2022/23 MoF review. Fleet downsized to two operational aircraft in 2025."
   },
   {
     "name": "Nepal Water Supply Corporation",
     "sector": "Water & sanitation",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "854.29M",
-    "result": "-507.93M",
-    "resultType": "down",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "https://giwmscdnone.gov.np/media/logo/nwsc%20logo_pnm5xf7.png",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "FY 2081/82 Ministry table; operating income and net loss converted from NPR lakh.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "FY 2081/82 Ministry table; operating income and net loss converted from NPR lakh."
   },
   {
     "name": "Dairy Development Corporation",
     "sector": "Food & agriculture",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "4.00B",
-    "result": "-402.97M",
-    "resultType": "down",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://www.ddc.gov.np/logo192.png",
-    "note": "Latest Ministry operating income and net loss converted from NPR lakh.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Latest Ministry operating income and net loss converted from NPR lakh."
   },
   {
     "name": "Udayapur Cement Industries",
     "sector": "Manufacturing",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "145.01M",
-    "result": "-250.05M",
-    "resultType": "down",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "https://www.ucil.org.np/assets/images/logo.png",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income."
   },
   {
     "name": "Hetauda Cement Industry",
     "sector": "Manufacturing",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "163.03M",
-    "result": "-319.20M",
-    "resultType": "down",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "https://baardali.org.np/wp-content/uploads/2022/07/logo-1-150x150.png",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income."
   },
   {
     "name": "Nepal Metals Company",
     "sector": "Manufacturing",
-    "year": "Closed",
-    "revenue": "N/A",
-    "result": "N/A",
-    "resultType": "down",
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of PEs FY 2024/25",
     "sourceUrl": "https://mof.gov.np/",
-    "note": "Remains closed per the MoF FY 2024/25 review, but administrative expenses continue in the absence of business activity.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "N/A",
-        "result": "N/A",
-        "state": "Done"
-      },
-      {
-        "label": "Q2",
-        "revenue": "N/A",
-        "result": "N/A",
-        "state": "Done"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Remains closed per the MoF FY 2024/25 review, but administrative expenses continue in the absence of business activity."
   },
   {
     "name": "Butwal Spinning Mill",
     "sector": "Textiles",
-    "year": "Closed",
-    "revenue": "N/A",
-    "result": "N/A",
-    "resultType": "down",
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of PEs FY 2024/25",
     "sourceUrl": "https://mof.gov.np/",
-    "note": "Remains closed per the MoF FY 2024/25 review; still draws administrative expense despite no operations.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "N/A",
-        "result": "N/A",
-        "state": "Done"
-      },
-      {
-        "label": "Q2",
-        "revenue": "N/A",
-        "result": "N/A",
-        "state": "Done"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Remains closed per the MoF FY 2024/25 review; still draws administrative expense despite no operations."
   },
   {
     "name": "Nepal Orind Magnesite Pvt Ltd",
     "sector": "Mining & minerals",
-    "year": "Closed",
-    "revenue": "N/A",
-    "result": "N/A",
-    "resultType": "down",
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of PEs FY 2024/25",
     "sourceUrl": "https://mof.gov.np/",
-    "note": "Remains closed per the MoF FY 2024/25 review (listed as Orind Magnesite). Administrative expenses continue.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "N/A",
-        "result": "N/A",
-        "state": "Done"
-      },
-      {
-        "label": "Q2",
-        "revenue": "N/A",
-        "result": "N/A",
-        "state": "Done"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Remains closed per the MoF FY 2024/25 review (listed as Orind Magnesite). Administrative expenses continue."
   },
   {
     "name": "Dhaubadi Iron Company",
     "sector": "Mining & minerals",
-    "year": "Not started",
-    "revenue": "N/A",
-    "result": "N/A",
-    "resultType": "down",
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of PEs FY 2024/25",
     "sourceUrl": "https://mof.gov.np/",
-    "note": "Has not started commercial operations per the MoF FY 2024/25 review - Nepal's first iron mine project, in Nawalparasi.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "N/A",
-        "result": "N/A",
-        "state": "Done"
-      },
-      {
-        "label": "Q2",
-        "revenue": "N/A",
-        "result": "N/A",
-        "state": "Done"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Has not started commercial operations per the MoF FY 2024/25 review - Nepal's first iron mine project, in Nawalparasi."
   },
   {
     "name": "Krishi Samagri Company",
     "sector": "Trade & supply",
-    "year": "Ownership verified 2025/26",
-    "revenue": "Unavailable",
-    "result": "Not reported",
-    "resultType": "unknown",
     "operatingStatus": "Operating",
     "source": "Official company profile / annual report",
     "logo": "https://giwmscdnone.gov.np/media/members/profile_20250314200422_hbeuuos.jpg",
     "sourceUrl": "https://www.kscl.gov.np/pages/introduction/",
-    "note": "Government-owned fertilizer importer and distributor. The company states it is fully government-owned and incorporates the former National Seeds Company after their merger. Latest comparable audited revenue and net result are not included here.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Government-owned fertilizer importer and distributor. The company states it is fully government-owned and incorporates the former National Seeds Company after their merger. Latest comparable audited revenue and net result are not included here."
   },
   {
     "name": "Agricultural Development Bank",
     "sector": "Banking & finance",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "23.53B",
-    "result": "3.63B",
-    "resultType": "up",
     "ownership": "51% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF 2083 review / ADBL Annual Report",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://adbl.gov.np/favicon.ico",
-    "note": "Operating income and net profit from the MoF FY 2081/82 table; ADBL annual report confirms the Government’s 51% share. Banking income is not directly comparable with industrial sales.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "logo": "https://adbl.gov.np/images/logo.png",
+    "note": "Operating income and net profit from the MoF FY 2081/82 table; ADBL annual report confirms the Government’s 51% share. Banking income is not directly comparable with industrial sales."
   },
   {
     "name": "Nepal Bank Limited",
     "sector": "Banking & finance",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "23.65B",
-    "result": "3.07B",
-    "resultType": "up",
     "ownership": "51% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF 2083 review / Nepal Bank capital structure",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://rpcdn.ratopati.com/media/albums/nepal_bank_XSzXs1X6ib.jpg",
-    "note": "Operating income and net profit from the MoF FY 2081/82 table. The bank’s published capital structure lists GoN ownership at 51%.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Operating income and net profit from the MoF FY 2081/82 table. The bank’s published capital structure lists GoN ownership at 51%."
   },
   {
     "name": "Industrial District Management Limited",
     "sector": "Industry & infrastructure",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "1.70B",
-    "result": "17.11M",
-    "resultType": "up",
     "ownership": "99.69% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF 2083 review / IDML",
-    "logo":"https://giwmscdnone.gov.np/media/members/profile_20250419170348_txrbpkn.jpg",
+    "logo": "https://giwmscdnone.gov.np/media/members/profile_20250419170348_txrbpkn.jpg",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Manages Nepal’s government industrial estates. MoF FY 2081/82 operating income and net profit converted from NPR lakh.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Manages Nepal’s government industrial estates. MoF FY 2081/82 operating income and net profit converted from NPR lakh."
   },
   {
     "name": "Herbs Production and Processing Company",
     "sector": "Manufacturing & health",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "122.98M",
-    "result": "-66.32M",
-    "resultType": "down",
     "ownership": "99.14% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://hppcl.com.np/wp-content/themes/WPSTARTER/pagoda_s/img/logo/logo-white.png",
-    "note": "Government-majority medicinal and aromatic plant processor. Latest MoF operating income and net loss for FY 2081/82.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Government-majority medicinal and aromatic plant processor. Latest MoF operating income and net loss for FY 2081/82."
   },
   {
     "name": "Nepal Aushadhi Limited",
     "sector": "Pharmaceuticals",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "69.75M",
-    "result": "-100.39M",
-    "resultType": "down",
     "ownership": "99.07% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "State-owned medicines manufacturer. MoF reports operating income and net loss for FY 2081/82.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "State-owned medicines manufacturer. MoF reports operating income and net loss for FY 2081/82."
   },
   {
     "name": "Food Management and Trading Company",
     "sector": "Food security & trade",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "1.92B",
-    "result": "34.50M",
-    "resultType": "up",
     "ownership": "98.62% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://nepalfoods.gov.np/u/fmtc-logo-64708133d4325.jpg",
-    "note": "Public food procurement and distribution enterprise. Latest Ministry operating income and net profit.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Public food procurement and distribution enterprise. Latest Ministry operating income and net profit."
   },
   {
     "name": "Nepal Ban Nigam",
     "sector": "Forestry & trade",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "1.92B",
-    "result": "19.27M",
-    "resultType": "up",
     "ownership": "Government majority (public enterprise)",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "https://suchanaa.com/media/filer_public/47/01/4701d226-d678-4ff5-af65-5184fbe2871a/nepal_ban_nigam_limited_logo.png",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "State-controlled timber trading enterprise. Latest operating income and net profit in the Ministry review; ownership is presented as government majority because the MoF summary does not state a single direct percentage.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "State-controlled timber trading enterprise. Latest operating income and net profit in the Ministry review; ownership is presented as government majority because the MoF summary does not state a single direct percentage."
   },
   {
     "name": "Nepal Transport and Warehouse Management Company",
     "sector": "Transport & logistics",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "267.68M",
-    "result": "85.79M",
-    "resultType": "up",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "https://www.nepaltransit.gov.np/assets/images/sitelogo/logo/60925.png",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Government logistics and warehouse operator. FY 2081/82 operating income and net profit from the MoF table.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Government logistics and warehouse operator. FY 2081/82 operating income and net profit from the MoF table."
   },
   {
     "name": "Gorkhapatra Corporation",
     "sector": "Media & publishing",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "697.34M",
-    "result": "156.46M",
-    "resultType": "up",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://en.wikipedia.org/wiki/Special:FilePath/Gorkhapatra.svg",
-    "note": "State-owned publishing corporation. Operating income and net profit from the latest Ministry table.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "State-owned publishing corporation. Operating income and net profit from the latest Ministry table."
   },
   {
     "name": "Janak Education Materials Centre",
     "sector": "Education & publishing",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "1.72B",
-    "result": "134.54M",
-    "resultType": "up",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
-    "logo":"https://giwmscdnone.gov.np/media/logo/logo-Picsart-AiImageEnhancer_ryiybgo.png",
+    "logo": "https://giwmscdnone.gov.np/media/logo/logo-Picsart-AiImageEnhancer_ryiybgo.png",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Produces school textbooks and learning materials. Latest Ministry operating income and net profit.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Produces school textbooks and learning materials. Latest Ministry operating income and net profit."
   },
   {
     "name": "Nepal Housing Company",
     "sector": "Housing & real estate",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "34.92M",
-    "result": "-19.92M",
-    "resultType": "down",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "State-owned housing development entity. FY 2081/82 operating income and net loss from the Ministry review.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "State-owned housing development entity. FY 2081/82 operating income and net loss from the Ministry review."
   },
   {
     "name": "Janakpur Cigarette Factory",
     "sector": "Manufacturing",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "5.25M",
-    "result": "1.25M",
-    "resultType": "up",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of Public Institutions 2083",
-    "logo":"https://npcdn.ratopati.com/media/news/janakpur_churot_karkhana-(1)_s04HYgkf5r.jpg",
+    "logo": "https://npcdn.ratopati.com/media/news/janakpur_churot_karkhana-(1)_s04HYgkf5r.jpg",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Factory is closed. The Ministry review reports a small positive net result, but does not disclose the income line that produced it; do not read this as cigarette-manufacturing profit.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Factory is closed. The Ministry review reports a small positive net result, but does not disclose the income line that produced it; do not read this as cigarette-manufacturing profit."
   },
   {
     "name": "Public Service Broadcasting Nepal",
     "sector": "Media & broadcasting",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "243.30M",
-    "result": "-133.54M",
-    "resultType": "down",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://ntv.org.np/wp-content/uploads/2020/08/logo.png",
-    "note": "Listed as the public broadcasting institution in the current Ministry review; it consolidates the state broadcasting structure represented by Nepal Television and Radio Nepal.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Listed as the public broadcasting institution in the current Ministry review; it consolidates the state broadcasting structure represented by Nepal Television and Radio Nepal."
   },
   {
     "name": "Cultural Corporation",
     "sector": "Culture & performing arts",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "57.75M",
-    "result": "2.88M",
-    "resultType": "up",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "https://www.sanskritiksansthan.gov.np/assets/images/favicon.png",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "State cultural institution. FY 2081/82 operating income and net profit from the Ministry review.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "State cultural institution. FY 2081/82 operating income and net profit from the Ministry review."
   },
   {
     "name": "Nepal Purwadhar Nirman Company",
     "sector": "Infrastructure & construction",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "117.55M",
-    "result": "38.85M",
-    "resultType": "up",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "https://www.npncl.gov.np/image/logo/logo_en.png",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Government construction company. FY 2081/82 figures reported by the Ministry of Finance.",
-    "quarters": [
-      {
-        "label": "Q1",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q2",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not reported",
-        "state": "Unknown"
-      }
-    ]
+    "note": "Government construction company. FY 2081/82 figures reported by the Ministry of Finance."
   },
   {
     "name": "Employees Provident Fund (Karmachari Sanchaya Kosh)",
     "entityType": "Statutory public fund",
     "sector": "Statutory funds",
-    "year": "Statutory institution · established 2019 BS",
-    "revenue": "Not comparable",
-    "result": "Not applicable",
-    "resultType": "unknown",
     "ownership": "Autonomous statutory public fund; government shareholding percentage is not applicable.",
     "operatingStatus": "Operating",
     "source": "Employees Provident Fund Act, 2019 / official EPF profile",
     "sourceUrl": "https://epf.org.np/np/about-us/",
     "logo": "https://epf.org.np/wp-content/themes/geoinfra/assets/images/myLogo.svg",
-    "note": "Established by the Employees Provident Fund Act, 2019 as an autonomous statutory institution. Its relationship with the Government of Nepal is through the Ministry of Finance. It administers retirement savings for government, public-enterprise and private-sector employees; member contributions are not company revenue or government-owned equity.",
-    "quarters": [
-      { "label": "Q1", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q2", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q3", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q4", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" }
-    ]
+    "note": "Established by the Employees Provident Fund Act, 2019 as an autonomous statutory institution. Its relationship with the Government of Nepal is through the Ministry of Finance. It administers retirement savings for government, public-enterprise and private-sector employees; member contributions are not company revenue or government-owned equity."
   },
   {
     "name": "Health Insurance Board (HIB)",
     "entityType": "Statutory public fund",
     "sector": "Statutory funds",
-    "year": "Statutory board · Health Insurance Act 2074 · FY 2082/83 report published",
-    "revenue": "Not comparable",
-    "result": "Not applicable",
-    "resultType": "unknown",
     "ownership": "Autonomous statutory public board and health-insurance fund; shareholding does not apply.",
     "operatingStatus": "Operating",
     "source": "Health Insurance Act, 2074 / HIB FY 2082/83 fourth-quarter report page",
     "sourceUrl": "https://www.hib.gov.np/content/350/details-of-the-fourth-quarter-report-for/",
-    "note": "The Board administers Nepal’s public health-insurance programme under the Health Insurance Act, 2074. Premium contributions and government grants fund the programme; they are not commercial sales or company profit. Track contributions, claims paid, government funding and fund balance instead.",
-    "publicFundFinancials": [
-      {
-        "year": "FY 2081/82",
-        "contributions": "3.732B",
-        "claimsSubmitted": "23.817B",
-        "source": "Health Insurance Board Annual Report FY 2081/82, contribution and provider-claim tables",
-        "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/Annual_Report_2081_82_lqescgp.pdf",
-        "note": "The report records NPR 3.732B in contributions and NPR 23.817B in claims submitted by provider institutions. Claims submitted are not the same as claims paid; audited income, expenses and year-end assets are not transcribed here."
-      }
-    ],
-    "quarters": [
-      { "label": "Q1", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q2", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q3", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q4", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" }
-    ]
+    "note": "The Board administers Nepal’s public health-insurance programme under the Health Insurance Act, 2074. Premium contributions and government grants fund the programme; they are not commercial sales or company profit. Track contributions, claims paid, government funding and fund balance instead."
   },
   {
     "name": "Social Security Fund (SSF)",
     "entityType": "Statutory public fund",
     "sector": "Statutory funds",
-    "year": "Statutory fund · established 2067 BS; governed by Act 2074",
-    "revenue": "Not comparable",
-    "result": "Not applicable",
-    "resultType": "unknown",
     "ownership": "Statutory public fund; it has contributors and public oversight, not company shareholders.",
     "operatingStatus": "Operating",
     "source": "Contribution-Based Social Security Act, 2074 / Social Security Fund official reports",
     "sourceUrl": "https://ssf.gov.np/list/annual-reports",
-    "note": "The Fund collects employer and worker contributions, invests fund assets and administers health, maternity, accident, disability, old-age, dependent-family and unemployment benefits. Contributions are member funds, not company sales or profit; track contributions, benefits paid, expenses and fund assets instead.",
-    "publicFundFinancials": [
-      {
-        "year": "FY 2080/81",
-        "contributions": "2.149B",
-        "investmentIncome": "7.348B",
-        "operatingIncome": "10.681B",
-        "benefitsPaid": "761.4M",
-        "operatingExpenses": "955.5M",
-        "annualSurplus": "9.726B",
-        "totalAssets": "98.260B",
-        "fundReserves": "97.929B",
-        "source": "Social Security Fund Annual Report FY 2080/81, annual income and expenditure and balance sheet",
-        "sourceUrl": "https://ssf.gov.np/images/news/17341115869884_Annual%20report%202080-81.pdf",
-        "note": "The latest annual financial report currently listed by SSF is FY 2080/81. Annual surplus is fund-accounting surplus, not company profit. Total operating income includes contributions, interest income and welfare-fund income."
-      }
-    ],
-    "quarters": [
-      { "label": "Q1", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q2", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q3", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q4", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" }
-    ]
+    "note": "The Fund collects employer and worker contributions, invests fund assets and administers health, maternity, accident, disability, old-age, dependent-family and unemployment benefits. Contributions are member funds, not company sales or profit; track contributions, benefits paid, expenses and fund assets instead."
   },
   {
     "name": "Nepal Stock Exchange (NEPSE)",
     "sector": "Financial services",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "3.40B",
-    "result": "1.80B",
-    "resultType": "up",
     "ownership": "Government of Nepal 58.66%; Rastriya Banijya Bank 11.23%; EPF 10%; NRB 9.50%; Prabhu Bank 5%; Laxmi Sunrise Bank 5%; other 0.61% (NEPSE Restructuring Report 2082).",
     "operatingStatus": "Operating",
     "source": "NEPSE Restructuring Report 2082 (financial statements for FY 2081/82)",
     "logo": "https://www.nepalstock.com/assets/img/logo.png",
     "sourceUrl": "https://giwmscdntwo.gov.np/media/pdf_upload/%E0%A4%A8%E0%A5%87%E0%A4%AA%E0%A5%8D%E0%A4%B8%E0%A5%87%20%E0%A4%AA%E0%A5%81%E0%A4%A8%E0%A4%B0%E0%A5%8D%E0%A4%B8%E0%A4%82%E0%A4%B0%E0%A4%9A%E0%A4%A8%E0%A4%BE%20%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A4%E0%A4%BF%E0%A4%B5%E0%A5%87%E0%A4%A6%E0%A4%A8_2ditykp.pdf",
-    "note": "FY 2081/82 total income was NPR 3.40B, total expenses NPR 960M, and net profit after tax NPR 1.80B. The report's total income includes operating and investment income; it is shown in the revenue field as the closest reported equivalent.",
-    "annualFinancials": [
-      { "year": "FY 2077/78", "result": "1.4097B", "source": "NEPSE Restructuring Report 2082, net-profit chart", "note": "Net profit after tax, reported in the five-year chart; annual revenue not transcribed here." },
-      { "year": "FY 2078/79", "result": "1.1781B", "source": "NEPSE Restructuring Report 2082, net-profit chart", "note": "Net profit after tax, reported in the five-year chart; annual revenue not transcribed here." },
-      { "year": "FY 2079/80", "result": "818.7M", "source": "NEPSE Restructuring Report 2082, net-profit chart", "note": "Net profit after tax, reported in the five-year chart; annual revenue not transcribed here." },
-      { "year": "FY 2080/81", "revenue": "2.84B", "result": "1.0137B", "source": "NEPSE Restructuring Report 2082", "note": "Operating income: NPR 2.74B from securities transactions plus NPR 94.5M from services. Net profit after tax is from the five-year chart. The report separately records NPR 563.3M in non-operating investment income." },
-      { "year": "FY 2081/82", "revenue": "3.40B", "result": "1.80B", "source": "NEPSE Restructuring Report 2082", "note": "Total income includes operating and investment income." }
-    ],
-    "quarters": [
-      { "label": "Q1", "revenue": "Not reported", "result": "Not reported", "state": "Unknown" },
-      { "label": "Q2", "revenue": "Not reported", "result": "Not reported", "state": "Unknown" },
-      { "label": "Q3", "revenue": "Not reported", "result": "Not reported", "state": "Unknown" },
-      { "label": "Q4", "revenue": "Not reported", "result": "Not reported", "state": "Unknown" }
-    ]
+    "note": "FY 2081/82 total income was NPR 3.40B, total expenses NPR 960M, and net profit after tax NPR 1.80B. The report's total income includes operating and investment income; it is shown in the revenue field as the closest reported equivalent."
   },
   {
     "name": "CDS and Clearing Limited (CDSC)",
     "sector": "Financial services",
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "1.32B",
-    "result": "759.5M",
-    "resultType": "up",
     "ownership": "49.07% Government of Nepal; 50.93% Nepal Stock Exchange",
     "operatingStatus": "Operating",
     "source": "CDSC 15th Annual Report FY 2081/82",
     "sourceUrl": "https://cdsc.com.np/index.php/publication",
-    "note": "FY 2081/82 total income was NPR 1.32B and net profit NPR 759.5M. CDSC also collected NPR 18.19B in capital-gains tax, TDS and windfall-gains tax for the Government; that pass-through tax collection is not CDSC company revenue. Mero Share is a CDSC service, not a separate company.",
-    "annualFinancials": [
-      { "year": "FY 2080/81", "result": "458.2M", "source": "CDSC Annual Report FY 2080/81; FY comparison reported in Fiscal Nepal", "sourceUrl": "https://cdsc.com.np/index.php/publication", "note": "Net profit; comparable revenue figure was not confirmed from the available report text." },
-      { "year": "FY 2081/82", "revenue": "1.32B total income", "result": "759.5M", "source": "CDSC 15th Annual Report FY 2081/82", "sourceUrl": "https://cdsc.com.np/index.php/publication", "note": "Company income and profit. NPR 18.19B in tax collected for Government is excluded." }
-    ],
-    "quarters": [
-      { "label": "Q1", "revenue": "Not reported", "result": "Not reported", "state": "Unknown" },
-      { "label": "Q2", "revenue": "Not reported", "result": "Not reported", "state": "Unknown" },
-      { "label": "Q3", "revenue": "Not reported", "result": "Not reported", "state": "Unknown" },
-      { "label": "Q4", "revenue": "Not reported", "result": "Not reported", "state": "Unknown" }
-    ]
+    "note": "FY 2081/82 total income was NPR 1.32B and net profit NPR 759.5M. CDSC also collected NPR 18.19B in capital-gains tax, TDS and windfall-gains tax for the Government; that pass-through tax collection is not CDSC company revenue. Mero Share is a CDSC service, not a separate company."
   },
   {
     "name": "Securities Board of Nepal (SEBON)",
     "entityType": "Statutory public regulator",
     "sector": "Financial services",
-    "year": "FY 2081/82 annual report; statutory regulator",
-    "revenue": "Not comparable",
-    "result": "Not applicable",
-    "resultType": "unknown",
     "ownership": "Autonomous statutory public regulator; not a shareholding company.",
     "operatingStatus": "Operating",
     "source": "SEBON Annual Report FY 2081/82",
     "sourceUrl": "https://www.sebon.gov.np/uploads/2025/12/31/FDIIz6hvv9Y0gsLIhLOiTwwtCroHO550wLKnde7M.pdf",
-    "note": "Established by the Government of Nepal to regulate securities markets. Government grants and regulatory fees fund its work; company-style profit and ownership percentages do not apply.",
-    "quarters": [
-      { "label": "Q1", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q2", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q3", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" },
-      { "label": "Q4", "revenue": "Not comparable", "result": "Not applicable", "state": "Unknown" }
-    ]
+    "note": "Established by the Government of Nepal to regulate securities markets. Government grants and regulatory fees fund its work; company-style profit and ownership percentages do not apply."
   }
 ]
+
+export const companies: Company[] = companyRegistry.map((company) => {
+  const record = financialRecords[slugify(company.name)]
+  if (!record) throw new Error(`Missing financial record for ${company.name}`)
+  // A record only lists quarters when they carry a real figure or state.
+  return { quarters: [], ...company, ...record }
+})
+
 
 export const PROJECT_FX_NOTE = 'USD-denominated project figures are shown in रु using the Nepal Rastra Bank buying rate of रु 151.95 per USD on 15 Oct 2026.'
 export const PROJECT_FX_SOURCE = 'https://www.nrb.org.np/forex/'

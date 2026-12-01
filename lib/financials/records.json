@@ -1,0 +1,958 @@
+{
+  "agricultural-development-bank": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "23.53B",
+    "result": "3.63B",
+    "resultType": "up"
+  },
+  "butwal-spinning-mill": {
+    "year": "Closed",
+    "revenue": "N/A",
+    "result": "N/A",
+    "resultType": "down",
+    "quarters": [
+      {
+        "label": "Q1",
+        "revenue": "N/A",
+        "result": "N/A",
+        "state": "Done"
+      },
+      {
+        "label": "Q2",
+        "revenue": "N/A",
+        "result": "N/A",
+        "state": "Done"
+      },
+      {
+        "label": "Q3",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q4",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      }
+    ]
+  },
+  "cds-and-clearing-limited-cdsc": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "1.32B",
+    "result": "759.5M",
+    "resultType": "up",
+    "annualFinancials": [
+      {
+        "year": "FY 2080/81",
+        "result": "458.2M",
+        "source": "CDSC Annual Report FY 2080/81; FY comparison reported in Fiscal Nepal",
+        "sourceUrl": "https://cdsc.com.np/index.php/publication",
+        "note": "Net profit; comparable revenue figure was not confirmed from the available report text."
+      },
+      {
+        "year": "FY 2081/82",
+        "revenue": "1.32B total income",
+        "result": "759.5M",
+        "source": "CDSC 15th Annual Report FY 2081/82",
+        "sourceUrl": "https://cdsc.com.np/index.php/publication",
+        "note": "Company income and profit. NPR 18.19B in tax collected for Government is excluded."
+      }
+    ],
+    "financialFilings": [
+      {
+        "title": "15th Annual Report · FY 2081/82",
+        "period": "FY 2081/82",
+        "source": "CDS and Clearing Limited",
+        "sourceUrl": "https://cdsc.com.np/index.php/publication",
+        "status": "Annual report",
+        "metrics": [
+          {
+            "label": "Total income",
+            "value": 1320000000,
+            "format": "npr",
+            "role": "revenue",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Net profit",
+            "value": 759500000,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          }
+        ],
+        "note": "Company income and profit only; NPR 18.19B in tax collected for Government is not company revenue."
+      },
+      {
+        "title": "Annual Report · FY 2080/81",
+        "period": "FY 2080/81",
+        "source": "CDS and Clearing Limited",
+        "sourceUrl": "https://cdsc.com.np/index.php/publication",
+        "status": "Annual report"
+      }
+    ]
+  },
+  "citizen-investment-trust": {
+    "year": "FY 2022/23",
+    "revenue": "Unavailable",
+    "result": "3.85B",
+    "resultType": "up",
+    "quarters": [
+      {
+        "label": "Q1",
+        "revenue": "Unavailable",
+        "result": "1.0B",
+        "state": "Done"
+      },
+      {
+        "label": "Q2",
+        "revenue": "Unavailable",
+        "result": "0.9B",
+        "state": "Done"
+      },
+      {
+        "label": "Q3",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q4",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      }
+    ]
+  },
+  "civil-aviation-authority-of-nepal": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "14.70B",
+    "result": "2.26B",
+    "resultType": "up",
+    "financialFilings": [
+      {
+        "title": "Annual Status Review of Public Institutions 2083",
+        "period": "FY 2081/82",
+        "source": "Ministry of Finance · Civil Aviation Authority of Nepal",
+        "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%9C%E0%A4%A8%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A4%95%E0%A5%8B%20%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BF%E0%A4%A4%E0%A4%BF%20%E0%A4%B8%E0%A4%AE%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9_jrzz0ip.pdf",
+        "publishedAt": "2026-05-27",
+        "status": "Annual report",
+        "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
+      },
+      {
+        "title": "CAAN Report 2025",
+        "period": "2025",
+        "source": "Civil Aviation Authority of Nepal",
+        "sourceUrl": "https://caanepal.gov.np/publications/caan-report",
+        "publishedAt": "2026-01-01",
+        "status": "Annual report",
+        "note": "Latest report listed in CAAN’s official report archive."
+      }
+    ]
+  },
+  "cultural-corporation": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "57.75M",
+    "result": "2.88M",
+    "resultType": "up"
+  },
+  "dairy-development-corporation": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "4.00B",
+    "result": "-402.97M",
+    "resultType": "down",
+    "financialFilings": [
+      {
+        "title": "Annual Status Review of Public Institutions 2083",
+        "period": "FY 2081/82",
+        "source": "Ministry of Finance · Dairy Development Corporation",
+        "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%9C%E0%A4%A8%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A4%95%E0%A5%8B%20%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BF%E0%A4%A4%E0%A4%BF%20%E0%A4%B8%E0%A4%AE%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9_jrzz0ip.pdf",
+        "publishedAt": "2026-05-27",
+        "status": "Annual report",
+        "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
+      },
+      {
+        "title": "Financial Statement · FY 2079/80",
+        "period": "FY 2079/80",
+        "source": "Dairy Development Corporation",
+        "sourceUrl": "https://www.ddc.gov.np/download/financial-statement-for-2079-2080",
+        "publishedAt": "2023-07-05",
+        "status": "Financial statement"
+      }
+    ]
+  },
+  "deposit-and-credit-guarantee-fund": {
+    "year": "FY 2082/83 (2025/26; unaudited Q4)",
+    "revenue": "4.82B",
+    "result": "3.91B",
+    "resultType": "up",
+    "quarters": [
+      {
+        "label": "Q1",
+        "revenue": "Unavailable",
+        "result": "Not reported",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q2",
+        "revenue": "Unavailable",
+        "result": "Not reported",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q3",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q4",
+        "revenue": "Unavailable",
+        "result": "1.03B",
+        "state": "Done"
+      }
+    ],
+    "financialFilings": [
+      {
+        "title": "Unaudited financial statement · Fourth quarter 2082/83",
+        "period": "Q4 · FY 2082/83",
+        "source": "Deposit and Credit Guarantee Fund",
+        "sourceUrl": "https://dcgf.gov.np/uploads/report/1787132325_1.%20Final%20DCGF%204th%20Quarter%20Financial.pdf",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Operating income · full year",
+            "value": 4817393558,
+            "format": "npr",
+            "role": "revenue",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Net profit · full year",
+            "value": 3906693887,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Net profit · Q4",
+            "value": 1025098664,
+            "format": "npr",
+            "role": "periodResult",
+            "scope": "quarterly",
+            "year": "Q4 · FY 2082/83"
+          }
+        ],
+        "note": "The source reports unaudited full-year totals and Q4-only profit. Annual totals remain distinct from the quarter result."
+      }
+    ]
+  },
+  "dhaubadi-iron-company": {
+    "year": "Not started",
+    "revenue": "N/A",
+    "result": "N/A",
+    "resultType": "down",
+    "quarters": [
+      {
+        "label": "Q1",
+        "revenue": "N/A",
+        "result": "N/A",
+        "state": "Done"
+      },
+      {
+        "label": "Q2",
+        "revenue": "N/A",
+        "result": "N/A",
+        "state": "Done"
+      },
+      {
+        "label": "Q3",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q4",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      }
+    ]
+  },
+  "employees-provident-fund-karmachari-sanchaya-kosh": {
+    "year": "Statutory institution · established 2019 BS",
+    "revenue": "Not comparable",
+    "result": "Not applicable",
+    "resultType": "unknown",
+    "financialFilings": [
+      {
+        "title": "Annual Report 2081/82",
+        "period": "FY 2081/82",
+        "source": "Employees Provident Fund",
+        "sourceUrl": "https://epf.org.np/np/publication/annual-report-2081-82/",
+        "publishedAt": "2026-04-13",
+        "status": "Annual report"
+      },
+      {
+        "title": "Provisional financial position · Ashadh 2082",
+        "period": "FY 2081/82",
+        "source": "Employees Provident Fund",
+        "sourceUrl": "https://epf.org.np/wp-content/uploads/2025/08/%E0%A4%95%E0%A4%B0%E0%A5%8D%E0%A4%AE%E0%A4%9A%E0%A4%BE%E0%A4%B0%E0%A5%80-%E0%A4%B8%E0%A4%9E%E0%A5%8D%E0%A4%9A%E0%A4%AF-%E0%A4%95%E0%A5%8B%E0%A4%B7-%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF-%E0%A4%85%E0%A4%B5%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%95%E0%A5%8B-%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3_%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A8-%E0%A4%86%E0%A4%B7%E0%A4%BE%E0%A4%A2-%E0%A4%AE%E0%A4%B8%E0%A4%BE%E0%A4%A8%E0%A5%8D%E0%A4%A4%E0%A4%B8%E0%A4%AE%E0%A5%8D%E0%A4%AE%E0%A4%95%E0%A5%8B-%E0%A4%85%E0%A4%AA%E0%A4%B0%E0%A4%BF%E0%A4%B7%E0%A5%8D%E0%A4%95%E0%A5%83%E0%A4%A4-%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3.pdf",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Income · provisional year-end",
+            "value": 31054300000,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Expenses · provisional year-end",
+            "value": 33401200000,
+            "format": "npr",
+            "role": "expenses",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          }
+        ],
+        "note": "This statutory fund is not a commercial company. The EPF filing reports provisional income and expenses; no company-style profit figure is inferred."
+      }
+    ]
+  },
+  "food-management-and-trading-company": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "1.92B",
+    "result": "34.50M",
+    "resultType": "up"
+  },
+  "gorkhapatra-corporation": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "697.34M",
+    "result": "156.46M",
+    "resultType": "up"
+  },
+  "health-insurance-board-hib": {
+    "year": "Statutory board · Health Insurance Act 2074 · FY 2082/83 report published",
+    "revenue": "Not comparable",
+    "result": "Not applicable",
+    "resultType": "unknown",
+    "publicFundFinancials": [
+      {
+        "year": "FY 2081/82",
+        "contributions": "3.732B",
+        "claimsSubmitted": "23.817B",
+        "source": "Health Insurance Board Annual Report FY 2081/82, contribution and provider-claim tables",
+        "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/Annual_Report_2081_82_lqescgp.pdf",
+        "note": "The report records NPR 3.732B in contributions and NPR 23.817B in claims submitted by provider institutions. Claims submitted are not the same as claims paid; audited income, expenses and year-end assets are not transcribed here."
+      }
+    ],
+    "financialFilings": [
+      {
+        "title": "First-quarter report · FY 2083/84",
+        "period": "Q1 · FY 2083/84",
+        "source": "Health Insurance Board",
+        "sourceUrl": "https://hib.gov.np/category/publications/",
+        "publishedAt": "2026-11-05",
+        "status": "Quarterly report",
+        "note": "Latest Board publication found. It is a programme report, so its enrolment and claims figures are not company revenue or profit."
+      },
+      {
+        "title": "Fourth-quarter report details · FY 2082/83",
+        "period": "Q4 · FY 2082/83",
+        "source": "Health Insurance Board",
+        "sourceUrl": "https://hib.gov.np/category/publications/",
+        "publishedAt": "2026-08-06",
+        "status": "Quarterly report",
+        "note": "Latest quarterly publication listed by the Board; operational programme figures are not treated as company profit."
+      },
+      {
+        "title": "Annual Report · FY 2081/82",
+        "period": "FY 2081/82",
+        "source": "Health Insurance Board",
+        "sourceUrl": "https://hib.gov.np/content/303/annual-report2081-82/",
+        "publishedAt": "2026-04-21",
+        "status": "Annual report"
+      }
+    ]
+  },
+  "herbs-production-and-processing-company": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "122.98M",
+    "result": "-66.32M",
+    "resultType": "down"
+  },
+  "hetauda-cement-industry": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "163.03M",
+    "result": "-319.20M",
+    "resultType": "down"
+  },
+  "industrial-district-management-limited": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "1.70B",
+    "result": "17.11M",
+    "resultType": "up",
+    "financialFilings": [
+      {
+        "title": "27th Annual Report",
+        "period": "FY 2081/82",
+        "source": "Industrial Zone Management Limited",
+        "sourceUrl": "https://izml.gov.np/category/company-s-annual-report/",
+        "publishedAt": "2026-07-10",
+        "status": "Annual report"
+      },
+      {
+        "title": "Annual Status Review of Public Institutions 2083",
+        "period": "FY 2081/82",
+        "source": "Ministry of Finance · Industrial District Management Limited",
+        "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%9C%E0%A4%A8%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A4%95%E0%A5%8B%20%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BF%E0%A4%A4%E0%A4%BF%20%E0%A4%B8%E0%A4%AE%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9_jrzz0ip.pdf",
+        "publishedAt": "2026-05-27",
+        "status": "Annual report",
+        "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
+      }
+    ]
+  },
+  "janak-education-materials-centre": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "1.72B",
+    "result": "134.54M",
+    "resultType": "up"
+  },
+  "janakpur-cigarette-factory": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "5.25M",
+    "result": "1.25M",
+    "resultType": "up"
+  },
+  "krishi-samagri-company": {
+    "year": "Ownership verified 2025/26",
+    "revenue": "Unavailable",
+    "result": "Not reported",
+    "resultType": "unknown",
+    "financialFilings": [
+      {
+        "title": "Financial Report · FY 2081/82",
+        "period": "FY 2081/82",
+        "source": "Krishi Samagri Company Limited",
+        "sourceUrl": "https://www.kscl.gov.np/content/139/financial-report-2081-082/",
+        "publishedAt": "2026-04-21",
+        "status": "Financial statement"
+      }
+    ]
+  },
+  "nepal-airlines-corporation": {
+    "year": "FY 2022/23",
+    "revenue": "Unavailable",
+    "result": "-652.9M",
+    "resultType": "down",
+    "quarters": [
+      {
+        "label": "Q1",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Done"
+      },
+      {
+        "label": "Q2",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Done"
+      },
+      {
+        "label": "Q3",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q4",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      }
+    ],
+    "financialFilings": [
+      {
+        "title": "Annual Status Review of Public Institutions 2083",
+        "period": "FY 2081/82",
+        "source": "Ministry of Finance · Nepal Airlines Corporation",
+        "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%9C%E0%A4%A8%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A4%95%E0%A5%8B%20%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BF%E0%A4%A4%E0%A4%BF%20%E0%A4%B8%E0%A4%AE%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9_jrzz0ip.pdf",
+        "publishedAt": "2026-05-27",
+        "status": "Annual report",
+        "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
+      },
+      {
+        "title": "Financial Statements for FY 2080/81",
+        "period": "FY 2080/81 (2023/24)",
+        "source": "Nepal Airlines Corporation",
+        "sourceUrl": "https://www.nepalairlines.com.np/publication/financial-statements",
+        "status": "Financial statement"
+      },
+      {
+        "title": "Financial Statements for FY 2079/80",
+        "period": "FY 2079/80 (2022/23)",
+        "source": "Nepal Airlines Corporation",
+        "sourceUrl": "https://www.nepalairlines.com.np/publication/financial-statements",
+        "status": "Financial statement"
+      }
+    ]
+  },
+  "nepal-aushadhi-limited": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "69.75M",
+    "result": "-100.39M",
+    "resultType": "down"
+  },
+  "nepal-ban-nigam": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "1.92B",
+    "result": "19.27M",
+    "resultType": "up"
+  },
+  "nepal-bank-limited": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "23.65B",
+    "result": "3.07B",
+    "resultType": "up"
+  },
+  "nepal-electricity-authority": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "125.74B",
+    "result": "6.44B",
+    "resultType": "up",
+    "financialFilings": [
+      {
+        "title": "Annual Report 2025/2026",
+        "period": "FY 2082/83",
+        "source": "Nepal Electricity Authority",
+        "sourceUrl": "https://nea.org.np/uploads/shares/td_tender/A%20Year%20In%20Review%20Annual%20Report%202025_2026_compressed.pdf",
+        "publishedAt": "2026-08-18",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Energy-sales revenue",
+            "value": 148625000000,
+            "format": "npr",
+            "role": "revenue",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Profit before tax",
+            "value": 5040000000,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Total assets",
+            "value": 771192000000,
+            "format": "npr",
+            "role": "totalAssets",
+            "scope": "balance",
+            "year": "FY 2082/83"
+          }
+        ],
+        "note": "The report gives pre-tax profit, not net profit after tax. These FY 2082/83 figures are from the annual report and are kept separate from the audited FY 2081/82 net result in the profile."
+      },
+      {
+        "title": "Annual Status Review of Public Institutions 2083",
+        "period": "FY 2081/82",
+        "source": "Ministry of Finance · Nepal Electricity Authority",
+        "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%9C%E0%A4%A8%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A4%95%E0%A5%8B%20%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BF%E0%A4%A4%E0%A4%BF%20%E0%A4%B8%E0%A4%AE%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9_jrzz0ip.pdf",
+        "publishedAt": "2026-05-27",
+        "status": "Annual report",
+        "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
+      }
+    ]
+  },
+  "nepal-housing-company": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "34.92M",
+    "result": "-19.92M",
+    "resultType": "down"
+  },
+  "nepal-metals-company": {
+    "year": "Closed",
+    "revenue": "N/A",
+    "result": "N/A",
+    "resultType": "down",
+    "quarters": [
+      {
+        "label": "Q1",
+        "revenue": "N/A",
+        "result": "N/A",
+        "state": "Done"
+      },
+      {
+        "label": "Q2",
+        "revenue": "N/A",
+        "result": "N/A",
+        "state": "Done"
+      },
+      {
+        "label": "Q3",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q4",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      }
+    ]
+  },
+  "nepal-oil-corporation": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "366.05B",
+    "result": "13.68B",
+    "resultType": "up",
+    "financialFilings": [
+      {
+        "title": "Annual Status Review of Public Institutions 2083",
+        "period": "FY 2081/82",
+        "source": "Ministry of Finance · Nepal Oil Corporation",
+        "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%9C%E0%A4%A8%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A4%95%E0%A5%8B%20%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BF%E0%A4%A4%E0%A4%BF%20%E0%A4%B8%E0%A4%AE%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9_jrzz0ip.pdf",
+        "publishedAt": "2026-05-27",
+        "status": "Annual report",
+        "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
+      },
+      {
+        "title": "NOC Balance Sheet 2080/81",
+        "period": "FY 2080/81",
+        "source": "Nepal Oil Corporation",
+        "sourceUrl": "https://noc.org.np/publication",
+        "status": "Financial statement"
+      },
+      {
+        "title": "Annual financial reports archive · 2079/80 and earlier",
+        "period": "FY 2079/80–2074/75",
+        "source": "Nepal Oil Corporation",
+        "sourceUrl": "https://noc.org.np/publication",
+        "status": "Financial statement",
+        "note": "The official publications page lists annual reports and balance sheets for earlier fiscal years."
+      }
+    ]
+  },
+  "nepal-orind-magnesite-pvt-ltd": {
+    "year": "Closed",
+    "revenue": "N/A",
+    "result": "N/A",
+    "resultType": "down",
+    "quarters": [
+      {
+        "label": "Q1",
+        "revenue": "N/A",
+        "result": "N/A",
+        "state": "Done"
+      },
+      {
+        "label": "Q2",
+        "revenue": "N/A",
+        "result": "N/A",
+        "state": "Done"
+      },
+      {
+        "label": "Q3",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q4",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      }
+    ]
+  },
+  "nepal-purwadhar-nirman-company": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "117.55M",
+    "result": "38.85M",
+    "resultType": "up"
+  },
+  "nepal-stock-exchange-nepse": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "3.40B",
+    "result": "1.80B",
+    "resultType": "up",
+    "annualFinancials": [
+      {
+        "year": "FY 2077/78",
+        "result": "1.4097B",
+        "source": "NEPSE Restructuring Report 2082, net-profit chart",
+        "note": "Net profit after tax, reported in the five-year chart; annual revenue not transcribed here."
+      },
+      {
+        "year": "FY 2078/79",
+        "result": "1.1781B",
+        "source": "NEPSE Restructuring Report 2082, net-profit chart",
+        "note": "Net profit after tax, reported in the five-year chart; annual revenue not transcribed here."
+      },
+      {
+        "year": "FY 2079/80",
+        "result": "818.7M",
+        "source": "NEPSE Restructuring Report 2082, net-profit chart",
+        "note": "Net profit after tax, reported in the five-year chart; annual revenue not transcribed here."
+      },
+      {
+        "year": "FY 2080/81",
+        "revenue": "2.84B",
+        "result": "1.0137B",
+        "source": "NEPSE Restructuring Report 2082",
+        "note": "Operating income: NPR 2.74B from securities transactions plus NPR 94.5M from services. Net profit after tax is from the five-year chart. The report separately records NPR 563.3M in non-operating investment income."
+      },
+      {
+        "year": "FY 2081/82",
+        "revenue": "3.40B",
+        "result": "1.80B",
+        "source": "NEPSE Restructuring Report 2082",
+        "note": "Total income includes operating and investment income."
+      }
+    ],
+    "financialFilings": [
+      {
+        "title": "Restructuring Report 2082 · FY 2081/82 statements",
+        "period": "FY 2081/82",
+        "source": "Nepal Stock Exchange",
+        "sourceUrl": "https://giwmscdntwo.gov.np/media/pdf_upload/%E0%A4%A8%E0%A5%87%E0%A4%AA%E0%A5%8D%E0%A4%B8%E0%A5%87%20%E0%A4%AA%E0%A5%81%E0%A4%A8%E0%A4%B0%E0%A5%8D%E0%A4%B8%E0%A4%82%E0%A4%B0%E0%A4%9A%E0%A4%A8%E0%A4%BE%20%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A4%E0%A4%BF%E0%A4%B5%E0%A5%87%E0%A4%A6%E0%A4%A8_2ditykp.pdf",
+        "status": "Annual report",
+        "metrics": [
+          {
+            "label": "Total income",
+            "value": 3400000000,
+            "format": "npr",
+            "role": "revenue",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Net profit after tax",
+            "value": 1800000000,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          }
+        ],
+        "note": "Total income includes operating and investment income; it is not equivalent to sales revenue."
+      }
+    ]
+  },
+  "nepal-telecom": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "34.43B",
+    "result": "6.01B",
+    "resultType": "up"
+  },
+  "nepal-transport-and-warehouse-management-company": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "267.68M",
+    "result": "85.79M",
+    "resultType": "up"
+  },
+  "nepal-water-supply-corporation": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "854.29M",
+    "result": "-507.93M",
+    "resultType": "down",
+    "financialFilings": [
+      {
+        "title": "Annual Status Review of Public Institutions 2083",
+        "period": "FY 2081/82",
+        "source": "Ministry of Finance · Nepal Water Supply Corporation",
+        "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%9C%E0%A4%A8%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A4%95%E0%A5%8B%20%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BF%E0%A4%A4%E0%A4%BF%20%E0%A4%B8%E0%A4%AE%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9_jrzz0ip.pdf",
+        "publishedAt": "2026-05-27",
+        "status": "Annual report",
+        "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
+      },
+      {
+        "title": "Annual Report 2079",
+        "period": "FY 2079/80",
+        "source": "Nepal Water Supply Corporation",
+        "sourceUrl": "https://www.nwsc.gov.np/uploads/Download/1702373912.Annual%20report_NWSC_2023_final%20copy%20new%20%282%29_compressed_1-32.pdf",
+        "status": "Annual report",
+        "note": "Includes financial status and a three-year profit and loss table."
+      }
+    ]
+  },
+  "public-service-broadcasting-nepal": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "243.30M",
+    "result": "-133.54M",
+    "resultType": "down"
+  },
+  "rastriya-banijya-bank": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "27.31B",
+    "result": "2.84B",
+    "resultType": "up",
+    "financialFilings": [
+      {
+        "title": "Unaudited Financial Results · First Quarter 2083/84",
+        "period": "Q1 · FY 2083/84",
+        "source": "Rastriya Banijya Bank",
+        "sourceUrl": "https://www.rbb.com.np/uploads/images/report/1793591204-939091.pdf",
+        "publishedAt": "2026-10-17",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total operating income · group",
+            "value": 4751823682,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          },
+          {
+            "label": "Profit for the period · group",
+            "value": 1649637869,
+            "format": "npr",
+            "role": "periodResult",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          },
+          {
+            "label": "Earnings per share",
+            "value": 42.2,
+            "role": "eps",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          }
+        ],
+        "note": "Consolidated group figures for the quarter. These unaudited interim results are shown as a recent filing and do not replace the annual net result."
+      },
+      {
+        "title": "20th Annual Report 2081/82",
+        "period": "FY 2081/82",
+        "source": "Rastriya Banijya Bank",
+        "sourceUrl": "https://www.rbb.com.np/uploads/images/report/1768369080-361187.pdf",
+        "status": "Annual report",
+        "note": "Audited annual report with the full statement of profit or loss, financial position and historical indicators."
+      }
+    ]
+  },
+  "salt-trading-corporation": {
+    "year": "FY 2023/24",
+    "revenue": "3.31B",
+    "result": "Dividend 320M",
+    "resultType": "up",
+    "quarters": [
+      {
+        "label": "Q1",
+        "revenue": "820M",
+        "result": "Dividend 80M",
+        "state": "Done"
+      },
+      {
+        "label": "Q2",
+        "revenue": "830M",
+        "result": "Dividend 80M",
+        "state": "Done"
+      },
+      {
+        "label": "Q3",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      },
+      {
+        "label": "Q4",
+        "revenue": "Unavailable",
+        "result": "Not published",
+        "state": "Unknown"
+      }
+    ]
+  },
+  "securities-board-of-nepal-sebon": {
+    "year": "FY 2081/82 annual report; statutory regulator",
+    "revenue": "Not comparable",
+    "result": "Not applicable",
+    "resultType": "unknown",
+    "financialFilings": [
+      {
+        "title": "Annual Report · FY 2081/82",
+        "period": "FY 2081/82",
+        "source": "Securities Board of Nepal",
+        "sourceUrl": "https://www.sebon.gov.np/uploads/2025/12/31/FDIIz6hvv9Y0gsLIhLOiTwwtCroHO550wLKnde7M.pdf",
+        "publishedAt": "2025-12-31",
+        "status": "Annual report",
+        "note": "SEBON is a statutory regulator; commercial sales and profit comparisons do not apply."
+      }
+    ]
+  },
+  "social-security-fund-ssf": {
+    "year": "Statutory fund · established 2067 BS; governed by Act 2074",
+    "revenue": "Not comparable",
+    "result": "Not applicable",
+    "resultType": "unknown",
+    "publicFundFinancials": [
+      {
+        "year": "FY 2080/81",
+        "contributions": "2.149B",
+        "investmentIncome": "7.348B",
+        "operatingIncome": "10.681B",
+        "benefitsPaid": "761.4M",
+        "operatingExpenses": "955.5M",
+        "annualSurplus": "9.726B",
+        "totalAssets": "98.260B",
+        "fundReserves": "97.929B",
+        "source": "Social Security Fund Annual Report FY 2080/81, annual income and expenditure and balance sheet",
+        "sourceUrl": "https://ssf.gov.np/images/news/17341115869884_Annual%20report%202080-81.pdf",
+        "note": "The latest annual financial report currently listed by SSF is FY 2080/81. Annual surplus is fund-accounting surplus, not company profit. Total operating income includes contributions, interest income and welfare-fund income."
+      }
+    ],
+    "financialFilings": [
+      {
+        "title": "First-quarter report · FY 2081/82",
+        "period": "Q1 · FY 2081/82",
+        "source": "Social Security Fund",
+        "sourceUrl": "https://ssf.gov.np/list/quaterly-reports/first-quaterly-report-2081-82",
+        "status": "Quarterly report"
+      },
+      {
+        "title": "Annual Financial Statements · FY 2080/81",
+        "period": "FY 2080/81",
+        "source": "Social Security Fund",
+        "sourceUrl": "https://ssf.gov.np/images/news/17540403536367_FS%20of%202080_81_c.pdf",
+        "status": "Audited",
+        "metrics": [
+          {
+            "label": "Total income · audited statements",
+            "value": 2811903449,
+            "format": "npr",
+            "role": "other",
+            "scope": "annual",
+            "year": "FY 2080/81"
+          },
+          {
+            "label": "Net income · audited statements",
+            "value": 2639968155,
+            "format": "npr",
+            "role": "other",
+            "scope": "annual",
+            "year": "FY 2080/81"
+          }
+        ],
+        "note": "The audited statements report income and net income on their own basis. They are shown next to the Fund annual report totals because the two documents use different income definitions."
+      }
+    ]
+  },
+  "udayapur-cement-industries": {
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "145.01M",
+    "result": "-250.05M",
+    "resultType": "down"
+  }
+}

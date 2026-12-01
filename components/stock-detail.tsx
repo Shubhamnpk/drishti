@@ -25,6 +25,8 @@ import { sortRows, type SortKind } from '@/lib/table-sort'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { formatFiscalYearLabel } from '@/lib/fiscal-year'
 import { groupReportsByFy } from '@/lib/nepse'
+import { nepseDocumentUrl } from '@/lib/nepse-document'
+import { formatPercent } from '@/lib/financials/compare'
 import type {
   NepseCompanyFinancial,
   NepseCompanyProfile,
@@ -64,7 +66,7 @@ const PERIODS = [
   { label: '3 months', days: 90 },
   { label: '6 months', days: 182 },
   { label: '1 year', days: 365 },
-  { label: 'Since listing', days: null },
+  { label: '5 years', days: null },
 ] as const
 
 type RangeKey = (typeof RANGES)[number]['key']
@@ -177,6 +179,70 @@ function reportPeriod(report: NepseReport): string {
   return `${report.quarter || 'Quarterly'} ${report.fy}`
 }
 
+function reportPeriodKey(report: NepseReport): { fy: number; rank: number } | null {
+  if (report.type === 'Annual Report') return null
+  const fy = Number((report.fy.match(/\d{4}/) ?? ['0'])[0])
+  const rank = reportOrder(report) - fy * 10
+  return fy > 0 && rank >= 1 && rank <= 4 ? { fy, rank } : null
+}
+
+/** More filled fields wins when the feed lists the same period twice. */
+function reportCompleteness(report: NepseReport): number {
+  return [report.eps, report.pe, report.profit, report.revenue, report.net_worth_per_share, report.paid_up_capital]
+    .filter(value => value != null && Number.isFinite(value)).length
+}
+
+type QuarterChange = { percent: number; period: number }
+
+/**
+ * Quarter-on-quarter profit change.
+ *
+ * NEPSE prints profit year to date, so Q2 already contains Q1. Comparing the
+ * printed figures would describe the growth of a running total, not of the
+ * quarter. This derives the quarter-only amount (this filing minus the previous
+ * quarter's running total) and compares it with the previous quarter-only amount.
+ * Duplicate copies of a period share one result; the most complete copy feeds it.
+ */
+function buildQuarterChanges(reports: NepseReport[]): Map<NepseReport, QuarterChange | null> {
+  const best = new Map<string, NepseReport>()
+  for (const report of reports) {
+    const key = reportPeriodKey(report)
+    if (!key) continue
+    const id = `${key.fy}-${key.rank}`
+    const current = best.get(id)
+    if (!current || reportCompleteness(report) >= reportCompleteness(current)) best.set(id, report)
+  }
+
+  const ordered = [...best.entries()]
+    .map(([id, report]) => ({ id, report, ...reportPeriodKey(report)! }))
+    .sort((a, b) => a.fy - b.fy || a.rank - b.rank)
+
+  const changeById = new Map<string, QuarterChange | null>()
+  let previous: { fy: number; rank: number; cumulative: number | null; period: number | null } | null = null
+  for (const entry of ordered) {
+    const cumulative = entry.report.profit
+    let period: number | null = null
+    if (cumulative != null) {
+      if (entry.rank === 1) period = cumulative
+      else if (previous && previous.fy === entry.fy && previous.rank === entry.rank - 1 && previous.cumulative != null) {
+        period = cumulative - previous.cumulative
+      }
+    }
+    const percent = period != null && previous && previous.fy === entry.fy && previous.rank === entry.rank - 1 && previous.period != null && previous.period !== 0
+      ? ((period - previous.period) / Math.abs(previous.period)) * 100
+      : null
+    changeById.set(entry.id, percent == null || period == null ? null : { percent, period })
+    previous = { fy: entry.fy, rank: entry.rank, cumulative, period }
+  }
+
+  const result = new Map<NepseReport, QuarterChange | null>()
+  for (const report of reports) {
+    const key = reportPeriodKey(report)
+    result.set(report, key ? changeById.get(`${key.fy}-${key.rank}`) ?? null : null)
+  }
+  return result
+}
+
 function pctText(value: number | null | undefined): string {
   return value == null ? 'N/A' : `${value.toFixed(2)}%`
 }
@@ -273,6 +339,9 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
 
   const reports = financials ? [...financials.reports].sort((a, b) => reportOrder(b) - reportOrder(a)) : []
   const latestReport = reports[0] ?? null
+  const quarterChanges = useMemo(() => buildQuarterChanges(financials?.reports ?? []), [financials])
+  const latestChange = latestReport ? quarterChanges.get(latestReport) ?? null : null
+  const latestDocument = latestReport?.documents?.[0] ?? null
   const aboutSummary = profile?.profile?.trim()
     || `${stock.companyName} is listed in the ${sectorLabel(sector)} group on NEPSE.${profile?.address ? ` Its corporate office is at ${profile.address}.` : ''}${profile?.contact_person ? ` The exchange profile names ${profile.contact_person} as the contact person.` : ''}`
   const latestDividend = dividends[0] ?? null
@@ -567,13 +636,34 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                   <span className="stock-card-label">Latest reported results</span>
                   <span className="muted" style={{ marginTop: 0, fontSize: '.58rem' }}>
                     {reportPeriod(latestReport)}
+                    {latestDocument && (
+                      <>
+                        {' · '}
+                        <a
+                          href={nepseDocumentUrl(latestDocument.path)}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '.15rem', color: 'var(--accent)', fontWeight: 650 }}
+                        >
+                          Open source PDF <ExternalLink size={10} />
+                        </a>
+                      </>
+                    )}
                   </span>
                 </div>
                 <div className="stock-fin-stats">
                   <div><span>Latest EPS</span><strong>{latestReport.eps == null ? 'N/A' : formatNpr(latestReport.eps)}</strong></div>
                   <div><span>P/E ratio</span><strong>{latestReport.pe == null ? 'N/A' : latestReport.pe.toFixed(2)}</strong></div>
                   <div><span>Net worth / share</span><strong>{latestReport.net_worth_per_share == null ? 'N/A' : formatNpr(latestReport.net_worth_per_share)}</strong></div>
-                  <div><span>Profit</span><strong>{latestReport.profit == null ? 'N/A' : formatNpr(latestReport.profit)}</strong></div>
+                  <div>
+                    <span>Profit</span>
+                    <strong>{latestReport.profit == null ? 'N/A' : formatNpr(latestReport.profit)}</strong>
+                    {latestChange && (
+                      <small style={{ display: 'block', marginTop: '.15rem', fontSize: '.52rem', color: 'var(--text-tertiary)' }}>
+                        QoQ <b className={latestChange.percent >= 0 ? 'positive' : 'negative'}>{formatPercent(latestChange.percent)}</b>
+                      </small>
+                    )}
+                  </div>
                 </div>
                 <div className="stock-fy-groups">
                   {fyGroups.map(group => {
@@ -608,18 +698,42 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                         <div style={{ overflowX: 'auto' }}>
                           <table className="stock-data-table">
                             <thead>
-                              <tr><th>Period</th><th>EPS</th><th>P/E</th><th>Profit</th><th>Net worth</th></tr>
+                              <tr><th>Period</th><th>EPS</th><th>P/E</th><th>Profit</th><th>QoQ</th><th>Net worth</th><th>Source</th></tr>
                             </thead>
                             <tbody>
-                              {rows.map((report, index) => (
-                                <tr key={`${group.fy}-${report.quarter}-${report.type}-${index}`}>
-                                  <td>{report.type === 'Annual Report' ? `Annual ${report.fy}` : reportPeriod(report)}</td>
-                                  <td>{report.eps == null ? 'N/A' : formatNpr(report.eps)}</td>
-                                  <td>{report.pe == null ? 'N/A' : report.pe.toFixed(2)}</td>
-                                  <td className={report.profit != null && report.profit < 0 ? 'negative' : undefined}>{report.profit == null ? 'N/A' : formatNpr(report.profit)}</td>
-                                  <td>{report.net_worth_per_share == null ? 'N/A' : formatNpr(report.net_worth_per_share)}</td>
-                                </tr>
-                              ))}
+                              {rows.map((report, index) => {
+                                const change = quarterChanges.get(report) ?? null
+                                const document = report.documents?.[0]
+                                return (
+                                  <tr key={`${group.fy}-${report.quarter}-${report.type}-${index}`}>
+                                    <td>{report.type === 'Annual Report' ? `Annual ${report.fy}` : reportPeriod(report)}</td>
+                                    <td>{report.eps == null ? 'N/A' : formatNpr(report.eps)}</td>
+                                    <td>{report.pe == null ? 'N/A' : report.pe.toFixed(2)}</td>
+                                    <td className={report.profit != null && report.profit < 0 ? 'negative' : undefined}>{report.profit == null ? 'N/A' : formatNpr(report.profit)}</td>
+                                    <td title={change ? `Quarter-only profit ${formatNpr(change.period)}` : undefined}>
+                                      {change
+                                        ? <span className={change.percent >= 0 ? 'positive' : 'negative'}>{formatPercent(change.percent)}</span>
+                                        : <span className="muted">N/A</span>}
+                                    </td>
+                                    <td>{report.net_worth_per_share == null ? 'N/A' : formatNpr(report.net_worth_per_share)}</td>
+                                    <td>
+                                      {document
+                                        ? (
+                                          <a
+                                            href={nepseDocumentUrl(document.path)}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            title="Open the filed PDF on NEPSE"
+                                            style={{ display: 'inline-flex', alignItems: 'center', gap: '.15rem', color: 'var(--accent)', fontWeight: 650 }}
+                                          >
+                                            PDF <ExternalLink size={9} />
+                                          </a>
+                                        )
+                                        : <span className="muted">N/A</span>}
+                                    </td>
+                                  </tr>
+                                )
+                              })}
                             </tbody>
                           </table>
                         </div>
@@ -627,6 +741,9 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                     )
                   })}
                 </div>
+                <p className="muted" style={{ margin: '.35rem 0 0', fontSize: '.55rem', lineHeight: 1.45 }}>
+                  QoQ compares quarter-only profit with the previous quarter. NEPSE reports profit year to date, so Q4 is the full-year total. A PDF source opens the filing on NEPSE.
+                </p>
               </>
             ) : (
               <p className="muted" style={{ marginTop: '.2rem' }}>Financial reports are not published in the market feed for this symbol.</p>

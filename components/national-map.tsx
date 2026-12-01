@@ -1285,7 +1285,7 @@ export function NationalMap() {
     router.push('/')
   }, [router])
   const [basemap, setBasemap] = useState<BasemapKey>('satellite')
-  const [mapMode, setMapMode] = useState<'2d' | '3d'>(initialMapView?.mapMode ?? '3d')
+  const [mapMode, setMapMode] = useState<'2d' | '3d'>(initialMapView?.mapMode === '2d' ? '2d' : '3d')
   const map3dRef = useRef<MapLibreMap | null>(null)
   const autoZoomPending = useRef(false)
   const [districtQuiet, setDistrictQuiet] = useState(false)

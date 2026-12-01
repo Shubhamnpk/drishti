@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { companies, projects, slugify } from '@/lib/data'
-import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
-import { fetchNepseSectorMap } from '@/lib/nepse'
+import { DISTRICTS, PROVINCES } from '@/lib/geo-constants'
+import { fetchNepseSectorMap, fetchNepseStocks, fetchNepseTopBrokers } from '@/lib/nepse'
+import { resolveCompanyFinancials } from '@/lib/financials'
 import { SITE_URL } from '@/lib/site'
 
 /** Live feeds move, so the sitemap is refreshed a few times a day. */
@@ -18,44 +19,83 @@ function entry(path: string, priority: number, changeFrequency: Entry['changeFre
   }
 }
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+/** `18 Nov 2026` or `2026-11-18`, or nothing if the text is not a date. */
+function parseRecordDate(value: string | null | undefined): Date | undefined {
+  if (!value) return undefined
+  const iso = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (iso) {
+    const date = new Date(Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])))
+    return Number.isNaN(date.getTime()) ? undefined : date
+  }
+  const match = value.trim().match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$/)
+  if (!match) return undefined
+  const month = MONTHS.indexOf(match[2].toLowerCase())
+  if (month < 0) return undefined
+  const date = new Date(Date.UTC(Number(match[3]), month, Number(match[1])))
+  return Number.isNaN(date.getTime()) ? undefined : date
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date()
-
+  // No lastModified on evergreen hub pages: a build timestamp is not a change.
   const core = [
-    '/', '/companies', '/projects', '/economy', '/market', '/market/brokers', '/market/floor-sheet', '/places', '/map',
+    '/', '/companies', '/projects', '/economy', '/market', '/market/brokers', '/places', '/map',
     '/procurement', '/datasets', '/sources', '/environment', '/disasters', '/calendar', '/releases', '/about', '/news',
-  ].map((path) => entry(path, path === '/' ? 1 : 0.8, 'daily', now))
+  ].map((path) => entry(path, path === '/' ? 1 : 0.8, 'daily'))
 
-  // Include every local unit so search crawlers can discover the complete places directory.
+  // The floor sheet is a live contract feed that changes every session, so it
+  // gets a modest crawl hint instead of competing with the stable hubs.
+  core.push(entry('/market/floor-sheet', 0.5, 'weekly'))
+
+  // Provinces and districts only. The 753 palika pages are thin directory
+  // stubs and stay reachable from /places and their district page.
   const places = [
     ...PROVINCES.map(({ slug }) => entry(`/provinces/${slug}`, 0.7, 'weekly')),
     ...DISTRICTS.map(({ slug }) => entry(`/districts/${slug}`, 0.6, 'weekly')),
-    ...LOCAL_UNITS.flatMap((unit) => {
-      const district = DISTRICTS.find((item) => item.name === unit.district)
-      return district ? [entry(`/districts/${district.slug}/${unit.slug}`, 0.5, 'monthly')] : []
-    }),
   ]
 
   const entities = [
-    ...companies.map(({ name }) => entry(`/companies/${slugify(name)}`, 0.6, 'monthly')),
-    ...projects.map(({ name }) => entry(`/projects/${slugify(name)}`, 0.6, 'monthly')),
+    ...companies.map(company => {
+      const lastUpdated = resolveCompanyFinancials(company).lastUpdated
+      return entry(`/companies/${slugify(company.name)}`, 0.6, 'monthly', parseRecordDate(lastUpdated))
+    }),
+    ...projects.map(project => entry(`/projects/${slugify(project.name)}`, 0.6, 'monthly', parseRecordDate(project.updated))),
   ]
 
   // Live families are fetched defensively: one dead upstream must never break
   // the whole sitemap, it just drops that family for this build.
   //
   // Deliberately NOT listed: individual NEPSE symbols, procurement agencies and
-  // DHM weather stations. That is ~500 extra URLs whose pages churn daily, are They stay reachable from
-  // /market, /procurement and /environment for people, but carry noindex so
-  // crawlers leave them alone.
-  const [sectors] = await Promise.allSettled([fetchNepseSectorMap()])
+  // DHM weather stations. That is ~500 extra URLs whose pages churn daily and
+  // carry noindex; they stay reachable from /market, /procurement and
+  // /environment for people, but crawlers leave them alone. Broker pages are
+  // listed: each is a distinct member profile with its own turnover, branches
+  // and contact record, not a duplicate of a shared template.
+  const [stocks, sectors, brokerFeed] = await Promise.allSettled([
+    fetchNepseStocks(),
+    fetchNepseSectorMap(),
+    fetchNepseTopBrokers(),
+  ])
 
   const market: Entry[] = []
-  if (sectors.status === 'fulfilled') {
-    for (const sector of new Set(Object.values(sectors.value))) {
-      market.push(entry(`/market/sector/${encodeURIComponent(sector)}`, 0.5, 'daily', now))
+  if (stocks.status === 'fulfilled' && sectors.status === 'fulfilled') {
+    // A sector link only belongs here if the sector page has constituents;
+    // the page 404s on an empty sector, and "Government Bond" is one.
+    const populated = new Set(
+      stocks.value.map(stock => (sectors.value[stock.symbol.toUpperCase()] ?? stock.sector ?? 'Others').trim()),
+    )
+    for (const sector of populated) {
+      market.push(entry(`/market/sector/${encodeURIComponent(sector)}`, 0.5, 'daily'))
     }
   }
 
-  return [...core, ...places, ...entities, ...market]
+  const brokers: Entry[] =
+    brokerFeed.status === 'fulfilled'
+      ? brokerFeed.value
+          .filter(broker => Number.isFinite(broker.memberCode) && broker.memberCode > 0)
+          .map(broker => entry(`/market/brokers/${broker.memberCode}`, 0.5, 'daily'))
+      : []
+
+  return [...core, ...places, ...entities, ...market, ...brokers]
 }

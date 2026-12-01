@@ -240,7 +240,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               { label: 'Budget', value: formatNprText(project.budget), extra: project.budgetNote ? null : parseBudgetCr(project.budget) != null ? formatNpr(parseBudgetCr(project.budget)! * 1e7) : null, note: project.budgetNote },
               { label: 'Spent', value: formatNprText(project.spent), extra: utilizationPct(project.spent, project.budget) != null ? `${utilizationPct(project.spent, project.budget)}% utilized` : parseBudgetCr(project.spent) != null ? formatNpr(parseBudgetCr(project.spent)! * 1e7) : null, note: project.spentNote },
               { label: 'Target', value: formatNprText(project.target), extra: null },
-              { label: 'Updated', value: project.updated, extra: null },
+              { label: 'Last updated', value: project.updated, extra: null },
               { label: 'Progress', value: projectProgressLabel(project), extra: null },
             ].map(s => (
               <div key={s.label} className="bg-sunken rounded-[10px]" style={{ padding: '.75rem .85rem' }}>

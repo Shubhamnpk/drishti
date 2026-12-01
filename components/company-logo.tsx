@@ -20,6 +20,8 @@ export function CompanyLogo({
   if (!src || failed) {
     return (
       <span
+        aria-hidden="true"
+        title={alt}
         style={{
           display: 'grid',
           placeItems: 'center',
@@ -38,6 +40,8 @@ export function CompanyLogo({
 
   return (
     <span
+      aria-hidden="true"
+      title={alt}
       className="border border-line-light bg-white"
       style={{
         display: 'grid',
@@ -53,11 +57,15 @@ export function CompanyLogo({
     >
       <img
         src={src}
-        alt={alt}
+        alt=""
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
         style={{ position: 'relative', width: '100%', height: '100%', objectFit: 'contain' }}
+        // Some hosts serve a file with an image extension that no decoder can
+        // read. The browser reports a load with no intrinsic size instead of an
+        // error, so the broken glyph and its alt text would sit beside the name.
+        onLoad={event => { if (!event.currentTarget.naturalWidth) setFailed(true) }}
         onError={() => setFailed(true)}
       />
     </span>

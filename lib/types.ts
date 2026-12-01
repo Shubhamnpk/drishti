@@ -9,6 +9,44 @@ export type CompanyAnnualFinancial = {
   note?: string
 }
 
+export type CompanyFinancialFiling = {
+  title: string
+  period: string
+  source: string
+  sourceUrl: string
+  publishedAt?: string
+  status?: 'Audited' | 'Unaudited' | 'Annual report' | 'Financial statement' | 'Quarterly report'
+  metrics?: CompanyFinancialMetric[]
+  note?: string
+}
+
+export type CompanyFinancialMetricRole =
+  | 'revenue'
+  | 'netResult'
+  | 'profitBeforeTax'
+  | 'operatingIncome'
+  | 'totalAssets'
+  | 'periodResult'
+  | 'eps'
+  | 'expenses'
+  | 'contributions'
+  | 'investmentIncome'
+  | 'claimsSubmitted'
+  | 'benefitsPaid'
+  | 'annualSurplus'
+  | 'fundReserves'
+  | 'other'
+
+export type CompanyFinancialMetric = {
+  label: string
+  value: number | string
+  format?: 'npr' | 'number'
+  /** Only tagged annual revenue/net-result metrics feed the company directory summary. */
+  role?: CompanyFinancialMetricRole
+  scope?: 'annual' | 'quarterly' | 'cumulative' | 'balance'
+  year?: string
+}
+
 export type PublicFundFinancialYear = {
   year: string
   contributions?: string
@@ -42,6 +80,7 @@ export type Company = {
   quarters: { label: string; revenue: string; result: string; state: CheckState }[]
   annualFinancials?: CompanyAnnualFinancial[]
   publicFundFinancials?: PublicFundFinancialYear[]
+  financialFilings?: CompanyFinancialFiling[]
 }
 
 export type OwnershipSlice = { label: string; percent: number; kind: 'government' | 'public' | 'other' }
@@ -178,6 +217,12 @@ export type NepseCompanyProfile = {
   status?: string
 }
 
+export type NepseReportDocument = {
+  submitted_date?: string
+  /** Stored path, e.g. `Company_Ltd/Report Upload/2026-05-12/NEPSE_001091_...pdf`. */
+  path: string
+}
+
 export type NepseReport = {
   type: string // 'Quarterly Report' | 'Annual Report'
   quarter: string
@@ -189,6 +234,7 @@ export type NepseReport = {
   profit: number | null
   revenue?: number | null
   net_worth_per_share: number | null
+  documents?: NepseReportDocument[]
 }
 
 export type NepseCompanyFinancial = {

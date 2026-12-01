@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
-import { CompaniesList, type LatestCompanyFinancial } from '@/components/companies-list'
+import { CompaniesList } from '@/components/companies-list'
 import { companies } from '@/lib/data'
 import { symbolForCompany } from '@/lib/company-symbols'
-import { fetchNepseCompanyFinancials, fetchNepseStocks, latestAnnualCompanyResult } from '@/lib/nepse'
+import { fetchNepseCompanyFinancials, fetchNepseStocks } from '@/lib/nepse'
+import { resolveCompanyFinancials, toDirectoryFinancials, type DirectoryFinancials } from '@/lib/financials'
 import { pageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
@@ -12,7 +13,6 @@ export const metadata: Metadata = pageMetadata({
 })
 
 export default async function CompaniesPage() {
-  const latestFinancials: Record<string, LatestCompanyFinancial> = {}
   const [financials, stocks] = await Promise.all([fetchNepseCompanyFinancials(), fetchNepseStocks()])
   const bySymbol = new Map(financials.map(entry => [entry.symbol.toUpperCase(), entry]))
   const trackedListings = companies.flatMap(company => {
@@ -25,20 +25,14 @@ export default async function CompaniesPage() {
     nepseRanks[listing.company] = { rank: index + 1, symbol: listing.symbol }
   })
 
-  for (const company of companies) {
-    const symbol = symbolForCompany(company.name)
-    const reports = symbol ? bySymbol.get(symbol)?.reports ?? [] : []
-    const latest = latestAnnualCompanyResult(reports)
-    if (!latest) continue
+  // One resolver for every entity, live NEPSE filings included.
+  const companyFinancials: Record<string, DirectoryFinancials> = Object.fromEntries(
+    companies.map(company => {
+      const symbol = symbolForCompany(company.name)
+      const reports = symbol ? bySymbol.get(symbol)?.reports : undefined
+      return [company.name, toDirectoryFinancials(resolveCompanyFinancials(company, reports))] as const
+    }),
+  )
 
-    latestFinancials[company.name] = {
-      profit: latest.profit,
-      quarter: latest.basis === 'annual' ? 'annual report' : 'Q total',
-      fy: latest.fy || 'Unknown',
-      fyNepali: latest.fyNepali,
-      annual: true,
-    }
-  }
-
-  return <CompaniesList latestFinancials={latestFinancials} nepseRanks={nepseRanks} />
+  return <CompaniesList companyFinancials={companyFinancials} nepseRanks={nepseRanks} />
 }

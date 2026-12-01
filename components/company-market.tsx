@@ -1,18 +1,21 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { TrendingUp, TrendingDown, ExternalLink, Activity, LineChart as LineChartIcon, Building2, MapPin, Phone, FileText } from 'lucide-react'
+import { Fragment, createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { TrendingUp, TrendingDown, ExternalLink, Activity, ChevronDown, LineChart as LineChartIcon, Building2, MapPin, Phone, FileText } from 'lucide-react'
 import { LineChart } from '@/components/charts'
 import { StatusBadge } from '@/components/shared'
 import {
   fetchNepseStocks, fetchNepseCompanyFinancials, fetchNepseCompanyProfiles,
-  fetchNepseIndex, fetchLtpRecent, formatNprAmount, formatNumber, groupReportsByFy, latestAnnualCompanyResult, sortReportsByPeriod,
+  fetchNepseIndex, fetchLtpRecent, formatNprAmount, formatNumber,
 } from '@/lib/nepse'
 import { symbolForCompany } from '@/lib/company-symbols'
-import { formatNprOrNA, formatNprText } from '@/lib/currency'
-import { formatFiscalYearLabel } from '@/lib/fiscal-year'
+import { formatNprOrNA } from '@/lib/currency'
 import type { NepseStock, NepseCompanyProfile, NepseReport, Company } from '@/lib/types'
 import { getCompanyCategory } from '@/lib/company-categories'
+import {
+  annualChange, auditLabel, buildPeriodTable, formatMoney, formatPercent, formatRatio, fyLabel, latestPeriodValue, originLabel, originOf, parseMoney, previousYear, quarterRank, resolveCompanyFinancials,
+  type CompanyFinancials, type FinancialFiling, type FinancialSlot, type FinancialValue, type FinancialYear, type PeriodValue,
+} from '@/lib/financials'
 
 export type CompanyMarket = {
   stock: NepseStock | null
@@ -23,13 +26,19 @@ export type CompanyMarket = {
   indexLine: string | null
   loading: boolean
   notListed: boolean
+  financials: CompanyFinancials
 }
 
 const CompanyMarketContext = createContext<CompanyMarket | null>(null)
 
-export function CompanyMarketProvider({ companyName, children }: { companyName: string; children: ReactNode }) {
-  const market = useCompanyMarket(companyName)
-  return <CompanyMarketContext.Provider value={market}>{children}</CompanyMarketContext.Provider>
+export function CompanyMarketProvider({ company, children }: { company: Company; children: ReactNode }) {
+  const market = useCompanyMarket(company.name)
+  const financials = useMemo(
+    () => resolveCompanyFinancials(company, market.reports),
+    [company, market.reports],
+  )
+  const value = useMemo<CompanyMarket>(() => ({ ...market, financials }), [market, financials])
+  return <CompanyMarketContext.Provider value={value}>{children}</CompanyMarketContext.Provider>
 }
 
 function useCompanyMarketContext() {
@@ -38,38 +47,64 @@ function useCompanyMarketContext() {
   return market
 }
 
+/** Fiscal period of the headline figure. Never renders `company.year` free text. */
 export function CompanyFinancialYear({ company }: { company: Company }) {
-  const { reports } = useCompanyMarketContext()
-  const latest = latestAnnualCompanyResult(reports ?? [])
-  return <>{latest?.fy ? `FY ${formatFiscalYearLabel(latest.fy, latest.fyNepali)}` : formatFiscalYearLabel(company.year)}</>
+  const { financials } = useCompanyMarketContext()
+  const fy = financials.headline?.fy ?? financials.result?.fy ?? financials.years[0]?.fy ?? null
+  if (!fy) return <>Not filed</>
+  return <>FY {fyLabel(fy)}</>
 }
 
-export function CompanyLiveResult({ company }: { company: Company }) {
-  const { reports, loading } = useCompanyMarketContext()
-  const latestAnnual = latestAnnualCompanyResult(reports ?? [])
-  const live = !loading && latestAnnual != null
-  const profit = live ? latestAnnual.profit : null
-  const positive = live ? profit! >= 0 : !/^\s*-/.test(company.result)
-  const unknown = !live && company.resultType === 'unknown'
-  const tint = unknown ? 'var(--text-secondary)' : positive ? 'var(--primary)' : 'var(--danger)'
-  const label = live
-    ? `Annual net result · FY ${formatFiscalYearLabel(latestAnnual.fy, latestAnnual.fyNepali)}`
-    : `Net result · ${company.year}`
-  const value = live ? formatNprAmount(profit) : formatNprOrNA(company.result)
-
+/** The inflow card in the hero stats grid. */
+export function CompanyRevenue({ company }: { company: Company }) {
+  const { financials } = useCompanyMarketContext()
+  const metric = financials.headline
+  const label = metric?.label ?? financials.vocabulary.inflow
   return <>
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: '.62rem', fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: tint }}>
-      {unknown ? <FileText size={13} /> : positive ? <TrendingUp size={13} /> : <TrendingDown size={13} />} {label}
-    </span>
-    <strong style={{ display: 'block', marginTop: '.35rem', fontSize: '1.65rem', fontWeight: 800, letterSpacing: '-.03em', lineHeight: 1, color: tint }}>{value}</strong>
-    <span style={{ display: 'block', marginTop: '.35rem', fontSize: '.66rem', color: tint, opacity: .8 }}>
-      {live ? `Reported by NEPSE · ${symbolForCompany(company.name)}` : loading ? `Checking latest NEPSE filings · fallback: ${company.source}` : unknown ? 'Result not reported' : positive ? 'Profitable' : company.operatingStatus === 'Closed' ? 'No operations' : 'Loss-making'}
+    <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>{label}</span>
+    <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '.15rem', letterSpacing: '-.02em' }}>
+      {metric ? formatMoney(metric.value) : 'Not reported'}
+    </strong>
+    <span className="text-secondary" style={{ fontSize: '.64rem' }}>
+      {metric ? `${fyLabel(metric.fy)} · ${auditLabel(metric.audit)}` : 'No annual figure published'}
     </span>
   </>
 }
 
+/** The hero result card. Reads the resolved record, nothing else. */
+export function CompanyLiveResult({ company }: { company: Company }) {
+  const { financials, loading } = useCompanyMarketContext()
+  const result = financials.result
+  const resultAmount = result ? parseMoney(result.value) : null
+  const positive = resultAmount != null && resultAmount >= 0
+  const tint = resultAmount == null ? 'var(--text-secondary)' : positive ? 'var(--primary)' : 'var(--danger)'
+  const label = result ? `${result.label} · ${fyLabel(result.fy)}` : financials.vocabulary.result
+  const filing = financials.latestValuedFiling
+
+  return <>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: '.62rem', fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: tint }}>
+      {result == null ? <FileText size={13} /> : positive ? <TrendingUp size={13} /> : <TrendingDown size={13} />} {label}
+    </span>
+    <strong style={{ display: 'block', marginTop: '.35rem', fontSize: '1.65rem', fontWeight: 800, letterSpacing: '-.03em', lineHeight: 1, color: tint }}>
+      {result ? formatMoney(result.value) : 'N/A'}
+    </strong>
+    <span style={{ display: 'block', marginTop: '.35rem', fontSize: '.66rem', color: tint, opacity: .8 }}>
+      {result
+        ? `${auditLabel(result.audit)} · ${result.source}`
+        : loading
+          ? 'Checking filings…'
+          : 'Result not reported'}
+    </span>
+    {filing && (
+      <span className="text-secondary" style={{ display: 'block', marginTop: '.45rem', fontSize: '.64rem', lineHeight: 1.5 }}>
+        Latest figures: {filing.period} · FY {fyLabel(filing.fy)}
+      </span>
+    )}
+  </>
+}
+
 /** Single NEPSE data load per company: match by name, then filings + profile + index + history. */
-export function useCompanyMarket(companyName: string): CompanyMarket {
+export function useCompanyMarket(companyName: string): Omit<CompanyMarket, 'financials'> {
   const [stock, setStock] = useState<NepseStock | null>(null)
   const [reports, setReports] = useState<NepseReport[] | null>(null)
   const [profile, setProfile] = useState<NepseCompanyProfile | null>(null)
@@ -156,7 +191,7 @@ export function MarketSection({ market }: { market: CompanyMarket }) {
         <p className="eyebrow" style={{ margin: 0 }}>MARKET PERFORMANCE</p>
         <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.15rem', margin: '.2rem 0 0' }}>No live NEPSE match</h2>
         <p className="muted" style={{ marginTop: '.4rem' }}>
-          No verified symbol currently matches this company in the exact-symbol tracker. It may be unlisted, inactive, or awaiting verification; the MoF annual figures below remain available.
+          No verified symbol currently matches this company in the exact-symbol tracker. It may be unlisted, inactive, or awaiting verification; the published financial record below remains available.
         </p>
         <a href="https://nepalstock.com" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', marginTop: '.6rem', fontSize: '.68rem', fontWeight: 600 }} className="text-primary">
           Search NEPSE <ExternalLink size={12} />
@@ -169,7 +204,8 @@ export function MarketSection({ market }: { market: CompanyMarket }) {
   const dayRange = stock.high > stock.low ? Math.min(100, Math.max(0, ((stock.ltp - stock.low) / (stock.high - stock.low)) * 100)) : null
   const histMin = history?.length ? Math.min(...history.map(h => h.close)) : null
   const histMax = history?.length ? Math.max(...history.map(h => h.close)) : null
-  const latestAnnual = latestAnnualCompanyResult(market.reports ?? [])
+  const resolvedResult = market.financials.result
+  const resolvedAmount = resolvedResult ? parseMoney(resolvedResult.value) : null
 
   return (
     <section className="panel" id="market-performance">
@@ -215,10 +251,10 @@ export function MarketSection({ market }: { market: CompanyMarket }) {
         </div>
         <div style={{ padding: '.6rem' }} className="bg-sunken rounded-[8px]">
           <span style={{ fontSize: '.6rem', letterSpacing: '.06em', textTransform: 'uppercase' }} className="text-tertiary">Latest annual result</span>
-          <strong style={{ display: 'block', fontSize: '.8rem', marginTop: '.1rem' }} className={(latestAnnual?.profit ?? 0) >= 0 ? 'positive' : 'negative'}>
-            {latestAnnual ? formatNprAmount(latestAnnual.profit) : 'N/A'}
+          <strong style={{ display: 'block', fontSize: '.8rem', marginTop: '.1rem' }} className={resolvedAmount == null ? 'text-tertiary' : resolvedAmount >= 0 ? 'positive' : 'negative'}>
+            {resolvedResult ? formatMoney(resolvedResult.value) : 'N/A'}
           </strong>
-          <span style={{ fontSize: '.62rem' }} className="text-secondary">{latestAnnual ? `FY ${formatFiscalYearLabel(latestAnnual.fy, latestAnnual.fyNepali)} · ${latestAnnual.basis === 'annual' ? 'Annual filing' : 'Q1–Q4 total'}` : 'No full-year filing yet'}</span>
+          <span style={{ fontSize: '.62rem' }} className="text-secondary">{resolvedResult ? `${resolvedResult.label} · FY ${fyLabel(resolvedResult.fy)}` : 'No full-year figure yet'}</span>
         </div>
       </div>
 
@@ -242,204 +278,350 @@ export function MarketSection({ market }: { market: CompanyMarket }) {
   )
 }
 
-/** ── Quarterly reports: NEPSE filings first, MoF table as fallback ── */
-export function FilingsSection({ market, company }: { market: CompanyMarket; company: Company }) {
-  const { reports, loading } = market
-  if (loading) return null
-  if (company.publicFundFinancials?.length) {
-    const metrics = [
-      ['Contributions', 'contributions'],
-      ['Investment income', 'investmentIncome'],
-      ['Total operating income', 'operatingIncome'],
-      ['Claims submitted', 'claimsSubmitted'],
-      ['Benefits paid', 'benefitsPaid'],
-      ['Operating expenses', 'operatingExpenses'],
-      ['Annual fund surplus', 'annualSurplus'],
-      ['Total assets', 'totalAssets'],
-      ['Fund reserves', 'fundReserves'],
-    ] as const
-    return (
-      <section className="panel">
-        <p className="eyebrow" style={{ margin: 0 }}>PUBLIC FUND FINANCIALS</p>
-        <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.15rem', margin: '.2rem 0 0' }}>Annual fund statements</h2>
-        <p className="muted" style={{ marginTop: '.25rem' }}>Fund income, benefits and balances from published annual reports. These are not company revenue or profit.</p>
-        <div style={{ marginTop: '.75rem' }}>
-          {[...company.publicFundFinancials].reverse().map((annual) => (
-            <details key={annual.year} className="border border-line-light rounded-[8px]" style={{ marginTop: '.45rem' }}>
-              <summary style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', cursor: 'pointer', listStyle: 'none', padding: '.7rem .8rem', background: 'var(--bg-sunken)' }}>
-                <strong style={{ minWidth: 120, fontSize: '.78rem' }}>{annual.year}</strong>
-                {annual.operatingIncome && <span style={{ display: 'grid', gap: '.12rem', fontSize: '.68rem' }}><small className="text-tertiary">Operating income</small><strong>{formatNprOrNA(annual.operatingIncome)}</strong></span>}
-                {annual.annualSurplus && <span style={{ display: 'grid', gap: '.12rem', fontSize: '.68rem' }}><small className="text-tertiary">Fund surplus</small><strong className="positive">{formatNprOrNA(annual.annualSurplus)}</strong></span>}
-                {annual.claimsSubmitted && <span style={{ display: 'grid', gap: '.12rem', fontSize: '.68rem' }}><small className="text-tertiary">Claims submitted</small><strong>{formatNprOrNA(annual.claimsSubmitted)}</strong></span>}
-                {annual.totalAssets && <span style={{ display: 'grid', gap: '.12rem', fontSize: '.68rem' }}><small className="text-tertiary">Total assets</small><strong>{formatNprOrNA(annual.totalAssets)}</strong></span>}
-                <span className="text-tertiary" style={{ marginLeft: 'auto', fontSize: '.62rem' }}>Report details</span>
-              </summary>
-              <div style={{ padding: '.7rem .8rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '.5rem' }}>
-                  {metrics.map(([label, key]) => {
-                    const value = annual[key]
-                    return value ? <div key={key} className="bg-sunken rounded-[8px]" style={{ padding: '.55rem .65rem' }}>
-                      <small className="text-tertiary" style={{ display: 'block', fontSize: '.62rem' }}>{label}</small>
-                      <strong style={{ display: 'block', marginTop: '.12rem', fontSize: '.78rem' }}>{formatNprOrNA(value)}</strong>
-                    </div> : null
-                  })}
-                </div>
-                {annual.note && <p className="text-secondary" style={{ margin: '.6rem 0 .25rem', fontSize: '.7rem', lineHeight: 1.6 }}>{annual.note}</p>}
-                <span className="text-tertiary" style={{ fontSize: '.66rem' }}>Source: {annual.source}</span>
-                <a href={annual.sourceUrl} data-doc="true" data-title={`${company.name} ${annual.year} Annual Statement`} target="_blank" rel="noreferrer" className="text-primary" style={{ marginLeft: '.45rem', fontSize: '.68rem' }}>Open report ↗</a>
-              </div>
-            </details>
-          ))}
+function ValueChip({ value }: { value: FinancialValue }) {
+  return (
+    <span className="bg-card rounded-[7px]" style={{ display: 'grid', gap: '.12rem', padding: '.42rem .52rem' }}>
+      <small className="text-tertiary" style={{ fontSize: '.57rem' }}>{value.label}</small>
+      <strong style={{ fontSize: '.71rem', fontVariantNumeric: 'tabular-nums' }}>{formatMoney(value.value)}</strong>
+    </span>
+  )
+}
+
+function FilingCard({ filing }: { filing: FinancialFiling }) {
+  return (
+    <article className="bg-sunken border border-line-light rounded-[9px]" style={{ padding: '.7rem .8rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '.6rem', flexWrap: 'wrap' }}>
+        <div style={{ minWidth: 0 }}>
+          <strong style={{ display: 'block', fontSize: '.72rem' }}>{filing.title}</strong>
+          <span className="text-tertiary" style={{ display: 'block', marginTop: '.15rem', fontSize: '.62rem' }}>
+            {filing.period}{filing.fy ? ` · FY ${fyLabel(filing.fy)}` : ''} · {filing.source}
+            {filing.publishedAt ? ` · Published ${filing.publishedAt}` : ' · Date not published'}
+          </span>
         </div>
-      </section>
-    )
+        {filing.statusLabel && (
+          <span className="bg-card border border-line-light rounded-[20px] text-secondary" style={{ padding: '.18rem .45rem', fontSize: '.58rem', whiteSpace: 'nowrap' }}>{filing.statusLabel}</span>
+        )}
+      </div>
+      {filing.metrics.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '.4rem', marginTop: '.55rem' }}>
+          {filing.metrics.map((metric, index) => <ValueChip key={`${metric.slot}-${metric.label}-${index}`} value={metric} />)}
+        </div>
+      )}
+      {filing.note && <p className="text-secondary" style={{ margin: '.45rem 0 0', fontSize: '.65rem', lineHeight: 1.5 }}>{filing.note}</p>}
+      <a href={filing.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', marginTop: '.4rem', fontSize: '.64rem', fontWeight: 650 }}>
+        Open report <ExternalLink size={10} />
+      </a>
+    </article>
+  )
+}
+
+function ChangeBadge({ percent, compact }: { percent: number | null; compact?: boolean }) {
+  if (percent == null) return <span className="text-tertiary">-</span>
+  const up = percent >= 0
+  return (
+    <span
+      className={up ? 'positive' : 'negative'}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: '.15rem', fontSize: compact ? '.57rem' : undefined, fontVariantNumeric: 'tabular-nums', fontWeight: 600, whiteSpace: 'nowrap' }}
+    >
+      {up ? <TrendingUp size={compact ? 9 : 10} /> : <TrendingDown size={compact ? 9 : 10} />}
+      {formatPercent(percent)}
+    </span>
+  )
+}
+
+type QuarterColumn = {
+  slot: FinancialSlot
+  label: string
+  kind: 'money' | 'ratio'
+  digits?: number
+  colored?: boolean
+  /** Balance-sheet snapshots swing with the reporting date, not with the quarter's trading. */
+  showChange?: boolean
+}
+
+const QUARTER_COLUMNS: QuarterColumn[] = [
+  { slot: 'inflow', label: 'Revenue', kind: 'money' },
+  { slot: 'result', label: 'Net result', kind: 'money', colored: true },
+  { slot: 'eps', label: 'EPS', kind: 'ratio', digits: 2 },
+  { slot: 'pe', label: 'P/E', kind: 'ratio', digits: 1 },
+  { slot: 'netWorthPerShare', label: 'Net worth / sh', kind: 'ratio', digits: 1, showChange: false },
+  { slot: 'paidUpCapital', label: 'Paid-up capital', kind: 'money', showChange: false },
+]
+
+function PeriodCell({ entry, column }: { entry?: PeriodValue; column: QuarterColumn }) {
+  if (!entry) return <span className="text-tertiary">-</span>
+  const amount = parseMoney(entry.value.value)
+  const className = column.colored && amount != null ? (amount >= 0 ? 'positive' : 'negative') : undefined
+  // A year-to-date figure is printed as filed; the change under it compares
+  // the quarter-only amounts, so the marker explains why the two can differ.
+  const derived = entry.periodAmount != null && amount != null && Math.abs(entry.periodAmount - amount) > 0.5
+  return (
+    <div
+      style={{ display: 'grid', gap: '.05rem', justifyItems: 'end' }}
+      title={derived ? `Reported year to date. This quarter alone: ${formatMoney(entry.periodAmount!)}` : undefined}
+    >
+      <span className={className} style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+        {column.kind === 'money' ? formatMoney(entry.value.value) : formatRatio(entry.value.value, column.digits)}
+        {derived ? ' *' : ''}
+      </span>
+      {column.showChange !== false && entry.changePercent != null && <ChangeBadge percent={entry.changePercent} compact />}
+    </div>
+  )
+}
+
+function YearRow({ year, financials }: { year: FinancialYear; financials: CompanyFinancials }) {
+  const inflow = year.inflow ?? year.contributions
+  const extraValues = year.values.filter(value => value.slot !== 'inflow' && value.slot !== 'result')
+  const result = year.result
+  const amount = result ? parseMoney(result.value) : null
+  const previous = previousYear(financials.years, year)
+  // A year built from a partial set of quarters is not comparable with a full
+  // year, so its change badges are withheld rather than printing a misleading
+  // jump against twelve months.
+  const inflowChange = inflow?.approximate ? null : annualChange(inflow, previous?.inflow ?? previous?.contributions ?? null)
+  const resultChange = result?.approximate ? null : annualChange(result, previous?.result ?? null)
+  const inflowOrigin = originOf(inflow)
+  const resultOrigin = originOf(result)
+  const latestEps = latestPeriodValue(year, 'eps')
+  const epsChange = previous ? annualChange(latestEps, latestPeriodValue(previous, 'eps')) : null
+  // One row per period, with the measures NEPSE publishes side by side and a
+  // quarter-on-quarter change under each one. Newest quarter first, so Q4 comes
+  // before Q3 and the latest filing is the first thing in the year.
+  const periodTable = buildPeriodTable(year.quarters)
+  const columns = QUARTER_COLUMNS.filter(column => year.quarters.some(value => value.slot === column.slot))
+  const periods = [...periodTable.keys()]
+    .filter(period => columns.some(column => periodTable.get(period)!.has(column.slot)))
+    .sort((a, b) => quarterRank(b) - quarterRank(a))
+  const [openPeriod, setOpenPeriod] = useState<string | null>(null)
+  const filingsFor = (period: string) => year.filings.filter(filing => filing.quarter === period)
+  const sourcesFor = (period: string) => {
+    const seen = new Map<string, FinancialValue>()
+    for (const value of year.quarters) {
+      if (value.period !== period || seen.has(value.sourceUrl)) continue
+      seen.set(value.sourceUrl, value)
+    }
+    return [...seen.values()]
   }
-  if (!reports?.length) {
-    return (
-      <section className="panel">
-        <p className="eyebrow" style={{ margin: 0 }}>ANNUAL SUMMARY · COMPANY / MOF DATA</p>
-        <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.15rem', margin: '.2rem 0 0' }}>Annual financials</h2>
-        <p className="muted" style={{ marginTop: '.25rem' }}>
-          {company.annualFinancials?.length ? 'Annual figures come from the linked reports. Expand a year for its source and reporting notes.' : 'No NEPSE filings found. Annual figures are shown first; expand the year only if you need quarter detail.'}
-        </p>
-        {company.annualFinancials?.length ? (
-          <div style={{ marginTop: '.75rem' }}>
-            {[...company.annualFinancials].reverse().map((annual) => (
-              <details key={annual.year} className="border border-line-light rounded-[8px]" style={{ marginTop: '.45rem' }}>
-                <summary style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', cursor: 'pointer', listStyle: 'none', padding: '.7rem .8rem', background: 'var(--bg-sunken)' }}>
-                  <strong style={{ minWidth: 150, fontSize: '.78rem' }}>{annual.year}</strong>
-                  <span style={{ display: 'grid', gap: '.12rem', fontSize: '.68rem' }}><small className="text-tertiary">Revenue / income</small><strong>{annual.revenue ?? 'N/A'}</strong></span>
-                  <span style={{ display: 'grid', gap: '.12rem', fontSize: '.68rem' }}><small className="text-tertiary">Net result</small><strong>{annual.result ?? 'N/A'}</strong></span>
-                  <span className="text-tertiary" style={{ marginLeft: 'auto', fontSize: '.62rem' }}>Report details</span>
-                </summary>
-                {(annual.note || annual.source || annual.sourceUrl) && <div style={{ padding: '.65rem .8rem', fontSize: '.7rem', lineHeight: 1.6 }}>
-                  {annual.note && <p className="text-secondary" style={{ margin: '0 0 .3rem' }}>{annual.note}</p>}
-                  {annual.source && <span className="text-tertiary">Source: {annual.source}</span>}
-                  {(annual.sourceUrl || company.sourceUrl) && <a href={annual.sourceUrl || company.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ marginLeft: '.4rem' }}>Open report ↗</a>}
-                </div>}
-              </details>
+  const shownFilingIds = new Set(periods.flatMap(period => filingsFor(period).map(filing => filing.id)))
+  const otherFilings = year.filings.filter(filing => !shownFilingIds.has(filing.id))
+  const currentFilings = year.filings.filter(filing => !filing.superseded).length
+  const earlierCopies = year.filings.length - currentFilings
+  return (
+    <details className="border border-line-light rounded-[8px]" style={{ marginTop: '.55rem' }}>
+      <summary style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', cursor: 'pointer', listStyle: 'none', padding: '.7rem .8rem', background: 'var(--bg-sunken)' }}>
+        <strong style={{ minWidth: 140, fontSize: '.76rem' }}>FY {year.label}</strong>
+        <span style={{ display: 'grid', gap: '.12rem', fontSize: '.67rem' }}>
+          <small className="text-tertiary">{(inflow?.label ?? financials.vocabulary.inflow).split(' · ')[0]}</small>
+          <strong>{inflow ? formatMoney(inflow.value) : 'N/A'}</strong>
+          {inflowChange != null && <ChangeBadge percent={inflowChange} />}
+          {inflowOrigin && <small className="text-tertiary" style={{ fontSize: '.55rem' }}>{originLabel(inflowOrigin, inflow?.approximate)}</small>}
+        </span>
+        <span style={{ display: 'grid', gap: '.12rem', fontSize: '.67rem' }}>
+          <small className="text-tertiary">{financials.vocabulary.result}</small>
+          <strong className={amount == null ? 'text-tertiary' : amount >= 0 ? 'positive' : 'negative'}>{result ? formatMoney(result.value) : 'N/A'}</strong>
+          {resultChange != null && <ChangeBadge percent={resultChange} />}
+          {resultOrigin && <small className="text-tertiary" style={{ fontSize: '.55rem' }}>{originLabel(resultOrigin, result?.approximate)}</small>}
+        </span>
+        {latestEps && (
+          <span style={{ display: 'grid', gap: '.12rem', fontSize: '.67rem' }}>
+            <small className="text-tertiary">EPS</small>
+            <strong>{formatRatio(latestEps.value)}</strong>
+            {epsChange != null && <ChangeBadge percent={epsChange} />}
+          </span>
+        )}
+        <span className="text-tertiary" style={{ marginLeft: 'auto', fontSize: '.61rem' }}>
+          {currentFilings} filing{currentFilings === 1 ? '' : 's'}
+          {earlierCopies ? ` · ${earlierCopies} earlier cop${earlierCopies === 1 ? 'y' : 'ies'}` : ''}
+          {periods.length ? ` · ${periods.length} quarter${periods.length === 1 ? '' : 's'}` : ''} · click to expand
+        </span>
+      </summary>
+      <div style={{ padding: '.25rem .8rem .8rem' }}>
+        {extraValues.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '.4rem', marginTop: '.4rem' }}>
+            {extraValues.map((value, index) => <ValueChip key={`${value.slot}-${value.label}-${index}`} value={value} />)}
+          </div>
+        )}
+        {columns.length > 0 && periods.length > 0 && (
+          <div style={{ overflowX: 'auto', marginTop: '.6rem' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.7rem' }}>
+              <thead>
+                <tr className="text-tertiary" style={{ textAlign: 'left', fontSize: '.6rem', letterSpacing: '.06em', textTransform: 'uppercase' }}>
+                  <th style={{ padding: '.4rem .55rem', fontWeight: 600 }}>Period</th>
+                  {columns.map(column => (
+                    <th key={column.slot} style={{ padding: '.4rem .55rem', fontWeight: 600, textAlign: 'right' }}>{column.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {periods.map(period => {
+                  const cells = periodTable.get(period)!
+                  const filings = filingsFor(period)
+                  const sources = sourcesFor(period)
+                  const open = openPeriod === period
+                  const yearToDate = year.quarters.some(value => value.period === period && value.basis === 'cumulative')
+                  return (
+                    <Fragment key={period}>
+                      <tr
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={open}
+                        onClick={() => setOpenPeriod(open ? null : period)}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            setOpenPeriod(open ? null : period)
+                          }
+                        }}
+                        style={{ borderTop: '1px solid var(--border-light)', cursor: 'pointer' }}
+                      >
+                        <td style={{ padding: '.4rem .55rem', fontWeight: 600, whiteSpace: 'nowrap', verticalAlign: 'top' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
+                            <ChevronDown
+                              size={10}
+                              style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s', color: 'var(--text-tertiary)' }}
+                            />
+                            {period}
+                          </span>
+                        </td>
+                        {columns.map(column => (
+                          <td key={column.slot} style={{ padding: '.4rem .55rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                            <PeriodCell entry={cells.get(column.slot)} column={column} />
+                          </td>
+                        ))}
+                      </tr>
+                      {open && (
+                        <tr>
+                          <td colSpan={columns.length + 1} style={{ padding: '0 .55rem .6rem' }}>
+                            <div style={{ display: 'grid', gap: '.4rem' }}>
+                              {filings.length > 0 ? filings.map(filing => (
+                                <FilingCard key={filing.id} filing={filing} />
+                              )) : sources.map(source => (
+                                <div
+                                  key={source.sourceUrl}
+                                  className="bg-sunken border border-line-light rounded-[8px]"
+                                  style={{ display: 'flex', alignItems: 'baseline', gap: '.45rem', flexWrap: 'wrap', padding: '.5rem .6rem', fontSize: '.62rem' }}
+                                >
+                                  <span className="text-tertiary">Source</span>
+                                  <strong>{source.source}</strong>
+                                  <span className="text-tertiary">{auditLabel(source.audit)}</span>
+                                  <a href={source.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', fontWeight: 650 }}>
+                                    Open source <ExternalLink size={10} />
+                                  </a>
+                                </div>
+                              ))}
+                              {yearToDate && (
+                                <p className="text-tertiary" style={{ margin: 0, fontSize: '.57rem', lineHeight: 1.45 }}>
+                                  This filing reports profit year to date. The change column compares the quarter-only amount, that total minus the previous quarter's running total.
+                                </p>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+            <p className="text-tertiary" style={{ margin: '.35rem 0 0', fontSize: '.57rem', lineHeight: 1.45 }}>
+              Click a quarter to see its source and filing. Where a change is shown, it compares that measure with the previous quarter. A figure marked * is reported year to date; its change uses the quarter-only amount, that total minus the previous quarter's running total.
+            </p>
+          </div>
+        )}
+        {otherFilings.length > 0 && (
+          <div style={{ display: 'flex', gap: '.55rem', flexWrap: 'wrap', alignItems: 'baseline', marginTop: '.55rem', fontSize: '.62rem' }}>
+            <span className="text-tertiary">Annual and other filings</span>
+            {otherFilings.map(filing => (
+              <a key={filing.id} href={filing.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', fontWeight: 650 }}>
+                {filing.title} · FY {fyLabel(filing.fy)}{filing.superseded ? ' · earlier copy' : ''} <ExternalLink size={9} />
+              </a>
             ))}
           </div>
-        ) : (
-        <details className="border border-line-light rounded-[8px]" style={{ marginTop: '.75rem' }}>
-          <summary style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', cursor: 'pointer', listStyle: 'none', padding: '.7rem .8rem', background: 'var(--bg-sunken)' }}>
-            <strong style={{ minWidth: 150, fontSize: '.78rem' }}>FY {formatFiscalYearLabel(company.year)}</strong>
-            <span style={{ display: 'grid', gap: '.12rem', fontSize: '.68rem' }}><small className="text-tertiary">Revenue</small><strong>{formatNprOrNA(company.revenue)}</strong></span>
-            <span style={{ display: 'grid', gap: '.12rem', fontSize: '.68rem' }}><small className="text-tertiary">Net result</small><strong>{company.resultType === 'unknown' ? 'N/A' : formatNprOrNA(company.result)}</strong></span>
-            <span className="text-tertiary" style={{ marginLeft: 'auto', fontSize: '.62rem' }}>Quarterly details</span>
-          </summary>
-          <div style={{ overflowX: 'auto', padding: '.25rem .7rem .7rem' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.78rem' }}>
-            <thead>
-              <tr className="text-tertiary" style={{ textAlign: 'left', fontSize: '.68rem', letterSpacing: '.06em', textTransform: 'uppercase' }}>
-                <th className="border-b border-line-light" style={{ padding: '.55rem .6rem', fontWeight: 600 }}>Quarter</th>
-                <th className="border-b border-line-light" style={{ padding: '.55rem .6rem', fontWeight: 600 }}>Revenue</th>
-                <th className="border-b border-line-light" style={{ padding: '.55rem .6rem', fontWeight: 600 }}>Result</th>
-                <th className="border-b border-line-light" style={{ padding: '.55rem .6rem', fontWeight: 600 }}>State</th>
-              </tr>
-            </thead>
-            <tbody>
-              {company.quarters.map(q => (
-                <tr key={q.label} className="border-t border-line-light">
-                  <td style={{ padding: '.7rem .6rem', fontWeight: 700 }}>{q.label}</td>
-                  <td className="text-secondary" style={{ padding: '.7rem .6rem' }}>{formatNprOrNA(q.revenue)}</td>
-                  <td style={{ padding: '.7rem .6rem' }}>
-                    <span style={{ fontWeight: 600, color: q.result.startsWith('+') || q.result.toLowerCase().includes('profit') || q.result.includes('Dividend') ? 'var(--primary)' : q.result.startsWith('-') || q.result.toLowerCase().includes('loss') ? 'var(--danger)' : 'var(--text)' }}>
-                      {formatNprOrNA(q.result)}
-                    </span>
-                  </td>
-                  <td style={{ padding: '.7rem .6rem' }}><StatusBadge status={q.state} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        </details>
         )}
+        {extraValues.length === 0 && periods.length === 0 && year.filings.length === 0 && (
+          <p className="text-tertiary" style={{ margin: '.4rem 0 0', fontSize: '.66rem' }}>No detail published for this year.</p>
+        )}
+      </div>
+    </details>
+  )
+}
+
+/** ── Annual results, quarters and filings, all from one resolved record ── */
+export function FilingsSection({ company }: { company: Company }) {
+  const { financials } = useCompanyMarketContext()
+  const filingCount = financials.years.reduce((sum, year) => sum + year.filings.filter(filing => !filing.superseded).length, 0)
+
+  if (!financials.years.length) {
+    return (
+      <section className="panel">
+        <p className="eyebrow" style={{ margin: 0 }}>FINANCIAL RECORDS</p>
+        <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.15rem', margin: '.2rem 0 0' }}>No published financial record</h2>
+        <p className="muted" style={{ marginTop: '.25rem' }}>
+          No annual statement, quarterly filing or audited report has been linked for {company.name} yet.
+        </p>
       </section>
     )
-  }
-
-  const groups = groupReportsByFy(reports)
-  const groupsDesc = [...groups].reverse()
-  const shortQ = (q: string) => q.replace(' Quarter', 'Q').replace('First', 'Q1').replace('Second', 'Q2').replace('Third', 'Q3').replace('Fourth', 'Q4')
-  const yearlyRevenue = (g: (typeof groups)[number]) => {
-    if (g.annual?.revenue != null) return formatNprAmount(g.annual.revenue)
-    const quarterlyRevenue = g.quarters.map(report => report.revenue)
-    if (quarterlyRevenue.length === 4 && quarterlyRevenue.every(value => value != null)) {
-      return formatNprAmount(quarterlyRevenue.reduce<number>((sum, value) => sum + (value ?? 0), 0))
-    }
-    const fiscalLabel = formatFiscalYearLabel(g.fy, g.fyNepali)
-    const fiscalBsYear = fiscalLabel.match(/20\d{2}\/\d{2,4}/)?.[0]
-    const years = [g.fy, g.fyNepali, fiscalBsYear].filter((year): year is string => !!year)
-    return years.some(year => company.year.includes(year)) ? formatNprOrNA(company.revenue) : 'N/A'
   }
 
   return (
     <section className="panel">
       <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>
         <span className="bg-primary-50 text-primary grid place-items-center rounded-[7px]" style={{ width: 24, height: 24, display: 'grid', placeItems: 'center' }}><LineChartIcon size={12} /></span>
-        <p className="eyebrow" style={{ margin: 0 }}>ANNUAL FINANCIALS · NEPSE FILINGS</p>
+        <p className="eyebrow" style={{ margin: 0 }}>FINANCIAL RECORDS</p>
       </div>
       <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.15rem', margin: '.3rem 0 0' }}>
-        Yearly results <small style={{ fontSize: '.68rem', fontFamily: 'var(--font)' }} className="text-tertiary">{groupsDesc.length} fiscal years · quarter reports collapsed</small>
+        Annual results and filings
+        <small style={{ fontSize: '.68rem', fontFamily: 'var(--font)', marginLeft: '.4rem' }} className="text-tertiary">
+          {financials.years.length} fiscal year{financials.years.length === 1 ? '' : 's'} · {filingCount} filing{filingCount === 1 ? '' : 's'}
+        </small>
       </h2>
-      {groupsDesc.map(g => {
-        const profitLabel = g.total != null ? formatNprAmount(g.total) : 'N/A'
-        return <details key={g.fy} className="border border-line-light rounded-[8px]" style={{ marginTop: '.65rem' }}>
-          <summary style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', cursor: 'pointer', listStyle: 'none', padding: '.7rem .8rem', background: 'var(--bg-sunken)' }}>
-            <strong style={{ minWidth: 145, fontSize: '.76rem' }}>FY {formatFiscalYearLabel(g.fy, g.fyNepali)}</strong>
-            <span style={{ display: 'grid', gap: '.12rem', fontSize: '.67rem' }}><small className="text-tertiary">Revenue</small><strong>{yearlyRevenue(g)}</strong></span>
-            <span style={{ display: 'grid', gap: '.12rem', fontSize: '.67rem' }}><small className="text-tertiary">Net result</small><strong className={g.total == null ? 'text-tertiary' : g.total >= 0 ? 'positive' : 'negative'}>{profitLabel}</strong></span>
-            <span className="text-tertiary" style={{ marginLeft: 'auto', fontSize: '.61rem' }}>{g.totalBasis === 'annual' ? 'Annual report' : g.totalBasis === 'quarters' ? 'Quarter total' : 'No profit data'} · {g.quarters.length} quarter filings · click to expand</span>
-          </summary>
-          <div style={{ overflowX: 'auto', padding: '.25rem .7rem .7rem' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.7rem' }}>
-            <thead>
-              <tr style={{ textAlign: 'left', color: 'var(--text-tertiary)', fontSize: '.6rem', letterSpacing: '.06em', textTransform: 'uppercase' }}>
-                <th style={{ padding: '.4rem .6rem', fontWeight: 600 }}>Period</th>
-                <th style={{ padding: '.4rem .6rem', fontWeight: 600, textAlign: 'right' }}>Revenue</th>
-                <th style={{ padding: '.4rem .6rem', fontWeight: 600, textAlign: 'right' }}>Net result</th>
-                <th style={{ padding: '.4rem .6rem', fontWeight: 600, textAlign: 'right' }}>EPS</th>
-                <th style={{ padding: '.4rem .6rem', fontWeight: 600, textAlign: 'right' }}>P/E</th>
-                <th style={{ padding: '.4rem .6rem', fontWeight: 600, textAlign: 'right' }}>Net worth/sh</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...(g.annual ? [g.annual] : []), ...g.quarters].map((r, i) => {
-                const pUp = (r.profit ?? 0) >= 0
-                return (
-                  <tr key={`${g.fy}-${r.quarter}-${r.type}-${i}`} style={{ borderTop: '1px solid var(--border-light)' }}>
-                    <td style={{ padding: '.45rem .6rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                      {r.type === 'Annual Report' ? 'Annual' : shortQ(r.quarter)}
-                    </td>
-                    <td style={{ padding: '.45rem .6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.revenue != null ? formatNprAmount(r.revenue) : 'N/A'}</td>
-                    <td style={{ padding: '.45rem .6rem', fontWeight: 600, color: r.profit == null ? 'var(--text-tertiary)' : pUp ? 'var(--primary)' : 'var(--danger)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.profit != null ? `${pUp ? '▲' : '▼'} ${formatNprAmount(r.profit)}` : 'N/A'}</td>
-                    <td style={{ padding: '.45rem .6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.eps != null ? r.eps.toFixed(2) : 'N/A'}</td>
-                    <td style={{ padding: '.45rem .6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.pe != null ? r.pe.toFixed(1) : 'N/A'}</td>
-                    <td style={{ padding: '.45rem .6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.net_worth_per_share != null ? r.net_worth_per_share.toFixed(1) : 'N/A'}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+      <p className="muted" style={{ marginTop: '.25rem' }}>
+        Every figure below comes from one record per entity. {financials.kind === 'company' ? 'Revenue and profit use filed annual figures first, then the accumulated Q4 figure from quarterly filings.' : 'Fund income and surplus are fund measures, not company sales and profit.'}
+      </p>
+
+      {financials.latestValuedFiling && (
+        <div className="bg-sunken border border-line-light rounded-[10px]" style={{ marginTop: '.7rem', padding: '.75rem .85rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '.75rem', flexWrap: 'wrap' }}>
+            <div>
+              <strong style={{ display: 'block', fontSize: '.76rem' }}>Latest figures · {financials.latestValuedFiling.title}</strong>
+              <span className="text-tertiary" style={{ fontSize: '.64rem' }}>
+                {financials.latestValuedFiling.period} · FY {fyLabel(financials.latestValuedFiling.fy)} · {auditLabel(financials.latestValuedFiling.audit)}
+              </span>
+            </div>
+            <a href={financials.latestValuedFiling.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: '.66rem', fontWeight: 650 }}>
+              Filing source <ExternalLink size={11} />
+            </a>
           </div>
-        </details>
-      })}
-      <p style={{ margin: '.5rem 0 0', fontSize: '.62rem', lineHeight: 1.5 }} className="text-tertiary">
-        Source: NEPSE filings via YONepse. Year profit uses an annual report when available; otherwise it sums reported quarterly profits. Revenue is shown only when the filing or matching company-year record provides it.
+          {financials.latestValuedFiling.metrics.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '.45rem', marginTop: '.6rem' }}>
+              {financials.latestValuedFiling.metrics.map((metric, index) => <ValueChip key={`${metric.slot}-${index}`} value={metric} />)}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div style={{ marginTop: '.5rem' }}>
+        {financials.years.map(year => <YearRow key={year.fy} year={year} financials={financials} />)}
+      </div>
+
+      <p style={{ margin: '.6rem 0 0', fontSize: '.62rem', lineHeight: 1.5 }} className="text-tertiary">
+        Annual figures are preferred over quarterly filings. NEPSE reports profit as a year-to-date figure, so the Q4 value is the full-year total and earlier quarters are running totals. Where the source lists the same filing twice, both copies stay visible and the most complete one is used for the figures. Every figure links back to the document it came from.
       </p>
     </section>
   )
 }
 
-/** ── Company information: registry profile + every market fact in one place ── */
-export function CompanyInfoSection({ company, market }: { company: Company; market: CompanyMarket }) {
+/** ── Company information: registry profile + market facts ── */
+export function CompanyInfoSection({ company }: { company: Company }) {
   const [expanded, setExpanded] = useState(false)
-  const { profile, stock, rank } = market
-  const latestRep = [...sortReportsByPeriod(market.reports ?? [])].reverse().find(r => r.profit != null) ?? null
+  const { profile, stock, rank, financials } = useCompanyMarketContext()
+  const latest = financials.latestValuedFiling
   const about = profile?.profile?.trim() ?? ''
   const long = about.length > 280
+  const eps = latest?.metrics.find(metric => metric.slot === 'eps')
+  const pe = latest?.metrics.find(metric => metric.slot === 'pe')
+  const paidUp = latest?.metrics.find(metric => metric.slot === 'paidUpCapital')
+
   return (
     <section className="panel">
       <p className="eyebrow" style={{ margin: 0 }}>COMPANY INFORMATION</p>
@@ -464,15 +646,34 @@ export function CompanyInfoSection({ company, market }: { company: Company; mark
           )}
         </div>
       )}
+      {latest && (
+        <div className="bg-sunken border border-line-light rounded-[9px]" style={{ marginTop: '.75rem', padding: '.65rem .75rem' }}>
+          <strong style={{ display: 'block', fontSize: '.7rem' }}>Latest filed document · {latest.title}</strong>
+          <span className="text-tertiary" style={{ display: 'block', marginTop: '.15rem', fontSize: '.63rem' }}>
+            {latest.period} · FY {fyLabel(latest.fy)} · {latest.source}
+            {financials.lastUpdated ? ` · Published ${financials.lastUpdated}` : ''}
+          </span>
+          {latest.metrics.length > 0 && (
+            <div style={{ display: 'flex', gap: '.8rem', flexWrap: 'wrap', marginTop: '.4rem', fontSize: '.65rem' }}>
+              {latest.metrics.slice(0, 4).map((metric, index) => (
+                <span key={`${metric.slot}-${index}`}>{metric.label} <strong>{formatMoney(metric.value)}</strong></span>
+              ))}
+            </div>
+          )}
+          <a href={latest.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', marginTop: '.35rem', fontSize: '.63rem' }}>
+            Open source filing <ExternalLink size={10} />
+          </a>
+        </div>
+      )}
       <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', marginTop: '.8rem' }}>
         {[
           getCompanyCategory(company),
           company.operatingStatus,
           stock ? `${stock.symbol} · ${formatNprAmount(stock.ltp)}` : 'Unlisted on NEPSE',
           rank ? `Turnover #${rank.byTurnover}/${rank.of}` : '',
-          latestRep?.pe != null ? `P/E ${latestRep.pe.toFixed(1)}` : '',
-          latestRep?.eps != null ? `EPS ${latestRep.eps.toFixed(2)}` : '',
-          latestRep?.paid_up_capital != null ? `Paid-up ${formatNprAmount(latestRep.paid_up_capital)}` : '',
+          pe ? `P/E ${formatNumber(pe.value)}` : '',
+          eps ? `EPS ${formatNumber(eps.value)}` : '',
+          paidUp ? `Paid-up ${formatMoney(paidUp.value)}` : '',
         ].filter(Boolean).map(chip => (
           <span key={chip as string} style={{ fontSize: '.64rem', padding: '.3rem .55rem', display: 'inline-flex', alignItems: 'center', gap: '.3rem' }} className="bg-sunken rounded-[20px] text-secondary">
             <Building2 size={11} /> {chip}
@@ -489,8 +690,8 @@ export function CompanyMarketSections({ company }: { company: Company }) {
   return (
     <>
       <MarketSection market={market} />
-      <FilingsSection market={market} company={company} />
-      <CompanyInfoSection company={company} market={market} />
+      <FilingsSection company={company} />
+      <CompanyInfoSection company={company} />
     </>
   )
 }

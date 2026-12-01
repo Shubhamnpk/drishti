@@ -80,7 +80,7 @@ export function formatNprText(value: string): string {
 }
 
 /** Render unavailable financial fields consistently in tables and statements. */
-export function formatNprOrNA(value: string): string {
-  if (/^(?:-|—|–|n\/a|not reported|not published|unavailable|not applicable|not comparable|not disclosed|pending)$/i.test(value.trim())) return 'N/A'
+export function formatNprOrNA(value: string | null | undefined): string {
+  if (value == null || !value.trim() || /^(?:-|—|–|n\/a|not reported|not published|unavailable|not applicable|not comparable|not disclosed|pending)$/i.test(value.trim())) return 'N/A'
   return formatNprText(value)
 }

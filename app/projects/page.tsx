@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { FolderKanban, Eye, ChevronRight, Map, X } from 'lucide-react'
+import { FolderKanban, Eye, ChevronRight, Map, X, CalendarDays } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { StatusBadge } from '@/components/shared'
 import { DetailDrawer } from '@/components/detail-drawer'
@@ -33,7 +33,6 @@ export default function ProjectsPage() {
   const [showMap, setShowMap] = useState(false)
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Newest')
   const [selected, setSelected] = useState<Project | null>(null)
-  const [quarter, setQuarter] = useState('Q1')
   const [wbCount, setWbCount] = useState<number | null>(null)
 
   useEffect(() => {
@@ -198,7 +197,10 @@ export default function ProjectsPage() {
                     <div><span>Approved budget</span><strong>{formatNprText(p.budget)}</strong></div>
                     <div><span>Target</span><strong>{p.target}</strong></div>
                   </div>
-                  <div className="project-card-updated">Updated {p.updated} - {p.ministry}</div>
+                  <div className="project-card-updated">
+                    <CalendarDays size={13} aria-hidden="true" />
+                    <span><span className="project-card-updated-label">Last updated</span><strong>{p.updated}</strong></span>
+                  </div>
                   <div className="text-primary" style={{ display: 'flex', alignItems: 'center', gap: '.3rem', marginTop: '.7rem', fontSize: '.68rem', fontWeight: 600 }}>
                     View details <ChevronRight size={13} />
                   </div>
@@ -224,7 +226,7 @@ export default function ProjectsPage() {
       <HydroAtlas />
 
       {selected && (
-        <DetailDrawer selected={selected} quarter={quarter} onQuarterChange={setQuarter} onClose={() => setSelected(null)} />
+        <DetailDrawer selected={selected} onClose={() => setSelected(null)} />
       )}
     </div>
   )

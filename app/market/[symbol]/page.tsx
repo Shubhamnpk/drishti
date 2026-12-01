@@ -36,7 +36,10 @@ export default async function StockPage({ params }: { params: Promise<{ symbol: 
   const [stocks, sectorMap, history, profiles, companyFinancials, allDividends, allDisclosures, floorSheet] = await Promise.all([
     fetchNepseStocks(),
     fetchNepseSectorMap(),
-    fetchLtpRecent(symbol, 240),
+    // Five years of sessions. The chart's longest preset is 1Y and Max is
+    // sampled to 720 points, so pulling the full 20-year archive only made the
+    // page slow without changing what it draws.
+    fetchLtpRecent(symbol, 60),
     fetchNepseCompanyProfiles(),
     fetchNepseCompanyFinancials(),
     fetchNepseDividendHistory(),

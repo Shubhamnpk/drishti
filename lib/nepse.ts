@@ -47,31 +47,41 @@ let dividendCache: Promise<NepseDividendRecord[]> | null = null
 let disclosureCache: Promise<NepseDisclosure[]> | null = null
 let floorSheetCache: Promise<FloorSheetBundle | null> | null = null
 
+/** Shared TTL cache for the small feeds every market page reads. */
+const MARKET_CACHE_MS = MARKET_REVALIDATE_SECONDS * 1000
+let stocksCache: { at: number; data: Promise<NepseStock[]> } | null = null
+let sectorMapCache: { at: number; data: Promise<Record<string, string>> } | null = null
+
 export async function fetchNepseStocks(): Promise<NepseStock[]> {
-  const raw = await fetchJson<Record<string, unknown>[]>(`${BASE_URL}/nepse_data.json`, MARKET_REVALIDATE_SECONDS)
-  if (!raw) return []
-  return raw.map((r: Record<string, unknown>) => {
-    const ltp = Number(r.ltp ?? 0)
-    const previousClose = Number((r.open as number) ?? (r.previous_close as number) ?? ltp)
-    // Equities quote market cap in Rs millions; open-ended funds quote absolute rupees.
-    const quotedCap = Number(r.market_cap ?? 0)
-    return {
-      symbol: String(r.symbol ?? ''),
-      companyName: String((r.companyName as string) ?? (r.name as string) ?? r.symbol ?? ''),
-      ltp,
-      percentChange: Number((r.percentChange as number) ?? (r.percent_change as number) ?? 0),
-      volume: Number(r.volume ?? 0),
-      turnover: Number(r.turnover ?? 0),
-      open: previousClose,
-      high: Number(r.high ?? 0),
-      low: Number(r.low ?? 0),
-      close: ltp,
-      asset_type: String((r.asset_type as string) ?? ''),
-      sector: String((r.sector as string) ?? (r.asset_type as string) ?? 'Others'),
-      trades: Number(r.trades ?? 0),
-      marketCap: quotedCap >= 1e6 ? quotedCap : quotedCap * 1e6,
-    } as NepseStock
-  })
+  if (stocksCache && Date.now() - stocksCache.at < MARKET_CACHE_MS) return stocksCache.data
+  const data = (async (): Promise<NepseStock[]> => {
+    const raw = await fetchJson<Record<string, unknown>[]>(`${BASE_URL}/nepse_data.json`, MARKET_REVALIDATE_SECONDS)
+    if (!raw) return []
+    return raw.map((r: Record<string, unknown>) => {
+      const ltp = Number(r.ltp ?? 0)
+      const previousClose = Number((r.open as number) ?? (r.previous_close as number) ?? ltp)
+      // Equities quote market cap in Rs millions; open-ended funds quote absolute rupees.
+      const quotedCap = Number(r.market_cap ?? 0)
+      return {
+        symbol: String(r.symbol ?? ''),
+        companyName: String((r.companyName as string) ?? (r.name as string) ?? r.symbol ?? ''),
+        ltp,
+        percentChange: Number((r.percentChange as number) ?? (r.percent_change as number) ?? 0),
+        volume: Number(r.volume ?? 0),
+        turnover: Number(r.turnover ?? 0),
+        open: previousClose,
+        high: Number(r.high ?? 0),
+        low: Number(r.low ?? 0),
+        close: ltp,
+        asset_type: String((r.asset_type as string) ?? ''),
+        sector: String((r.sector as string) ?? (r.asset_type as string) ?? 'Others'),
+        trades: Number(r.trades ?? 0),
+        marketCap: quotedCap >= 1e6 ? quotedCap : quotedCap * 1e6,
+      } as NepseStock
+    })
+  })()
+  stocksCache = { at: Date.now(), data }
+  return data
 }
 
 export async function fetchNepseMarketSummary(): Promise<NepseMarketSummary | null> {
@@ -131,13 +141,18 @@ export async function fetchNepseIndex(): Promise<NepseIndex | null> {
 
 /** Symbol → NEPSE sector classification (16 groups, 583 symbols). */
 export async function fetchNepseSectorMap(): Promise<Record<string, string>> {
-  const groups = await fetchJson<Record<string, { symbol?: unknown }[]>>(`${BASE_URL}/other/sector_codes.json`)
-  if (!groups) return {}
-  const map: Record<string, string> = {}
-  for (const [sector, rows] of Object.entries(groups)) {
-    for (const row of rows ?? []) if (row.symbol) map[String(row.symbol).toUpperCase()] = sector
-  }
-  return map
+  if (sectorMapCache && Date.now() - sectorMapCache.at < MARKET_CACHE_MS) return sectorMapCache.data
+  const data = (async (): Promise<Record<string, string>> => {
+    const groups = await fetchJson<Record<string, { symbol?: unknown }[]>>(`${BASE_URL}/other/sector_codes.json`)
+    if (!groups) return {}
+    const map: Record<string, string> = {}
+    for (const [sector, rows] of Object.entries(groups)) {
+      for (const row of rows ?? []) if (row.symbol) map[String(row.symbol).toUpperCase()] = sector
+    }
+    return map
+  })()
+  sectorMapCache = { at: Date.now(), data }
+  return data
 }
 
 export type NepseBrokerRating = {
@@ -330,35 +345,6 @@ export function groupReportsByFy(reports: NepseReport[]): FyGroup[] {
   return groups
 }
 
-export type AnnualCompanyResult = {
-  fy: string
-  fyNepali?: string
-  profit: number
-  basis: 'annual' | 'quarters'
-}
-
-/** Latest comparable full-year result; quarterly sums require Q1 through Q4. */
-export function latestAnnualCompanyResult(reports: NepseReport[]): AnnualCompanyResult | null {
-  const groups = groupReportsByFy(reports)
-  for (const group of [...groups].reverse()) {
-    if (group.annual?.profit != null) {
-      return { fy: group.fy, fyNepali: group.fyNepali, profit: group.annual.profit, basis: 'annual' }
-    }
-    const quarterResults = new Map(group.quarters.filter(report => report.profit != null).map(report => {
-      const quarter = report.quarter.toLowerCase()
-      const number = quarter.includes('first') || /\bq1\b/.test(quarter) ? 1
-        : quarter.includes('second') || /\bq2\b/.test(quarter) ? 2
-          : quarter.includes('third') || /\bq3\b/.test(quarter) ? 3
-            : quarter.includes('fourth') || /\bq4\b/.test(quarter) ? 4 : 0
-      return [number, report.profit!]
-    }))
-    if ([1, 2, 3, 4].every(quarter => quarterResults.has(quarter))) {
-      const profit = [1, 2, 3, 4].reduce((sum, quarter) => sum + quarterResults.get(quarter)!, 0)
-      return { fy: group.fy, fyNepali: group.fyNepali, profit, basis: 'quarters' }
-    }
-  }
-  return null
-}
 export type NepsePricePoint = {
   date: string
   close: number
@@ -367,21 +353,46 @@ export type NepsePricePoint = {
   trades: number
 }
 
+type LtpShard = { dates?: (string | number)[]; series?: Record<string, unknown[][]> }
+
+/**
+ * The monthly LTP shards hold every symbol, so one download serves every stock
+ * page. They change once a day at most, so keep them in process memory instead
+ * of re-downloading ~200 KB per file on every render. Without this, a single
+ * stock page pulls the whole archive (one file per month) each time.
+ */
+const LTP_SHARD_TTL_MS = 6 * 60 * 60 * 1000
+let ltpManifestCache: { at: number; data: Promise<{ availableMonths?: string[] } | null> } | null = null
+const ltpShardCache = new Map<string, { at: number; data: Promise<LtpShard | null> }>()
+
+function ltpManifest() {
+  if (ltpManifestCache && Date.now() - ltpManifestCache.at < LTP_SHARD_TTL_MS) return ltpManifestCache.data
+  const data = fetchJson<{ availableMonths?: string[] }>(`${BASE_URL}/ltp/manifest.json`)
+  ltpManifestCache = { at: Date.now(), data }
+  return data
+}
+
+function ltpShard(month: string) {
+  const hit = ltpShardCache.get(month)
+  if (hit && Date.now() - hit.at < LTP_SHARD_TTL_MS) return hit.data
+  const data = fetchJson<LtpShard>(`${BASE_URL}/ltp/monthly/${month}.json`)
+  ltpShardCache.set(month, { at: Date.now(), data })
+  return data
+}
+
 /** Recent daily prices for one symbol from monthly LTP shards (single source: yonepse).
  *  Reads the manifest, takes the last `monthsBack` months (~177KB/file), merges
  *  per-symbol [dateIndex, ltp, volume, turnover, trades] rows chronologically. */
 export async function fetchLtpRecent(symbol: string, monthsBack = 3): Promise<NepsePricePoint[]> {
   try {
-    const man = await fetchJson<{ availableMonths?: string[] }>(`${BASE_URL}/ltp/manifest.json`)
+    const man = await ltpManifest()
     const months = (man?.availableMonths ?? []).slice(-monthsBack)
     const sym = symbol.toUpperCase()
-    const files: { month: string; d: { dates?: (string | number)[]; series?: Record<string, unknown[][]> } }[] = []
+    const files: { month: string; d: LtpShard }[] = []
     for (let start = 0; start < months.length; start += 12) {
       const chunk = months.slice(start, start + 12)
       const loaded = await Promise.all(chunk.map(async month => {
-        const d = await fetchJson<{ dates?: (string | number)[]; series?: Record<string, unknown[][]> }>(
-          `${BASE_URL}/ltp/monthly/${month}.json`,
-        )
+        const d = await ltpShard(month)
         return d ? { month, d } : null
       }))
       for (const item of loaded) if (item) files.push(item)
@@ -1032,6 +1043,14 @@ export async function fetchNepseCompanyFinancials(): Promise<NepseCompanyFinanci
             profit: numOrNull(q.profit),
             revenue: numOrNull(q.revenue),
             net_worth_per_share: numOrNull(q.net_worth_per_share),
+            documents: Array.isArray(q.documents)
+              ? (q.documents as Record<string, unknown>[])
+                  .map(doc => ({
+                    submitted_date: String(doc.submitted_date ?? '') || undefined,
+                    path: String(doc.path ?? ''),
+                  }))
+                  .filter(doc => doc.path)
+              : undefined,
           })),
         })),
     )

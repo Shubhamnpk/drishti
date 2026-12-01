@@ -18,9 +18,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `Broker ${broker.memberCode}: ${broker.memberName}`,
     description: `${broker.memberName}, NEPSE member broker ${broker.memberCode}. ${formatNprOrNA(formatNpr(broker.turnover30d))} traded over 30 days, latest session buy and sell flow, branches and contact details.`,
     path: `/market/brokers/${broker.memberCode}`,
-    // ~90 broker pages churn with every session and are thin on their own.
-    // Reachable for people, kept out of the index like the symbol pages.
-    noindex: true,
   })
 }
 

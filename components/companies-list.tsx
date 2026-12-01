@@ -1,8 +1,8 @@
 'use client'
 
-import { Suspense, useMemo, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { ChevronRight, TrendingUp, TrendingDown, Minus, Eye } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ChevronRight, TrendingUp, TrendingDown, Minus, Eye, CalendarDays } from 'lucide-react'
 import { StatusBadge } from '@/components/shared'
 import { DetailDrawer } from '@/components/detail-drawer'
 import { CompanyLogo } from '@/components/company-logo'
@@ -11,52 +11,46 @@ import { companies, slugify } from '@/lib/data'
 import { companyProfiles } from '@/lib/company-profiles'
 import { COMPANY_CATEGORIES, getCompanyCategory, type CompanyCategory } from '@/lib/company-categories'
 import { formatNprAmount } from '@/lib/nepse'
-import { formatNprOrNA } from '@/lib/currency'
 import { formatFiscalYearLabel } from '@/lib/fiscal-year'
+import {
+  formatCompanyUpdatedDate, formatMoney, originLabel, parseMoney,
+  type DirectoryFinancials,
+} from '@/lib/financials'
 import { SearchFilterBar } from '@/components/search-filter-bar'
 import type { Company } from '@/lib/types'
 
 const OP_FILTERS = ['All', 'Operating', 'Closed'] as const
 const RESULT_FILTERS = ['All results', 'Profit', 'Loss', 'Unreported'] as const
-export type LatestCompanyFinancial = { profit: number; quarter: string; fy: string; fyNepali?: string; annual: boolean }
-type SortKey = 'profit' | 'name' | 'revenue' | 'result' | 'year' | 'status' | 'nepseRank'
+type SortKey = 'profit' | 'name' | 'revenue' | 'result' | 'year' | 'status' | 'updated' | 'nepseRank'
 type SortDirection = 1 | -1 | 'default'
 export type NepseCompanyRank = { rank: number; symbol: string }
 
-function parseFinancialCr(value: string): number | null {
-  if (!value || /^(unavailable|n\/a|pending|-|\u2014)$/i.test(value.trim())) return null
-  const match = value.trim().match(/^(?:Dividend\s+)?([+-])?\s*(?:(?:NPR|Rs\.?)\s*)?([\d,]+(?:\.\d+)?)\s*(trillion|tn|billion|bn|crore|cr|million|mn|lakh|lac|thousand|k|b|m)?$/i)
-  if (!match) return null
-  const amount = Number(match[2].replace(/,/g, '')) * (match[1] === '-' ? -1 : 1)
-  const unit = (match[3] ?? '').toLowerCase()
-  const multiplier = /^(trillion|tn)$/.test(unit) ? 100_000 : /^(billion|bn|b)$/.test(unit) ? 100
-    : /^(crore|cr)$/.test(unit) ? 1 : /^(million|mn|m)$/.test(unit) ? 0.1
-      : /^(lakh|lac)$/.test(unit) ? 0.01 : /^(thousand|k)$/.test(unit) ? 0.001 : 0.1
-  return amount * multiplier
-}
 function compareAmounts(a: number | null, b: number | null, direction: number) {
   if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1
   return (a - b) * direction
 }
 
-function getResultType(company: Company, latest?: LatestCompanyFinancial): Company['resultType'] {
-  if (latest) return latest.profit >= 0 ? 'up' : 'down'
-  const amount = parseFinancialCr(company.result)
-  if (amount != null) return amount >= 0 ? 'up' : 'down'
-  return company.resultType
+function resultTypeOf(summary: DirectoryFinancials | undefined): Company['resultType'] {
+  return summary?.result?.type ?? 'unknown'
 }
 
-function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: Record<string, LatestCompanyFinancial>; nepseRanks: Record<string, NepseCompanyRank> }) {
-  const searchParams = useSearchParams()
+export function CompaniesList({ companyFinancials, nepseRanks }: { companyFinancials: Record<string, DirectoryFinancials>; nepseRanks: Record<string, NepseCompanyRank> }) {
   const router = useRouter()
-  const [query, setQuery] = useState(searchParams.get('q') ?? '')
+  const [query, setQuery] = useState('')
   const [opFilter, setOpFilter] = useState<(typeof OP_FILTERS)[number]>('All')
   const [categoryFilter, setCategoryFilter] = useState<'All' | CompanyCategory>('All')
   const [resultFilter, setResultFilter] = useState<(typeof RESULT_FILTERS)[number]>('All results')
   const [sortKey, setSortKey] = useState<SortKey>('name')
   const [sortDir, setSortDir] = useState<SortDirection>('default')
   const [selected, setSelected] = useState<Company | null>(null)
-  const [quarter, setQuarter] = useState('Q1')
+
+  // Seed the search box from ?q= after hydration. Reading search params during
+  // render would opt this whole directory out of server rendering, which is
+  // exactly the content crawlers need to see.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q')
+    if (q) setQuery(q)
+  }, [])
 
   const toggleSort = (key: SortKey) => {
     if (sortKey !== key) {
@@ -76,7 +70,7 @@ function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: 
       x =>
         (opFilter === 'All' || x.operatingStatus === opFilter) &&
         (categoryFilter === 'All' || getCompanyCategory(x) === categoryFilter) &&
-        (resultFilter === 'All results' || getResultType(x, latestFinancials[x.name]) === ({ Profit: 'up', Loss: 'down', Unreported: 'unknown' } as const)[resultFilter]) &&
+        (resultFilter === 'All results' || resultTypeOf(companyFinancials[x.name]) === ({ Profit: 'up', Loss: 'down', Unreported: 'unknown' } as const)[resultFilter]) &&
         `${x.name} ${x.sector} ${getCompanyCategory(x)} ${companyProfiles[x.name]?.ministry ?? ''}`.toLowerCase().includes(query.toLowerCase())
     )
     const dir = sortDir === -1 ? -1 : 1
@@ -85,10 +79,10 @@ function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: 
       if (b == null || !b.trim() || /^(?:-|—|n\/a|not reported|unavailable|not applicable)$/i.test(b.trim())) return -1
       return 0
     }
-    const yearValue = (c: Company) => latestFinancials[c.name]?.fy ?? c.year.match(/FY\s*(\d{4}\/\d{2,4})/i)?.[1] ?? c.year.match(/\((20\d{2})/)?.[1] ?? c.year.match(/(20\d{2})/)?.[1] ?? null
+    const yearValue = (c: Company) => companyFinancials[c.name]?.result?.fy ?? companyFinancials[c.name]?.revenue?.fy ?? null
     const textCompare = (a: string | null, b: string | null) => missingLast(a, b) || (a == null || b == null ? 0 : a.localeCompare(b, undefined, { numeric: true })) * dir
     const profitRank = (company: Company) => {
-      const result = getResultType(company, latestFinancials[company.name])
+      const result = resultTypeOf(companyFinancials[company.name])
       return result === 'up' ? 0 : result === 'down' ? 1 : 2
     }
     const stableName = (a: Company, b: Company) => a.name.localeCompare(b.name)
@@ -99,24 +93,25 @@ function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: 
         return (profitRank(a) - profitRank(b)) * dir || stableName(a, b)
       },
       name: stableName,
-      revenue: (a, b) => compareAmounts(parseFinancialCr(a.revenue), parseFinancialCr(b.revenue), dir) || stableName(a, b),
-      result: (a, b) => compareAmounts(latestFinancials[a.name]?.profit != null ? latestFinancials[a.name].profit / 1e7 : parseFinancialCr(a.result), latestFinancials[b.name]?.profit != null ? latestFinancials[b.name].profit / 1e7 : parseFinancialCr(b.result), dir) || stableName(a, b),
+      revenue: (a, b) => compareAmounts(parseMoney(companyFinancials[a.name]?.revenue?.value), parseMoney(companyFinancials[b.name]?.revenue?.value), dir) || stableName(a, b),
+      result: (a, b) => compareAmounts(parseMoney(companyFinancials[a.name]?.result?.value), parseMoney(companyFinancials[b.name]?.result?.value), dir) || stableName(a, b),
       year: (a, b) => textCompare(yearValue(a), yearValue(b)) || stableName(a, b),
+      updated: (a, b) => textCompare(companyFinancials[a.name]?.lastUpdated, companyFinancials[b.name]?.lastUpdated) || stableName(a, b),
       nepseRank: (a, b) => compareAmounts(nepseRanks[a.name]?.rank ?? null, nepseRanks[b.name]?.rank ?? null, dir) || stableName(a, b),
       status: (a, b) => textCompare(a.operatingStatus || null, b.operatingStatus || null) || stableName(a, b),
     }
     const activeComparator = sortDir === 'default' ? by.name : by[sortKey]
     return [...base].sort(activeComparator)
-  }, [query, opFilter, categoryFilter, resultFilter, sortKey, sortDir, latestFinancials, nepseRanks])
+  }, [query, opFilter, categoryFilter, resultFilter, sortKey, sortDir, companyFinancials, nepseRanks])
 
   const annualAmounts = companies.map(company => {
-    const liveProfit = latestFinancials[company.name]?.profit
-    return liveProfit != null ? liveProfit : (parseFinancialCr(company.result) ?? 0) * 1e7
+    const annualResult = parseMoney(companyFinancials[company.name]?.result?.value)
+    return annualResult ?? 0
   })
   const annualProfitTotal = annualAmounts.reduce((sum, amount) => sum + Math.max(0, amount), 0)
   const annualLossTotal = annualAmounts.reduce((sum, amount) => sum + Math.min(0, amount), 0)
   const annualNetTotal = annualProfitTotal + annualLossTotal
-  const annualReportedCount = companies.filter(company => latestFinancials[company.name]?.profit != null || parseFinancialCr(company.result) != null).length
+  const annualReportedCount = companies.filter(company => parseMoney(companyFinancials[company.name]?.result?.value) != null).length
   const profitMagnitudePct = annualProfitTotal + Math.abs(annualLossTotal) > 0
     ? (annualProfitTotal / (annualProfitTotal + Math.abs(annualLossTotal))) * 100
     : 50
@@ -155,6 +150,10 @@ function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: 
       </header>
 
       <section className="full-panel panel">
+        <p className="eyebrow" style={{ margin: 0 }}>DIRECTORY</p>
+        <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'clamp(1.2rem, 2vw, 1.55rem)', letterSpacing: '-.02em', margin: '.2rem 0 .35rem' }}>
+          All {companies.length} state owned companies and statutory funds
+        </h2>
         <SearchFilterBar
           query={query}
           onQueryChange={setQuery}
@@ -202,15 +201,16 @@ function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: 
           </div>
         ) : (
           <div style={{ overflowX: 'auto', marginTop: '1rem', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', background: 'var(--bg-elevated)' }}>
-            <table style={{ width: '100%', minWidth: 930, borderCollapse: 'collapse', fontSize: '.76rem' }}>
+            <table style={{ width: '100%', minWidth: 1060, borderCollapse: 'collapse', fontSize: '.76rem' }}>
               <thead>
                 <tr style={{ textAlign: 'left', color: 'var(--text-tertiary)', fontSize: '.62rem', letterSpacing: '.06em', textTransform: 'uppercase', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-sunken)' }}>
                   {([
                     ['Company', 'name'],
                     ['Gov NEPSE rank', 'nepseRank'],
                     ['Revenue', 'revenue'],
-                    ['Net result · latest annual', 'result'],
-                    ['Fiscal year · latest annual', 'year'],
+                    ['Net result', 'result'],
+                    ['Fiscal year', 'year'],
+                    ['Last updated', 'updated'],
                     ['Status', 'status'],
                   ] as [string, SortKey][]).map(([label, key]) => (
                     <th key={key} style={{ padding: '.55rem .7rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -244,11 +244,11 @@ function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: 
               </thead>
               <tbody>
                 {filtered.map(c => {
-                  const latest = latestFinancials[c.name]
-                  const resultType = getResultType(c, latest)
+                  const summary = companyFinancials[c.name]
+                  const resultType = resultTypeOf(summary)
                   const isProfit = resultType === 'up'
                   const isUnknown = resultType === 'unknown'
-                  const resultText = latest ? formatNprAmount(latest.profit) : c.result
+                  const financialYear = summary?.result?.fy ?? summary?.revenue?.fy ?? null
                   return (
                     <tr
                       key={c.name}
@@ -274,7 +274,10 @@ function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: 
                           <span className="text-tertiary" style={{ fontSize: '.6rem' }}>{nepseRanks[c.name].symbol}</span>
                         </> : <span className="text-tertiary" style={{ fontSize: '.65rem' }}>Unlisted</span>}
                       </td>
-                      <td style={{ padding: '.6rem .7rem', fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{formatNprOrNA(c.revenue)}</td>
+                      <td style={{ padding: '.6rem .7rem', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                        <strong style={{ fontWeight: 650 }}>{summary?.revenue ? formatMoney(summary.revenue.value) : 'N/A'}</strong>
+                        {summary?.revenue && <span className="text-tertiary" style={{ display: 'block', fontSize: '.57rem', marginTop: '.16rem' }}>{originLabel(summary.revenue.origin, summary.revenue.approximate)}</span>}
+                      </td>
                       <td style={{ padding: '.6rem .7rem' }}>
                         <span
                           className={`${isUnknown ? 'text-secondary' : isProfit ? 'positive' : 'negative'} rounded-[20px]`}
@@ -287,13 +290,16 @@ function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: 
                           }}
                         >
                           {isUnknown ? <Minus size={12} /> : isProfit ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                          {isUnknown ? 'N/A' : formatNprOrNA(resultText)}
+                          {isUnknown ? 'N/A' : summary?.result ? formatMoney(summary.result.value) : 'N/A'}
                         </span>
-                        {latest && <span className="text-tertiary" style={{ display: 'block', fontSize: '.58rem', marginTop: '.2rem' }}>
-                          {latest.quarter} · FY {formatFiscalYearLabel(latest.fy, latest.fyNepali)} · NEPSE
+                        {summary?.result && <span className="text-tertiary" style={{ display: 'block', fontSize: '.57rem', marginTop: '.18rem' }}>
+                          {originLabel(summary.result.origin, summary.result.approximate)}
                         </span>}
                       </td>
-                      <td style={{ padding: '.6rem .7rem', fontSize: '.68rem', whiteSpace: 'nowrap' }} className="text-secondary">{latest ? `FY ${formatFiscalYearLabel(latest.fy, latest.fyNepali)}` : formatFiscalYearLabel(c.year)}</td>
+                      <td style={{ padding: '.6rem .7rem', fontSize: '.68rem', whiteSpace: 'nowrap' }} className="text-secondary">{financialYear ? formatFiscalYearLabel(financialYear) : 'Not reported'}</td>
+                      <td style={{ padding: '.6rem .7rem', fontSize: '.68rem', whiteSpace: 'nowrap' }} className="text-secondary">
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}><CalendarDays size={12} />{formatCompanyUpdatedDate(summary?.lastUpdated ?? null)}</span>
+                      </td>
                       <td style={{ padding: '.6rem .7rem' }}>
                         <StatusBadge status={c.operatingStatus} />
                       </td>
@@ -328,16 +334,8 @@ function CompaniesContent({ latestFinancials, nepseRanks }: { latestFinancials: 
       </section>
 
       {selected && (
-        <DetailDrawer selected={selected} quarter={quarter} onQuarterChange={setQuarter} onClose={() => setSelected(null)} />
+        <DetailDrawer selected={selected} onClose={() => setSelected(null)} />
       )}
     </div>
-  )
-}
-
-export function CompaniesList({ latestFinancials, nepseRanks }: { latestFinancials: Record<string, LatestCompanyFinancial>; nepseRanks: Record<string, NepseCompanyRank> }) {
-  return (
-    <Suspense>
-      <CompaniesContent latestFinancials={latestFinancials} nepseRanks={nepseRanks} />
-    </Suspense>
   )
 }
