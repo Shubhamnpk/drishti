@@ -25,7 +25,9 @@ import { sortRows, type SortKind } from '@/lib/table-sort'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { formatFiscalYearLabel } from '@/lib/fiscal-year'
 import { groupReportsByFy } from '@/lib/nepse'
-import { nepseDocumentUrl } from '@/lib/nepse-document'
+import { nepseDocumentUrl, documentName } from '@/lib/nepse-document'
+import { FilingDocuments } from '@/components/filing-documents'
+import type { PickerDocument } from '@/components/document-picker-modal'
 import { formatPercent } from '@/lib/financials/compare'
 import type {
   NepseCompanyFinancial,
@@ -177,6 +179,18 @@ function reportOrder(report: NepseReport): number {
 function reportPeriod(report: NepseReport): string {
   if (report.type === 'Annual Report') return `Annual ${report.fy}`
   return `${report.quarter || 'Quarterly'} ${report.fy}`
+}
+
+/** Every PDF for a report, newest first, as the picker expects it. */
+function reportDocuments(report: NepseReport): PickerDocument[] {
+  return [...(report.documents ?? [])]
+    .filter(document => document.path)
+    .sort((a, b) => String(b.submitted_date ?? '').localeCompare(String(a.submitted_date ?? '')))
+    .map(document => ({
+      url: nepseDocumentUrl(document.path),
+      name: documentName(document.path),
+      submittedDate: document.submitted_date || undefined,
+    }))
 }
 
 function reportPeriodKey(report: NepseReport): { fy: number; rank: number } | null {
@@ -341,7 +355,10 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
   const latestReport = reports[0] ?? null
   const quarterChanges = useMemo(() => buildQuarterChanges(financials?.reports ?? []), [financials])
   const latestChange = latestReport ? quarterChanges.get(latestReport) ?? null : null
-  const latestDocument = latestReport?.documents?.[0] ?? null
+  const latestDocuments = useMemo<PickerDocument[]>(
+    () => (latestReport ? reportDocuments(latestReport) : []),
+    [latestReport],
+  )
   const aboutSummary = profile?.profile?.trim()
     || `${stock.companyName} is listed in the ${sectorLabel(sector)} group on NEPSE.${profile?.address ? ` Its corporate office is at ${profile.address}.` : ''}${profile?.contact_person ? ` The exchange profile names ${profile.contact_person} as the contact person.` : ''}`
   const latestDividend = dividends[0] ?? null
@@ -636,17 +653,15 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                   <span className="stock-card-label">Latest reported results</span>
                   <span className="muted" style={{ marginTop: 0, fontSize: '.58rem' }}>
                     {reportPeriod(latestReport)}
-                    {latestDocument && (
+                    {latestDocuments.length > 0 && (
                       <>
                         {' · '}
-                        <a
-                          href={nepseDocumentUrl(latestDocument.path)}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '.15rem', color: 'var(--accent)', fontWeight: 650 }}
-                        >
-                          Open source PDF <ExternalLink size={10} />
-                        </a>
+                        <FilingDocuments
+                          documents={latestDocuments}
+                          title={`${stock.companyName} · ${reportPeriod(latestReport)}`}
+                          label="Open source PDF"
+                          style={{ color: 'var(--accent)', fontSize: '.58rem' }}
+                        />
                       </>
                     )}
                   </span>
@@ -703,7 +718,6 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                             <tbody>
                               {rows.map((report, index) => {
                                 const change = quarterChanges.get(report) ?? null
-                                const document = report.documents?.[0]
                                 return (
                                   <tr key={`${group.fy}-${report.quarter}-${report.type}-${index}`}>
                                     <td>{report.type === 'Annual Report' ? `Annual ${report.fy}` : reportPeriod(report)}</td>
@@ -717,17 +731,14 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                                     </td>
                                     <td>{report.net_worth_per_share == null ? 'N/A' : formatNpr(report.net_worth_per_share)}</td>
                                     <td>
-                                      {document
+                                      {report.documents?.length
                                         ? (
-                                          <a
-                                            href={nepseDocumentUrl(document.path)}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            title="Open the filed PDF on NEPSE"
-                                            style={{ display: 'inline-flex', alignItems: 'center', gap: '.15rem', color: 'var(--accent)', fontWeight: 650 }}
-                                          >
-                                            PDF <ExternalLink size={9} />
-                                          </a>
+                                          <FilingDocuments
+                                            documents={reportDocuments(report)}
+                                            title={`${stock.companyName} · ${reportPeriod(report)}`}
+                                            label="PDF"
+                                            style={{ color: 'var(--accent)' }}
+                                          />
                                         )
                                         : <span className="muted">N/A</span>}
                                     </td>

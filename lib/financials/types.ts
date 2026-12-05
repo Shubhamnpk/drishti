@@ -80,6 +80,12 @@ export type FinancialValue = {
   approximate?: boolean
 }
 
+/** One PDF attached to a filing. NEPSE can attach several to a single period. */
+export type FinancialDocument = {
+  url: string
+  submittedDate?: string
+}
+
 export type FinancialFiling = {
   id: string
   title: string
@@ -90,6 +96,8 @@ export type FinancialFiling = {
   source: string
   sourceUrl: string
   publishedAt?: string
+  /** Every document attached to this filing, newest first. */
+  documents?: FinancialDocument[]
   audit: FinancialAudit
   statusLabel?: string
   metrics: FinancialValue[]

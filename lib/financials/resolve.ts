@@ -212,13 +212,20 @@ function nepseFilings(reports: NepseReport[]): FinancialFiling[] {
     if (!fy) return null
     const annual = report.type === 'Annual Report'
     const period = annual ? 'Annual' : periodLabel(report.quarter)
-    // The mirror lists the uploaded PDF of the report. Opening it goes to the
-    // NEPSE viewer for that document instead of a generic data dump.
-    const document = [...(report.documents ?? [])]
+    // The mirror lists every uploaded PDF of the report. Opening one goes to
+    // the NEPSE viewer for that document instead of a generic data dump. A
+    // quarter can carry more than one file (cover letter, corrected copy), so
+    // all of them travel with the filing, newest first.
+    const documents = [...(report.documents ?? [])]
       .filter(entry => entry.path)
-      .sort((a, b) => String(b.submitted_date ?? '').localeCompare(String(a.submitted_date ?? '')))[0]
-    const sourceUrl = document ? nepseDocumentUrl(document.path) : NEPSE_SOURCE_URL
-    const publishedAt = document?.submitted_date || undefined
+      .sort((a, b) => String(b.submitted_date ?? '').localeCompare(String(a.submitted_date ?? '')))
+      .map(entry => ({
+        url: nepseDocumentUrl(entry.path),
+        submittedDate: entry.submitted_date || undefined,
+      }))
+    const document = documents[0]
+    const sourceUrl = document?.url ?? NEPSE_SOURCE_URL
+    const publishedAt = document?.submittedDate
     const metrics: FinancialValue[] = []
     const push = (slot: FinancialSlot, label: string, value: number | null, basis: FinancialBasis) => {
       if (value == null || !Number.isFinite(value)) return
@@ -255,6 +262,7 @@ function nepseFilings(reports: NepseReport[]): FinancialFiling[] {
       source: NEPSE_SOURCE,
       sourceUrl,
       publishedAt,
+      documents,
       audit: 'unknown',
       statusLabel: current
         ? annual ? 'Annual report' : 'Quarterly report'

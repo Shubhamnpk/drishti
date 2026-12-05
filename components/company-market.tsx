@@ -4,6 +4,9 @@ import { Fragment, createContext, useContext, useEffect, useMemo, useState, type
 import { TrendingUp, TrendingDown, ExternalLink, Activity, ChevronDown, LineChart as LineChartIcon, Building2, MapPin, Phone, FileText } from 'lucide-react'
 import { LineChart } from '@/components/charts'
 import { StatusBadge } from '@/components/shared'
+import { FilingDocuments } from '@/components/filing-documents'
+import type { PickerDocument } from '@/components/document-picker-modal'
+import { documentName } from '@/lib/nepse-document'
 import {
   fetchNepseStocks, fetchNepseCompanyFinancials, fetchNepseCompanyProfiles,
   fetchNepseIndex, fetchLtpRecent, formatNprAmount, formatNumber,
@@ -287,6 +290,16 @@ function ValueChip({ value }: { value: FinancialValue }) {
   )
 }
 
+/** Every PDF for a filing, as the picker expects it. */
+function filingDocuments(filing: FinancialFiling): PickerDocument[] {
+  const documents = filing.documents?.length ? filing.documents : [{ url: filing.sourceUrl, submittedDate: undefined }]
+  return documents.map(document => ({
+    url: document.url,
+    name: documentName(document.url),
+    submittedDate: document.submittedDate,
+  }))
+}
+
 function FilingCard({ filing }: { filing: FinancialFiling }) {
   return (
     <article className="bg-sunken border border-line-light rounded-[9px]" style={{ padding: '.7rem .8rem' }}>
@@ -308,9 +321,9 @@ function FilingCard({ filing }: { filing: FinancialFiling }) {
         </div>
       )}
       {filing.note && <p className="text-secondary" style={{ margin: '.45rem 0 0', fontSize: '.65rem', lineHeight: 1.5 }}>{filing.note}</p>}
-      <a href={filing.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', marginTop: '.4rem', fontSize: '.64rem', fontWeight: 650 }}>
-        Open report <ExternalLink size={10} />
-      </a>
+      <div style={{ marginTop: '.4rem' }}>
+        <FilingDocuments documents={filingDocuments(filing)} title={filing.title} label="Open report" />
+      </div>
     </article>
   )
 }
@@ -532,9 +545,13 @@ function YearRow({ year, financials }: { year: FinancialYear; financials: Compan
           <div style={{ display: 'flex', gap: '.55rem', flexWrap: 'wrap', alignItems: 'baseline', marginTop: '.55rem', fontSize: '.62rem' }}>
             <span className="text-tertiary">Annual and other filings</span>
             {otherFilings.map(filing => (
-              <a key={filing.id} href={filing.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', fontWeight: 650 }}>
-                {filing.title} · FY {fyLabel(filing.fy)}{filing.superseded ? ' · earlier copy' : ''} <ExternalLink size={9} />
-              </a>
+              <FilingDocuments
+                key={filing.id}
+                documents={filingDocuments(filing)}
+                title={`${filing.title} · FY ${fyLabel(filing.fy)}`}
+                label={`${filing.title} · FY ${fyLabel(filing.fy)}${filing.superseded ? ' · earlier copy' : ''}`}
+                style={{ fontWeight: 650 }}
+              />
             ))}
           </div>
         )}
