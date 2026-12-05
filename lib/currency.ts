@@ -53,6 +53,13 @@ export function formatNum(num: unknown): string {
   return compact(Math.abs(value), [[1e9, 'B', 2], [1e6, 'M', 1], [1e3, 'K', 1]])
 }
 
+/** Exact NPR amount, Nepali digit grouping, no compaction: रु 2,49,700 · रु 200. */
+export function formatNprExact(amount: unknown): string {
+  const value = Number(amount)
+  if (amount == null || !Number.isFinite(value)) return '-'
+  return `${value < 0 ? '-' : ''}${NPR_SYMBOL} ${Math.abs(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+}
+
 /** Exchange-rate figure: रु 152.44 (NPR per USD). Pair labels keep the ISO code (USD/NPR). */
 export function formatNprRate(rate: number): string {
   return `${NPR_SYMBOL} ${rate.toFixed(2)}`

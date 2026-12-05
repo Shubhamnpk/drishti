@@ -1,47 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState, useCallback, useRef } from 'react'
-import { ArrowUpRight, ArrowDownRight, TrendingUp, TrendingDown, BarChart3, Users, Zap, Globe2, Heart, GraduationCap, Leaf, Landmark, Banknote, ChartLine, Info, X, Maximize2, Download, Table2, Image, Copy, Check, Share2 } from 'lucide-react'
+import { useEffect, useState, useCallback } from 'react'
+import { ArrowUpRight, ArrowDownRight, TrendingUp, TrendingDown, BarChart3, Users, Zap, Globe2, Heart, GraduationCap, Leaf, Landmark, Banknote, ChartLine, Info, Maximize2 } from 'lucide-react'
 import { BarChart, LineChart } from '@/components/charts'
+import { EconomyModal, type EconomyModalData } from '@/components/economy-modal'
+import { EverydayPrices } from '@/components/everyday-prices'
 import { fetchEconomyData, pctChange, type EconomyData, type WbDataPoint } from '@/lib/api'
 import { formatNpr, formatNprRate, formatFxPair, formatNum, formatUsd, NPR_SYMBOL, USD_SYMBOL } from '@/lib/currency'
 import { getNrbUsdRate } from '@/lib/nrb'
-import { SITE_URL } from '@/lib/site'
 import type { NepseMarketPulse } from '@/lib/types'
-
-const RANGE_OPTIONS = [
-  { key: '2', label: '2Y' },
-  { key: '3', label: '3Y' },
-  { key: '5', label: '5Y' },
-  { key: '10', label: '10Y' },
-  { key: 'max', label: 'Max' },
-] as const
-type RangeKey = typeof RANGE_OPTIONS[number]['key'] | 'custom'
-
-/** Keep the last N points from the series itself (or everything for 'max'). */
-function rangeData(data: WbDataPoint[], range: RangeKey): WbDataPoint[] {
-  const clean = data.filter(d => d.value != null)
-  return range === 'max' || range === 'custom' ? clean : clean.slice(-Number(range))
-}
-
-function csvCell(value: string | number): string {
-  const text = String(value)
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-function fileSlug(value: string): string {
-  return value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'economy-data'
-}
 
 const CURRENT_YEAR = String(new Date().getFullYear())
 
@@ -99,17 +67,6 @@ function formatTrendTooltip(value: number, label: string, unit?: string, display
   if (label === 'GDP per capita' || label.includes('PPP')) return formatUsd(value)
   if (label === 'GINI inequality') return value.toFixed(1)
   return value.toLocaleString(undefined, { maximumFractionDigits: 2 })
-}
-
-type ModalData = {
-  label: string
-  value: string
-  unit?: string
-  data: WbDataPoint[]
-  color: string
-  icon: React.ElementType
-  /** Year forecasts begin: years below are actual, this year onward are forecasts. */
-  forecastFrom?: number
 }
 
 function Stat({ icon: Icon, label, value, change, color, sparkData, sparkForecastFrom, onExpand }: {
@@ -225,7 +182,7 @@ function EconomySkeleton() {
       </div>
 
       <nav className="eco-nav" aria-hidden="true">
-        {['01 · Growth', '02 · Prices & money', '03 · People', '04 · Structure', '05 · Nepali market', '06 · World outlook'].map(s => <span key={s}>{s}</span>)}
+        {['01 · Growth', '02 · Prices & money', '03 · People', '04 · Structure', '05 · Nepali market', '06 · Everyday prices', '07 · World outlook'].map(s => <span key={s}>{s}</span>)}
       </nav>
 
       <section className="grid-auto" style={{ marginBottom: '1rem' }}>
@@ -247,36 +204,11 @@ function EconomySkeleton() {
 export default function EconomyPage() {
   const [data, setData] = useState<EconomyData | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [modal, setModal] = useState<ModalData | null>(null)
-  const [chartType, setChartType] = useState<'area' | 'line' | 'bar'>('area')
-  const [timeRange, setTimeRange] = useState<RangeKey>('5')
-  const [customStart, setCustomStart] = useState('')
-  const [customEnd, setCustomEnd] = useState('')
-  const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart')
-  const [exportMenuOpen, setExportMenuOpen] = useState(false)
-  const [citationCopied, setCitationCopied] = useState(false)
-  const chartRef = useRef<HTMLDivElement>(null)
-  const exportMenuRef = useRef<HTMLDivElement>(null)
+  const [modal, setModal] = useState<EconomyModalData | null>(null)
   const [liveNrb, setLiveNrb] = useState<number | null>(null)
   const [imfSource, setImfSource] = useState<string | null>(null)
   const [market, setMarket] = useState<NepseMarketPulse | null>(null)
   const [marketError, setMarketError] = useState(false)
-
-  useEffect(() => {
-    if (!exportMenuOpen) return
-    const dismissOutside = (event: PointerEvent) => {
-      if (!exportMenuRef.current?.contains(event.target as Node)) setExportMenuOpen(false)
-    }
-    const dismissEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExportMenuOpen(false)
-    }
-    document.addEventListener('pointerdown', dismissOutside, true)
-    document.addEventListener('keydown', dismissEscape)
-    return () => {
-      document.removeEventListener('pointerdown', dismissOutside, true)
-      document.removeEventListener('keydown', dismissEscape)
-    }
-  }, [exportMenuOpen])
 
   useEffect(() => {
     // /api/imf is the authoritative set: the IMF SDMX `WEO` flow (live vintage,
@@ -309,20 +241,8 @@ export default function EconomyPage() {
 
   const latest = (arr: WbDataPoint[]) => arr[arr.length - 1]
   const prev = (arr: WbDataPoint[]) => arr.length >= 2 ? arr[arr.length - 2] : null
-  const openModal = useCallback((m: ModalData) => {
-    const years = m.data.filter(point => point.value != null).map(point => point.year).sort((a, b) => Number(a) - Number(b))
+  const openModal = useCallback((m: EconomyModalData) => {
     setModal(m)
-    setChartType('area')
-    setTimeRange('max')
-    setCustomStart(years[0] ?? '')
-    setCustomEnd(years[years.length - 1] ?? '')
-    setViewMode('chart')
-    setExportMenuOpen(false)
-    setCitationCopied(false)
-  }, [])
-  const modalFmt = useCallback((m: ModalData) => (v: number) => {
-    if (m.label === 'GDP, nominal') return formatImfGdp(v)
-    return m.unit?.includes('%') ? `${v.toFixed(1)}%` : v >= 1e9 ? formatUsd(v) : formatNum(v)
   }, [])
 
   if (error) return (
@@ -416,105 +336,6 @@ export default function EconomyPage() {
   const imfCur = pickCurrent(data.imfGdpGrowth)
   const imfPrev = imfCur ? pickPrev(data.imfGdpGrowth, imfCur.year) : null
 
-  const modalYears = modal ? [...new Set(modal.data.filter(point => point.value != null).map(point => point.year))].sort((a, b) => Number(a) - Number(b)) : []
-  const modalShown = modal
-    ? rangeData(modal.data, timeRange).filter(point => timeRange !== 'custom' || ((customStart === '' || Number(point.year) >= Number(customStart)) && (customEnd === '' || Number(point.year) <= Number(customEnd))))
-    : []
-  const modalHasActual = !!modal?.forecastFrom && modalShown.some(d => Number(d.year) < modal.forecastFrom!)
-  const modalHasForecast = !!modal?.forecastFrom && modalShown.some(d => Number(d.year) >= modal.forecastFrom!)
-  const modalSource = modal?.forecastFrom ? (imfSource ?? 'IMF World Economic Outlook') : 'World Bank Open Data'
-  const modalSourceUrl = modal?.forecastFrom ? 'https://www.imf.org/en/Publications/WEO' : 'https://data.worldbank.org/country/nepal'
-  const modalAccessed = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())
-  const modalCitation = modal ? `Drishti. “${modal.label}.” Economy data, ${SITE_URL}/economy. Accessed ${modalAccessed}. Source: ${modalSource} (${modalSourceUrl}).` : ''
-  const modalUnit = modal?.unit?.split(', solid')[0] ?? 'source units'
-
-  const downloadCsv = () => {
-    if (!modal) return
-    const rows: (string | number)[][] = [
-      ['year', 'value', 'unit', 'status', 'indicator', 'source', 'source_url', 'citation'],
-      ...modalShown.map(point => [
-        point.year,
-        point.value ?? '',
-        modalUnit,
-        modal.forecastFrom && Number(point.year) >= modal.forecastFrom ? 'forecast' : 'actual',
-        modal.label,
-        modalSource,
-        modalSourceUrl,
-        modalCitation,
-      ]),
-    ]
-    const csv = `\uFEFF${rows.map(row => row.map(csvCell).join(',')).join('\r\n')}`
-    const from = modalShown[0]?.year ?? 'empty'
-    const to = modalShown[modalShown.length - 1]?.year ?? 'range'
-    downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${fileSlug(modal.label)}-${from}-${to}.csv`)
-  }
-
-  const exportChart = async (format: 'svg' | 'png') => {
-    if (!modal) return
-    const sourceSvg = chartRef.current?.querySelector('svg.recharts-surface')
-    if (!sourceSvg) return
-    const clone = sourceSvg.cloneNode(true) as SVGSVGElement
-    const [,, viewWidth, viewHeight] = (clone.getAttribute('viewBox') ?? `0 0 ${sourceSvg.clientWidth} ${sourceSvg.clientHeight}`).split(/\s+/).map(Number)
-    const footerHeight = 30
-    const width = viewWidth || sourceSvg.clientWidth
-    const height = (viewHeight || sourceSvg.clientHeight) + footerHeight
-    const namespace = 'http://www.w3.org/2000/svg'
-    clone.setAttribute('xmlns', namespace)
-    clone.setAttribute('width', String(width * 2))
-    clone.setAttribute('height', String(height * 2))
-    clone.setAttribute('viewBox', `0 0 ${width} ${height}`)
-    clone.style.width = `${width * 2}px`
-    clone.style.height = `${height * 2}px`
-    const background = document.createElementNS(namespace, 'rect')
-    background.setAttribute('width', String(width))
-    background.setAttribute('height', String(height))
-    background.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#fff')
-    clone.insertBefore(background, clone.firstChild)
-    const title = document.createElementNS(namespace, 'title')
-    title.textContent = `${modal.label} · ${modalShown[0]?.year ?? ''}–${modalShown[modalShown.length - 1]?.year ?? ''}`
-    clone.insertBefore(title, background.nextSibling)
-    const citationLine = document.createElementNS(namespace, 'text')
-    citationLine.setAttribute('x', '12')
-    citationLine.setAttribute('y', String(height - 9))
-    citationLine.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#5f6872')
-    citationLine.setAttribute('font-size', '10')
-    citationLine.textContent = `Source: ${modalSource} · Drishti ${SITE_URL}/economy`
-    clone.appendChild(citationLine)
-    const svgBlob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' })
-    const baseName = `${fileSlug(modal.label)}-${modalShown[0]?.year ?? 'range'}-${modalShown[modalShown.length - 1]?.year ?? ''}`
-    if (format === 'svg') {
-      downloadBlob(svgBlob, `${baseName}.svg`)
-      return
-    }
-    const objectUrl = URL.createObjectURL(svgBlob)
-    try {
-      const image = new window.Image()
-      image.src = objectUrl
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = width * 2
-      canvas.height = height * 2
-      const context = canvas.getContext('2d')
-      if (!context) return
-      context.drawImage(image, 0, 0, canvas.width, canvas.height)
-      const png = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
-      if (png) downloadBlob(png, `${baseName}.png`)
-    } finally {
-      URL.revokeObjectURL(objectUrl)
-    }
-  }
-
-  const copyCitation = async () => {
-    if (!modalCitation) return
-    try {
-      await navigator.clipboard.writeText(modalCitation)
-      setCitationCopied(true)
-      window.setTimeout(() => setCitationCopied(false), 1800)
-    } catch {
-      setCitationCopied(false)
-    }
-  }
-
   return (
     <>
       <div className="content-wrap">
@@ -574,7 +395,8 @@ export default function EconomyPage() {
           <a href="#people">03 · People</a>
           <a href="#structure">04 · Structure</a>
           <a href="#market">05 · Nepali market</a>
-          <a href="#outlook">06 · World outlook</a>
+          <a href="#everyday">06 · Everyday prices</a>
+          <a href="#outlook">07 · World outlook</a>
         </nav>
 
         {/* ─── PULSE ─── */}
@@ -902,11 +724,21 @@ export default function EconomyPage() {
           </article>
         </section>
 
-        {/* ─── 06 WORLD OUTLOOK ─── */}
+        {/* ─── 06 EVERYDAY PRICES ─── */}
+        <section id="everyday" className="eco-section">
+          <article className="panel" style={{ marginBottom: '1rem' }}>
+            <p className="eyebrow">06 · EVERYDAY PRICES</p>
+            <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>Gold, silver and fuel</h3>
+            <p className="muted" style={{ marginBottom: '.6rem' }}>The rates a Nepali household actually pays, tracked over time. Gold and silver are the federation&apos;s daily published rate per tola; fuel is NOC&apos;s retail price in Kathmandu. Click any card to explore.</p>
+            <EverydayPrices onExpand={openModal} />
+          </article>
+        </section>
+
+        {/* ─── 07 WORLD OUTLOOK ─── */}
         <section id="outlook" className="eco-section">
           {outlook.length > 0 && (
             <article className="panel" style={{ marginBottom: '1rem' }}>
-              <p className="eyebrow">06 · WORLD OUTLOOK · IMF FORECASTS TO {outlookYear}</p>
+              <p className="eyebrow">07 · WORLD OUTLOOK · IMF FORECASTS TO {outlookYear}</p>
               <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>What the world expects of Nepal</h3>
               <p className="muted" style={{ marginBottom: '.6rem' }}>IMF World Economic Outlook: history through {FORECAST_START - 1}, projections {FORECAST_START}–{outlookYear}{imfSource ? ` · ${imfSource}` : ''}. Solid = actual, dashed = forecast. Click any card to explore.</p>
               <div className="grid-auto">
@@ -922,9 +754,9 @@ export default function EconomyPage() {
         <div style={{ padding: '.9rem 1.1rem', background: 'var(--bg-elevated)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '.6rem', boxShadow: 'var(--shadow-sm)' }}>
           <Info size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
-            <strong style={{ fontSize: '.74rem' }}>Data sources: World Bank Open Data API · IMF World Economic Outlook · NRB fixing · NEPSE (yonepse)</strong>
+            <strong style={{ fontSize: '.74rem' }}>Data sources: World Bank Open Data API · IMF World Economic Outlook · NRB fixing · NEPSE (yonepse) · FENEGOSIDA · Nepal Oil Corporation</strong>
             <p style={{ margin: '.1rem 0 0', fontSize: '.62rem', color: 'var(--text-secondary)' }}>
-              Historical data from api.worldbank.org, projections from the IMF World Economic Outlook (SDMX/DataMapper), today&apos;s rate from nrb.org.np · Hover any chart for exact values
+              Historical data from api.worldbank.org, projections from the IMF World Economic Outlook (SDMX/DataMapper), today&apos;s rate from nrb.org.np, gold and silver from api.fenegosida.org, fuel from noc.org.np · Hover any chart for exact values
               <a href="https://data.worldbank.org/country/nepal" target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600, marginLeft: '.3rem' }}>View on World Bank <ArrowUpRight size={10} style={{ display: 'inline' }} /></a>
               <a href="https://www.imf.org/en/Publications/WEO" target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600, marginLeft: '.5rem' }}>IMF World Economic Outlook <ArrowUpRight size={10} style={{ display: 'inline' }} /></a>
             </p>
@@ -932,165 +764,7 @@ export default function EconomyPage() {
         </div>
 
         {/* ─── MODAL ─── */}
-        {modal && (
-          <div onClick={() => setModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', backdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--bg)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-xl)', width: '100%', maxWidth: 800, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 25px 60px rgba(0,0,0,.25)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.2rem 1.5rem', borderBottom: '1px solid var(--border-light)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
-                  <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: `${modal.color}15`, display: 'grid', placeItems: 'center' }}>
-                    <modal.icon size={18} style={{ color: modal.color }} />
-                  </div>
-                  <div>
-                    <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.1rem', fontWeight: 500, margin: 0 }}>{modal.label}</h3>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '.4rem', marginTop: '.15rem' }}>
-                      <strong style={{ fontSize: '1.3rem', letterSpacing: '-.03em' }}>{modal.value}</strong>
-                      {modal.unit && <span style={{ fontSize: '.65rem', color: 'var(--text-tertiary)' }}>{modal.unit}</span>}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
-                  <div ref={exportMenuRef} style={{ position: 'relative' }}>
-                    <button type="button" aria-label="Share and export" aria-controls="economy-export-menu" aria-expanded={exportMenuOpen} title="Share and export" onClick={e => { e.stopPropagation(); setExportMenuOpen(value => !value) }} style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', padding: '.5rem .65rem', border: '1px solid var(--border)', borderRadius: '9px', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '.7rem', fontWeight: 650, cursor: 'pointer' }}>
-                      <Share2 size={15} /> <span>Share</span>
-                    </button>
-                    {exportMenuOpen && (
-                      <div id="economy-export-menu" role="group" aria-label="Share and export options" style={{ position: 'absolute', top: 'calc(100% + .45rem)', right: 0, zIndex: 5, width: 250, padding: '.45rem', border: '1px solid var(--border)', borderRadius: '12px', background: 'var(--bg-elevated)', boxShadow: 'var(--shadow-lg)' }}>
-                        <div style={{ padding: '.5rem .55rem .6rem', borderBottom: '1px solid var(--border-light)', marginBottom: '.25rem' }}>
-                          <strong style={{ display: 'block', fontSize: '.72rem', color: 'var(--text)' }}>Share & export</strong>
-                          <span style={{ display: 'block', marginTop: '.12rem', fontSize: '.6rem', color: 'var(--text-tertiary)' }}>{modalShown.length} observations · {modalShown[0]?.year ?? '—'}–{modalShown[modalShown.length - 1]?.year ?? '—'}</span>
-                        </div>
-                        <button className="eco-export-item" type="button" onClick={() => { downloadCsv(); setExportMenuOpen(false) }} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '.55rem', padding: '.55rem', border: 0, borderRadius: '7px', color: 'var(--text)', textAlign: 'left', fontSize: '.68rem', cursor: 'pointer' }}>
-                          <Download size={14} style={{ color: 'var(--primary)' }} /> {viewMode === 'table' ? 'Download table (CSV)' : 'Download data (CSV)'}
-                        </button>
-                        {viewMode === 'chart' && <>
-                          <button className="eco-export-item" type="button" onClick={() => { void exportChart('png'); setExportMenuOpen(false) }} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '.55rem', padding: '.55rem', border: 0, borderRadius: '7px', color: 'var(--text)', textAlign: 'left', fontSize: '.68rem', cursor: 'pointer' }}>
-                            <Image size={14} style={{ color: 'var(--primary)' }} /> Export chart as PNG
-                          </button>
-                          <button className="eco-export-item" type="button" onClick={() => { void exportChart('svg'); setExportMenuOpen(false) }} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '.55rem', padding: '.55rem', border: 0, borderRadius: '7px', color: 'var(--text)', textAlign: 'left', fontSize: '.68rem', cursor: 'pointer' }}>
-                            <Image size={14} style={{ color: 'var(--primary)' }} /> Export chart as SVG
-                          </button>
-                        </>}
-                        <button className="eco-export-item" type="button" onClick={() => void copyCitation()} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '.55rem', padding: '.55rem', border: 0, borderRadius: '7px', color: 'var(--text)', textAlign: 'left', fontSize: '.68rem', cursor: 'pointer' }}>
-                          {citationCopied ? <Check size={14} style={{ color: 'var(--primary)' }} /> : <Copy size={14} style={{ color: 'var(--primary)' }} />} {citationCopied ? 'Citation copied' : 'Copy citation'}
-                        </button>
-                        <div style={{ margin: '.25rem .55rem .35rem', paddingTop: '.45rem', borderTop: '1px solid var(--border-light)', fontSize: '.58rem', color: 'var(--text-tertiary)', lineHeight: 1.45 }}>
-                          Source: <a href={modalSourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600 }}>{modalSource}</a>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <button onClick={() => setModal(null)} style={{ background: 'var(--bg-sunken)', border: 'none', borderRadius: '8px', width: 32, height: 32, display: 'grid', placeItems: 'center', cursor: 'pointer', color: 'var(--text-secondary)' }}>
-                    <X size={16} />
-                  </button>
-                </div>
-              </div>
-              <div style={{ padding: '1.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.65rem', marginBottom: '1rem' }}>
-                  <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)' }}>
-                    {modalShown.length > 1 ? `${modalShown[0].year}–${modalShown[modalShown.length - 1].year} · ${modalShown.length} observations` : 'No data in range'}
-                    {modalHasActual && modalHasForecast ? ` · solid = actual, dashed = forecast from ${modal.forecastFrom}` : modalHasForecast ? ' · all forecast' : ''}
-                  </span>
-                  <div style={{ display: 'flex', background: 'var(--bg-sunken)', borderRadius: '8px', padding: '3px' }}>
-                    {RANGE_OPTIONS.map(o => (
-                      <button key={o.key} onClick={() => setTimeRange(o.key)} style={{ padding: '.3rem .6rem', borderRadius: '6px', fontSize: '.62rem', fontWeight: 700, border: 'none', cursor: 'pointer', background: timeRange === o.key ? 'var(--bg-elevated)' : 'transparent', color: timeRange === o.key ? 'var(--text)' : 'var(--text-tertiary)', boxShadow: timeRange === o.key ? 'var(--shadow-sm)' : 'none', transition: 'all .15s' }}>
-                        {o.label}
-                      </button>
-                    ))}
-                    <button onClick={() => setTimeRange('custom')} style={{ padding: '.3rem .6rem', borderRadius: '6px', fontSize: '.62rem', fontWeight: 700, border: 'none', cursor: 'pointer', background: timeRange === 'custom' ? 'var(--bg-elevated)' : 'transparent', color: timeRange === 'custom' ? 'var(--text)' : 'var(--text-tertiary)', boxShadow: timeRange === 'custom' ? 'var(--shadow-sm)' : 'none' }}>
-                      Custom
-                    </button>
-                  </div>
-                </div>
-                {timeRange === 'custom' && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '.55rem', flexWrap: 'wrap', marginBottom: '.8rem', fontSize: '.68rem', color: 'var(--text-secondary)' }}>
-                    <label>From <select aria-label="Start year" value={customStart} onChange={e => setCustomStart(e.target.value)} style={{ marginLeft: '.25rem', padding: '.35rem .5rem', borderRadius: '7px', border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)' }}>{modalYears.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
-                    <label>To <select aria-label="End year" value={customEnd} onChange={e => setCustomEnd(e.target.value)} style={{ marginLeft: '.25rem', padding: '.35rem .5rem', borderRadius: '7px', border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)' }}>{modalYears.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
-                    <span>{modalShown.length} observations selected</span>
-                  </div>
-                )}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.65rem', flexWrap: 'wrap', marginBottom: '.75rem' }}>
-                  <div aria-label="Data view" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '3px', border: '1px solid var(--border-light)', borderRadius: '9px', background: 'var(--bg-sunken)' }}>
-                    <button type="button" aria-pressed={viewMode === 'chart'} onClick={() => setViewMode('chart')} style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', padding: '.42rem .7rem', border: 0, borderRadius: '6px', background: viewMode === 'chart' ? 'var(--bg-elevated)' : 'transparent', color: viewMode === 'chart' ? 'var(--text)' : 'var(--text-secondary)', boxShadow: viewMode === 'chart' ? 'var(--shadow-sm)' : 'none', fontSize: '.66rem', fontWeight: 650, cursor: 'pointer' }}>
-                      <Image size={13} /> Chart
-                    </button>
-                    <button type="button" aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')} style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', padding: '.42rem .7rem', border: 0, borderRadius: '6px', background: viewMode === 'table' ? 'var(--bg-elevated)' : 'transparent', color: viewMode === 'table' ? 'var(--text)' : 'var(--text-secondary)', boxShadow: viewMode === 'table' ? 'var(--shadow-sm)' : 'none', fontSize: '.66rem', fontWeight: 650, cursor: 'pointer' }}>
-                      <Table2 size={13} /> Table
-                    </button>
-                  </div>
-                  {viewMode === 'chart' && <div aria-label="Chart type" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '3px', border: '1px solid var(--border-light)', borderRadius: '9px', background: 'var(--bg-sunken)' }}>
-                    {(['area', 'line', 'bar'] as const).map(t => (
-                      <button key={t} type="button" aria-pressed={chartType === t} onClick={() => setChartType(t)} style={{ padding: '.38rem .65rem', borderRadius: '6px', fontSize: '.62rem', fontWeight: 650, border: 'none', cursor: 'pointer', background: chartType === t ? 'var(--bg-elevated)' : 'transparent', color: chartType === t ? 'var(--text)' : 'var(--text-secondary)', boxShadow: chartType === t ? 'var(--shadow-sm)' : 'none', textTransform: 'capitalize' }}>
-                        {t}
-                      </button>
-                    ))}
-                  </div>}
-                </div>
-                <p style={{ margin: '0 0 .8rem', fontSize: '.62rem', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-                  Values: {modalUnit} · Source: <a href={modalSourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600 }}>{modalSource}</a> · Use Share to export or cite this series.
-                </p>
-                {viewMode === 'chart' ? <div ref={chartRef}>
-                  {chartType === 'bar' ? (
-                    <BarChart data={modalShown} height={320} color={modal.color} showDelta yAxis forecastFrom={modal.forecastFrom} formatValue={modalFmt(modal)} />
-                  ) : (
-                    <LineChart data={modalShown} color={modal.color} height={320} showArea={chartType === 'area'} showDelta yAxis forecastFrom={modal.forecastFrom} formatValue={modalFmt(modal)} />
-                  )}
-                </div> : (
-                  <div style={{ overflowX: 'auto', marginTop: '1rem', border: '1px solid var(--border-light)', borderRadius: '10px' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.72rem', textAlign: 'left' }}>
-                      <caption style={{ padding: '.65rem .75rem', color: 'var(--text-secondary)', textAlign: 'left' }}>Underlying values for the selected years · {modalUnit}</caption>
-                      <thead><tr style={{ background: 'var(--bg-sunken)', color: 'var(--text-secondary)' }}>
-                        <th scope="col" style={{ padding: '.55rem .75rem' }}>Year</th>
-                        <th scope="col" style={{ padding: '.55rem .75rem' }}>Value ({modalUnit})</th>
-                        <th scope="col" style={{ padding: '.55rem .75rem' }}>Series type</th>
-                      </tr></thead>
-                      <tbody>{modalShown.map(point => (
-                        <tr key={point.year} style={{ borderTop: '1px solid var(--border-light)' }}>
-                          <td style={{ padding: '.5rem .75rem', fontVariantNumeric: 'tabular-nums' }}>{point.year}</td>
-                          <td style={{ padding: '.5rem .75rem', fontVariantNumeric: 'tabular-nums' }}>{point.value}</td>
-                          <td style={{ padding: '.5rem .75rem', color: modal.forecastFrom && Number(point.year) >= modal.forecastFrom ? 'var(--warning)' : 'var(--text-secondary)' }}>{modal.forecastFrom && Number(point.year) >= modal.forecastFrom ? 'Forecast' : 'Actual'}</td>
-                        </tr>
-                      ))}</tbody>
-                    </table>
-                  </div>
-                )}
-                {viewMode === 'chart' && (modalHasActual || modalHasForecast) && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '.6rem', fontSize: '.6rem', color: 'var(--text-secondary)' }}>
-                    {modalHasActual && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}>
-                        <span style={{ display: 'inline-block', width: 22, borderTop: '2px solid', borderTopColor: modal.color }} /> actual
-                      </span>
-                    )}
-                    {modalHasForecast && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}>
-                        <span style={{ display: 'inline-block', width: 22, borderTop: '2px dashed', borderTopColor: modal.color }} /> forecast
-                      </span>
-                    )}
-                  </div>
-                )}
-                {(() => {
-                  const sorted = [...modalShown].filter(d => d.value != null).sort((a, b) => (a.value ?? 0) - (b.value ?? 0))
-                  const low = sorted[0]
-                  const high = sorted[sorted.length - 1]
-                  const fmt = modalFmt(modal)
-                  return (
-                    <div style={{ marginTop: '1.2rem', borderTop: '1px solid var(--border-light)', paddingTop: '1rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.6rem' }}>
-                      <div style={{ padding: '.7rem', background: 'var(--primary-50)', borderRadius: '10px' }}>
-                        <span style={{ fontSize: '.6rem', color: 'var(--primary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>Highest</span>
-                        <strong style={{ display: 'block', fontSize: '1.1rem', margin: '.2rem 0 0', color: 'var(--primary)' }}>{high ? fmt(high.value ?? 0) : '-'}</strong>
-                        <span style={{ fontSize: '.55rem', color: 'var(--text-tertiary)' }}>{high?.year}</span>
-                      </div>
-                      <div style={{ padding: '.7rem', background: 'var(--danger-light)', borderRadius: '10px' }}>
-                        <span style={{ fontSize: '.6rem', color: 'var(--danger)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>Lowest</span>
-                        <strong style={{ display: 'block', fontSize: '1.1rem', margin: '.2rem 0 0', color: 'var(--danger)' }}>{low ? fmt(low.value ?? 0) : '-'}</strong>
-                        <span style={{ fontSize: '.55rem', color: 'var(--text-tertiary)' }}>{low?.year}</span>
-                      </div>
-                    </div>
-                  )
-                })()}
-              </div>
-            </div>
-          </div>
-        )}
+        <EconomyModal modal={modal} imfSource={imfSource} onClose={() => setModal(null)} />
       </div>
     </>
   )

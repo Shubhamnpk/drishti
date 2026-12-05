@@ -139,6 +139,29 @@ function tickInterval(n: number): number | 'preserveStartEnd' {
   return n > 8 ? Math.ceil(n / 7) - 1 : 'preserveStartEnd'
 }
 
+/** Reserve enough width for formatted Y-axis labels so currency symbols stay inline. */
+function calcYAxisWidth(data: DataPoint[], format: (v: number) => string): number {
+  const vals = data.map(d => d.value).filter((v): v is number => v != null && Number.isFinite(v))
+  if (!vals.length) return 56
+  const longest = Math.max(format(Math.min(...vals)).length, format(Math.max(...vals)).length)
+  return Math.max(56, Math.min(108, Math.ceil(longest * 6.5) + 14))
+}
+
+/** Native SVG text tick so Recharts never wraps "रु 2,94,600" across two lines. */
+function renderYTick(fill: string, format: (v: number) => string) {
+  return function YTick(props: { x?: number | string; y?: number | string; payload?: { value?: number | string } }) {
+    const raw = props.payload?.value
+    if (raw == null || raw === '') return <g />
+    const num = Number(raw)
+    if (!Number.isFinite(num)) return <g />
+    return (
+      <text x={Number(props.x ?? 0)} y={Number(props.y ?? 0)} dy={3} textAnchor="end" fill={fill} fontSize={9}>
+        {format(num)}
+      </text>
+    )
+  }
+}
+
 /* ─── BAR CHART ─── */
 export function BarChart({
   data, color = 'var(--primary)', height = 180, formatValue, title, showDelta = false, yAxis = false, forecastFrom,
@@ -158,30 +181,30 @@ export function BarChart({
   const first = firstPoint(data)
   if (!data.length) return null
   const rows = toBarRows(data, forecastFrom)
+  const yWidth = calcYAxisWidth(data, format)
 
   return (
     <div>
       {title && <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)', display: 'block', marginBottom: '.35rem' }}>{title}</span>}
       <ResponsiveContainer width="100%" height={height}>
-        <RBarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 4 }} onMouseLeave={() => setActive(null)}>
+        <RBarChart data={rows} margin={{ top: 8, right: 6, bottom: 0, left: 6 }} onMouseLeave={() => setActive(null)}>
           <CartesianGrid vertical={false} stroke={grid} strokeDasharray="3,3" />
           <XAxis
             dataKey="name"
-            tick={{ fill: tick, fontSize: 8 }}
+            tick={{ fill: tick, fontSize: 8.5 }}
             tickLine={false}
             axisLine={{ stroke: grid }}
-            tickFormatter={(v: string) => v.slice(2)}
+            tickFormatter={(v: string) => (/^\d{4}$/.test(v) ? v.slice(2) : v)}
             interval={rows.length <= 12 ? 0 : tickInterval(rows.length)}
             minTickGap={16}
           />
           {yAxis && (
             <YAxis
-              width={46}
-              tick={{ fill: tick, fontSize: 8 }}
+              width={yWidth}
+              tick={renderYTick(tick, format)}
               tickLine={false}
               axisLine={false}
               tickCount={5}
-              tickFormatter={format}
             />
           )}
           <Tooltip content={<ChartTip format={format} showDelta={showDelta} base={first?.value} baseLabel={first?.year} />} cursor={{ fill: grid, opacity: 0.35 }} />
@@ -202,7 +225,7 @@ export function BarChart({
 /* ─── LINE / AREA CHART ─── */
 export function LineChart({
   data, color = 'var(--primary)', height = 120, formatValue, title, showArea = true, showDelta = false, yAxis = false, forecastFrom, xTicks, onHover, showForecastDots = false, tickColor, showForecastChange = false,
-  highlightLastColor,
+  highlightLastColor, lineType = 'monotone', tightDomain = false,
 }: {
   data: DataPoint[]
   color?: string
@@ -225,6 +248,10 @@ export function LineChart({
   showForecastChange?: boolean
   /** Draw a distinct reference dot on the final point (for source-comparison points). */
   highlightLastColor?: string
+  /** Curve interpolation mode ('stepAfter' is useful for stepped retail revisions). */
+  lineType?: 'monotone' | 'stepAfter' | 'linear'
+  /** Fit the Y domain tightly around the data (with padding for flat series). */
+  tightDomain?: boolean
 }) {
   const { resolved, grid, tick } = useResolved(color)
   const axisTick = tickColor ?? tick
@@ -234,28 +261,42 @@ export function LineChart({
   const rows = toRows(data, forecastFrom)
   const forecastBaseline = forecastFrom == null ? undefined : [...data].reverse().find(d => Number(d.year) < forecastFrom && d.value != null)
   const gradId = `lg-${data[0]?.year}-${data[data.length - 1]?.year}-${height}-${color.replace(/[^a-z0-9]/gi, '').slice(0, 5)}`
+  const numericValues = data.map(d => d.value).filter((v): v is number => v != null && Number.isFinite(v))
+  const minVal = numericValues.length ? Math.min(...numericValues) : 0
+  const maxVal = numericValues.length ? Math.max(...numericValues) : 0
+  const yDomain: [number, number] | ['auto', 'auto'] = (() => {
+    if (!tightDomain || !numericValues.length) return ['auto', 'auto']
+    if (minVal === maxVal) {
+      const pad = Math.max(Math.abs(minVal) * 0.02, 1)
+      return [Math.max(0, minVal - pad), maxVal + pad]
+    }
+    const pad = (maxVal - minVal) * 0.12
+    return [Math.max(0, minVal - pad), maxVal + pad]
+  })()
+
+  const yWidth = yAxis ? calcYAxisWidth(data, format) : 0
 
   const axes = (
     <>
       <CartesianGrid vertical={false} stroke={grid} strokeDasharray="3,3" />
       <XAxis
         dataKey="name"
-        tick={{ fill: axisTick, fontSize: 7.5 }}
+        tick={{ fill: axisTick, fontSize: 8 }}
         tickLine={false}
         axisLine={false}
         interval={xTicks ? 0 : rows.length <= 12 ? 0 : tickInterval(rows.length)}
         ticks={xTicks}
         minTickGap={24}
       />
-      {yAxis && (
+      {(yAxis || tightDomain) && (
         <YAxis
-          width={46}
-          tick={{ fill: tick, fontSize: 8 }}
+          hide={!yAxis}
+          width={yWidth}
+          tick={renderYTick(tick, format)}
           tickLine={false}
           axisLine={false}
           tickCount={5}
-          domain={['auto', 'auto']}
-          tickFormatter={format}
+          domain={yDomain}
         />
       )}
       <Tooltip content={<ChartTip format={format} showDelta={showDelta} base={first?.value} baseLabel={first?.year} forecastBaseline={forecastBaseline ? { year: forecastBaseline.year, value: forecastBaseline.value as number } : undefined} showForecastChange={showForecastChange} />} cursor={{ stroke: grid, strokeDasharray: '3,3' }} />
@@ -284,9 +325,9 @@ export function LineChart({
           </defs>
           {axes}
           {showArea ? (
-            <Area type="monotone" dataKey="value" stroke={resolved} strokeWidth={2} fill={`url(#${gradId})`} dot={false} activeDot={{ r: 5, fill: resolved, strokeWidth: 0 }} isAnimationActive={false} />
+            <Area type={lineType} dataKey="value" stroke={resolved} strokeWidth={2} fill={`url(#${gradId})`} dot={false} activeDot={{ r: 5, fill: resolved, strokeWidth: 0 }} isAnimationActive={false} />
           ) : (
-            <Line type="monotone" dataKey="value" stroke={resolved} strokeWidth={2} dot={false} activeDot={{ r: 5, fill: resolved, strokeWidth: 0 }} isAnimationActive={false} />
+            <Line type={lineType} dataKey="value" stroke={resolved} strokeWidth={2} dot={false} activeDot={{ r: 5, fill: resolved, strokeWidth: 0 }} isAnimationActive={false} />
           )}
           {highlightLastColor && rows.length > 0 && rows[rows.length - 1].value != null && (
             <ReferenceDot

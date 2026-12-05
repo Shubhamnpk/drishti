@@ -24,6 +24,7 @@ import {
 import { pm25Band, skyKind } from '@/lib/condition'
 import { WeatherIcon } from '@/components/weather-icon'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
+import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { SortableTh, TableShell, useTableSort } from '@/components/data-table'
 import { sortRows } from '@/lib/table-sort'
 
@@ -657,10 +658,13 @@ export default function ProvincePage() {
 
       <GovernmentAgencyDirectory scope="province" place={province.name} />
 
+      <PlaceActiveProjects province={province.name} />
+
       <p className="place-sources">
         Sources: NSO Census 2021 via BIPAD / NDRRMA · administrative areas, Nepali names and OCHA codes via DataNepal / OCHA COD ·
         weather, air quality and rolling 12-month climate via Open-Meteo · text and images via Wikipedia / Wikimedia Commons ·
-        popular places ranked from Wikidata sitelinks · provincial capitals from the national map layer.
+        popular places ranked from Wikidata sitelinks · provincial capitals from the national map layer ·
+        active projects from the Drishti national project registry, each with its own official source.
       </p>
     </main>
   )

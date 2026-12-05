@@ -20,6 +20,7 @@ import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/li
 import { skyKind, pm25Band } from '@/lib/condition'
 import { WeatherIcon } from '@/components/weather-icon'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
+import { PlaceActiveProjects } from '@/components/place-active-projects'
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
 
@@ -358,9 +359,11 @@ export default function DistrictPage() {
 
       <GovernmentAgencyDirectory scope="district" place={district.name} />
 
+      <PlaceActiveProjects district={district.name} />
+
       <p className="place-sources">
         Sources: NSO Census 2021 via BIPAD / NDRRMA · area &amp; names via DataNepal (COD) · weather &amp; air quality via Open-Meteo ·
-        text and images via Wikipedia / Wikimedia Commons.
+        text and images via Wikipedia / Wikimedia Commons · active projects from the Drishti national project registry, each with its own official source.
       </p>
     </main>
   )

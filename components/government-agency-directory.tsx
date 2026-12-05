@@ -2,21 +2,40 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import {
-  ArrowRight,
-  Building2,
-  ChevronRight,
-  MapPin,
-  Search,
-} from 'lucide-react'
-import type { AgencyCategory, GovernmentAgency } from '@/lib/government-agencies'
-import {
-  AgencyDetailModal,
-  CATEGORY_ICONS,
-  getCategoryAccent,
-} from './agency-detail-modal'
+import { ArrowRight, Building2, ChevronDown, Search } from 'lucide-react'
+import type { GovernmentAgency } from '@/lib/government-agencies'
+import { AgencyDetailModal, CATEGORY_ICONS } from './agency-detail-modal'
 
 export type Office = GovernmentAgency
+
+const PREVIEW_COUNT = 6
+
+function categoryLabel(category: string): string {
+  switch (category) {
+    case 'administration':
+      return 'Administration'
+    case 'security':
+      return 'Police & security'
+    case 'judiciary':
+      return 'Courts'
+    case 'revenue':
+      return 'Revenue'
+    case 'health':
+      return 'Health'
+    case 'local_government':
+      return 'Local government'
+    case 'constitutional':
+      return 'Constitutional body'
+    case 'ministry':
+      return 'Ministry'
+    case 'infrastructure':
+      return 'Infrastructure'
+    case 'utility':
+      return 'Utility'
+    default:
+      return category.replaceAll('_', ' ')
+  }
+}
 
 export function GovernmentAgencyDirectory({
   scope,
@@ -30,6 +49,7 @@ export function GovernmentAgencyDirectory({
   const [offices, setOffices] = useState<Office[]>([])
   const [loading, setLoading] = useState(true)
   const [unavailable, setUnavailable] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [query, setQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [activeAgency, setActiveAgency] = useState<Office | null>(null)
@@ -66,24 +86,22 @@ export function GovernmentAgencyDirectory({
     return () => controller.abort()
   }, [scope, place, districtName])
 
-  // Extract available categories
   const categories = useMemo(() => {
     const set = new Set<string>()
-    for (const o of offices) {
-      if (o.category) set.add(o.category)
+    for (const office of offices) {
+      if (office.category) set.add(office.category)
     }
     return ['all', ...Array.from(set)]
   }, [offices])
 
-  // Filtered offices
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return offices.filter(office => {
-      const matchesCat = selectedCategory === 'all' || office.category === selectedCategory
-      if (!matchesCat) return false
+      const matchesCategory = selectedCategory === 'all' || office.category === selectedCategory
+      if (!matchesCategory) return false
       if (!q) return true
 
-      const searchTerms = [
+      return [
         office.name,
         office.nameNe ?? '',
         office.acronym ?? '',
@@ -94,8 +112,7 @@ export function GovernmentAgencyDirectory({
       ]
         .join(' ')
         .toLowerCase()
-
-      return searchTerms.includes(q)
+        .includes(q)
     })
   }, [offices, selectedCategory, query])
 
@@ -106,225 +123,79 @@ export function GovernmentAgencyDirectory({
         ? `${place} District`
         : `${place}${districtName ? `, ${districtName}` : ''}`
 
+  const visible = expanded ? filtered : offices.slice(0, PREVIEW_COUNT)
+  const canExpand = offices.length > PREVIEW_COUNT
+
+  const toggleExpanded = () => {
+    if (expanded) {
+      setQuery('')
+      setSelectedCategory('all')
+    }
+    setExpanded(value => !value)
+  }
+
   return (
     <>
-      <section className="panel gov-agency-directory" aria-labelledby="gov-agency-title">
-        <div className="panel-head gov-agency-head">
+      <section className="gov-agency-directory" aria-labelledby="gov-agency-title">
+        <div className="section-heading gov-agency-head">
           <div>
-            <span className="gov-agency-kicker">
-              <Building2 size={13} /> Public Offices &amp; Services
+            <h2 id="gov-agency-title">Government agencies</h2>
+            <span className="muted">
+              {loading
+                ? 'Loading offices…'
+                : `${offices.length.toLocaleString()} ${offices.length === 1 ? 'office' : 'offices'} in ${scopeLabel}`}
             </span>
-            <h3 id="gov-agency-title">Government agencies</h3>
-            <p>Official statutory offices and public administration in {scopeLabel}</p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
-            <span className="gov-agency-count">
-              {loading ? 'Loading…' : `${offices.length.toLocaleString()} offices`}
-            </span>
-            <Link
-              href="/agencies"
-              className="text-button"
-              style={{ fontSize: '.72rem', display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}
-            >
-              National directory <ArrowRight size={12} />
-            </Link>
-          </div>
+          <Link href="/agencies" className="text-button">
+            National directory <ArrowRight size={12} />
+          </Link>
         </div>
 
-        {/* Search & Category Pills */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem', alignItems: 'center', margin: '.8rem 0 .5rem' }}>
-          <label className="gov-agency-search" style={{ margin: 0, flex: '1 1 220px' }}>
-            <Search size={14} aria-hidden="true" />
-            <span className="sr-only">Filter government offices</span>
-            <input
-              value={query}
-              onChange={event => setQuery(event.target.value)}
-              placeholder="Search office or service…"
-            />
-          </label>
-
-          {categories.length > 2 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.3rem' }}>
-              {categories.map(cat => {
-                const label =
-                  cat === 'all'
-                    ? 'All'
-                    : cat === 'administration'
-                      ? 'Admin'
-                      : cat === 'security'
-                        ? 'Police'
-                        : cat === 'judiciary'
-                          ? 'Courts'
-                          : cat === 'revenue'
-                            ? 'Revenue'
-                            : cat === 'health'
-                              ? 'Health'
-                              : cat === 'local_government'
-                                ? 'Palika'
-                                : cat.replaceAll('_', ' ')
-
-                const active = selectedCategory === cat
-                return (
+        {expanded && (
+          <div className="gov-agency-tools">
+            <label className="gov-agency-search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                value={query}
+                onChange={event => setQuery(event.target.value)}
+                placeholder="Search office or service…"
+                aria-label="Filter government offices"
+              />
+            </label>
+            {categories.length > 2 && (
+              <div className="gov-agency-pills">
+                {categories.map(category => (
                   <button
-                    key={cat}
+                    key={category}
                     type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    style={{
-                      padding: '.25rem .55rem',
-                      borderRadius: 8,
-                      fontSize: '.66rem',
-                      fontWeight: active ? 700 : 500,
-                      border: '1px solid',
-                      borderColor: active ? 'var(--accent)' : 'var(--border)',
-                      background: active ? 'var(--accent-light)' : 'var(--bg-sunken)',
-                      color: active ? 'var(--accent)' : 'var(--text-secondary)',
-                      cursor: 'pointer',
-                    }}
+                    className={`gov-agency-pill${selectedCategory === category ? ' is-active' : ''}`}
+                    onClick={() => setSelectedCategory(category)}
                   >
-                    {label}
+                    {category === 'all' ? 'All' : categoryLabel(category)}
                   </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {loading ? (
           <p className="gov-agency-state">Loading public offices…</p>
         ) : unavailable && offices.length === 0 ? (
           <p className="gov-agency-state">The office directory is temporarily unavailable. Please try again later.</p>
-        ) : filtered.length ? (
-          /* Cute, Simple, Elegant Cards Grid */
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
-              gap: '.55rem',
-              marginTop: '.6rem',
-            }}
-          >
-            {filtered.map(office => {
-              const accent = getCategoryAccent(office.category)
-              return (
-                <button
-                  key={office.id}
-                  type="button"
-                  onClick={() => setActiveAgency(office)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '.75rem',
-                    padding: '.7rem .85rem',
-                    borderRadius: 12,
-                    border: '1px solid var(--border-light)',
-                    background: 'var(--bg-elevated)',
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    transition: 'all .15s ease',
-                    boxShadow: 'var(--shadow-sm)',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.transform = 'translateY(-1px)'
-                    e.currentTarget.style.borderColor = accent.border
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.transform = 'none'
-                    e.currentTarget.style.borderColor = 'var(--border-light)'
-                  }}
-                >
-                  {/* Cute Icon as Main Anchor */}
-                  <div
-                    style={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: 11,
-                      display: 'grid',
-                      placeItems: 'center',
-                      background: accent.bg,
-                      color: accent.color,
-                      flexShrink: 0,
-                    }}
-                  >
-                    {CATEGORY_ICONS[office.category] ?? <Building2 size={20} />}
-                  </div>
-
-                  {/* Title and Subtitle */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '.35rem', marginBottom: '.15rem' }}>
-                      <span
-                        style={{
-                          fontSize: '.54rem',
-                          fontWeight: 700,
-                          textTransform: 'uppercase',
-                          color: accent.color,
-                        }}
-                      >
-                        {office.categoryLabel || office.category.replaceAll('_', ' ')}
-                      </span>
-                      {office.acronym && (
-                        <span
-                          style={{
-                            fontSize: '.55rem',
-                            fontWeight: 750,
-                            padding: '.05rem .3rem',
-                            borderRadius: 4,
-                            background: 'var(--bg-sunken)',
-                            color: 'var(--accent)',
-                          }}
-                        >
-                          {office.acronym}
-                        </span>
-                      )}
-                    </div>
-
-                    <h4
-                      style={{
-                        margin: 0,
-                        fontSize: '.78rem',
-                        fontWeight: 650,
-                        lineHeight: 1.3,
-                        color: 'var(--text)',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {office.name}
-                    </h4>
-
-                    {office.nameNe && office.nameNe !== office.name ? (
-                      <p
-                        style={{
-                          margin: '.1rem 0 0',
-                          fontSize: '.66rem',
-                          color: 'var(--text-tertiary)',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {office.nameNe}
-                      </p>
-                    ) : (
-                      <p
-                        style={{
-                          margin: '.1rem 0 0',
-                          fontSize: '.65rem',
-                          color: 'var(--text-tertiary)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '.25rem',
-                        }}
-                      >
-                        <MapPin size={10} /> {office.address.split(',')[0]}
-                      </p>
-                    )}
-                  </div>
-
-                  <ChevronRight size={15} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
-                </button>
-              )
-            })}
+        ) : visible.length ? (
+          <div className="gov-agency-list">
+            {visible.map(office => (
+              <button key={office.id} type="button" className="gov-agency-row" onClick={() => setActiveAgency(office)}>
+                <span className="gov-agency-row-icon">
+                  {CATEGORY_ICONS[office.category] ?? <Building2 size={15} />}
+                </span>
+                <span className="gov-agency-row-body">
+                  <strong>{office.name}</strong>
+                  <small>{office.categoryLabel || categoryLabel(office.category)}</small>
+                </span>
+              </button>
+            ))}
           </div>
         ) : (
           <p className="gov-agency-state">
@@ -333,13 +204,16 @@ export function GovernmentAgencyDirectory({
               : 'No mapped offices for this area yet.'}
           </p>
         )}
+
+        {canExpand && (
+          <button type="button" className="gov-agency-more" onClick={toggleExpanded} aria-expanded={expanded}>
+            {expanded ? 'Show fewer offices' : `Show all ${offices.length.toLocaleString()} offices`}
+            <ChevronDown size={14} className={expanded ? 'is-open' : ''} aria-hidden="true" />
+          </button>
+        )}
       </section>
 
-      {/* Side Panel / Modal for Details */}
-      <AgencyDetailModal
-        agency={activeAgency}
-        onClose={() => setActiveAgency(null)}
-      />
+      <AgencyDetailModal agency={activeAgency} onClose={() => setActiveAgency(null)} />
     </>
   )
 }

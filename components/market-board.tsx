@@ -116,7 +116,7 @@ function fmtStamp(iso?: string): string {
 
 function shortDay(iso?: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]}` : (iso ?? '')
+  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} '${match[1].slice(2)}` : (iso ?? '')
 }
 
 function cutoffDate(latest: string, days: number): string {
