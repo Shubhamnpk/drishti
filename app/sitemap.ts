@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { companies, projects, slugify } from '@/lib/data'
 import { DISTRICTS, PROVINCES } from '@/lib/geo-constants'
 import { fetchNepseSectorMap, fetchNepseStocks, fetchNepseTopBrokers } from '@/lib/nepse'
+import { fetchFundManagers } from '@/lib/mutual-funds'
 import { resolveCompanyFinancials } from '@/lib/financials'
 import { SITE_URL } from '@/lib/site'
 
@@ -40,7 +41,7 @@ function parseRecordDate(value: string | null | undefined): Date | undefined {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // No lastModified on evergreen hub pages: a build timestamp is not a change.
   const core = [
-    '/', '/companies', '/projects', '/economy', '/market', '/market/brokers', '/places', '/map',
+    '/', '/companies', '/projects', '/economy', '/market', '/market/brokers', '/market/open-end-funds', '/places', '/map',
     '/procurement', '/datasets', '/sources', '/environment', '/disasters', '/calendar', '/releases', '/about', '/news',
   ].map((path) => entry(path, path === '/' ? 1 : 0.8, 'daily'))
 
@@ -72,10 +73,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // /environment for people, but crawlers leave them alone. Broker pages are
   // listed: each is a distinct member profile with its own turnover, branches
   // and contact record, not a duplicate of a shared template.
-  const [stocks, sectors, brokerFeed] = await Promise.allSettled([
+  const [stocks, sectors, brokerFeed, fundManagers] = await Promise.allSettled([
     fetchNepseStocks(),
     fetchNepseSectorMap(),
     fetchNepseTopBrokers(),
+    fetchFundManagers(),
   ])
 
   const market: Entry[] = []
@@ -97,5 +99,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           .map(broker => entry(`/market/brokers/${broker.memberCode}`, 0.5, 'daily'))
       : []
 
-  return [...core, ...places, ...entities, ...market, ...brokers]
+  const funds: Entry[] =
+    fundManagers.status === 'fulfilled'
+      ? [
+          entry('/market/open-end-funds/managers', 0.6, 'daily'),
+          ...fundManagers.value.map(manager => entry(`/market/open-end-funds/managers/${manager.slug}`, 0.5, 'weekly')),
+          ...fundManagers.value.flatMap(manager => manager.openEnd.map(fund => entry(`/market/open-end-funds/${fund.symbol}`, 0.5, 'daily'))),
+        ]
+      : []
+
+  return [...core, ...places, ...entities, ...market, ...brokers, ...funds]
 }

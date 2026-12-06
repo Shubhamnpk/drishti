@@ -6,8 +6,8 @@ import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Cloud, Compass, ExternalLink, Home, MapPin, Maximize2, Mountain, Users } from 'lucide-react'
 import {
-  KIND_LABEL, fetchDailyForecast, fetchDistrictGeoMeta, fetchDistrictPalikaCensus, fetchNearbyPlaces,
-  fetchPlaceAreas, fetchWikiSummary, findDistrict, findPalika, findProvinceByName, palikaCensusOf, palikaKey,
+  KIND_LABEL, fetchDailyForecast, fetchDistrictGeoMeta, fetchDistrictPalikaCensus,
+  fetchPlaceAreas, fetchRecommendedPlaces, fetchWikiSummary, findDistrict, findPalika, findProvinceByName, palikaCensusOf, palikaKey,
   palikasOfDistrict, provinceOfDistrict, wmoText, type DailyForecast, type DistrictGeoMeta, type NearbyPlace,
   type PlaceArea, type PlaceAreas, type WikiSummary,
 } from '@/lib/places'
@@ -18,6 +18,7 @@ import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/li
 import { skyKind, pm25Band } from '@/lib/condition'
 import { WeatherIcon } from '@/components/weather-icon'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
+import { PlaceActiveProjects } from '@/components/place-active-projects'
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
 
@@ -86,7 +87,7 @@ export default function PalikaPage() {
           fetchCurrentWeather(at).then(w => { if (!cancelled) setWeather(w) }).catch(() => {}),
           fetchCurrentPm25(at).then(v => { if (!cancelled) setPm(v) }).catch(() => {}),
           fetchDailyForecast(lat, lon, 5).then(d => { if (!cancelled) setDaily(d) }).catch(() => {}),
-          fetchNearbyPlaces(lat, lon, 10000, 6).then(n => { if (!cancelled) setNearby(n) }).catch(() => {}),
+          fetchRecommendedPlaces({ lat, lon, districtName: district.name, palikaName: palika.name, radiusKm: 15, limit: 6 }).then(n => { if (!cancelled) setNearby(n) }).catch(() => {}),
         ])
       }
 
@@ -123,6 +124,15 @@ export default function PalikaPage() {
     palikaMarkers.push({ name: palika.name, slug: palika.slug, lat: coords.lat, lon: coords.lon })
   }
   const mapCenter = coords ?? districtCoords
+  const nearbyMarkers = nearby.map(place => ({
+    title: place.title,
+    lat: place.lat,
+    lon: place.lon,
+    url: place.url,
+    note: place.sitelinks ? `${place.distanceKm} km away · ${place.sitelinks} editions` : `${place.distanceKm} km away`,
+    image: place.image,
+    extract: place.extract,
+  }))
   const pmBand = pm25Band(pm)
   const condition = wmoText(weather?.weather_code)
   const avgHousehold = census && census.households > 0 ? census.population / census.households : null
@@ -266,12 +276,14 @@ export default function PalikaPage() {
               selectedPalikaName={palika.name}
               selectedPalikaSlug={palika.slug}
               palikas={palikaMarkers}
+              places={nearbyMarkers}
             />
           </div>
           <div className="province-map-legend">
             <span><i className="map-dot is-district" /> {district.name} outline</span>
             <span><i className="map-dot is-selected" /> {palika.name} boundary</span>
             <span><i className="map-dot is-palika" /> Other local units (click to open)</span>
+            {nearbyMarkers.length > 0 && <span><i className="map-dot is-attraction" /> Recommended place</span>}
           </div>
         </section>
       )}
@@ -279,8 +291,8 @@ export default function PalikaPage() {
       {nearby.length > 0 && (
         <section className="place-nearby">
           <div className="section-heading" style={{ marginBottom: '.8rem' }}>
-            <h2>Nearby places</h2>
-            <span className="muted">Landmarks and places of interest within ~10 km</span>
+            <h2>Popular &amp; nearby places</h2>
+            <span className="muted">Top landmarks and attractions within ~15 km of {palika.name}</span>
           </div>
           <div className="nearby-grid">
             {nearby.map(n => (
@@ -288,7 +300,9 @@ export default function PalikaPage() {
                 {n.image && <img src={n.image} alt={n.title} loading="lazy" />}
                 <div>
                   <strong>{n.title}</strong>
-                  <span className="nearby-dist">{n.distanceKm} km away</span>
+                  <span className="nearby-dist">
+                    {n.distanceKm} km away{n.sitelinks ? ` · ${n.sitelinks} Wikipedia editions` : ''}
+                  </span>
                   <p>{n.extract.length > 180 ? `${n.extract.slice(0, 177)}…` : n.extract}</p>
                 </div>
               </a>
@@ -297,7 +311,10 @@ export default function PalikaPage() {
         </section>
       )}
 
-      <GovernmentAgencyDirectory scope="palika" place={palika.name} districtName={district.name} />
+      <div className="place-civic-row">
+        <GovernmentAgencyDirectory scope="palika" place={palika.name} districtName={district.name} />
+        <PlaceActiveProjects district={district.name} />
+      </div>
 
       <p className="place-sources">
         Sources: NSO Census 2021 via BIPAD / NDRRMA · weather &amp; air quality via Open-Meteo · text and images via Wikipedia / Wikimedia Commons.

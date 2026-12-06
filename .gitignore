@@ -31,3 +31,5 @@ pnpm-debug.log*
 Thumbs.db
 docs/apis.md
 AGENTS.md
+build.log
+server.log

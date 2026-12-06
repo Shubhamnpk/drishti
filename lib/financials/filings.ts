@@ -11,7 +11,7 @@ const ministryReview = (entity: string): CompanyFinancialFiling => ({
   sourceUrl: mofReviewUrl,
   publishedAt: '2026-05-27',
   status: 'Annual report',
-  note: 'The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately.',
+  note: 'The Ministry’s FY 2083 review reports FY 2081/82 accounts. Some are provisional where a final audit was not complete; the review lists each enterprise’s latest final-audit year. These are Ministry-reported figures, not necessarily audited statements.',
 })
 
 /**

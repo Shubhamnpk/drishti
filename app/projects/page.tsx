@@ -9,7 +9,7 @@ import { DetailDrawer } from '@/components/detail-drawer'
 import { DistrictDrilldown } from '@/components/district-drilldown'
 import { HydroAtlas } from '@/components/hydro-atlas'
 import { projects, slugify, parseBudgetCr, utilizationPct, PROVINCES, PROJECT_FX_NOTE, PROJECT_FX_SOURCE } from '@/lib/data'
-import { matchDistricts } from '@/lib/geo'
+import { matchDistricts, projectMatchesProvince } from '@/lib/geo'
 import { fetchWbProjectCount } from '@/lib/api'
 import { formatNpr, formatNprText } from '@/lib/currency'
 import { SearchFilterBar } from '@/components/search-filter-bar'
@@ -36,6 +36,14 @@ export default function ProjectsPage() {
   const [wbCount, setWbCount] = useState<number | null>(null)
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const provinceParam = params.get('province')
+    const districtParam = params.get('district')
+    if (provinceParam && (provinceParam === 'National' || (PROVINCES as readonly string[]).includes(provinceParam))) {
+      setProvinceFilter(provinceParam)
+    }
+    if (districtParam) setDistrictFilter(districtParam)
+
     let cancelled = false
     fetchWbProjectCount().then(n => { if (!cancelled && n > 0) setWbCount(n) }).catch(() => {})
     return () => { cancelled = true }
@@ -49,7 +57,7 @@ export default function ProjectsPage() {
   const provinceCounts = useMemo(() => {
     const c: Record<string, number> = { National: projects.filter(p => p.province === 'National').length }
     for (const pr of ['Koshi', 'Madhesh', 'Bagmati', 'Gandaki', 'Lumbini', 'Karnali', 'Sudurpashchim'] as const) {
-      c[pr] = projects.filter(p => p.province === pr).length
+      c[pr] = projects.filter(p => projectMatchesProvince(p, pr)).length
     }
     return c
   }, [])
@@ -59,7 +67,7 @@ export default function ProjectsPage() {
       x =>
         (statusFilter === 'All' || x.status === statusFilter) &&
         (catFilter === 'All' || x.category === catFilter) &&
-        (provinceFilter === 'All' || x.province === provinceFilter) &&
+        projectMatchesProvince(x, provinceFilter) &&
         (districtFilter == null || matchDistricts(`${x.name} ${x.location} ${x.ministry}`).includes(districtFilter)) &&
         `${x.name} ${x.ministry} ${x.location} ${x.category}`.toLowerCase().includes(query.trim().toLowerCase())
     )
@@ -83,7 +91,7 @@ export default function ProjectsPage() {
 
   const isConcreteProvince = (PROVINCES as readonly string[]).includes(provinceFilter)
   const provinceItems = useMemo(
-    () => projects.filter(x => x.province === provinceFilter),
+    () => projects.filter(x => projectMatchesProvince(x, provinceFilter)),
     [provinceFilter]
   )
 

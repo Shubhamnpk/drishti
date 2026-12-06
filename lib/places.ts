@@ -297,9 +297,12 @@ export type NearbyPlace = {
   url: string
   lat: number
   lon: number
+  sitelinks?: number
 }
 
 const ADMINISTRATIVE_PLACE_LEAD = /\b(?:is|was)\s+(?:a|an|the)\s+(?:former\s+)?(?:village development committee|rural municipality|municipality|metropolitan city|sub-metropolitan city|district|ward|village|town|settlement)\b/i
+const NON_PLACE_LEAD = /\b(?:is|was)\s+(?:a|an|the)\s+(?:\d{4}\s+)?(?:earthquake|massacre|election|constituency|general election|battle|treaty|incident|crash|accident|pandemic|outbreak|census|airline|school|college|academy|campus|hospital|university|political party|television|radio station)\b/i
+const LANDMARK_KEYWORDS = /\b(?:temple|monastery|stupa|shrine|gompa|mandir|lake|national park|wildlife reserve|conservation area|waterfall|cave|palace|durbar|museum|monument|mountain|peak|hill|heritage|pilgrimage|garden|glacier|viewpoint|sanctuary|fort)\b/i
 
 export type ProvinceAttraction = {
   title: string
@@ -320,43 +323,111 @@ type SparqlBinding = {
 }
 
 const ATTRACTION_TYPES = [
-  'Q570116',
-  'Q842402',
-  'Q44539',
-  'Q46169',
-  'Q473972',
-  'Q23397',
-  'Q8502',
-  'Q39816',
-  'Q4989906',
-  'Q839954',
-  'Q1779653',
-  'Q337986',
-  'Q33506',
-  'Q16560',
-  'Q57821',
+  'Q570116',  // tourist attraction
+  'Q842402',  // Hindu temple
+  'Q44539',   // temple
+  'Q46169',   // national park
+  'Q473972',  // protected area
+  'Q23397',   // lake
+  'Q8502',    // mountain
+  'Q39816',   // valley
+  'Q4989906', // monument
+  'Q839954',  // archaeological site
+  'Q1779653', // stupa
+  'Q337986',  // shrine
+  'Q33506',   // museum
+  'Q16560',   // palace
+  'Q57821',   // fortification
+  'Q9259',    // UNESCO World Heritage site
+  'Q34038',   // waterfall
+  'Q44613',   // monastery
+  'Q35509',   // cave
+  'Q179049',  // nature reserve
+  'Q2434238', // conservation area
+  'Q697295',  // shrine
+  'Q174782',  // public square
+  'Q133056',  // mountain pass
 ]
 
-/** Province-wide attractions from Wikidata, ranked by the number of Wikipedia
- *  language editions (a keyless popularity proxy), then hydrated with English
- *  lead extracts/images. The `wikidata` argument is a province QID. */
-export async function fetchProvinceAttractions(wikidata: string, limit = 12): Promise<ProvinceAttraction[]> {
-  if (!/^Q\d+$/.test(wikidata)) return []
-  const query = `
-SELECT DISTINCT ?place ?placeLabel ?coord ?article ?links WHERE {
-  VALUES ?type { ${ATTRACTION_TYPES.map(t => `wd:${t}`).join(' ')} }
-  { ?place wdt:P131 wd:${wikidata} . }
-  UNION
-  { ?place wdt:P131 ?district . ?district wdt:P131 wd:${wikidata} . }
-  ?place wdt:P31 ?type .
-  ?place wdt:P625 ?coord .
-  ?place wikibase:sitelinks ?links .
-  OPTIONAL { ?article schema:about ?place; schema:isPartOf <https://en.wikipedia.org/> . }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+const DISTRICT_WIKI_ALIASES: Record<string, string[]> = {
+  Chitawan: ['Chitwan District', 'Chitawan District'],
+  Dhanusa: ['Dhanusha District', 'Dhanusa District'],
+  Makwanpur: ['Makawanpur District', 'Makwanpur District'],
+  Sindhupalchok: ['Sindhupalchowk District', 'Sindhupalchok District'],
+  Kabhrepalanchok: ['Kavrepalanchok District', 'Kabhrepalanchok District'],
+  Terhathum: ['Tehrathum District', 'Terhathum District'],
+  'Nawalparasi East': ['Nawalpur District', 'Nawalparasi East District'],
+  'Nawalparasi West': ['Parasi District', 'Nawalparasi West District'],
+  'Rukum East': ['Eastern Rukum District', 'Rukum East District'],
+  'Rukum West': ['Western Rukum District', 'Rukum West District'],
 }
-ORDER BY DESC(?links)
-LIMIT 30`
 
+function districtWikiLabels(districtName: string): string[] {
+  return DISTRICT_WIKI_ALIASES[districtName] ?? [`${districtName} District`]
+}
+
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const dLat = toRad(lat2 - lat1)
+  const dLon = toRad(lon2 - lon1)
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2
+  return Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10
+}
+
+function articleTitleFromUrl(url: string): string | null {
+  const match = /\/wiki\/([^?#]+)/.exec(url)
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1]).replace(/_/g, ' ')
+  } catch {
+    return match[1].replace(/_/g, ' ')
+  }
+}
+
+type GeoSearchItem = { pageid: number; title: string; dist: number; lat: number; lon: number }
+type WikiPage = {
+  title: string
+  extract?: string
+  thumbnail?: { source?: string }
+  pageviews?: Record<string, number | null>
+}
+
+async function fetchWikiDetails(titles: string[], withPageviews = false): Promise<Map<string, WikiPage>> {
+  const map = new Map<string, WikiPage>()
+  if (!titles.length) return map
+  const chunks: string[][] = []
+  for (let i = 0; i < titles.length; i += 20) chunks.push(titles.slice(i, i + 20))
+
+  await Promise.all(chunks.map(async chunk => {
+    try {
+      const props = withPageviews ? 'pageimages|extracts|pageviews&pvipdays=14' : 'pageimages|extracts'
+      const res = await fetch(
+        `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(chunk.join('|'))}&prop=${props}&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=480&format=json&origin=*&redirects=1`,
+        { headers: HEADERS },
+      )
+      if (!res.ok) return
+      const det = await res.json()
+      const normalized: Record<string, string> = {}
+      for (const n of det?.query?.normalized ?? []) normalized[n.from] = n.to
+      const redirects: Record<string, string> = {}
+      for (const r of det?.query?.redirects ?? []) redirects[r.from] = r.to
+      const pages = new Map<string, WikiPage>()
+      for (const p of Object.values(det?.query?.pages ?? {}) as WikiPage[]) pages.set(p.title, p)
+
+      for (const rawTitle of chunk) {
+        const resolved = redirects[normalized[rawTitle] ?? rawTitle] ?? normalized[rawTitle] ?? rawTitle
+        const page = pages.get(resolved)
+        if (page) map.set(rawTitle, page)
+      }
+    } catch {
+      // Best-effort detail hydration
+    }
+  }))
+
+  return map
+}
+
+async function runSparql(query: string): Promise<SparqlBinding[]> {
   try {
     const res = await fetch(
       `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
@@ -364,69 +435,113 @@ LIMIT 30`
     )
     if (!res.ok) return []
     const json = await res.json()
-    const bindings: SparqlBinding[] = json?.results?.bindings ?? []
-    const seen = new Set<string>()
-    const picks: ProvinceAttraction[] = []
-    for (const b of bindings) {
-      const title = String(b.placeLabel?.value ?? '').trim()
-      const article = String(b.article?.value ?? '')
-      const coord = String(b.coord?.value ?? '')
-      const match = coord.match(/Point\(([-\d.]+)\s+([-\d.]+)\)/)
-      if (!title || !article || !match) continue
-      const key = title.toLowerCase()
-      if (seen.has(key)) continue
-      seen.add(key)
-      picks.push({
-        title,
-        extract: '',
-        image: null,
-        url: article,
-        lon: Number(match[1]),
-        lat: Number(match[2]),
-        sitelinks: Number(b.links?.value ?? 0),
-      })
-      if (picks.length >= limit) break
-    }
-    if (!picks.length) return []
+    return json?.results?.bindings ?? []
+  } catch {
+    return []
+  }
+}
 
-    const titles = picks.map(p => p.title).join('|')
-    const detRes = await fetch(
-      `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles)}&prop=pageimages|extracts&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=480&format=json&origin=*&redirects=1`,
-      { headers: HEADERS },
-    )
-    if (!detRes.ok) return picks
-    const det = await detRes.json()
-    const normalized: Record<string, string> = {}
-    for (const n of det?.query?.normalized ?? []) normalized[n.from] = n.to
-    const redirects: Record<string, string> = {}
-    for (const r of det?.query?.redirects ?? []) redirects[r.from] = r.to
-    const pages = new Map<string, WikiPage>()
-    for (const p of Object.values(det?.query?.pages ?? {}) as WikiPage[]) pages.set(p.title, p)
+function parseSparqlAttractions(bindings: SparqlBinding[], limit: number): ProvinceAttraction[] {
+  const seenTitles = new Set<string>()
+  const seenUrls = new Set<string>()
+  const picks: ProvinceAttraction[] = []
 
-    return picks.map(place => {
-      const key = redirects[normalized[place.title] ?? place.title] ?? normalized[place.title] ?? place.title
-      const page = pages.get(key)
+  for (const b of bindings) {
+    const title = String(b.placeLabel?.value ?? '').trim()
+    const article = String(b.article?.value ?? '')
+    const coord = String(b.coord?.value ?? '')
+    const match = coord.match(/Point\(([-\d.]+)\s+([-\d.]+)\)/)
+    if (!title || !article || !match) continue
+    const articleTitle = (articleTitleFromUrl(article) ?? title).toLowerCase()
+    const key = title.toLowerCase()
+    if (seenTitles.has(key) || seenUrls.has(articleTitle)) continue
+    seenTitles.add(key)
+    seenUrls.add(articleTitle)
+    picks.push({
+      title,
+      extract: '',
+      image: null,
+      url: article,
+      lon: Number(match[1]),
+      lat: Number(match[2]),
+      sitelinks: Number(b.links?.value ?? 0),
+    })
+    if (picks.length >= limit) break
+  }
+  return picks
+}
+
+/** Province-wide attractions from Wikidata (1-3 administrative hops), ranked by
+ *  Wikipedia language editions, then hydrated with English extracts and images. */
+export async function fetchProvinceAttractions(wikidata: string, limit = 12): Promise<ProvinceAttraction[]> {
+  if (!/^Q\d+$/.test(wikidata)) return []
+  const query = `
+SELECT DISTINCT ?place ?placeLabel ?coord ?article ?links WHERE {
+  VALUES ?type { ${ATTRACTION_TYPES.map(t => `wd:${t}`).join(' ')} }
+  { ?place wdt:P131 wd:${wikidata} . }
+  UNION
+  { ?place wdt:P131/wdt:P131 wd:${wikidata} . }
+  UNION
+  { ?place wdt:P131/wdt:P131/wdt:P131 wd:${wikidata} . }
+  ?place wdt:P31 ?type .
+  ?place wdt:P625 ?coord .
+  ?place wikibase:sitelinks ?links .
+  ?article schema:about ?place; schema:isPartOf <https://en.wikipedia.org/> .
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+ORDER BY DESC(?links)
+LIMIT 36`
+
+  const bindings = await runSparql(query)
+  const picks = parseSparqlAttractions(bindings, limit)
+  if (!picks.length) return []
+
+  const lookupTitles = picks.map(p => articleTitleFromUrl(p.url) ?? p.title)
+  const pages = await fetchWikiDetails(lookupTitles, false)
+
+  return picks
+    .map((place, index) => {
+      const page = pages.get(lookupTitles[index]!) ?? pages.get(place.title)
       return {
         ...place,
         extract: (page?.extract ?? '').trim(),
         image: page?.thumbnail?.source ?? null,
       }
     })
-  } catch {
-    return []
-  }
+    .filter(place => Boolean(place.extract))
 }
 
-type GeoSearchItem = { pageid: number; title: string; dist: number; lat: number; lon: number }
-type WikiPage = { title: string; extract?: string; thumbnail?: { source?: string } }
+function pageViews14d(page?: WikiPage): number {
+  if (!page?.pageviews) return 0
+  let total = 0
+  for (const val of Object.values(page.pageviews)) {
+    if (typeof val === 'number' && Number.isFinite(val)) total += val
+  }
+  return total
+}
 
-/** Notable nearby places / landmarks around a point (Wikipedia geosearch).
- *  `gsradius` is capped by the API at 10 km - larger values silently return nothing. */
-export async function fetchNearbyPlaces(lat: number, lon: number, radiusM = 12000, limit = 8): Promise<NearbyPlace[]> {
+function isSkippableArticle(title: string, extract: string, excludeLower?: string): boolean {
+  if (!extract) return true
+  if (excludeLower && title.toLowerCase().includes(excludeLower) && ADMINISTRATIVE_PLACE_LEAD.test(extract)) return true
+  const lead = extract.split(/(?<=[.!?])\s/, 1)[0] ?? extract
+  if (ADMINISTRATIVE_PLACE_LEAD.test(lead)) return true
+  if (NON_PLACE_LEAD.test(lead) && !LANDMARK_KEYWORDS.test(lead)) return true
+  return false
+}
+
+/** Notable nearby places around a coordinate via Wikipedia geosearch, ranked by
+ *  14-day pageviews, photo availability, landmark keywords, and proximity. */
+export async function fetchNearbyPlaces(
+  lat: number,
+  lon: number,
+  radiusM = 12000,
+  limit = 8,
+  excludeName?: string,
+): Promise<NearbyPlace[]> {
   const radius = Math.min(Math.round(radiusM), 10000)
   try {
     const geoRes = await fetch(
-      `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=${radius}&gslimit=${Math.min(limit * 3, 40)}&format=json&origin=*`,
+      `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=${radius}&gslimit=40&format=json&origin=*`,
       { headers: HEADERS },
     )
     if (!geoRes.ok) return []
@@ -434,40 +549,151 @@ export async function fetchNearbyPlaces(lat: number, lon: number, radiusM = 1200
     const items: GeoSearchItem[] = geo?.query?.geosearch ?? []
     if (!items.length) return []
 
-    const titles = items.map(i => i.title).join('|')
-    const detRes = await fetch(
-      `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles)}&prop=pageimages|extracts&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=480&format=json&origin=*&redirects=1`,
-      { headers: HEADERS },
-    )
-    const det = detRes.ok ? await detRes.json() : null
-    const normalized: Record<string, string> = {}
-    for (const n of det?.query?.normalized ?? []) normalized[n.from] = n.to
-    const redirects: Record<string, string> = {}
-    for (const r of det?.query?.redirects ?? []) redirects[r.from] = r.to
-    const pages = new Map<string, WikiPage>()
-    for (const p of Object.values(det?.query?.pages ?? {}) as WikiPage[]) pages.set(p.title, p)
+    const pages = await fetchWikiDetails(items.map(i => i.title), true)
+    const excludeLower = excludeName?.trim().toLowerCase()
+    const scored: { place: NearbyPlace; score: number }[] = []
 
-    const out: NearbyPlace[] = []
     for (const item of items) {
-      const key = redirects[normalized[item.title] ?? item.title] ?? normalized[item.title] ?? item.title
-      const page = pages.get(key)
+      const page = pages.get(item.title)
       const extract = (page?.extract ?? '').trim()
-      if (!extract) continue
-      const lead = extract.split(/(?<=[.!?])\s/, 1)[0] ?? extract
-      if (ADMINISTRATIVE_PLACE_LEAD.test(lead)) continue
-      out.push({
-        title: item.title,
-        extract,
-        image: page?.thumbnail?.source ?? null,
-        distanceKm: Math.round((item.dist / 1000) * 10) / 10,
-        url: wikiUrl(item.title),
-        lat: item.lat,
-        lon: item.lon,
+      if (isSkippableArticle(item.title, extract, excludeLower)) continue
+      const distanceKm = Math.round((item.dist / 1000) * 10) / 10
+      const views = pageViews14d(page)
+      const hasImage = Boolean(page?.thumbnail?.source)
+      const isLandmark = LANDMARK_KEYWORDS.test(`${item.title} ${extract.slice(0, 260)}`)
+      const score = Math.log1p(views) * 12 + (hasImage ? 25 : 0) + (isLandmark ? 20 : 0) - distanceKm * 0.8
+      scored.push({
+        score,
+        place: {
+          title: item.title,
+          extract,
+          image: page?.thumbnail?.source ?? null,
+          distanceKm,
+          url: wikiUrl(item.title),
+          lat: item.lat,
+          lon: item.lon,
+        },
       })
-      if (out.length >= limit) break
     }
-    return out
+
+    return scored
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map(entry => entry.place)
   } catch {
     return []
   }
+}
+
+/**
+ * Best places to visit for a district or palika: combines Wikidata landmark
+ * attractions (within radius + district administrative containment, ranked by
+ * Wikipedia sitelinks) with top-scored Wikipedia geosearch landmarks.
+ */
+export async function fetchRecommendedPlaces({
+  lat,
+  lon,
+  districtName,
+  palikaName,
+  radiusKm = 25,
+  limit = 6,
+}: {
+  lat: number
+  lon: number
+  districtName?: string
+  palikaName?: string
+  radiusKm?: number
+  limit?: number
+}): Promise<NearbyPlace[]> {
+  const aroundQuery = `
+SELECT DISTINCT ?place ?placeLabel ?coord ?article ?links WHERE {
+  SERVICE wikibase:around {
+    ?place wdt:P625 ?coord .
+    bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral .
+    bd:serviceParam wikibase:radius "${radiusKm}" .
+  }
+  VALUES ?type { ${ATTRACTION_TYPES.map(t => `wd:${t}`).join(' ')} }
+  ?place wdt:P31 ?type .
+  ?place wdt:P17 wd:Q837 .
+  ?place wikibase:sitelinks ?links .
+  ?article schema:about ?place; schema:isPartOf <https://en.wikipedia.org/> .
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+ORDER BY DESC(?links)
+LIMIT 16`
+
+  const districtQuery = districtName && !palikaName
+    ? `
+SELECT DISTINCT ?place ?placeLabel ?coord ?article ?links WHERE {
+  VALUES ?dLabel { ${districtWikiLabels(districtName).map(l => `"${l}"@en`).join(' ')} }
+  VALUES ?type { ${ATTRACTION_TYPES.map(t => `wd:${t}`).join(' ')} }
+  ?district wdt:P17 wd:Q837 ; rdfs:label ?dLabel .
+  { ?place wdt:P131 ?district . } UNION { ?place wdt:P131/wdt:P131 ?district . }
+  ?place wdt:P31 ?type ; wdt:P625 ?coord ; wikibase:sitelinks ?links .
+  ?article schema:about ?place; schema:isPartOf <https://en.wikipedia.org/> .
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+ORDER BY DESC(?links)
+LIMIT 16`
+    : null
+
+  const [aroundBindings, districtBindings, nearbyPicks] = await Promise.all([
+    runSparql(aroundQuery),
+    districtQuery ? runSparql(districtQuery) : Promise.resolve([]),
+    fetchNearbyPlaces(lat, lon, 10000, limit * 2, palikaName ?? districtName),
+  ])
+
+  const mergedSparql = parseSparqlAttractions(
+    [...districtBindings, ...aroundBindings].sort((a, b) => Number(b.links?.value ?? 0) - Number(a.links?.value ?? 0)),
+    limit * 2,
+  )
+
+  const excludeNames = [palikaName, districtName].filter((v): v is string => Boolean(v)).map(v => v.toLowerCase())
+  const filteredSparql = mergedSparql.filter(item => {
+    const t = item.title.toLowerCase()
+    return !excludeNames.some(ex => t === ex || t === `${ex} district` || t === `${ex} valley` && ex !== 'kathmandu')
+  })
+
+  const lookupTitles = filteredSparql.map(p => articleTitleFromUrl(p.url) ?? p.title)
+  const wikiDetails = await fetchWikiDetails(lookupTitles, false)
+
+  const out: NearbyPlace[] = []
+  const seenUrls = new Set<string>()
+  const seenTitles = new Set<string>()
+
+  for (let i = 0; i < filteredSparql.length; i++) {
+    const item = filteredSparql[i]!
+    const canonicalTitle = lookupTitles[i]!
+    const page = wikiDetails.get(canonicalTitle) ?? wikiDetails.get(item.title)
+    const extract = (page?.extract ?? '').trim()
+    if (!extract) continue
+    const urlKey = canonicalTitle.toLowerCase()
+    const nameKey = item.title.toLowerCase()
+    if (seenUrls.has(urlKey) || seenTitles.has(nameKey)) continue
+    seenUrls.add(urlKey)
+    seenTitles.add(nameKey)
+    out.push({
+      title: item.title,
+      extract,
+      image: page?.thumbnail?.source ?? null,
+      distanceKm: haversineKm(lat, lon, item.lat, item.lon),
+      url: item.url,
+      lat: item.lat,
+      lon: item.lon,
+      sitelinks: item.sitelinks,
+    })
+    if (out.length >= limit) break
+  }
+
+  for (const place of nearbyPicks) {
+    if (out.length >= limit) break
+    const urlKey = (articleTitleFromUrl(place.url) ?? place.title).toLowerCase()
+    const nameKey = place.title.toLowerCase()
+    if (seenUrls.has(urlKey) || seenTitles.has(nameKey)) continue
+    seenUrls.add(urlKey)
+    seenTitles.add(nameKey)
+    out.push(place)
+  }
+
+  return out
 }

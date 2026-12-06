@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { StockDetail } from '@/components/stock-detail'
+import { OpenEndFundDetail } from '@/components/open-end-fund-detail'
+import { fetchOpenEndFundDetail, isOpenEndFund } from '@/lib/mutual-funds'
 import {
   fetchLtpRecent,
   fetchNepseCompanyFinancials,
@@ -21,6 +23,15 @@ export async function generateMetadata({ params }: { params: Promise<{ symbol: s
   const stocks = await fetchNepseStocks()
   const stock = stocks.find(item => item.symbol.toUpperCase() === symbol)
   if (!stock) return { title: 'Stock not found' }
+  if (isOpenEndFund(stock.asset_type)) {
+    // The dedicated NAV page owns this fund. Canonical points there so the two
+    // URLs are not treated as duplicates.
+    return pageMetadata({
+      title: `${stock.symbol} NAV: ${stock.companyName}`,
+      description: `${stock.companyName} (${stock.symbol}) open-end mutual fund: latest NAV, portfolio mix and returns. Not traded on NEPSE.`,
+      path: `/market/open-end-funds/${stock.symbol.toUpperCase()}`,
+    })
+  }
   return pageMetadata({
     title: `${stock.symbol} share price: ${stock.companyName} on NEPSE`,
     description: `${stock.companyName} (${stock.symbol}) on NEPSE: ${formatNprOrNA(formatNpr(stock.ltp))}, ${stock.percentChange >= 0 ? '+' : ''}${stock.percentChange.toFixed(2)}% today. Price history, 52-week range, volume and sector peers.`,
@@ -33,12 +44,31 @@ export async function generateMetadata({ params }: { params: Promise<{ symbol: s
 
 export default async function StockPage({ params }: { params: Promise<{ symbol: string }> }) {
   const symbol = (await params).symbol.toUpperCase()
-  const [stocks, sectorMap, history, profiles, companyFinancials, allDividends, allDisclosures, floorSheet] = await Promise.all([
-    fetchNepseStocks(),
+  const stocks = await fetchNepseStocks()
+  const stock = stocks.find(item => item.symbol.toUpperCase() === symbol)
+  if (!stock) notFound()
+  // Open-end funds have no order book, so this route renders the NAV sheet
+  // instead of a trading sheet. The canonical page lives at
+  // /market/open-end-funds/[symbol].
+  if (isOpenEndFund(stock.asset_type)) {
+    const detail = await fetchOpenEndFundDetail(symbol)
+    if (!detail.fund) notFound()
+    return (
+      <OpenEndFundDetail
+        fund={detail.fund}
+        symbol={detail.fund.symbol}
+        nav={detail.nav}
+        returns={detail.returns}
+        holdings={detail.holdings}
+      />
+    )
+  }
+
+  const [sectorMap, history, profiles, companyFinancials, allDividends, allDisclosures, floorSheet] = await Promise.all([
     fetchNepseSectorMap(),
-    // Five years of sessions. The chart's longest preset is 1Y and Max is
-    // sampled to 720 points, so pulling the full 20-year archive only made the
-    // page slow without changing what it draws.
+    // Five years of sessions for the first paint. "Max" lazily loads the full
+    // archive from /api/market/stock/[symbol]/history, so the page never pays
+    // for 20 years of shards up front.
     fetchLtpRecent(symbol, 60),
     fetchNepseCompanyProfiles(),
     fetchNepseCompanyFinancials(),
@@ -46,9 +76,6 @@ export default async function StockPage({ params }: { params: Promise<{ symbol: 
     fetchNepseDisclosures(),
     fetchNepseFloorSheetSummary(symbol),
   ])
-
-  const stock = stocks.find(item => item.symbol.toUpperCase() === symbol)
-  if (!stock) notFound()
 
   const sector = sectorMap[symbol] ?? stock.sector ?? 'Others'
   const peers = stocks

@@ -1137,7 +1137,7 @@ html::-webkit-scrollbar-thumb:hover {
 .province-highlight small { display: inline-flex; align-items: center; gap: .25rem; color: var(--accent); font-size: .64rem; font-variant-numeric: tabular-nums; }
 .province-census-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: .7rem; margin-bottom: .7rem; }
 .province-census-grid > .panel { margin-bottom: 0; }
-.province-map-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; align-items: stretch; margin-bottom: .7rem; }
+.province-map-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: .75rem; align-items: stretch; margin-bottom: .75rem; }
 .province-map-grid > section { min-width: 0; }
 .province-section-head { margin-bottom: .55rem; }
 .province-admin > .panel-head h3 { display: inline-flex; align-items: center; gap: .4rem; }
@@ -1154,7 +1154,10 @@ html::-webkit-scrollbar-thumb:hover {
 .map-dot.is-selected { background: #0d7c5f; box-shadow: 0 0 0 1px #0b4f3e inset; }
 .map-dot.is-palika { background: #1a9e7a; box-shadow: 0 0 0 1px #0b4f3e inset; }
 .map-dot.is-capital { width: 10px; height: 10px; background: #ea580c; box-shadow: 0 0 0 1px #7c2d12 inset; }
-.map-dot.is-attraction { background: #f59e0b; box-shadow: 0 0 0 1px #92400e inset; }
+.map-dot.is-attraction {
+  width: 10px; height: 10px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  background: #f59e0b; box-shadow: 0 0 0 1px #92400e inset;
+}
 .province-admin { padding: 1rem 1.1rem; }
 .province-admin-list { display: flex; flex-direction: column; gap: .4rem; margin: .7rem 0 .9rem; }
 .province-admin-list > div { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: .35rem; border-bottom: 1px solid var(--border-light); }
@@ -1264,6 +1267,7 @@ html::-webkit-scrollbar-thumb:hover {
 .district-population-split .sex-legend { gap: .5rem 1.2rem; }
 .gov-agency-directory { margin: .7rem 0 1rem; }
 .gov-agency-head { align-items: flex-end; }
+.gov-agency-head > .text-button { flex-shrink: 0; }
 .gov-agency-head .muted { display: block; margin-top: .2rem; }
 .gov-agency-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: .45rem; margin-top: .65rem; }
 .gov-agency-row { display: flex; align-items: center; gap: .5rem; min-width: 0; padding: .5rem .6rem; border: 1px solid var(--border-light); border-radius: 9px; background: var(--bg-elevated); text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
@@ -1294,7 +1298,12 @@ html::-webkit-scrollbar-thumb:hover {
 .sex-female { background: #e0a351; }
 .sex-legend { display: flex; flex-wrap: wrap; gap: 1.2rem; color: var(--text-secondary); font-size: .7rem; }
 .sex-legend .dot { display: inline-block; width: 8px; height: 8px; margin-right: .35rem; border-radius: 50%; }
-.age-pyramid { display: flex; flex-direction: column; gap: .28rem; margin: .9rem 0 .7rem; }
+.place-age-summary { display: block; cursor: pointer; list-style: none; }
+.place-age-summary::-webkit-details-marker { display: none; }
+.place-age-meta { display: inline-flex; align-items: center; gap: .4rem; }
+.place-age-chevron { color: var(--text-tertiary); flex-shrink: 0; transition: transform .15s ease; }
+.place-age-collapsible[open] .place-age-chevron { transform: rotate(180deg); }
+.age-pyramid { display: flex; flex-direction: column; gap: .28rem; margin: .8rem 0 .2rem; padding-top: .75rem; border-top: 1px solid var(--border-light); }
 .age-pyramid .sex-legend .dot.sex-male { background: #2563eb; }
 .age-pyramid .sex-legend .dot.sex-female { background: #db2777; }
 .age-pyramid-head, .age-pyramid-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); align-items: center; gap: .5rem; }
@@ -1323,6 +1332,15 @@ html::-webkit-scrollbar-thumb:hover {
 .place-map-box .leaflet-top, .place-map-box .leaflet-bottom { z-index: 20 !important; }
 .place-map-box .leaflet-pane { z-index: 10 !important; }
 .place-map-box .leaflet-control { z-index: 25 !important; }
+.place-pin-icon { background: transparent; border: 0; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .28)); transition: transform .15s ease; }
+.place-pin-icon:hover { transform: translateY(-2px) scale(1.1); }
+.place-map-popup { display: flex; flex-direction: column; gap: .25rem; min-width: 170px; max-width: 215px; font-family: inherit; }
+.place-map-popup img { width: 100%; height: 78px; object-fit: cover; border-radius: 6px; margin-bottom: .15rem; }
+.place-map-popup strong { font-size: .78rem; line-height: 1.25; color: #111827; }
+.place-map-popup-note { font-size: .64rem; font-weight: 600; color: #b45309; }
+.place-map-popup p { margin: .1rem 0 0; font-size: .68rem; line-height: 1.45; color: #4b5563; }
+.place-map-popup a { margin-top: .15rem; font-size: .68rem; font-weight: 650; color: #0d7c5f; text-decoration: none; }
+.place-map-popup a:hover { text-decoration: underline; }
 .place-map-expand { position: absolute; z-index: 30; top: .65rem; right: .65rem; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elevated); color: var(--text-primary); box-shadow: 0 2px 8px #0002; text-decoration: none; transition: color .15s, background .15s, transform .15s; }
 .place-map-expand:hover { transform: translateY(-1px); background: var(--accent); color: #fff; }
 .place-map-expand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1346,11 +1364,18 @@ html::-webkit-scrollbar-thumb:hover {
 .nearby-dist { display: block; margin: .1rem 0 .4rem; color: var(--accent); font-size: .62rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .nearby-card p { margin: 0; color: var(--text-secondary); font-size: .72rem; line-height: 1.55; }
 
-/* ─── PLACE ACTIVE PROJECTS ─── */
+/* ─── PLACE ACTIVE PROJECTS & CIVIC ROW ─── */
+.place-civic-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 1.25rem; align-items: start; margin-top: 1.6rem; }
+.place-civic-row:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.place-civic-row > .gov-agency-directory,
+.place-civic-row > .place-projects { margin: 0; min-width: 0; }
+.place-civic-row:has(> :nth-child(2)) .gov-agency-list,
+.place-civic-row:has(> :nth-child(2)) .place-project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.place-civic-row:has(> :nth-child(2)) .place-project-grid.has-three-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .place-projects { margin-top: 1.6rem; }
 .place-projects-head { align-items: flex-end; }
 .place-projects-head > .text-button { flex-shrink: 0; }
-.place-project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .6rem; margin-top: .85rem; }
+.place-project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: .6rem; margin-top: .85rem; }
 .place-project-card {
   display: flex; flex-direction: column; min-width: 0; overflow: hidden;
   border: 1px solid var(--border-light); border-radius: var(--radius-lg);
@@ -1360,6 +1385,18 @@ html::-webkit-scrollbar-thumb:hover {
 .place-project-card:hover { border-color: var(--accent); box-shadow: var(--shadow-md); transform: translateY(-2px); }
 .place-project-card img { width: 100%; height: 104px; object-fit: cover; display: block; }
 .place-project-body { display: flex; flex-direction: column; gap: .45rem; padding: .7rem .75rem .8rem; }
+.place-project-more-card {
+  justify-content: center; align-items: center; text-align: center; gap: .4rem;
+  padding: .9rem .75rem; border-style: dashed; border-color: var(--border);
+  background: var(--bg-sunken);
+}
+.place-project-more-card:hover { background: var(--accent-light); }
+.place-project-more-icon {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--bg-elevated); color: var(--accent); border: 1px solid var(--border-light);
+}
+.place-project-more-sub { color: var(--text-secondary); font-size: .68rem; }
+.place-project-more-cta { display: inline-flex; align-items: center; gap: .25rem; margin-top: .15rem; color: var(--accent); font-size: .68rem; font-weight: 650; }
 .place-project-name {
   font-family: var(--font-serif); font-size: .88rem; font-weight: 500;
   line-height: 1.3; letter-spacing: -.02em; color: var(--text);
@@ -2238,7 +2275,7 @@ mark.sp-mark {
   .place-hero { grid-template-columns: 1fr; }
   .place-hero-media img { height: 200px; }
   .place-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .place-two { grid-template-columns: 1fr; }
+  .place-two, .place-civic-row:has(> :nth-child(2)) { grid-template-columns: 1fr; }
   .place-stats.province-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   .province-census-grid, .province-map-grid { grid-template-columns: 1fr; }
@@ -2252,6 +2289,11 @@ mark.sp-mark {
 
   .province-map-box { height: 250px; }
   .climate-strip { grid-template-columns: 1fr 1fr 1fr; gap: .35rem; }
+  .place-civic-row:has(> :nth-child(2)) .gov-agency-list,
+  .place-civic-row:has(> :nth-child(2)) .place-project-grid,
+  .place-civic-row:has(> :nth-child(2)) .place-project-grid.has-three-cards { grid-template-columns: 1fr; }
+  .age-pyramid-head, .age-pyramid-row { grid-template-columns: 58px minmax(0, 1fr) 42px minmax(0, 1fr) 58px; gap: .3rem; }
+  .age-pyramid-num small { display: none; }
   .search-kind { width: auto; }
 }
 
@@ -2413,7 +2455,13 @@ mark.sp-mark {
 }
 .ticker-track { display: inline-flex; gap: 0; width: max-content; animation: ticker 36s linear infinite; }
 .ticker:hover .ticker-track { animation-play-state: paused; }
-.ticker-item { display: inline-flex; align-items: baseline; gap: .4rem; padding: .55rem 1.1rem; border-right: 1px solid var(--border-light); font-size: .7rem; }
+.ticker-item {
+  display: inline-flex; align-items: baseline; gap: .4rem; padding: .55rem 1.1rem;
+  border-right: 1px solid var(--border-light); font-size: .7rem;
+  color: inherit; text-decoration: none; cursor: pointer;
+  transition: background .15s ease;
+}
+.ticker-item:hover { background: var(--bg-sunken); }
 .ticker-label { color: var(--text-tertiary); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
 .ticker-item strong { font-weight: 700; }
 .ticker-up { color: var(--accent); }
@@ -2499,19 +2547,41 @@ mark.sp-mark {
   position: absolute; display: flex; align-items: center; gap: .55rem;
   background: rgba(255,255,255,.86); backdrop-filter: blur(10px);
   border: 1px solid rgba(255,255,255,.7); border-radius: 14px;
-  padding: .6rem .8rem; box-shadow: 0 10px 28px rgba(0,0,0,.18);
+  padding: .55rem .78rem; box-shadow: 0 10px 28px rgba(0,0,0,.18);
+  color: inherit; text-decoration: none; cursor: pointer;
+  transition: background .16s ease, box-shadow .16s ease, border-color .16s ease;
   animation: floaty 6s ease-in-out infinite;
 }
+.chip:hover {
+  background: rgba(255,255,255,.97);
+  border-color: rgba(255,255,255,.95);
+  box-shadow: 0 14px 32px rgba(0,0,0,.24);
+}
+.chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .chip small { display: block; font-size: .56rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-tertiary); font-weight: 700; }
-.chip strong { display: block; font-size: .95rem; letter-spacing: -.02em; color: #111318; }
-.chip-1 { top: 12%; left: 7%; }
-.chip-2 { top: 42%; right: 6%; animation-delay: -2s; }
-.chip-3 { bottom: 10%; left: 12%; animation-delay: -4s; }
-@keyframes floaty { 50% { transform: translateY(-9px); } }
+.chip strong { display: block; font-size: .92rem; letter-spacing: -.02em; color: #111318; font-variant-numeric: tabular-nums; }
+.chip-val { display: flex; align-items: baseline; gap: .38rem; }
+.chip-pct { font-size: .64rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #525866; }
+.chip-pct.is-up { color: #0d7c5f; }
+.chip-pct.is-down { color: #dc2626; }
+.chip-1 { top: 9%; left: 6%; }
+.chip-2 { top: 34%; right: 5%; animation-delay: -2s; }
+.chip-3 { bottom: 7%; left: 7%; animation-delay: -4s; }
+.chip-4 { top: 43%; left: 11%; animation-delay: -1s; }
+.chip-5 { bottom: 24%; right: 9%; animation-delay: -3s; }
+@keyframes floaty { 50% { transform: translateY(-7px); } }
 @media (prefers-reduced-motion: reduce) { .hero-visual .sun, .chip { animation: none; } }
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; }
-  .hero-visual { min-height: 240px; }
+  .hero-visual { min-height: 280px; }
+}
+@media (max-width: 600px) {
+  .hero-visual {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: end; gap: .5rem;
+    min-height: 250px; padding: 4.5rem .85rem .85rem;
+  }
+  .hero-visual .chip { position: static; animation: none; padding: .48rem .65rem; }
+  .hero-visual .chip-3 { grid-column: 1 / -1; }
 }
 
 .lower-grid-3 { display: grid; grid-template-columns: 1.2fr 1fr 1.15fr; gap: .75rem; margin-bottom: .75rem; }

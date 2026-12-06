@@ -15,6 +15,7 @@ import { symbolForCompany } from '@/lib/company-symbols'
 import { formatNprOrNA } from '@/lib/currency'
 import type { NepseStock, NepseCompanyProfile, NepseReport, Company } from '@/lib/types'
 import { getCompanyCategory } from '@/lib/company-categories'
+import { formatCompanyUpdatedDate } from '@/lib/financials'
 import {
   annualChange, auditLabel, buildPeriodTable, formatMoney, formatPercent, formatRatio, fyLabel, latestPeriodValue, originLabel, originOf, parseMoney, previousYear, quarterRank, resolveCompanyFinancials,
   type CompanyFinancials, type FinancialFiling, type FinancialSlot, type FinancialValue, type FinancialYear, type PeriodValue,
@@ -56,6 +57,12 @@ export function CompanyFinancialYear({ company }: { company: Company }) {
   const fy = financials.headline?.fy ?? financials.result?.fy ?? financials.years[0]?.fy ?? null
   if (!fy) return <>Not filed</>
   return <>FY {fyLabel(fy)}</>
+}
+
+/** Filing publication date, refreshed when the live NEPSE reports load. */
+export function CompanyUpdatedDate() {
+  const { financials } = useCompanyMarketContext()
+  return <>{formatCompanyUpdatedDate(financials.lastUpdated)}</>
 }
 
 /** The inflow card in the hero stats grid. */

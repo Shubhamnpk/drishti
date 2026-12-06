@@ -32,7 +32,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXUB1yU3Ys0vD7S9NNpq0sx6oLGhqkhAy-wvVCBNm_8g&s=10",
-    "note": "FY 2081/82 figures from the Ministry of Finance public-enterprise tables. Revenue is operating income; result is reported net profit/loss. NPR lakh values converted to NPR billion."
+    "note": "The FY 2082/83 NEA annual report is provisional and subject to audit. It reports NPR 166.034B total income, NPR 148.625B electricity-sales revenue, and NPR 5.04B profit before tax; the latest profile figures use total income and pre-tax profit, not audited net profit."
   },
   {
     "name": "Nepal Telecom",
@@ -58,10 +58,10 @@ const companyRegistry: CompanyRegistry[] = [
     "sector": "Banking & finance",
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
-    "source": "MoF Annual Status Review of Public Institutions 2083",
-    "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
+    "source": "RBB Q4 FY 2082/83 unaudited statements / MoF 2083 review",
+    "sourceUrl": "https://www.rbb.com.np/uploads/images/report/1788260023-497769.pdf",
     "logo": "https://www.rbb.com.np/frontend/images/favicon_rbb.png",
-    "note": "FY 2081/82 operating income and net profit from the Ministry review. Bank income is sector-specific and should not be compared directly with industrial sales."
+    "note": "Unaudited Q4 FY 2082/83 statements report NPR 15.12B consolidated total operating income and NPR 4.56B net profit (EPS NPR 29.18). The Q1 FY 2083/84 Basel III disclosure reports CAR 11.53% and Gross NPA 3.89%. MoF FY 2081/82 figures remain in the annual history."
   },
   {
     "name": "Nepal Oil Corporation",
@@ -108,7 +108,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF Annual Status Review of PEs",
     "sourceUrl": "https://mof.gov.np/",
     "logo": "https://www.nepalairlines.com.np/frontend/img/logo_sticky_2x.png",
-    "note": "Persistent loss-maker; among the highest losses in the FY 2022/23 MoF review. Fleet downsized to two operational aircraft in 2025."
+    "note": "The Ministry’s 2083 review reports FY 2081/82 accounts while listing FY 2080/81 as the latest final audit. Preliminary FY 2082/83 estimates reported in Aug 2026 indicate ~NPR 23.40B revenue against ~NPR 24.40B expenses (~NPR 1B deficit) pending final compilation."
   },
   {
     "name": "Nepal Water Supply Corporation",
@@ -189,7 +189,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "Official company profile / annual report",
     "logo": "https://giwmscdnone.gov.np/media/members/profile_20250314200422_hbeuuos.jpg",
     "sourceUrl": "https://www.kscl.gov.np/pages/introduction/",
-    "note": "Government-owned fertilizer importer and distributor. The company states it is fully government-owned and incorporates the former National Seeds Company after their merger. Latest comparable audited revenue and net result are not included here."
+    "note": "Government-owned fertilizer importer and distributor. The FY 2081/82 operating income and net result are reported from its official financial report and cross-checked against the Ministry of Finance’s 2083 review."
   },
   {
     "name": "Agricultural Development Bank",
@@ -238,7 +238,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "State-owned medicines manufacturer. MoF reports operating income and net loss for FY 2081/82."
+    "note": "State-owned medicines manufacturer. MoF reports FY 2081/82 operating income and net loss; management later reported a turnaround to NPR 30M profit in FY 2082/83 following WHO GMP certification (full revenue statement pending)."
   },
   {
     "name": "Food Management and Trading Company",
@@ -385,7 +385,7 @@ const companyRegistry: CompanyRegistry[] = [
     "ownership": "49.07% Government of Nepal; 50.93% Nepal Stock Exchange",
     "operatingStatus": "Operating",
     "source": "CDSC 15th Annual Report FY 2081/82",
-    "sourceUrl": "https://cdsc.com.np/index.php/publication",
+    "sourceUrl": "https://cdsc.com.np/downloads_files/2026_02_02_14_59_53_CDSC%2015th%20Annual%20Report%20FY%202081_82.pdf",
     "note": "FY 2081/82 total income was NPR 1.32B and net profit NPR 759.5M. CDSC also collected NPR 18.19B in capital-gains tax, TDS and windfall-gains tax for the Government; that pass-through tax collection is not CDSC company revenue. Mero Share is a CDSC service, not a separate company."
   },
   {
@@ -817,13 +817,19 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Highway",
     "description": "1,875 km Terai artery with 35 feeder roads to the Indian border, serving 8 million people across 21 Madhesh districts.",
-    "updated": "13 Nov 2026",
+    "updated": "27 Nov 2026",
     "spent": "73.38B",
     "target": "FY 2086/87 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "https://www.eaarthik.com/wp-content/uploads/2020/11/Hulaki-Rajmarg.jpg",
     "updates": [
+      {
+        "date": "27 Nov 2026",
+        "title": "Kamala bridge opening pushed to first week of Poush",
+        "type": "Update",
+        "text": "Hulaki Road Directorate Chief Engineer Krishna Mahato reported the Kamala River bridge missed its early-Mangsir opening target due to unfinished approach earth-filling, deck surfacing, railings and painting, with opening for light vehicles and pedestrians now expected in the first week of Poush (late Dec 2026)."
+      },
       {
         "date": "13 Nov 2026",
         "title": "Kamala River bridge reaches final works after 15 years",
@@ -832,6 +838,15 @@ export const projects: Project[] = [
       }
     ],
     "changeLog": [
+      {
+        "date": "27 Nov 2026",
+        "field": "Kamala bridge opening schedule",
+        "from": "Early-Mangsir / December 2026 opening target",
+        "to": "Missed early-Mangsir target; expected to open to light vehicles and pedestrians in first week of Poush",
+        "source": "Hulaki Road Directorate (Janakpurdham) via Thahakhabar / Niguro",
+        "sourceUrl": "https://www.niguro.com/news/kamala-river-bridge-dhanusha-siraha",
+        "note": "Approach road earth-filling, deck surface layer, railings and painting remained unfinished. Does not change the Postal Highway's 75.41% national cumulative progress."
+      },
       {
         "date": "13 Nov 2026",
         "field": "Kamala bridge status (Siraha-Dhanusha section)",
@@ -998,7 +1013,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Highway",
     "description": "375 km Koshi gorge road opening Nepal-Tibet trade via Kimathanka. 4 km track still unopened; sharp bends flagged for redesign.",
-    "updated": "FY 2082/83",
+    "updated": "4 Dec 2026",
     "spent": "7.28B",
     "target": "FY 2085/86 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -1131,7 +1146,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Highway",
     "description": "508 km trans-Himalayan lifeline - the slowest NPP. Humla only linked by a Bailey bridge in 2024 after 15 years of cliff-blasting.",
-    "updated": "FY 2082/83",
+    "updated": "19 Nov 2026",
     "spent": "3.37B",
     "target": "FY 2089/90 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -1139,6 +1154,25 @@ export const projects: Project[] = [
     "image": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Karnali_Highway_view.jpg",
     "gallery": [
       "https://upload.wikimedia.org/wikipedia/commons/c/ce/Karnali_Highway_view.jpg",
+    ],
+    "changeLog": [
+      {
+        "date": "19 Nov 2026",
+        "field": "Paving procurement / corridor contracts",
+        "from": "50 km under southern blacktopping contracts; NPC 13% aggregate only",
+        "to": "Five new blacktopping packages covering 80 km (रु 4.03B total) selected/awarded across southern and northern sections, bringing total contracted paving to 130 km",
+        "source": "Karnali Corridor Project / Ministry of Infrastructure Development, reported by Meroauto",
+        "sourceUrl": "https://www.en.meroauto.com/karnali-corridor-paving-expands-contract-awarded-for-additional-80-km/",
+        "note": "Southern section (41 km, three packages under a >रु 3B multi-year programme): 13 km Khulalu–Kot (Yeti Builders, रु 753.13M excl. VAT), 15 km Bhukka Khola–Piluchaur (Lama-Sunkoshi JV, रु 704.66M), 13 km Tumcha–Salisalla (Pacific Engineering, रु 724.72M). Northern section (39 km, two packages): 18.2 km Kharpunath–Kharikhet (Divyajyoti Construction, रु 856.21M incl. VAT) and 20.8 km Kharikhet–Salisalla (SKCPL/BNT/Bagmati JV, रु 1.00B). Joins 50 km already underway (23.7 km Piluchaur–Kuwadi and 27.3 km Kuwadi–Tumcha) with a three-year completion target; proposed ~95 km Chinese-assisted Simikot–Hilsa two-lane expansion remains uncertain. NPC's 13% cumulative progress stands until a newer official cumulative figure is published."
+      }
+    ],
+    "updates": [
+      {
+        "date": "19 Nov 2026",
+        "title": "Five blacktopping packages worth रु 4.03B advance for 80 km",
+        "type": "Milestone",
+        "text": "Contractors were selected/awarded across five packages (41 km southern Khulalu–Salisalla and 39 km northern Kharpunath–Salisalla) worth रु 4.03B on a three-year target, lifting total corridor length under blacktopping contracts to 130 km. Overall NPC cumulative progress remains 13%."
+      }
     ],
     "checklist": [
       {
@@ -1195,7 +1229,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Airport",
     "description": "Planned 4-runway mega-hub to relieve Tribhuvan Airport, frozen after the Supreme Court flagged its EIA inside old-growth forest.",
-    "updated": "29 May 2026",
+    "updated": "4 Dec 2026",
     "spent": "610M (partial, through FY 2077/78)",
     "target": "Stalled - SC ruling",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -1219,6 +1253,15 @@ export const projects: Project[] = [
         "source": "Finance Minister Swarnim Wagle's budget speech, reported by Republica",
         "sourceUrl": "https://www.myrepublica.nagariknetwork.com/index.php/news/second-intl-airport-construction-model-to-be-finalized-within-6-months-51-11.html",
         "note": "The court-mandated reassessment file has sat between the tourism ministry and CAAN for four years; an earlier committee report (Apr 2024) recommended the BOOT model. About रु 1B has been spent to date with land acquisition, settlement relocation of Tangiya (1,476 households) and river-control works stalled since 2022. Similar promises in FY 2082/83 went nowhere after the government collapse, so this remains a budget-speech commitment, not physical progress; NPC's 0% completion stands."
+      },
+      {
+        "date": "4 Dec 2026",
+        "field": "Investment pitch / PPP modality",
+        "from": "FY 2083/84 budget pledge to finalize modality within six months",
+        "to": "Pitched at $1.07B (~रु 163B) under a PPP model among 23 Project Bank schemes for the 9–10 Dec 2026 Nepal Infrastructure Summit; physical progress remains 0%",
+        "source": "Tourism Info Nepal / OnlineKhabar / Ratopati",
+        "sourceUrl": "https://tourisminfonepal.com/nijgadh-airport-1-07-billion-ppp-investment/",
+        "note": "Ahead of the sixth Nepal Infrastructure Summit (9–10 Dec 2026, showcasing 23 strategic projects worth रु 24.46T), officials moved to present Nijgadh as a 15-million-passenger-capacity PPP investment. Financial structure, land boundaries, environmental requirements and settlement relocation remain unresolved before procurement can begin."
       }
     ],
     "checklist": [
@@ -1266,6 +1309,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "4 Dec 2026",
+        "title": "Packaged as $1.07B PPP pitch for Nepal Infrastructure Summit",
+        "type": "Update",
+        "text": "The government prepared to showcase Nijgadh ($1.07B / ~रु 163B PPP model) among 23 Project Bank infrastructure schemes at the 9–10 December 2026 Nepal Infrastructure Summit. Land boundaries, environmental clearances and settlement relocation remain unresolved, and physical progress stays at 0%."
+      },
       {
         "date": "05 Apr 2026",
         "title": "Stalled - Supreme Court EIA ruling",
@@ -1388,12 +1437,31 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Rail",
     "description": "945 km electrified spine plus Kathmandu spur - the priciest NPP on paper. Land-compensation rows and budget droughts curb progress.",
-    "updated": "FY 2082/83",
+    "updated": "30 Nov 2026",
     "spent": "33.73B",
     "target": "Completion year not set",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/nepal-infrastructure.webp",
+    "changeLog": [
+      {
+        "date": "30 Nov 2026",
+        "field": "Implementing institution / OAG status",
+        "from": "Department of Railways oversight; FY 2082/83 aggregate only",
+        "to": "Cabinet decided to transfer all inventories, assets, liabilities and documents of the abolished Department of Railways to the Nepal Railway Board; OAG reported 3.58% progress (68 km track bed, 16 bridges)",
+        "source": "Council of Ministers / OAG report via OnlineKhabar and The Rising Nepal",
+        "sourceUrl": "https://english.onlinekhabar.com/govt-decides-to-transfer-rail-departments-assets-liabilities-and-documents-to-railway-board.html",
+        "note": "Following the FY 2083/84 budget policy to abolish the Department of Railways, delays in transferring authority had stalled project administration. On 30 Nov 2026 the Cabinet formally approved moving all assets, liabilities and project files to the Nepal Railway Board. Separately, The Rising Nepal (22 Nov 2026) cited the OAG's June 2026 report noting 3.58% progress by mid-July 2025 (68 km track bed and 16 bridges built) and no clearly defined investment model; NPC's 3.6% tracked headline stands."
+      }
+    ],
+    "updates": [
+      {
+        "date": "30 Nov 2026",
+        "title": "Cabinet transfers Rail Department assets and projects to Railway Board",
+        "type": "Update",
+        "text": "The Council of Ministers moved to resolve institutional limbo by transferring all assets, liabilities and project documents from the abolished Department of Railways to the Nepal Railway Board. Physical progress remains stuck around 3.6%."
+      }
+    ],
     "checklist": [
       {
         "label": "Feasibility & design",
@@ -1450,12 +1518,12 @@ export const projects: Project[] = [
     "status": "Completed",
     "category": "Highway",
     "description": "2.7 km twin-tube road tunnel under Nagdhunga pass - Nepal's first modern road tunnel, opened in July 2026 to end the Kathmandu entry bottleneck.",
-    "updated": "23 Sep 2026",
+    "updated": "2 Nov 2026",
     "spent": "26.9B",
     "spentNote": "Approximate May 2026 figure derived from the project director's report that 96% of about रु 28B had been spent; not a final audited total.",
     "target": "FY 2026/27",
-    "source": "Department of Roads project director, reported by Khabarhub / Kathmandu Post",
-    "sourceUrl": "https://english.khabarhub.com/2026/06/547379/",
+    "source": "Nagdhunga Tunnel Construction Project, reported by Clickmandu / Nepal Press",
+    "sourceUrl": "https://english.clickmandu.com/2026/11/12214/",
     "image": "https://www.khabarkura.com/wp-content/uploads/2025/11/nagdhunga-tunnel.jpg",
     "changeLog": [
       {
@@ -1475,6 +1543,23 @@ export const projects: Project[] = [
         "source": "Department of Roads / Nagdhunga Tunnel Road Safety Unit, reported by Kathmandu Post",
         "sourceUrl": "https://kathmandupost.com/national/2026/08/24/nagdhunga-road-tunnel-opens-to-private-vehicles",
         "note": "Functional testing was completed ahead of the mid-July (Shrawan) opening, and the tunnel was inaugurated on 27 July 2026. A phased trial operation began 24 August 2026: private vehicles with up to nine passengers may use it 9am-6pm toll-free during trials, with hours and vehicle categories to widen gradually (planned tolls रु 60-65 for cars once regular operation starts). The Gurjudhara flyover came into operation the same day."
+      },
+      {
+        "date": "2 Nov 2026",
+        "field": "Commercial tolling / traffic volume",
+        "from": "Toll-free phased trial operations",
+        "to": "Full commercial tolling launched 1 Nov 2026; ~7,500 vehicles and ~रु 1.17M collected on day one",
+        "source": "Nagdhunga Tunnel Construction Project, reported by Clickmandu & Nepal Press",
+        "sourceUrl": "https://english.clickmandu.com/2026/11/12214/",
+        "note": "Tolling began at midnight on 1 Nov 2026 under Yuxin-ART JV's 5-year रु 1.104B O&M contract (light vehicles रु 65 inbound / रु 60 outbound; minibuses रु 115 / रु 80; buses/medium-large trucks रु 260 / रु 200; heavy multi-axle up to रु 600 / रु 250). Day-one flow (~7,500 vehicles) beat the 5,000/day forecast, with annual toll revenue projected at रु 350M–400M."
+      }
+    ],
+    "updates": [
+      {
+        "date": "2 Nov 2026",
+        "title": "Commercial tolling starts 1 Nov; ~7,500 vehicles use tunnel on day one",
+        "type": "Milestone",
+        "text": "Toll collection officially commenced on 1 Nov 2026 under Yuxin-ART JV's रु 1.104B O&M contract, generating ~रु 1.17M from ~7,500 vehicles on opening day (exceeding the 5,000/day forecast)."
       }
     ],
     "checklist": [
@@ -1532,9 +1617,9 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Power",
     "description": "Compact-funded transmission lines and substations intended to strengthen Nepal’s electricity grid and cross-border power trade. NPC reports cumulative financial progress of 18.24% through FY 2082/83; MCA-Nepal's own figure was 20.56% (over रु 23B spent) by September 2026, with the first 18 km of the cross-border line complete.",
-    "updated": "16 Oct 2026",
+    "updated": "29 Nov 2026",
     "spent": "2.77B (NPC report units, FX converted)",
-    "target": "Aug 2028 (compact deadline); up to 12-month no-cost extension sought",
+    "target": "Aug 2028 (Cabinet approved 1-yr extension request to Aug 2029; MCC board review 8 Dec 2026)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "https://www.mcanp.org/MCANP/images/MCA-Nepal%20Project%20Areas_Map.jpg",
@@ -1547,6 +1632,23 @@ export const projects: Project[] = [
         "source": "MCA-Nepal / Ministry of Finance, reported by OnlineKhabar, Nepal Standard, BBC Nepali and Madani Beat",
         "sourceUrl": "https://english.onlinekhabar.com/nepal-us-extend-mcc-compact.html",
         "note": "Compact entered into force 30 Aug 2023 with an Aug 2028 completion deadline; total programme value now $747M ($550M US grant after a later +$50M approval, $197M Nepal). The first tender for the 315-km 400-kV line was cancelled (lowest bid ~60% over estimate), restarting the process. MCA-Nepal completed the 18-km New Butwal-India border section in about nine months (53 towers, ~रु 1.24B compensation paid) but energisation still awaits approvals. Remaining packages under contract: 198 km Ratmate-New Damauli-New Butwal plus substations, and the final 117 km Lapsiphedi-Ratmate-New Hetauda awarded to the Ashish-Bozlar JV for ~$76.65M over 42 months - hence the extension request (Trump-era US aid pause January-July 2025 and Trishuli floods also set work back). NPC's rupee expenditure figure and MCA-Nepal's progress percentages use different bases; both are shown rather than merged."
+      },
+      {
+        "date": "29 Nov 2026",
+        "field": "Cabinet approval for 1-year extension request",
+        "from": "Cabinet approval pending (16 Oct 2026)",
+        "to": "Cabinet authorized Ministry of Finance to formally request a one-year, no-cost compact extension (Aug 2028 → Aug 2029) ahead of the 8 Dec 2026 MCC Board meeting",
+        "source": "New Business Age / Ratopati",
+        "sourceUrl": "https://www.newbusinessage.com/news/50843/nepal-seeks-one-year-extension-of-mcc-compact/",
+        "note": "Nepal will not increase its $197M contribution and the $747M total compact budget stays unchanged. MCA-Nepal estimated ~14 months of external delays from the 2025 US operations pause, 2023 procurement restart and natural disasters."
+      }
+    ],
+    "updates": [
+      {
+        "date": "29 Nov 2026",
+        "title": "Cabinet clears formal request for 1-year no-cost compact extension",
+        "type": "Milestone",
+        "text": "The Cabinet authorized the Ministry of Finance to formally seek a one-year no-cost extension from the MCC Board (scheduled to meet 8 Dec 2026), shifting the target deadline from 30 Aug 2028 to Aug 2029 without raising Nepal's $197M share."
       }
     ],
     "checklist": [
@@ -1604,12 +1706,31 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Water",
     "description": "A separate national-pride transmission project listed alongside Melamchi in the NPC portfolio. The FY 2082/83 report records 5.35% cumulative physical progress.",
-    "updated": "FY 2082/83",
+    "updated": "27 Nov 2026",
     "spent": "1.91B",
     "target": "FY 2085/86 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/nepal-infrastructure.webp",
+    "changeLog": [
+      {
+        "date": "27 Nov 2026",
+        "field": "Distribution works / ADB sector reform financing",
+        "from": "NPC FY 2082/83 aggregate only (5.35%)",
+        "to": "PID began 1,800 mm bulk pipeline installation at Sundarijal (Jun 2026); ADB approved $50M policy-based loan and $750k TA grant for Kathmandu Valley Water Sector Reform Programme (27 Nov 2026)",
+        "source": "Project Implementation Directorate / Asian Development Bank, reported by The Rising Nepal and Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/money/2026/11/27/adb-approves-50-million-loan-for-kathmandu-valley-water-sector-reforms",
+        "note": "PID started laying a 1,800 mm distribution main at Sundarijal and invited tenders for network expansion in Bhaktapur, Kirtipur, Madhyapur Thimi, Kapan, Jorpati and Pepsi Cola (The Rising Nepal, 17 Jun 2026), alongside active ADB Loan 4534-NEP ($170M) Phase 2 works. On 27 Nov 2026, ADB approved a $50M policy-based loan for Subprogram 1 of utility and institutional reforms. NPC's 5.35% cumulative transmission progress remains unchanged."
+      }
+    ],
+    "updates": [
+      {
+        "date": "27 Nov 2026",
+        "title": "ADB approves $50M valley water-sector reform loan alongside pipeline rollout",
+        "type": "Update",
+        "text": "ADB approved a $50M policy-based loan and $750k TA grant to consolidate Kathmandu Valley water utility governance alongside Phase 2 distribution works (including Sundarijal's 1,800 mm main begun in June 2026). NPC's 5.35% cumulative progress stays unchanged."
+      }
+    ],
     "checklist": [
       {
         "label": "Feasibility & design",
@@ -1760,7 +1881,7 @@ export const projects: Project[] = [
     "status": "Completed",
     "category": "Airport",
     "description": "Nepal’s second international gateway at Siddharthanagar, built for Buddhist pilgrimage traffic to Lumbini - still waiting for sustained scheduled international carriers.",
-    "updated": "17 Sep 2026",
+    "updated": "26 Nov 2026",
     "spent": "6.82B",
     "target": "Operational",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -1776,6 +1897,23 @@ export const projects: Project[] = [
         "source": "Ministry of Culture, Tourism & Civil Aviation, reported by Online Khabar / Aviation News Online",
         "sourceUrl": "https://www.onlinekhabar.com/2026/09/2019471/air-service-agreement-opens-pokhara-and-bhairahawa-airports-to-saudi-airlines",
         "note": "Ministry spokesperson Jaya Narayan Acharya: Saudi-designated carriers may serve Pokhara and Gautam Buddha airports; Nepal now holds 42 bilateral ASAs. No Saudi airline flies here yet (Himalaya Airlines and Nepal Airlines run Nepal-Saudi services themselves), and the government is preparing to engage manpower companies to lift passenger loads at both new airports - a stop-gap for the utilization problem that has dogged GBIA since opening. GBIA's own traffic history: all airlines' extra services when TIA was curtailed in late 2024, gone once TIA resumed full hours."
+      },
+      {
+        "date": "26 Nov 2026",
+        "field": "Air-route access (B-345)",
+        "from": "One-way Kathmandu–Bhairahawa–Lucknow (B-345) Indian airspace constraint",
+        "to": "Nepal and India signed an MoU to operate the Kathmandu–Bhairahawa–Lucknow route two-way; regular international flights still await technical protocols",
+        "source": "Republica",
+        "sourceUrl": "https://myrepublica.nagariknetwork.com/news/nepal-india-mou-raises-hope-for-bhairahawa-airport-operations-51-82.html",
+        "note": "Reached during PM Balendra Shah's state visit to India, the MoU aims to convert the one-way B-345 route into a two-way corridor to ease takeoffs and landings at GBIA. Stakeholders cautioned that technical procedures and management arrangements still need follow-up talks before regular international flights resume."
+      }
+    ],
+    "updates": [
+      {
+        "date": "26 Nov 2026",
+        "title": "Nepal–India sign MoU for two-way Kathmandu–Bhairahawa–Lucknow air route",
+        "type": "Milestone",
+        "text": "Nepal and India agreed in an MoU to convert the one-way B-345 air route into a two-way corridor. Technical talks remain necessary before regular international carriers return to Bhairahawa."
       }
     ],
     "checklist": [
@@ -1833,7 +1971,7 @@ export const projects: Project[] = [
     "status": "Completed",
     "category": "Airport",
     "description": "Gateway at Chhinedanda for Annapurna tourism - now with its first daily scheduled international service (Flydubai-Dubai since 23 September 2026) after years as an under-used white-elephant case.",
-    "updated": "6 Oct 2026",
+    "updated": "25 Nov 2026",
     "spent": "21.76B",
     "target": "Operational",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -1849,6 +1987,23 @@ export const projects: Project[] = [
         "source": "MCA - Kathmandu Post / OnlineKhabar / Nepal News",
         "sourceUrl": "https://kathmandupost.com/money/2026/09/25/pokhara-dubai-flights-take-off-can-the-216-million-airport-shake-off-its-debt-burden-tag",
         "note": "Flights: Boeing 737 MAX 8 (166 seats), first arrival 6:18pm on 23 September with 133 aboard, returning with 152; roughly 130-150 passengers each way in the first days, with a possible second daily rotation if demand holds. Government supports it with landing/parking/ground-handling waivers, an airline-lure promotion committee and a manpower-company passenger push. Corruption case: CIAA alleges consultancy costs were inflated under the EPC contract to रु 503.44M, costing CAAN रु 89.5M (plus a $2.8M irregularity alleged); the Special Court remanded Gautam on 16 June 2026 and the Supreme Court upheld custody on 6 October 2026 - prosecution is ongoing, allegations not yet adjudicated."
+      },
+      {
+        "date": "25 Nov 2026",
+        "field": "International passenger volume / carrier interest",
+        "from": "Initial launch days of Flydubai Dubai–Pokhara service",
+        "to": "13,474 passengers carried across 122 Flydubai flights over two months (8,115 outbound, 5,359 inbound); Buddha Air revived plans for international flights from Pokhara",
+        "source": "Pokhara International Airport GM Jagannath Niraula via Khabarhub / Nepal Travel News",
+        "sourceUrl": "https://english.khabarhub.com/2026/25/577004/",
+        "note": "Tourism bodies pushed for local Indian NOC issuance in Pokhara to expand regional demand. Khabarhub's English copy printed 'September 20 and December 20' for the two-month tally ending late November."
+      }
+    ],
+    "updates": [
+      {
+        "date": "25 Nov 2026",
+        "title": "Flydubai logs 13,474 passengers in first two months; Buddha Air eyes international routes",
+        "type": "Update",
+        "text": "PIA reported 13,474 passengers (8,115 outbound, 5,359 inbound) across 122 Flydubai flights on the Dubai–Pokhara–Dubai route over two months, while Buddha Air revived plans to operate international services from Pokhara."
       }
     ],
     "checklist": [
@@ -1906,10 +2061,10 @@ export const projects: Project[] = [
     "status": "Completed",
     "category": "Hydropower",
     "description": "Largest run-of-the-river plant in Nepal (456 MW, 2,281 GWh/yr) sited in Gaurishankar Conservation Area near the Tibet border.",
-    "updated": "FY 2082/83",
+    "updated": "18 Nov 2026",
     "spent": "49B",
     "target": "Operational",
-    "source": "Upper Tamakoshi Hydropower Ltd, reported by Spotlight / Merolagani",
+    "source": "Upper Tamakoshi Hydropower Ltd, reported by Spotlight / Urja Khabar / OnlineKhabar",
     "sourceUrl": "https://www.spotlightnepal.com/2026/08/22/tamamakoshi-makes-profit-interest-rates-decline/",
     "image": "https://upload.wikimedia.org/wikipedia/commons/2/28/Upper_Tamakoshi_Access_Tunnel.jpg",
     "management": {
@@ -1947,6 +2102,23 @@ export const projects: Project[] = [
         "source": "Acting CEO Purna Gopal Ranjit, reported by Spotlight",
         "sourceUrl": "https://www.spotlightnepal.com/2026/08/22/tamamakoshi-makes-profit-interest-rates-decline/",
         "note": "Hydrology penalties that reached रु 220M in FY 2081/82 (about रु 1B over four years) stopped entirely in FY 2082/83, the long-term loan rate was cut from 8.25% to 6.75% (fixed ~3 years, saving ~रु 750M/yr), and electricity revenue improved - the company expects its first profitable full year since listing. Monsoon floods forced an unscheduled 10-hour reservoir flushing shutdown on 9 Aug 2026 and रु 250M has gone into repairing flood-damaged structures (right settling basin, landslide prevention). The Rolwaling river diversion (250 m main tunnel opened) is the main dry-season lever: +212 GWh/yr and ~15% more dry-season output, with an in-service date that depends on when explosives logistics resume."
+      },
+      {
+        "date": "18 Nov 2026",
+        "field": "Q1 FY 2026/27 earnings / India export approval",
+        "from": "FY 2082/83 turnaround outlook; India export barred over Chinese civil contractor",
+        "to": "Q1 net profit रु 1.65B on रु 3.94B power sales; Nepal moved to seek Indian export approval during PM's India visit",
+        "source": "Upper Tamakoshi Q1 filing via Urja Khabar; OnlineKhabar",
+        "sourceUrl": "https://english.onlinekhabar.com/nepal-india-approval-upper-tamakoshi.html",
+        "note": "UTL posted रु 1.65B net profit for Q1 FY 2026/27 (mid-Jul to mid-Oct, -2% YoY as finance costs rose from रु 1.04B to रु 1.14B on रु 66.57B long-term debt), while power revenue climbed from रु 3.85B to रु 3.94B. On 18 Nov 2026 OnlineKhabar reported Kathmandu prepared to raise India's refusal to buy power from projects built by Chinese contractors (Sinohydro) during PM Balendra Shah's India visit."
+      }
+    ],
+    "updates": [
+      {
+        "date": "18 Nov 2026",
+        "title": "Q1 profit hits रु 1.65B; Nepal pushes for India power-export clearance",
+        "type": "Update",
+        "text": "UTL earned रु 1.65B net profit on रु 3.94B electricity sales in Q1 FY 2026/27 while carrying रु 66.57B in long-term debt, and Nepal prepared to seek Indian market approval for Upper Tamakoshi power despite Sinohydro's civil-works role."
       }
     ],
     "checklist": [
@@ -2113,12 +2285,31 @@ export const projects: Project[] = [
     "status": "On track",
     "category": "Heritage",
     "description": "Master-plan upgrading of the Buddha birthplace - monasteries, museum, sacred garden and pilgrimage circuit.",
-    "updated": "FY 2082/83",
+    "updated": "5 Dec 2026",
     "spent": "9.16B",
     "target": "FY 2083 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "https://upload.wikimedia.org/wikipedia/commons/7/75/Maya_Devi_Temple_and_Ashoka_Pillar,_Lumbini,_Rupandehi,_Nepal.jpg",
+    "changeLog": [
+      {
+        "date": "5 Dec 2026",
+        "field": "Regional roadmap / master-plan enforcement",
+        "from": "NPC FY 2082/83 aggregate only (90.5%)",
+        "to": "Greater Lumbini Area (~रु 12.5B) common roadmap adopted (Sep 2026); LDT issued 7-day demolition/encroachment notice in Western Monastic Zone (5 Dec 2026)",
+        "source": "The Rising Nepal / RSS via Niguro",
+        "sourceUrl": "https://www.niguro.com/news/lumbini-monastery-encroachment-us-organisation",
+        "note": "An international conference on 21 Sep 2026 set a shared roadmap for the ~रु 12.5B Greater Lumbini Area Development Project linking Lumbini, Tilaurakot, Devdaha and Ramgram. On 5 Dec 2026, Lumbini Development Trust ordered US-based Rangrig Yeshe Inc. to remove unapproved Western Monastic Zone structures within seven days and finish its 2013-contracted monastery within six months. NPC's 90.5% Master Plan progress figure remains unchanged."
+      }
+    ],
+    "updates": [
+      {
+        "date": "5 Dec 2026",
+        "title": "LDT enforces master-plan rules in Western Monastic Zone; regional roadmap set",
+        "type": "Update",
+        "text": "Lumbini Development Trust gave a US-based organization seven days to clear unapproved structures in the Western Monastic Zone and six months to finish its 2013 monastery project, following September's Greater Lumbini Area (~रु 12.5B) development roadmap."
+      }
+    ],
     "checklist": [
       {
         "label": "Feasibility & design",
@@ -2174,7 +2365,7 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Heritage",
     "description": "264 ha sacred precinct around Pashupatinath Temple plus Gothatar annex - 518 structures, 70% needing post-quake reconstruction.",
-    "updated": "FY 2082/83",
+    "updated": "4 Dec 2026",
     "spent": "870M (partial, through FY 2077/78)",
     "target": "Continuous (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -2189,6 +2380,23 @@ export const projects: Project[] = [
         "source": "Office of the Auditor General, 58th Annual Report",
         "sourceUrl": "https://oag.gov.np/site_uploads/bg1-Some%20sections%20of%20Annual%20Report%202078%20English%20Version..pdf",
         "note": "The national pride projects table reports NPR 0.87 billion total expenditure to date. This is a historical audited snapshot, not a current cumulative total. It is below the report's NPR 2.01 billion estimated cost; this snapshot does not establish current budget status."
+      },
+      {
+        "date": "4 Dec 2026",
+        "field": "Property governance / crematorium operations",
+        "from": "Long-running Gaushala Dharamshala dispute; 3 electric crematorium units installed",
+        "to": "Supreme Court upheld PADT's sole ownership of Gaushala Dharamshala (20 Nov 2026); two of three electric crematorium machines remain broken down (4 Dec 2026)",
+        "source": "OnlineKhabar / RSS via Ratopati",
+        "sourceUrl": "https://english.onlinekhabar.com/court-upholds-padt-ownership-gaushala-dharamshala.html",
+        "note": "On 20 Nov 2026 the Supreme Court dismissed Marwari Sewa Samiti's review petition, affirming district and high court rulings that PADT solely owns Gaushala Dharamshala. Separately, RSS/Ratopati (4 Dec 2026) reported only one of three electric crematoriums at Pashupati is working (with intermittent outages) while a CIAA procurement-irregularity case proceeds in the Special Court. NPC's 98.33% figure stands unchanged."
+      }
+    ],
+    "updates": [
+      {
+        "date": "4 Dec 2026",
+        "title": "Crematorium outages persist after SC backs PADT on Gaushala Dharamshala",
+        "type": "Alert",
+        "text": "Only one of three electric crematorium machines at Pashupati remains operational amid an ongoing CIAA Special Court case, following the Supreme Court's 20 Nov 2026 ruling affirming PADT's sole ownership of Gaushala Dharamshala."
       }
     ],
     "checklist": [
@@ -2621,22 +2829,22 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Irrigation",
     "description": "13.3 km tunnel diverting 67 cumecs of Sunkoshi water to Marin to irrigate 122,000 ha in Bara-Rautahat - dam and powerhouse re-bidding after the contractor was terminated.",
-    "updated": "1 Nov 2026",
+    "updated": "30 Nov 2026",
     "spent": "16.81B",
     "target": "FY 2089/90 (NPC estimate)",
-    "source": "Sunkoshi-Marin project office, reported by New Business Age",
-    "sourceUrl": "https://www.newbusinessage.com/news/50463/sinohydro--china-international-among-three-firms-qualifying-for-sunkoshi-marin-construction-contract/",
+    "source": "Sunkoshi-Marin project office / DWRI, reported by Kathmandu Post & Ratopati",
+    "sourceUrl": "https://kathmandupost.com/money/2026/11/01/sunkoshi-marin-contract-cancellation-defers-madhesh-irrigation-dream",
     "image": "https://assets-cdn.kathmandupost.com/uploads/source/news/2024/news/thumb16-1715154116.jpg",
     "management": {
       "agency": "Department of Water Resources and Irrigation - Sunkoshi-Marin project office",
-      "note": "A Department of Irrigation project office runs the diversion dam, tunnel and Sarlahi canal works; the dam-package retender is live (financial bids open 16 Kartik 2083 / about 1 Nov 2026)."
+      "note": "A Department of Irrigation project office runs the diversion dam, tunnel and Sarlahi canal works; the dam-package retender was abruptly cancelled in Nov 2026 just before financial-bid opening."
     },
     "contractors": [
       {
         "name": "Sinohydro Corporation / China International Water & Electric Corp (CWE) / Anneng RCC JV",
-        "packages": "Dam + powerhouse + hydromechanical contract - BIDDERS, not in contract",
+        "packages": "Dam + powerhouse + hydromechanical contract - RETENDER CANCELLED",
         "origin": "China",
-        "note": "All three passed technical evaluation on 13 October 2026; financial bids open around 1 November 2026 on a ~रु 18B revised estimate. No contract exists yet."
+        "note": "All three passed technical evaluation on 13 October 2026 on a ~रु 18B revised estimate, but DWRI abruptly cancelled the tender just before financial bids were due to open in early November 2026. No headworks contract exists."
       },
       {
         "name": "Patel-Raman JV",
@@ -2666,9 +2874,24 @@ export const projects: Project[] = [
         "to": "97 ha lift irrigation and 6.18 km embankments targeted by mid-Jan 2027",
         "source": "Department of Water Resources and Irrigation, reported by Urja Khabar",
         "sourceUrl": "https://urjakhabar.com/en/news/0111543538"
+      },
+      {
+        "date": "30 Nov 2026",
+        "field": "Headworks re-tender cancellation",
+        "from": "Three Chinese firms cleared for financial bid opening (~1 Nov 2026)",
+        "to": "DWRI cancelled the dam and powerhouse tender before financial bids opened, stalling headworks procurement again",
+        "source": "Kathmandu Post / Ratopati",
+        "sourceUrl": "https://english.ratopati.com/story/88929/sunkoshi-marine-diversion-project-heading-towards-an-uncertain-future-as-a-front-for-selfish-interests",
+        "note": "Senior divisional engineer Ashok Raj Gautam confirmed DWRI cancelled the tender days before financial proposals were to be opened (Kathmandu Post, 1 Nov 2026), and Ratopati (30 Nov 2026) reported the project remains stalled with no active dam/powerhouse contractor while tunnel finishing continues."
       }
     ],
     "updates":     [
+      {
+        "date": "30 Nov 2026",
+        "title": "Dam and powerhouse re-tender cancelled ahead of financial bid opening",
+        "type": "Alert",
+        "text": "DWRI cancelled the headworks and powerhouse tender just before opening financial bids from three shortlisted Chinese firms, leaving the completed 13.3 km diversion tunnel without a dam contractor and delaying Madhesh irrigation."
+      },
       {
         "date": "1 Nov 2026",
         "title": "Near-term lift irrigation and embankment targets set",
@@ -2820,7 +3043,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Conservation",
     "description": "Country-length Chure hills ecosystem shield - afforestation, bio-engineering and watershed protection.",
-    "updated": "11 Sep 2026",
+    "updated": "30 Nov 2026",
     "spent": "16.43B",
     "target": "FY 2093/94 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -2835,6 +3058,23 @@ export const projects: Project[] = [
         "source": "Chure master-plan co-author Dr Binod Bhatt and others, reported by myRepublica",
         "sourceUrl": "https://www.myrepublica.nagariknetwork.com/index.php/news/government-shows-little-interest-in-chure-conservation-94-12.html",
         "note": "Context: three years ago the federal programme (points 41 and 62) pushed to extract and export Chure riverbed stone, gravel and sand - a draw that drew strong opposition, and reports through September 2026 (Madhesh degradation, Kanchanpur water crisis, contested boundary lines in the belt) say little has changed. An earlier February 2025 move to dissolve the President Chure Terai-Madhesh Conservation Development Committee into the Forest Ministry had already been labeled a 'conspiracy to destroy the Chure' by its defenders. The NPC rupee total is the programme's own report; the conservation record itself has no newer audited figure."
+      },
+      {
+        "date": "30 Nov 2026",
+        "field": "Governance / implementing body",
+        "from": "Autonomous President Chure-Terai Madhesh Conservation Development Committee/Board (formed Jun 2014)",
+        "to": "Autonomous committee dissolved by Nepal Gazette notice (decision dated 3 Nov 2026); conservation duties moved under Ministry's Department of Chure and Sensitive Watershed Conservation",
+        "source": "Nepal Gazette / Ministry of Agriculture, Forests and Environment, reported by OnlineKhabar & Ratopati via Niguro",
+        "sourceUrl": "https://www.niguro.com/news/chure-tarai-madhesh-conservation-board-dissolved",
+        "note": "Following a 3 Nov 2026 (Kartik 17, 2083) Cabinet decision under Section 8 of the Development Board Act, 2013 BS, the gazette notice dissolved the 12-year-old autonomous board after >रु 16.42B spent. Ministry officials said work shifts to the Department of Chure and Sensitive Watershed Conservation, though the gazette notice did not detail staff, asset or programme handover."
+      }
+    ],
+    "updates": [
+      {
+        "date": "30 Nov 2026",
+        "title": "Autonomous Chure conservation committee formally dissolved via Gazette",
+        "type": "Alert",
+        "text": "A Nepal Gazette notice confirmed the Cabinet's 3 Nov 2026 decision to dissolve the autonomous President Chure-Terai Madhesh Conservation Development Committee, shifting oversight to the ministry's Department of Chure and Sensitive Watershed Conservation without detailing staff or asset handover."
       }
     ],
     "checklist": [
@@ -2889,16 +3129,16 @@ export const projects: Project[] = [
     "province": "Bagmati",
     "budget": "785M",
     "budgetNote": "Contract signed with Himalayan Kalinchowk-BBR JV in July 2024 (reported as रु 750.5M-785.1M across sources).",
-    "progress": 60,
+    "progress": 65,
     "status": "At risk",
     "category": "Sports",
     "description": "15,000-seat stadium for Nepal’s national team - from the Dhurmus Suntali rescue to a federal-province-city joint venture.",
-    "updated": "11 Aug 2026",
+    "updated": "29 Nov 2026",
     "spent": "420M",
     "spentNote": "Government funding confirmed by August 2026: रु 230M from Bagmati Province, रु 150M federal and रु 40M paid by Bharatpur Metro. The contractor separately reports ~45% financial progress (~रु 350M against the contract) - billing and disbursement are counted differently.",
-    "target": "06 Jan 2027",
-    "source": "Himalayan Kalinchowk-BBR JV / Bharatpur Metro, reported by Republica",
-    "sourceUrl": "https://www.myrepublica.nagariknetwork.com/news/gautam-buddha-stadium-construction-faces-fresh-delays-20-41.html",
+    "target": "06 Jan 2027 (extension likely)",
+    "source": "Bharatpur Metro / Ministry of Physical Infrastructure, reported by OnlineKhabar & NPL T20 League",
+    "sourceUrl": "https://english.onlinekhabar.com/gautam-buddha-stadium-slows-down.html",
     "image": "https://neplays.com/img/posts/Gautambuddha-Intl-Cricket-Stadium.jpg",
     "gallery": [
       "https://neplays.com/img/posts/Gautambuddha-Intl-Cricket-Stadium.jpg",
@@ -2925,6 +3165,23 @@ export const projects: Project[] = [
         "source": "Contractor Dharmendra Gupta / Bharatpur Metro engineer Santosh Acharya, reported by Republica",
         "sourceUrl": "https://www.myrepublica.nagariknetwork.com/news/gautam-buddha-stadium-construction-faces-fresh-delays-20-41.html",
         "note": "Progress doubled year-on-year but construction stalled about five months after Bagmati Province delayed its रु 90M budget release; work restarted in June 2026 after payment cleared. Three of four parapets and the VIP tower are done; only ~20% of field work is complete. The contractor estimates up to three extra months may be needed, and the metro engineer warns रु 220M more provincial funding is required to finish."
+      },
+      {
+        "date": "29 Nov 2026",
+        "field": "Physical progress / finishing works",
+        "from": "60% physical (11 Aug 2026)",
+        "to": "65% physical; Jan 2027 contract deadline set to slip; minister orders floodlight, seating and furnishing tenders on 2–3 month target",
+        "source": "Bharatpur Metro / Infrastructure Minister Sunil Lamsal, reported by OnlineKhabar and NPL T20 League",
+        "sourceUrl": "https://english.onlinekhabar.com/gautam-buddha-stadium-slows-down.html",
+        "note": "On 27 Oct 2026 Bharatpur Metro engineer Adarsh Pokhrel reported 65% progress and said the 11 Jan 2027 deadline was unlikely after provincial budget-release delays temporarily halted work. On 28 Nov 2026 Minister Sunil Lamsal inspected the site, noting the DPR for remaining works was ready and directing DUDBC cost estimates and immediate bidding for floodlights, seating and furnishing."
+      }
+    ],
+    "updates": [
+      {
+        "date": "29 Nov 2026",
+        "title": "Minister orders floodlight and seating estimates; progress at 65%",
+        "type": "Update",
+        "text": "Following an Oct 27 report placing physical progress at 65% and flagging likely slippage past 11 Jan 2027, Infrastructure Minister Sunil Lamsal inspected the stadium on 28 Nov 2026 and ordered cost estimates and tendering for floodlights, seating and furnishing."
       }
     ],
     "checklist": [
@@ -3254,7 +3511,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Highway",
     "description": "Upgrade of Nepal’s existing Mahendra (East–West) Highway at the eastern end of Asian Highway 2. The planned Kakarbhitta–Laukahi corridor is about 120 km, but civil-work contracts currently cover 95.76 km from Kakarbhitta to Labipur. The contracted route is being widened from two lanes to a four-lane dual carriageway, with bridges, safer crossings and urban service roads. Asian Highway 2 is the regional route designation; it is not a separate road project.",
-    "updated": "3 Oct 2026",
+    "updated": "5 Dec 2026",
     "spent": "Unavailable",
     "spentNote": "A reliable, current cumulative expenditure figure was not located.",
     "target": "1 Feb 2027 contract deadline; extension expected",
@@ -3271,6 +3528,7 @@ export const projects: Project[] = [
       { "name": "COVEC–CREGC–Tundi JV", "packages": "Package 3 — Gothgaon–Labipur roadworks; Packages 4 and 5 — major bridges", "origin": "China–Nepal" }
     ],
     "updates": [
+      { "date": "5 Dec 2026", "title": "Labipur–Sunsari Khola extension bids under evaluation", "type": "Update", "text": "DoR Project Directorate (ADB) Director Chudoraj Dhakal reported that bids for upgrading the Sunsari stretch from Labipur to the Sunsari Khola bridge (6-lane in market areas, 4-lane elsewhere) are under evaluation, targeting contract finalization within 2.5 months pending ADB concurrence." },
       { "date": "27 Jan 2026", "title": "About 35% progress reported", "type": "Update", "text": "The project information office reported about 35% overall construction progress after two years. At that point, contracts covered 95.76 km of the planned 120 km corridor." },
       { "date": "26 Jul 2026", "title": "Package progress reported", "type": "Update", "text": "Reported physical progress was 47% for Package 1, 42% for Package 2 and 19% for Package 3. The eastern section had blacktopped 16.5 km; its current contract deadline was 1 February 2027." },
       { "date": "3 Oct 2026", "title": "Eastern section blacktopping reaches 52%", "type": "Update", "text": "The latest located report says 52% of the eastern section had been blacktopped and bridge construction there was 31% complete. This is a section-specific paving figure, not total project completion." }
@@ -3310,6 +3568,15 @@ export const projects: Project[] = [
         "source": "Kakarbhitta–Laukahi project chief, reported by Ratopati",
         "sourceUrl": "https://english.ratopati.com/story/82050/kakarbhitta-laukahi-connecting-to-international-road-network",
         "note": "Paving progress for the eastern section is not comparable to the earlier whole-project physical-progress figure. No newer whole-project percentage was located."
+      },
+      {
+        "date": "5 Dec 2026",
+        "field": "Western Sunsari extension procurement",
+        "from": "Contracted scope ending at Labipur (95.76 km)",
+        "to": "Labipur–Sunsari Khola bridge upgrade bids under evaluation; contract targeted within 2.5 months pending ADB concurrence",
+        "source": "DoR Project Directorate (ADB) Director Chudoraj Dhakal, reported by Ratopati",
+        "sourceUrl": "https://english.ratopati.com/story/89616/kakadbhitta-laukahi-road-upgrade-target-to-finalize-contract-within-two-and-a-half-months",
+        "note": "Designed as 6-lane through market centres and 4-lane elsewhere. Does not change the absence of a newer whole-project completion percentage."
       }
     ],
     "checklist": [

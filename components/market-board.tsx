@@ -17,11 +17,14 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { LineChart } from '@/components/charts'
+import { EconomyModal, type EconomyModalData } from '@/components/economy-modal'
 import { DataTable, useTableSort, type DataTableColumn } from '@/components/data-table'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { sortRows, type SortKind } from '@/lib/table-sort'
+import { squarify, type TreemapRect } from '@/lib/treemap'
 import type { NepseIndex, NepseMarketSummary, NepseStock, NepseDividendRecord, NepseDisclosure } from '@/lib/types'
-import type { NepseBroker, NepseIndexPoint, NepseMarketDay, NepseUpcomingIpo } from '@/lib/nepse'
+import { indexSeriesKey, type NepseBroker, type NepseIndexPoint, type NepseMarketDay, type NepseUpcomingIpo } from '@/lib/nepse'
+import { isOpenEndFund } from '@/lib/mutual-funds'
 
 type Props = {
   stocks: NepseStock[]
@@ -33,6 +36,7 @@ type Props = {
   topLosers: NepseStock[]
   history: NepseMarketDay[]
   indexHistory: NepseIndexPoint[]
+  indexHistories: Record<string, NepseIndexPoint[]>
   sectorMap: Record<string, string>
   ipos: NepseUpcomingIpo[]
   dividends: NepseDividendRecord[]
@@ -40,7 +44,7 @@ type Props = {
   brokers: NepseBroker[]
 }
 
-type Row = NepseStock & { sector: string }
+type Row = NepseStock & { sector: string; fund: boolean }
 type SortKey = 'symbol' | 'company' | 'sector' | 'ltp' | 'change' | 'volume' | 'turnover' | 'cap' | 'trades'
 type SizeKey = 'turnover' | 'marketCap'
 type HeatMode = 'sector' | 'mixed'
@@ -104,6 +108,17 @@ function sectorLabel(name: string): string {
   return SECTOR_LABELS[name] ?? name
 }
 
+/** Open-end funds have no trading session, so they get a NAV board, not a sector page. */
+const OPEN_END_SECTOR = 'open_ended_mutual_fund'
+
+function sectorHref(name: string): string {
+  return name === OPEN_END_SECTOR ? '/market/open-end-funds' : `/market/sector/${encodeURIComponent(name)}`
+}
+
+function stockHref(stock: { symbol: string; fund?: boolean }): string {
+  return stock.fund ? `/market/open-end-funds/${stock.symbol}` : `/market/${stock.symbol}`
+}
+
 function fmtDate(iso?: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
   return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}` : (iso ?? '')
@@ -160,7 +175,7 @@ function heatTint(pct: number): CSSProperties {
 }
 
 type HeatItem = Row & { weight: number }
-type Tile = HeatItem & { x: number; y: number; w: number; h: number }
+type Tile = TreemapRect<HeatItem>
 
 function HeatTile({ tile, area, rectStyle, onHover, onLeave }: {
   tile: Tile
@@ -237,64 +252,6 @@ function MoodGauge({ score }: { score: number }) {
   )
 }
 
-function worstRatio(areas: number[], side: number): number {
-  const sum = areas.reduce((total, area) => total + area, 0)
-  const max = Math.max(...areas)
-  const min = Math.min(...areas)
-  return Math.max((side * side * max) / (sum * sum), (sum * sum) / (side * side * min))
-}
-
-function squarify(items: HeatItem[], width: number, height: number): Tile[] {
-  const total = items.reduce((sum, item) => sum + item.weight, 0)
-  if (!total || width <= 0 || height <= 0) return []
-  const queue = items.map(item => ({ ...item, area: (item.weight / total) * width * height }))
-  const placed: Tile[] = []
-  let x = 0
-  let y = 0
-  let w = width
-  let h = height
-  let start = 0
-  while (start < queue.length && w > 0 && h > 0) {
-    const side = Math.min(w, h)
-    const row = [queue[start]]
-    let rowArea = queue[start].area
-    let best = worstRatio([rowArea], side)
-    let end = start + 1
-    while (end < queue.length) {
-      const areas = [...row.map(item => item.area), queue[end].area]
-      const ratio = worstRatio(areas, side)
-      if (ratio > best) break
-      row.push(queue[end])
-      rowArea += queue[end].area
-      best = ratio
-      end += 1
-    }
-    if (w >= h) {
-      const rowWidth = rowArea / h
-      let cursor = y
-      for (const item of row) {
-        const tileHeight = h * (item.area / rowArea)
-        placed.push({ ...item, x, y: cursor, w: rowWidth, h: tileHeight })
-        cursor += tileHeight
-      }
-      x += rowWidth
-      w -= rowWidth
-    } else {
-      const rowHeight = rowArea / w
-      let cursor = x
-      for (const item of row) {
-        const tileWidth = w * (item.area / rowArea)
-        placed.push({ ...item, x: cursor, y, w: tileWidth, h: rowHeight })
-        cursor += tileWidth
-      }
-      y += rowHeight
-      h -= rowHeight
-    }
-    start = end
-  }
-  return placed
-}
-
 export function MarketBoard({
   stocks,
   summary,
@@ -305,6 +262,7 @@ export function MarketBoard({
   topLosers,
   history,
   indexHistory,
+  indexHistories,
   sectorMap,
   ipos,
   dividends,
@@ -320,6 +278,7 @@ export function MarketBoard({
   const [tableSector, setTableSector] = useState('All')
   const { sort, toggleSort } = useTableSort<SortKey>({ key: 'turnover', dir: -1 }, SORT_KINDS)
   const [showAll, setShowAll] = useState(false)
+  const [indexModal, setIndexModal] = useState<EconomyModalData | null>(null)
   const heatRef = useRef<HTMLDivElement | null>(null)
   const [heatBox, setHeatBox] = useState({ width: 0, height: 0 })
 
@@ -340,10 +299,17 @@ export function MarketBoard({
   }, [heatMode])
 
   const rows = useMemo<Row[]>(
-    () => stocks.map(stock => ({
-      ...stock,
-      sector: sectorMap[stock.symbol.toUpperCase()] ?? stock.sector ?? 'Others',
-    })),
+    () => stocks.map(stock => {
+      const fund = isOpenEndFund(stock.asset_type)
+      return {
+        ...stock,
+        // Open-end funds sit in the "Mutual Fund" list upstream, but they are
+        // not exchange-traded. Split them out so breadth and turnover do not
+        // count them as a listed security.
+        sector: fund ? OPEN_END_SECTOR : sectorMap[stock.symbol.toUpperCase()] ?? stock.sector ?? 'Others',
+        fund,
+      }
+    }),
     [stocks, sectorMap],
   )
 
@@ -355,10 +321,11 @@ export function MarketBoard({
   const move = headline ? indexMove(headline) : { change: 0, pct: 0 }
   const dayUp = move.change >= 0
 
-  const advance = rows.filter(stock => (stock.percentChange ?? 0) > 0).length
-  const decline = rows.filter(stock => (stock.percentChange ?? 0) < 0).length
-  const flat = rows.length - advance - decline
+  const advance = rows.filter(stock => !stock.fund && (stock.percentChange ?? 0) > 0).length
+  const decline = rows.filter(stock => !stock.fund && (stock.percentChange ?? 0) < 0).length
+  const flat = rows.filter(stock => !stock.fund).length - advance - decline
   const traded = rows.filter(stock => (stock.turnover ?? 0) > 0)
+  const fundCount = rows.filter(stock => stock.fund).length
 
   const sectors = useMemo(() => {
     const map = new Map<string, { name: string; count: number; advance: number; decline: number; turnover: number; cap: number; sum: number; movers: number }>()
@@ -446,17 +413,22 @@ export function MarketBoard({
   const tableColumns: DataTableColumn<Row, SortKey>[] = [
     {
       key: 'symbol', label: 'Symbol', align: 'left',
-      render: stock => <Link href={`/market/${stock.symbol}`} className="market-symbol-link" style={{ fontWeight: 700 }}>{stock.symbol}</Link>,
+      render: stock => (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', flexWrap: 'wrap' }}>
+          <Link href={stockHref(stock)} className="market-symbol-link" style={{ fontWeight: 700 }}>{stock.symbol}</Link>
+          {stock.fund && <span title="Open-end fund: priced at NAV, not traded" style={{ fontSize: '.5rem', fontWeight: 700, letterSpacing: '.05em', padding: '.1rem .3rem', borderRadius: 4, background: 'var(--accent-light)', color: 'var(--accent)' }}>NAV</span>}
+        </span>
+      ),
     },
     {
       key: 'company', label: 'Company', align: 'left', className: 'data-table-company',
-      render: stock => <Link href={`/market/${stock.symbol}`} className="market-company-link">{stock.companyName}</Link>,
+      render: stock => <Link href={stockHref(stock)} className="market-company-link">{stock.companyName}</Link>,
     },
     {
       key: 'sector', label: 'Sector', align: 'left',
-      render: stock => <Link href={`/market/sector/${encodeURIComponent(stock.sector)}`} className="market-sector-link">{sectorLabel(stock.sector)}</Link>,
+      render: stock => <Link href={sectorHref(stock.sector)} className="market-sector-link">{sectorLabel(stock.sector)}</Link>,
     },
-    { key: 'ltp', label: 'LTP', render: stock => <span style={{ fontWeight: 600 }}>{formatNpr(stock.ltp)}</span> },
+    { key: 'ltp', label: 'LTP / NAV', render: stock => <span style={{ fontWeight: 600 }}>{formatNpr(stock.ltp)}</span> },
     {
       key: 'change', label: 'Change',
       render: stock => {
@@ -470,10 +442,10 @@ export function MarketBoard({
         )
       },
     },
-    { key: 'volume', label: 'Volume', render: stock => stock.volume ? formatNum(stock.volume) : 'N/A' },
-    { key: 'turnover', label: 'Turnover', render: stock => stock.turnover ? formatNpr(stock.turnover) : 'N/A' },
+    { key: 'volume', label: 'Volume', render: stock => stock.fund ? <span className="muted">Not traded</span> : stock.volume ? formatNum(stock.volume) : 'N/A' },
+    { key: 'turnover', label: 'Turnover', render: stock => stock.fund ? <span className="muted">Not traded</span> : stock.turnover ? formatNpr(stock.turnover) : 'N/A' },
     { key: 'cap', label: 'Market cap', render: stock => stock.marketCap ? formatNpr(stock.marketCap) : 'N/A' },
-    { key: 'trades', label: 'Trades', render: stock => stock.trades ? formatNum(stock.trades) : 'N/A' },
+    { key: 'trades', label: 'Trades', render: stock => stock.fund ? <span className="muted">N/A</span> : stock.trades ? formatNum(stock.trades) : 'N/A' },
   ]
 
   const maxMove = Math.max(1, ...topGainers.slice(0, 6).map(stock => Math.abs(stock.percentChange ?? 0)), ...topLosers.slice(0, 6).map(stock => Math.abs(stock.percentChange ?? 0)))
@@ -525,6 +497,32 @@ export function MarketBoard({
     setHover(current => (current?.symbol === symbol ? null : current))
   }
 
+  /** Open the economy-style history modal for any hero index. */
+  const openIndexHistory = (index: NepseIndex) => {
+    const key = indexSeriesKey(index.name)
+    const points = key === 'NEPSE'
+      ? [...chartHistory]
+      : key
+        ? [...(indexHistories[key] ?? [])]
+        : []
+    if (!points.length) return
+    if (asOf && points[points.length - 1].date < asOf) points.push({ date: asOf, close: index.close })
+    const up = indexMove(index).pct >= 0
+    setIndexModal({
+      label: index.name,
+      value: index.close.toFixed(2),
+      unit: 'index level · daily close',
+      data: points.map(point => ({ year: point.date, value: point.close })),
+      color: up ? 'var(--accent)' : 'var(--danger)',
+      icon: BarChart3,
+      rangeMode: 'period',
+      formatValue: value => value.toFixed(2),
+      sourceName: 'NEPSE via the YONepse archive',
+      sourceUrl: 'https://www.nepalstock.com',
+      path: '/market',
+    })
+  }
+
   const totalSectorTurnover = sectors.reduce((sum, sector) => sum + sector.turnover, 0)
   const turnoverSectors = [...sectors].sort((a, b) => b.turnover - a.turnover)
   const maxSectorMove = Math.max(0.01, ...sectors.map(sector => Math.abs(sector.avg)))
@@ -564,32 +562,45 @@ export function MarketBoard({
 
       <div className="panel market-hero" style={{ marginBottom: '.75rem', padding: '1.1rem 1.25rem' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', color: 'var(--text-tertiary)', fontSize: '.66rem' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
-              <BarChart3 size={13} /> NEPSE Index
-            </span>
-            <span>&middot;</span>
-            <span>{asOf ? `Session ${fmtDate(asOf)}` : 'Latest session'}</span>
-            {lastChecked && (
-              <>
-                <span>&middot;</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
-                  <Clock size={11} /> status checked {fmtStamp(lastChecked)}
-                </span>
-              </>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '.65rem', flexWrap: 'wrap', marginTop: '.55rem' }}>
-            <strong style={{ fontSize: 'clamp(2rem, 4vw, 2.9rem)', lineHeight: 1.02, letterSpacing: '-.045em', fontVariantNumeric: 'tabular-nums' }}>
-              {headline ? grouped(headline.close) : 'N/A'}
-            </strong>
-            {headline && (
-              <span className={dayUp ? 'positive' : 'negative'} style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', fontSize: '.82rem', fontWeight: 700 }}>
-                {dayUp ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
-                {signed(move.change)} ({signed(move.pct)}%)
+          <div
+            role={headline ? 'button' : undefined}
+            tabIndex={headline ? 0 : undefined}
+            title={headline ? 'Open NEPSE index history' : undefined}
+            onClick={headline ? () => openIndexHistory(headline) : undefined}
+            onKeyDown={headline ? event => {
+              if (event.key !== 'Enter' && event.key !== ' ') return
+              event.preventDefault()
+              openIndexHistory(headline)
+            } : undefined}
+            style={{ cursor: headline ? 'pointer' : undefined }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', color: 'var(--text-tertiary)', fontSize: '.66rem' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
+                <BarChart3 size={13} /> NEPSE Index
               </span>
-            )}
+              <span>&middot;</span>
+              <span>{asOf ? `Session ${fmtDate(asOf)}` : 'Latest session'}</span>
+              {lastChecked && (
+                <>
+                  <span>&middot;</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
+                    <Clock size={11} /> status checked {fmtStamp(lastChecked)}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '.65rem', flexWrap: 'wrap', marginTop: '.55rem' }}>
+              <strong style={{ fontSize: 'clamp(2rem, 4vw, 2.9rem)', lineHeight: 1.02, letterSpacing: '-.045em', fontVariantNumeric: 'tabular-nums' }}>
+                {headline ? grouped(headline.close) : 'N/A'}
+              </strong>
+              {headline && (
+                <span className={dayUp ? 'positive' : 'negative'} style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', fontSize: '.82rem', fontWeight: 700 }}>
+                  {dayUp ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+                  {signed(move.change)} ({signed(move.pct)}%)
+                </span>
+              )}
+            </div>
           </div>
           <p className="muted" style={{ marginTop: '.15rem' }}>
             {headline ? `Previous close ${headline.previousClose.toFixed(2)} · day ${headline.low.toFixed(2)}–${headline.high.toFixed(2)}` : 'Index data unavailable'}
@@ -614,11 +625,17 @@ export function MarketBoard({
                 const info = indexMove(index)
                 const up = info.change >= 0
                 return (
-                  <div key={index.name} style={{ padding: '.45rem .55rem', borderRadius: 8, background: 'var(--bg-sunken)' }}>
+                  <button
+                    key={index.name}
+                    type="button"
+                    onClick={() => openIndexHistory(index)}
+                    title={`Open ${index.name} history`}
+                    style={{ padding: '.45rem .55rem', borderRadius: 8, background: 'var(--bg-sunken)', border: 0, font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', width: '100%' }}
+                  >
                     <span style={{ display: 'block', fontSize: '.56rem', letterSpacing: '.05em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{index.name.replace(' Index', '')}</span>
                     <strong style={{ display: 'block', fontSize: '.78rem', fontVariantNumeric: 'tabular-nums' }}>{index.close.toFixed(2)}</strong>
                     <span className={up ? 'positive' : 'negative'} style={{ fontSize: '.62rem', fontWeight: 700 }}>{signed(info.pct)}%</span>
-                  </div>
+                  </button>
                 )
               })}
             </div>
@@ -721,14 +738,34 @@ export function MarketBoard({
         <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap', margin: '.8rem 0 .6rem' }}>
           <button type="button" onClick={() => setHeatSector('All')} style={pillStyle(heatSector === 'All')}>All sectors</button>
           {sectorNames.map(name => (
-            <button key={name} type="button" onClick={() => setHeatSector(name)} style={pillStyle(heatSector === name)}>{sectorLabel(name)}</button>
+            // Funds have no session to map, so this badge is a link to their NAV board.
+            name === OPEN_END_SECTOR ? (
+              <Link key={name} href="/market/open-end-funds" style={{ ...pillStyle(false), textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
+                {sectorLabel(name)} <ArrowUpRight size={10} />
+              </Link>
+            ) : (
+              <button key={name} type="button" onClick={() => setHeatSector(name)} style={pillStyle(heatSector === name)}>{sectorLabel(name)}</button>
+            )
           ))}
         </div>
+
+        {fundCount > 0 && (
+          <p className="muted" style={{ margin: '0 0 .6rem', fontSize: '.6rem' }}>
+            The {fundCount} open-end schemes are priced at NAV and are not traded on the exchange, so they have no session tiles. Use the open-end badge above for their NAV board.
+          </p>
+        )}
 
         {heatMode === 'mixed' ? (
           <div ref={heatRef} style={{ position: 'relative', width: '100%', height: 'clamp(330px, 46vw, 510px)', background: 'var(--heat-flat)', borderRadius: 10, overflow: 'hidden' }}>
             {heatItems.length === 0 && (
-              <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: 'var(--text-tertiary)', fontSize: '.72rem' }}>No traded securities in this slice.</div>
+              <div style={{ display: 'grid', placeItems: 'center', gap: '.5rem', height: '100%', color: 'var(--text-tertiary)', fontSize: '.72rem' }}>
+                {heatSector === OPEN_END_SECTOR ? (
+                  <>
+                    <span>Open-end funds have no trading session to map.</span>
+                    <Link href="/market/open-end-funds" style={{ color: 'var(--accent)', fontWeight: 700 }}>Open the NAV board</Link>
+                  </>
+                ) : 'No traded securities in this slice.'}
+              </div>
             )}
             {tiles.map(tile => {
               const area = (tile.w * tile.h) / Math.max(1, heatBox.width * heatBox.height)
@@ -747,14 +784,21 @@ export function MarketBoard({
         ) : (
           <div className="sector-heat-grid" style={{ maxWidth: heatSector === 'All' ? undefined : 680 }}>
             {groupLayouts.length === 0 && (
-              <div style={{ display: 'grid', placeItems: 'center', minHeight: 160, color: 'var(--text-tertiary)', fontSize: '.72rem' }}>No traded securities in this slice.</div>
+              <div style={{ display: 'grid', placeItems: 'center', gap: '.5rem', minHeight: 160, color: 'var(--text-tertiary)', fontSize: '.72rem' }}>
+                {heatSector === OPEN_END_SECTOR ? (
+                  <>
+                    <span>Open-end funds have no trading session to map.</span>
+                    <Link href="/market/open-end-funds" style={{ color: 'var(--accent)', fontWeight: 700 }}>Open the NAV board</Link>
+                  </>
+                ) : 'No traded securities in this slice.'}
+              </div>
             )}
             {groupLayouts.map(group => (
               <div key={group.sector} className="sector-heat-card">
-                <Link href={`/market/sector/${encodeURIComponent(group.sector)}`} className="sector-heat-head" aria-label={`Open ${sectorLabel(group.sector)} sector detail`}>
+                <Link href={sectorHref(group.sector)} className="sector-heat-head" aria-label={`Open ${sectorLabel(group.sector)} detail`}>
                   <div style={{ minWidth: 0 }}>
                     <strong>{sectorLabel(group.sector)}</strong>
-                    <span>{group.count} listed{group.items.length < group.count ? ` · top ${group.items.length} shown` : ''}</span>
+                    <span>{group.count}{group.sector === OPEN_END_SECTOR ? ' schemes' : ' listed'}{group.items.length < group.count ? ` · top ${group.items.length} shown` : ''}</span>
                   </div>
                   <span className={`sector-heat-move ${group.avg >= 0 ? 'positive' : 'negative'}`}>{signed(group.avg)}%</span>
                   <ArrowUpRight size={11} className="sector-heat-open" aria-hidden />
@@ -990,6 +1034,8 @@ export function MarketBoard({
         Source: YONepse mirror of the Nepal Stock Exchange, refreshed hourly. Session figures cover the latest trading day and may lag the official close by minutes.
         Market cap is the exchange feed&rsquo;s own figure. Informational only, not investment advice.
       </p>
+
+      <EconomyModal modal={indexModal} imfSource={null} onClose={() => setIndexModal(null)} />
     </div>
   )
 }

@@ -64,7 +64,8 @@
         "title": "15th Annual Report · FY 2081/82",
         "period": "FY 2081/82",
         "source": "CDS and Clearing Limited",
-        "sourceUrl": "https://cdsc.com.np/index.php/publication",
+        "sourceUrl": "https://cdsc.com.np/downloads_files/2026_02_02_14_59_53_CDSC%2015th%20Annual%20Report%20FY%202081_82.pdf",
+        "publishedAt": "2026-02-02",
         "status": "Annual report",
         "metrics": [
           {
@@ -96,9 +97,9 @@
     ]
   },
   "citizen-investment-trust": {
-    "year": "FY 2022/23",
-    "revenue": "Unavailable",
-    "result": "3.85B",
+    "year": "FY 2082/83 (2025/26; unaudited)",
+    "revenue": "2.25B",
+    "result": "1.35B",
     "resultType": "up",
     "quarters": [
       {
@@ -125,6 +126,92 @@
         "result": "Not published",
         "state": "Unknown"
       }
+    ],
+    "financialFilings": [
+      {
+        "title": "Unaudited Financial Statement · FY 2082/83",
+        "period": "Q4 · FY 2082/83",
+        "source": "Citizen Investment Trust · unaudited annual statement",
+        "sourceUrl": "https://www.nlk.org.np/media/Nagarik-Lagani-Kosh_CIT_Financial-Position_Ashadh-End-2083-Final_8FvrJMIRVo.pdf",
+        "publishedAt": "2026-08-13",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total income · central account",
+            "value": 2250080000,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Profit before tax · central account",
+            "value": 1801432000,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Net profit · central account",
+            "value": 1350311000,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Earnings per share · annualised",
+            "value": 19.84,
+            "role": "eps",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          }
+        ],
+        "note": "The Trust's unaudited central-account statement for FY 2082/83; amounts are in NPR. Annual income and net profit are reported for the full year, not just Q4."
+      },
+      {
+        "title": "Unaudited First Quarter Financial Statement · FY 2083/84",
+        "period": "Q1 · FY 2083/84",
+        "source": "Citizen Investment Trust · unaudited Q1 filing",
+        "sourceUrl": "https://cdn.arthakendra.com/sharehub/docs/2026/11/14/035352-cit-q1-083-84-unaudited-financial-report.pdf",
+        "publishedAt": "2026-11-07",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total income · central account",
+            "value": 558140000,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          },
+          {
+            "label": "Profit before tax · central account",
+            "value": 422508000,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          },
+          {
+            "label": "Net profit · central account",
+            "value": 316117000,
+            "format": "npr",
+            "role": "periodResult",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          },
+          {
+            "label": "Earnings per share · annualised",
+            "value": 18.58,
+            "role": "eps",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          }
+        ],
+        "note": "Amounts are in NPR. The income statement is for CIT’s central account; EPS is annualised. This is an unaudited quarter and does not replace annual results. The PDF is a public copy of CIT’s report hosted by ShareHub."
+      }
     ]
   },
   "civil-aviation-authority-of-nepal": {
@@ -133,6 +220,15 @@
     "result": "2.26B",
     "resultType": "up",
     "financialFilings": [
+      {
+        "title": "Financial Report · FY 2081/82",
+        "period": "FY 2081/82",
+        "source": "Civil Aviation Authority of Nepal",
+        "sourceUrl": "https://caanepal.gov.np/storage/app/uploads/public/6ab/b94/a88/6abb94a88c1e0687822658.pdf",
+        "publishedAt": "2026-09-29",
+        "status": "Financial statement",
+        "note": "CAAN lists this report as published 13 Aswin 2083 (29 September 2026). The summary revenue and result above remain from the Ministry of Finance review until the statement line items can be reconciled; no unverified figures are copied from secondary summaries."
+      },
       {
         "title": "Annual Status Review of Public Institutions 2083",
         "period": "FY 2081/82",
@@ -155,7 +251,7 @@
   },
   "cultural-corporation": {
     "year": "FY 2081/82 (2024/25)",
-    "revenue": "57.75M",
+    "revenue": "87.7M",
     "result": "2.88M",
     "resultType": "up"
   },
@@ -221,6 +317,7 @@
         "period": "Q4 · FY 2082/83",
         "source": "Deposit and Credit Guarantee Fund",
         "sourceUrl": "https://dcgf.gov.np/uploads/report/1787132325_1.%20Final%20DCGF%204th%20Quarter%20Financial.pdf",
+        "publishedAt": "2026-08-19",
         "status": "Unaudited",
         "metrics": [
           {
@@ -249,6 +346,49 @@
           }
         ],
         "note": "The source reports unaudited full-year totals and Q4-only profit. Annual totals remain distinct from the quarter result."
+      },
+      {
+        "title": "Annual Report · FY 2081/82",
+        "period": "FY 2081/82",
+        "source": "Deposit and Credit Guarantee Fund",
+        "sourceUrl": "https://dcgf.gov.np/uploads/report/1780998683_annual%20report%20081-82.pdf",
+        "publishedAt": "2026-06-09",
+        "status": "Audited",
+        "metrics": [
+          {
+            "label": "Net operating income",
+            "value": 4324700992,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Profit before tax",
+            "value": 5511191939,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Net profit",
+            "value": 3365449122,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Total assets",
+            "value": 33209775052,
+            "format": "npr",
+            "role": "totalAssets",
+            "scope": "balance",
+            "year": "Ashadh 2082"
+          }
+        ],
+        "note": "Audited by the Office of the Auditor General (audit opinion dated 2082/12/27 BS). Guarantee fee income was NPR 4,887.57M before NPR 562.87M in claims and protection expenses; interest and other income added NPR 1,428.00M. Paid-up capital is NPR 10.00B and net worth NPR 31.36B."
       }
     ]
   },
@@ -290,6 +430,60 @@
     "result": "Not applicable",
     "resultType": "unknown",
     "financialFilings": [
+      {
+        "title": "Unaudited Financial Position · Ashwin End 2083",
+        "period": "Q1 · FY 2083/84",
+        "source": "Employees Provident Fund",
+        "sourceUrl": "https://epf.org.np/wp-content/uploads/2026/11/%E0%A4%95%E0%A4%B0%E0%A5%8D%E0%A4%AE%E0%A4%9A%E0%A4%BE%E0%A4%B0%E0%A5%80-%E0%A4%B8%E0%A4%9E%E0%A5%8D%E0%A4%9A%E0%A4%AF-%E0%A4%95%E0%A5%8B%E0%A4%B7-%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF-%E0%A4%85%E0%A4%B5%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%95%E0%A5%8B-%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3-%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9-%E0%A4%85%E0%A4%B8%E0%A5%8B%E0%A4%9C-%E0%A4%AE%E0%A4%B8%E0%A4%BE%E0%A4%A8%E0%A5%8D%E0%A4%A4%E0%A4%B8%E0%A4%AE%E0%A5%8D%E0%A4%AE%E0%A4%95%E0%A5%8B-%E0%A4%85%E0%A4%AA%E0%A4%B0%E0%A4%BF%E0%A4%B7%E0%A5%8D%E0%A4%95%E0%A5%83%E0%A4%A4-%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3.pdf",
+        "publishedAt": "2026-11-25",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total assets",
+            "value": 793105900000,
+            "format": "npr",
+            "role": "totalAssets",
+            "scope": "balance",
+            "year": "Ashwin 2083"
+          },
+          {
+            "label": "Total funds and reserves",
+            "value": 784591800000,
+            "format": "npr",
+            "role": "other",
+            "scope": "balance",
+            "year": "Ashwin 2083"
+          }
+        ],
+        "note": "Proactive unaudited balance-sheet disclosure as of 31 Ashwin 2083: Provident Fund NPR 650.88B, Retirement Fund NPR 53.61B, Other Funds NPR 40.80B, Reserves & Surplus NPR 39.30B. Income statement lines are not part of this single-page disclosure."
+      },
+      {
+        "title": "Unaudited Financial Position · Ashadh End 2083",
+        "period": "FY 2082/83",
+        "source": "Employees Provident Fund",
+        "sourceUrl": "https://epf.org.np/wp-content/uploads/2026/08/%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF-%E0%A4%85%E0%A4%B5%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%95%E0%A5%8B-%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3-%E0%A4%85%E0%A4%AA%E0%A4%B0%E0%A4%BF%E0%A4%B7%E0%A5%8D%E0%A4%95%E0%A5%83%E0%A4%A4-%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9-%E0%A4%85%E0%A4%B8%E0%A4%BE%E0%A4%B0-%E0%A4%AE%E0%A4%B8%E0%A4%BE%E0%A4%A8%E0%A5%8D%E0%A4%A4.pdf",
+        "publishedAt": "2026-08-18",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total assets",
+            "value": 700928000000,
+            "format": "npr",
+            "role": "totalAssets",
+            "scope": "balance",
+            "year": "Ashadh 2083"
+          },
+          {
+            "label": "Total funds and reserves",
+            "value": 687593700000,
+            "format": "npr",
+            "role": "other",
+            "scope": "balance",
+            "year": "Ashadh 2083"
+          }
+        ],
+        "note": "Unaudited year-end balance sheet as of 32 Ashadh 2083 (up from audited NPR 624.97B total assets and NPR 618.91B funds & reserves at Ashadh 2082). Income and expense statement for FY 2082/83 awaits the full annual report."
+      },
       {
         "title": "Annual Report 2081/82",
         "period": "FY 2081/82",
@@ -334,8 +528,8 @@
   },
   "gorkhapatra-corporation": {
     "year": "FY 2081/82 (2024/25)",
-    "revenue": "697.34M",
-    "result": "156.46M",
+    "revenue": "797M",
+    "result": "187M",
     "resultType": "up"
   },
   "health-insurance-board-hib": {
@@ -391,7 +585,7 @@
   "hetauda-cement-industry": {
     "year": "FY 2081/82 (2024/25)",
     "revenue": "163.03M",
-    "result": "-319.20M",
+    "result": "-312M",
     "resultType": "down"
   },
   "industrial-district-management-limited": {
@@ -423,7 +617,18 @@
     "year": "FY 2081/82 (2024/25)",
     "revenue": "1.72B",
     "result": "134.54M",
-    "resultType": "up"
+    "resultType": "up",
+    "financialFilings": [
+      {
+        "title": "Financial turnaround update · two-year profit reported",
+        "period": "FY 2081/82",
+        "source": "Kantipur (Mangsir 11, 2083)",
+        "sourceUrl": "https://ekantipur.com/video/2026/11/27/from-a-loan-of-15-billion-to-a-profit-of-420-million-in-2-years-how-did-janak-shiksha-material-change-31-06.html",
+        "publishedAt": "2026-11-27",
+        "status": "Unaudited",
+        "note": "Kantipur reports JEMC claimed NPR 420M in combined net profit over the past two operating years after carrying roughly NPR 1.5B in debt. Single-year audited FY 2082/83 revenue and profit statements are not published, so the MoF FY 2081/82 figures remain the headline."
+      }
+    ]
   },
   "janakpur-cigarette-factory": {
     "year": "FY 2081/82 (2024/25)",
@@ -432,10 +637,10 @@
     "resultType": "up"
   },
   "krishi-samagri-company": {
-    "year": "Ownership verified 2025/26",
-    "revenue": "Unavailable",
-    "result": "Not reported",
-    "resultType": "unknown",
+    "year": "FY 2081/82 (2024/25)",
+    "revenue": "9.8B",
+    "result": "369M",
+    "resultType": "up",
     "financialFilings": [
       {
         "title": "Financial Report · FY 2081/82",
@@ -443,14 +648,18 @@
         "source": "Krishi Samagri Company Limited",
         "sourceUrl": "https://www.kscl.gov.np/content/139/financial-report-2081-082/",
         "publishedAt": "2026-04-21",
-        "status": "Financial statement"
+        "status": "Financial statement",
+        "metrics": [
+          { "label": "Operating income", "value": 9800000000, "format": "npr", "role": "operatingIncome", "scope": "annual", "year": "FY 2081/82" },
+          { "label": "Net profit", "value": 369000000, "format": "npr", "role": "netResult", "scope": "annual", "year": "FY 2081/82" }
+        ]
       }
     ]
   },
   "nepal-airlines-corporation": {
-    "year": "FY 2022/23",
-    "revenue": "Unavailable",
-    "result": "-652.9M",
+    "year": "FY 2081/82 (2024/25; Ministry review; last final audit FY 2080/81)",
+    "revenue": "20.6B",
+    "result": "-1.23B",
     "resultType": "down",
     "quarters": [
       {
@@ -480,13 +689,74 @@
     ],
     "financialFilings": [
       {
+        "title": "Preliminary FY 2082/83 annual performance update",
+        "period": "FY 2082/83",
+        "source": "The Kathmandu Post (quoting NAC management)",
+        "sourceUrl": "https://kathmandupost.com/money/2026/08/14/nepal-airlines-is-making-more-money-still-losing-money",
+        "publishedAt": "2026-08-14",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Estimated operating revenue · preliminary",
+            "value": 23400000000,
+            "format": "npr",
+            "role": "other",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Estimated gross expenses · preliminary",
+            "value": 24400000000,
+            "format": "npr",
+            "role": "expenses",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Estimated operating deficit · preliminary",
+            "value": -1000000000,
+            "format": "npr",
+            "role": "other",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Ground-handling revenue · preliminary",
+            "value": 5710000000,
+            "format": "npr",
+            "role": "other",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          }
+        ],
+        "note": "Preliminary FY 2025/26 (2082/83 BS) estimates reported by NAC management while station accounts were still being compiled; kept outside the headline anchor until final financial statements are published."
+      },
+      {
         "title": "Annual Status Review of Public Institutions 2083",
         "period": "FY 2081/82",
         "source": "Ministry of Finance · Nepal Airlines Corporation",
         "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%9C%E0%A4%A8%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A4%95%E0%A5%8B%20%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BF%E0%A4%A4%E0%A4%BF%20%E0%A4%B8%E0%A4%AE%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9_jrzz0ip.pdf",
         "publishedAt": "2026-05-27",
         "status": "Annual report",
-        "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
+        "note": "The Ministry’s FY 2083 review gives FY 2081/82 operating income and net loss, but lists FY 2080/81 as the latest final audit. Treat these FY 2081/82 figures as the latest ministry-reported accounts, not as audited financial statements.",
+        "metrics": [
+          {
+            "label": "Operating income",
+            "value": 20600000000,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Net loss",
+            "value": -1230000000,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          }
+        ]
       },
       {
         "title": "Financial Statements for FY 2080/81",
@@ -506,14 +776,43 @@
   },
   "nepal-aushadhi-limited": {
     "year": "FY 2081/82 (2024/25)",
-    "revenue": "69.75M",
+    "revenue": "97.2M",
     "result": "-100.39M",
-    "resultType": "down"
+    "resultType": "down",
+    "financialFilings": [
+      {
+        "title": "FY 2082/83 financial turnaround report",
+        "period": "FY 2082/83",
+        "source": "The Himalayan Times (quoting NAL management)",
+        "sourceUrl": "https://thehimalayantimes.com/business/from-rs-10-crore-loss-to-rs-3-crore-profit-nepal-aushadhi-limiteds-turnaround-after-25-years",
+        "publishedAt": "2026-08-07",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Reported profit · FY 2082/83",
+            "value": 30000000,
+            "format": "npr",
+            "role": "other",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          }
+        ],
+        "note": "Returned to profit with a reported NPR 30M (3 crore) profit in FY 2025/26 (2082/83 BS) following WHO Good Manufacturing Practice certification, after a loss exceeding NPR 100M in FY 2081/82. Actual FY 2082/83 revenue is not disclosed (target NPR 300M for FY 2083/84), so the MoF FY 2081/82 accounts remain the headline."
+      },
+      {
+        "title": "Audited Financials · FY 2080/81",
+        "period": "FY 2080/81",
+        "source": "Nepal Aushadhi Limited",
+        "sourceUrl": "https://nal.com.np/wp-content/uploads/2025/06/NAL_Audited_Financials_2080_081.pdf",
+        "status": "Audited",
+        "note": "Latest audited financial statement PDF posted on Nepal Aushadhi Limited's official portal."
+      }
+    ]
   },
   "nepal-ban-nigam": {
     "year": "FY 2081/82 (2024/25)",
-    "revenue": "1.92B",
-    "result": "19.27M",
+    "revenue": "194M",
+    "result": "12.3M",
     "resultType": "up"
   },
   "nepal-bank-limited": {
@@ -523,9 +822,9 @@
     "resultType": "up"
   },
   "nepal-electricity-authority": {
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "125.74B",
-    "result": "6.44B",
+    "year": "FY 2082/83 (2025/26; provisional)",
+    "revenue": "166.03B total income",
+    "result": "5.04B pre-tax",
     "resultType": "up",
     "financialFilings": [
       {
@@ -536,6 +835,14 @@
         "publishedAt": "2026-08-18",
         "status": "Unaudited",
         "metrics": [
+          {
+            "label": "Total income",
+            "value": 166034000000,
+            "format": "npr",
+            "role": "revenue",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
           {
             "label": "Energy-sales revenue",
             "value": 148625000000,
@@ -561,7 +868,7 @@
             "year": "FY 2082/83"
           }
         ],
-        "note": "The report gives pre-tax profit, not net profit after tax. These FY 2082/83 figures are from the annual report and are kept separate from the audited FY 2081/82 net result in the profile."
+        "note": "The report marks FY 2082/83 figures provisional and subject to audit. Total income and profit before tax are used in the profile because the report does not give a net profit after tax figure; electricity-sales revenue is shown separately."
       },
       {
         "title": "Annual Status Review of Public Institutions 2083",
@@ -570,7 +877,7 @@
         "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%9C%E0%A4%A8%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A4%95%E0%A5%8B%20%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BF%E0%A4%A4%E0%A4%BF%20%E0%A4%B8%E0%A4%AE%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A9_jrzz0ip.pdf",
         "publishedAt": "2026-05-27",
         "status": "Annual report",
-        "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
+        "note": "The Ministry’s consolidated public-enterprise review reports FY 2081/82 figures for year-on-year comparison. The newer FY 2082/83 NEA annual report above is provisional and is used for the profile summary."
       }
     ]
   },
@@ -628,6 +935,15 @@
         "note": "The Ministry’s consolidated public-enterprise review reports the FY 2081/82 figures shown in this profile. The report is the primary source for this summary; where the entity’s own website also publishes statements, those are listed separately."
       },
       {
+        "title": "44th AGM Notice · FY 2081/82 financial highlights & 10% cash dividend",
+        "period": "FY 2081/82",
+        "source": "Nepal Oil Corporation · MeroLagani notice",
+        "sourceUrl": "https://merolagani.com/AnnouncementDetail.aspx?id=63848",
+        "publishedAt": "2026-01-21",
+        "status": "Annual report",
+        "note": "44th Annual General Meeting notice (held Magh 28, 2082 / 11 Feb 2026) covering FY 2081/82 financial highlights, auditor appointments for FY 2081/82 and FY 2082/83, and a proposed 10% cash dividend."
+      },
+      {
         "title": "NOC Balance Sheet 2080/81",
         "period": "FY 2080/81",
         "source": "Nepal Oil Corporation",
@@ -678,8 +994,8 @@
   },
   "nepal-purwadhar-nirman-company": {
     "year": "FY 2081/82 (2024/25)",
-    "revenue": "117.55M",
-    "result": "38.85M",
+    "revenue": "11.8M",
+    "result": "3.9M",
     "resultType": "up"
   },
   "nepal-stock-exchange-nepse": {
@@ -759,13 +1075,13 @@
   "nepal-transport-and-warehouse-management-company": {
     "year": "FY 2081/82 (2024/25)",
     "revenue": "267.68M",
-    "result": "85.79M",
+    "result": "48.7M",
     "resultType": "up"
   },
   "nepal-water-supply-corporation": {
     "year": "FY 2081/82 (2024/25)",
     "revenue": "854.29M",
-    "result": "-507.93M",
+    "result": "-808M",
     "resultType": "down",
     "financialFilings": [
       {
@@ -794,11 +1110,56 @@
     "resultType": "down"
   },
   "rastriya-banijya-bank": {
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "27.31B",
-    "result": "2.84B",
+    "year": "FY 2082/83 (2025/26; unaudited Q4)",
+    "revenue": "15.12B",
+    "result": "4.56B",
     "resultType": "up",
+    "annualFinancials": [
+      {
+        "year": "FY 2081/82",
+        "revenue": "27.31B",
+        "result": "2.84B",
+        "source": "MoF Annual Status Review of Public Institutions 2083",
+        "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
+        "note": "Ministry review operating income and net profit for FY 2081/82."
+      }
+    ],
     "financialFilings": [
+      {
+        "title": "Disclosure under Basel III Capital Accord · First Quarter 2083/84",
+        "period": "Q1 · FY 2083/84",
+        "source": "Rastriya Banijya Bank",
+        "sourceUrl": "https://www.rbb.com.np/uploads/images/report/1796192053-749198.pdf",
+        "publishedAt": "2026-12-02",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total qualifying capital fund",
+            "value": 41143581859,
+            "format": "npr",
+            "role": "other",
+            "scope": "balance",
+            "year": "Ashwin 2083"
+          },
+          {
+            "label": "Common Equity Tier I capital",
+            "value": 33186342177,
+            "format": "npr",
+            "role": "other",
+            "scope": "balance",
+            "year": "Ashwin 2083"
+          },
+          {
+            "label": "Gross loans and advances",
+            "value": 349442604797,
+            "format": "npr",
+            "role": "other",
+            "scope": "balance",
+            "year": "Ashwin 2083"
+          }
+        ],
+        "note": "Ashwin-end 2083 capital adequacy disclosure: Capital Adequacy Ratio 11.53%, CET1/Tier 1 ratio 9.30%, Gross NPA 3.89%, Net NPA 1.09%, Leverage Ratio 4.02%."
+      },
       {
         "title": "Unaudited Financial Results · First Quarter 2083/84",
         "period": "Q1 · FY 2083/84",
@@ -832,6 +1193,56 @@
           }
         ],
         "note": "Consolidated group figures for the quarter. These unaudited interim results are shown as a recent filing and do not replace the annual net result."
+      },
+      {
+        "title": "Unaudited Interim Financial Statements · Fourth Quarter 2082/83",
+        "period": "Q4 · FY 2082/83",
+        "source": "Rastriya Banijya Bank",
+        "sourceUrl": "https://www.rbb.com.np/uploads/images/report/1788260023-497769.pdf",
+        "publishedAt": "2026-08-13",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total operating income · group full year",
+            "value": 15124444135,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Profit before income tax · group full year",
+            "value": 6535358634,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Net profit · group full year",
+            "value": 4562842865,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Total assets · group Ashadh 2083",
+            "value": 780840924175,
+            "format": "npr",
+            "role": "totalAssets",
+            "scope": "balance",
+            "year": "Ashadh 2083"
+          },
+          {
+            "label": "Earnings per share · group",
+            "value": 29.18,
+            "role": "eps",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          }
+        ],
+        "note": "Unaudited full-year interim NFRS statements through 32 Ashad 2083 (17 July 2026). Standalone bank totals were NPR 15.06B total operating income, NPR 4.56B net profit (EPS NPR 29.14), and NPR 778.62B total assets."
       },
       {
         "title": "20th Annual Report 2081/82",
@@ -910,10 +1321,105 @@
         "fundReserves": "97.929B",
         "source": "Social Security Fund Annual Report FY 2080/81, annual income and expenditure and balance sheet",
         "sourceUrl": "https://ssf.gov.np/images/news/17341115869884_Annual%20report%202080-81.pdf",
-        "note": "The latest annual financial report currently listed by SSF is FY 2080/81. Annual surplus is fund-accounting surplus, not company profit. Total operating income includes contributions, interest income and welfare-fund income."
+        "note": "Annual surplus is fund-accounting surplus, not company profit. Total operating income includes contributions, interest income and welfare-fund income."
+      },
+      {
+        "year": "FY 2081/82",
+        "contributions": "22.747B",
+        "investmentIncome": "4.244B",
+        "benefitsPaid": "5.920B",
+        "source": "Social Security Fund Annual Report 2082 (FY 2081/82), Table 11 & Table 13",
+        "sourceUrl": "https://ssf.gov.np/images/news/17950693186424_%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A4%E0%A4%BF%E0%A4%B5%E0%A5%87%E0%A4%A6%E0%A4%A8%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A7-%E0%A5%AE%E0%A5%A8%20.pdf",
+        "note": "Table 13 reports NPR 22.747B in scheme contributions, NPR 4.244B investment return and NPR 5.920B benefit payouts (Section 6.3 also notes NPR 28.44B total collection); total investments reached NPR 117.55B at Ashadh end 2082. Audited Annexes 3–4 are not attached in the online PDF, so total assets and annual surplus await separate publication."
       }
     ],
     "financialFilings": [
+      {
+        "title": "Ninth Social Security Day Progress Update · Mangsir 2083",
+        "period": "Q2 · FY 2083/84",
+        "source": "Social Security Fund (as reported by myRepublica & CollegeNP)",
+        "sourceUrl": "https://myrepublica.nagariknetwork.com/news/rs-133-billion-in-ssf-but-workers-protection-under-scrutiny-83-77.html",
+        "publishedAt": "2026-11-27",
+        "status": "Quarterly report",
+        "metrics": [
+          {
+            "label": "Cumulative contributions collected",
+            "value": 133260000000,
+            "format": "npr",
+            "role": "other",
+            "scope": "cumulative",
+            "year": "FY 2083/84"
+          },
+          {
+            "label": "Cumulative claims settled",
+            "value": 23260000000,
+            "format": "npr",
+            "role": "other",
+            "scope": "cumulative",
+            "year": "FY 2083/84"
+          },
+          {
+            "label": "Registered contributors",
+            "value": 3304086,
+            "format": "number",
+            "role": "other",
+            "scope": "cumulative",
+            "year": "FY 2083/84"
+          },
+          {
+            "label": "Registered employers",
+            "value": 24006,
+            "format": "number",
+            "role": "other",
+            "scope": "cumulative",
+            "year": "FY 2083/84"
+          }
+        ],
+        "note": "Milestone figures disclosed on the 9th Social Security Day (Mangsir 10–11, 2083 BS / late Nov 2026). These are inception-to-date cumulative totals across all contribution schemes, not single-quarter income."
+      },
+      {
+        "title": "Annual Report 2082 · FY 2081/82",
+        "period": "FY 2081/82",
+        "source": "Social Security Fund",
+        "sourceUrl": "https://ssf.gov.np/images/news/17950693186424_%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A4%E0%A4%BF%E0%A4%B5%E0%A5%87%E0%A4%A6%E0%A4%A8%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A7-%E0%A5%AE%E0%A5%A8%20.pdf",
+        "publishedAt": "2026-11-19",
+        "status": "Annual report",
+        "metrics": [
+          {
+            "label": "Scheme contributions · Table 13",
+            "value": 22747399000,
+            "format": "npr",
+            "role": "contributions",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Investment return · Table 13",
+            "value": 4244146000,
+            "format": "npr",
+            "role": "investmentIncome",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Benefit payouts · Table 13",
+            "value": 5920150000,
+            "format": "npr",
+            "role": "benefitsPaid",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Total investments · Ashadh end 2082",
+            "value": 117545049282,
+            "format": "npr",
+            "role": "other",
+            "scope": "balance",
+            "year": "Ashadh 2082"
+          }
+        ],
+        "note": "Official annual report uploaded Nov 2026. Section 6.3 also notes NPR 28.44B contribution collection and NPR 86.73B cumulative collections; audited Annexes 3–4 financial statements are not included in this PDF."
+      },
       {
         "title": "First-quarter report · FY 2081/82",
         "period": "Q1 · FY 2081/82",
@@ -951,8 +1457,8 @@
   },
   "udayapur-cement-industries": {
     "year": "FY 2081/82 (2024/25)",
-    "revenue": "145.01M",
-    "result": "-250.05M",
+    "revenue": "154M",
+    "result": "-280M",
     "resultType": "down"
   }
 }

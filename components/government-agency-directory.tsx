@@ -8,7 +8,7 @@ import { AgencyDetailModal, CATEGORY_ICONS } from './agency-detail-modal'
 
 export type Office = GovernmentAgency
 
-const PREVIEW_COUNT = 6
+const PREVIEW_COUNT = 8
 
 function categoryLabel(category: string): string {
   switch (category) {

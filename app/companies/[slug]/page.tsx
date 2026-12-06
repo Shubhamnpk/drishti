@@ -4,13 +4,13 @@ import { ArrowLeft, ArrowRight, ExternalLink, FileText, Building2, CalendarDays 
 import { companies, slugify, findCompanyBySlug } from '@/lib/data'
 import { StatusBadge } from '@/components/shared'
 import { CompanyLogo } from '@/components/company-logo'
-import { CompanyFinancialYear, CompanyLiveResult, CompanyMarketProvider, CompanyMarketSections, CompanyRevenue } from '@/components/company-market'
+import { CompanyFinancialYear, CompanyLiveResult, CompanyMarketProvider, CompanyMarketSections, CompanyRevenue, CompanyUpdatedDate } from '@/components/company-market'
 import { RelatedDatasets } from '@/components/related-datasets'
 import { CompanyAccountability } from '@/components/company-accountability'
 import { companyProfiles } from '@/lib/company-profiles'
 import { formatNprText } from '@/lib/currency'
 import { getCompanyCategory } from '@/lib/company-categories'
-import { formatCompanyUpdatedDate, resolveCompanyFinancials, formatMoney, fyLabel } from '@/lib/financials'
+import { resolveCompanyFinancials, formatMoney, fyLabel } from '@/lib/financials'
 import { pageMetadata, truncate } from '@/lib/seo'
 
 export function generateStaticParams() {
@@ -44,8 +44,6 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
   const prev = idx > 0 ? companies[idx - 1] : null
   const next = idx < companies.length - 1 ? companies[idx + 1] : null
   const companyProfile = companyProfiles[company.name]
-  const lastUpdated = formatCompanyUpdatedDate(resolveCompanyFinancials(company).lastUpdated)
-
   return (
     <CompanyMarketProvider company={company}>
     <div className="content-wrap">
@@ -225,7 +223,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
           </div>}
           <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
             <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>Last updated</span>
-            <strong style={{ display: 'flex', alignItems: 'center', gap: '.35rem', fontSize: '.95rem', marginTop: '.2rem' }}><CalendarDays size={14} className="text-primary" />{lastUpdated}</strong>
+            <strong style={{ display: 'flex', alignItems: 'center', gap: '.35rem', fontSize: '.95rem', marginTop: '.2rem' }}><CalendarDays size={14} className="text-primary" /><CompanyUpdatedDate /></strong>
             <span className="text-secondary" style={{ fontSize: '.64rem' }}>Based on the latest dated filing we found</span>
           </div>
         </div>

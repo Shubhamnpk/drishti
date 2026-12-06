@@ -144,6 +144,11 @@ function applySpellFix(text: string): string {
 }
 
 const staticDistricts = fallbackDistricts()
+const provinceOfDistrict = new Map(DISTRICTS.map(d => [d.name, d.province]))
+
+export function provinceNameOfDistrict(district: string): string | undefined {
+  return provinceOfDistrict.get(district)
+}
 
 /**
  * District display names mentioned in free text (project name/location/ministry).
@@ -166,4 +171,20 @@ export function matchDistricts(text: string): string[] {
     if (norm.includes(` ${city} `)) hits.add(district)
   }
   return [...hits]
+}
+
+/**
+ * True when a project is curated under `province`, or mentions a district inside
+ * `province` (so national and multi-province corridors appear under every province
+ * they touch).
+ */
+export function projectMatchesProvince(
+  project: { province?: string; name: string; location: string; ministry: string },
+  province: string,
+): boolean {
+  if (province === 'All') return true
+  if (project.province === province) return true
+  if (province === 'National') return false
+  return matchDistricts(`${project.name} ${project.location} ${project.ministry}`)
+    .some(district => provinceOfDistrict.get(district) === province)
 }

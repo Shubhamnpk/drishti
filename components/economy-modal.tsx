@@ -44,6 +44,8 @@ export type EconomyModalData = {
   /** Override source metadata for attribution, table, CSV, and SVG footer. */
   sourceName?: string
   sourceUrl?: string
+  /** Page the cited data belongs to (defaults to /economy). */
+  path?: string
   /** Carry forward the active rate across short ranges for periodic price revisions. */
   carryForward?: boolean
   /** Curve interpolation mode in chart view. */
@@ -228,7 +230,7 @@ function EconomyModalInner({
   const modalSource = modal.sourceName ?? (modal.forecastFrom ? (imfSource ?? 'IMF World Economic Outlook') : 'World Bank Open Data')
   const modalSourceUrl = modal.sourceUrl ?? (modal.forecastFrom ? 'https://www.imf.org/en/Publications/WEO' : 'https://data.worldbank.org/country/nepal')
   const modalAccessed = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())
-  const modalCitation = `Drishti. “${modal.label}.” Economy data, ${SITE_URL}/economy. Accessed ${modalAccessed}. Source: ${modalSource} (${modalSourceUrl}).`
+  const modalCitation = `Drishti. “${modal.label}.” ${modal.path && modal.path !== '/economy' ? 'Market data' : 'Economy data'}, ${SITE_URL}${modal.path ?? '/economy'}. Accessed ${modalAccessed}. Source: ${modalSource} (${modalSourceUrl}).`
   const modalUnit = modal.unit?.split(', solid')[0] ?? 'source units'
 
   const spanText = modalShown.length > 0
@@ -327,7 +329,7 @@ function EconomyModalInner({
         },
       ],
       sourceName: modalSource,
-      footerRight: `${SITE_URL.replace(/^https?:\/\//, '')}/economy · ${modalAccessed}`,
+      footerRight: `${SITE_URL.replace(/^https?:\/\//, '')}${modal.path ?? '/economy'} · ${modalAccessed}`,
     })
   }
 

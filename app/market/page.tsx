@@ -7,7 +7,7 @@ import {
   fetchNepseMarketStatus,
   fetchNepseTopStocks,
   fetchNepseMarketHistory,
-  fetchNepseIndexHistory,
+  fetchNepseIndexHistories,
   fetchNepseSectorMap,
   fetchNepseDividendHistory,
   fetchNepseDisclosures,
@@ -25,14 +25,14 @@ export const metadata: Metadata = pageMetadata({
 export const revalidate = 300
 
 export default async function MarketPage() {
-  const [stocks, summary, indices, status, topStocks, history, indexHistory, sectorMap, ipos, dividends, disclosures, brokers] = await Promise.all([
+  const [stocks, summary, indices, status, topStocks, history, indexHistories, sectorMap, ipos, dividends, disclosures, brokers] = await Promise.all([
     fetchNepseStocks(),
     fetchNepseMarketSummary(),
     fetchNepseIndices(),
     fetchNepseMarketStatus(),
     fetchNepseTopStocks(),
     fetchNepseMarketHistory(30),
-    fetchNepseIndexHistory(60),
+    fetchNepseIndexHistories(60, ['NEPSE', 'SENSIND', 'FLOATIND', 'SENSFLTIND']),
     fetchNepseSectorMap(),
     fetchUpcomingIpos(),
     fetchNepseDividendHistory(),
@@ -50,7 +50,8 @@ export default async function MarketPage() {
       topGainers={topStocks?.topGainers ?? []}
       topLosers={topStocks?.topLosers ?? []}
       history={history}
-      indexHistory={indexHistory}
+      indexHistory={indexHistories.NEPSE ?? []}
+      indexHistories={indexHistories}
       sectorMap={sectorMap}
       ipos={ipos}
       dividends={dividends.slice(0, 6)}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup, GeoJSON, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { canonDistrictKey } from '@/lib/district-geo'
+import { PlacePinMarkers, type MapPlacePin } from '@/components/place-pin-markers'
 
 export type DistrictMapPalika = {
   name: string
@@ -12,13 +13,7 @@ export type DistrictMapPalika = {
   lon: number
 }
 
-export type DistrictMapPlace = {
-  title: string
-  lat: number
-  lon: number
-  url: string
-  note?: string
-}
+export type DistrictMapPlace = MapPlacePin
 
 type DistrictFeature = {
   properties?: { DISTRICT?: string; PR_NAME?: string; GaPa_NaPa?: string }
@@ -225,20 +220,7 @@ export function DistrictMap({
       >
         <Tooltip permanent direction="top" offset={[0, -8]}>{focus === 'palika' ? selectedPalikaName ?? districtName : districtName}</Tooltip>
       </CircleMarker>}
-      {focus === 'district' && places.map(place => (
-        <CircleMarker
-          key={`place-${place.title}`}
-          center={[place.lat, place.lon]}
-          radius={5}
-          pathOptions={{ color: '#92400e', fillColor: '#f59e0b', fillOpacity: 0.9, weight: 1.5 }}
-        >
-          <Tooltip direction="top" offset={[0, -5]}>{place.title}</Tooltip>
-          <Popup>
-            <a href={place.url} target="_blank" rel="noreferrer">{place.title}</a>
-            {place.note && <><br />{place.note}</>}
-          </Popup>
-        </CircleMarker>
-      ))}
+      <PlacePinMarkers places={places} />
     </MapContainer>
   )
 }

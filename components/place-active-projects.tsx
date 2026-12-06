@@ -1,16 +1,15 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { projects, slugify, projectProgressLabel } from '@/lib/data'
-import { matchDistricts } from '@/lib/geo'
-import { DISTRICTS } from '@/lib/geo-constants'
+import { matchDistricts, projectMatchesProvince, provinceNameOfDistrict } from '@/lib/geo'
 import { StatusBadge } from '@/components/shared'
-
-const provinceOfDistrict = new Map(DISTRICTS.map(d => [d.name, d.province]))
 
 type PlaceActiveProjectsProps = {
   province?: string
   district?: string
 }
+
+const PREVIEW_COUNT = 2
 
 /**
  * Compact "active projects" strip for province and district profiles.
@@ -19,26 +18,41 @@ type PlaceActiveProjectsProps = {
  */
 export function PlaceActiveProjects({ province, district }: PlaceActiveProjectsProps) {
   const placeLabel = district ?? province ?? 'Nepal'
+  const districtProvince = district ? provinceNameOfDistrict(district) : undefined
+  const projectsHref = district
+    ? districtProvince
+      ? `/projects?province=${encodeURIComponent(districtProvince)}&district=${encodeURIComponent(district)}#tracker`
+      : `/projects?district=${encodeURIComponent(district)}#tracker`
+    : province
+      ? `/projects?province=${encodeURIComponent(province)}#tracker`
+      : '/projects'
 
-  const active = projects
+  const allMatching = projects.filter(project => {
+    if (district) {
+      return matchDistricts(`${project.name} ${project.location} ${project.ministry}`).includes(district)
+    }
+    if (!province) return false
+    return projectMatchesProvince(project, province)
+  })
+
+  const active = allMatching
     .filter(project => project.status !== 'Completed')
-    .map(project => {
-      const matchedDistricts = matchDistricts(`${project.name} ${project.location} ${project.ministry}`)
-      return { project, matchedDistricts }
-    })
-    .filter(({ project, matchedDistricts }) => {
-      if (district) return matchedDistricts.includes(district)
-      if (!province) return false
-      return project.province === province
-        || matchedDistricts.some(name => provinceOfDistrict.get(name) === province)
-    })
     .sort((a, b) => {
-      const aDirect = a.project.province === placeLabel ? 0 : 1
-      const bDirect = b.project.province === placeLabel ? 0 : 1
-      return aDirect - bDirect || a.project.name.localeCompare(b.project.name)
+      const aDirect = a.province === placeLabel ? 0 : 1
+      const bDirect = b.province === placeLabel ? 0 : 1
+      return aDirect - bDirect || a.name.localeCompare(b.name)
     })
 
   if (!active.length) return null
+  const visible = active.slice(0, PREVIEW_COUNT)
+  const remaining = active.length - visible.length
+  const totalInPlace = allMatching.length
+  const moreHref = totalInPlace > visible.length
+    ? projectsHref
+    : district && districtProvince
+      ? `/projects?province=${encodeURIComponent(districtProvince)}#tracker`
+      : '/projects#tracker'
+  const gridColsClass = visible.length === 2 ? ' has-three-cards' : ''
 
   return (
     <section className="place-projects" aria-labelledby="place-projects-title">
@@ -49,13 +63,13 @@ export function PlaceActiveProjects({ province, district }: PlaceActiveProjectsP
             {active.length} tracked public {active.length === 1 ? 'project' : 'projects'} linked to {placeLabel}.
           </span>
         </div>
-        <Link href="/projects" className="text-button">
+        <Link href={projectsHref} className="text-button">
           All projects <ArrowRight size={13} />
         </Link>
       </div>
 
-      <div className="place-project-grid">
-        {active.map(({ project }) => (
+      <div className={`place-project-grid${gridColsClass}`}>
+        {visible.map(project => (
           <Link key={project.name} href={`/projects/${slugify(project.name)}`} className="place-project-card">
             <img src={project.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
             <div className="place-project-body">
@@ -72,6 +86,21 @@ export function PlaceActiveProjects({ province, district }: PlaceActiveProjectsP
             </div>
           </Link>
         ))}
+
+        <Link href={moreHref} className="place-project-card place-project-more-card">
+          <span className="place-project-more-icon" aria-hidden="true">
+            <ArrowRight size={18} />
+          </span>
+          <strong className="place-project-name">View more</strong>
+          <span className="place-project-more-sub">
+            {remaining > 0
+              ? `+${remaining.toLocaleString()} more ${remaining === 1 ? 'project' : 'projects'}`
+              : 'Explore all projects'}
+          </span>
+          <span className="place-project-more-cta">
+            {remaining > 0 ? `All ${active.length.toLocaleString()} projects` : 'Open project tracker'} <ArrowRight size={12} />
+          </span>
+        </Link>
       </div>
     </section>
   )

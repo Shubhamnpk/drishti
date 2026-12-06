@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { Activity, ArrowLeft, Flame, Search, TrendingDown, TrendingUp } from 'lucide-react'
+import { Activity, ArrowLeft, Flame, Info, Search, TrendingDown, TrendingUp } from 'lucide-react'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { MarketSectorChart } from '@/components/market-sector-chart'
 import { DataTable, useTableSort, type DataTableColumn } from '@/components/data-table'
@@ -113,6 +113,8 @@ export function MarketSectorDetail({ sector, rows, marketTurnover, performance }
     { key: 'trades', label: 'Trades', render: stock => formatNum(stock.trades) },
   ]
 
+  const isMutualFund = sector.trim().toLowerCase() === 'mutual fund'
+
   return (
     <div className="content-wrap">
       <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', margin: '1rem 0 .8rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
@@ -124,7 +126,21 @@ export function MarketSectorDetail({ sector, rows, marketTurnover, performance }
         <div className="sector-quick-stats"><div><span>Turnover</span><strong>{formatNpr(turnover)}</strong></div><div><span>Volume</span><strong>{formatNum(rows.reduce((sum, stock) => sum + stock.volume, 0))}</strong></div><div><span>Trades</span><strong>{formatNum(rows.reduce((sum, stock) => sum + (stock.trades ?? 0), 0))}</strong></div></div>
       </section>
 
-      <MarketSectorChart sector={sector} history={performance} />
+      <MarketSectorChart
+        sector={sector}
+        history={performance}
+        baseValue={isMutualFund ? 10 : 100}
+        subtitle={isMutualFund ? 'Equal-weighted, rebased to 10 (face value) · not an official sector index' : undefined}
+      />
+
+      {isMutualFund && (
+        <div className="panel" style={{ marginBottom: '.75rem', padding: '.85rem 1rem', display: 'flex', gap: '.55rem', alignItems: 'flex-start' }}>
+          <Info size={15} style={{ color: 'var(--text-tertiary)', flexShrink: 0, marginTop: 2 }} />
+          <p className="muted" style={{ margin: 0, fontSize: '.66rem', lineHeight: 1.65 }}>
+            This sector lists the closed-end mutual funds that trade on NEPSE. Open-end and SIP schemes are priced at NAV and bought from their managers instead, so they live on a separate board: <Link href="/market/open-end-funds" style={{ color: 'var(--accent)', fontWeight: 700 }}>open-end mutual funds</Link>.
+          </p>
+        </div>
+      )}
 
       <div className="sector-overview-grid">
         <section className="panel" style={{ padding: '1rem 1.1rem' }}>
@@ -135,16 +151,16 @@ export function MarketSectorDetail({ sector, rows, marketTurnover, performance }
           <div aria-label={`${advances} advancing, ${unchanged} unchanged, ${declines} declining`} style={{ display: 'flex', height: 9, overflow: 'hidden', borderRadius: 99, background: 'var(--bg-sunken)' }}><span style={{ width: `${advShare}%`, background: 'var(--accent)' }} /><span style={{ width: `${rows.length ? unchanged / rows.length * 100 : 0}%`, background: 'var(--border)' }} /><span style={{ width: `${rows.length ? declines / rows.length * 100 : 0}%`, background: 'var(--danger)' }} /></div>
           <p className="muted" style={{ margin: '.55rem 0 0', fontSize: '.62rem' }}>Breadth reflects listed stocks with a positive, flat or negative session change.</p>
         </section>
-        <section className="panel" style={{ padding: '1rem 1.1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', marginBottom: '.7rem' }}><Flame size={15} style={{ color: 'var(--accent)' }} /><h2 style={{ margin: 0, fontSize: '.95rem' }}>Turnover leaders</h2></div>
-          {leaders.map((stock, index) => <Link key={stock.symbol} href={`/market/${stock.symbol}`} style={{ display: 'block', padding: '.42rem .1rem', borderTop: index ? '1px solid var(--border-light)' : 0, color: 'inherit', textDecoration: 'none' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.67rem' }}><strong>{index + 1}. {stock.symbol}</strong><span>{formatNpr(stock.turnover)}</span></div><div style={{ height: 4, marginTop: '.3rem', borderRadius: 99, background: 'var(--bg-sunken)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${stock.turnover / leaderMax * 100}%`, background: 'var(--accent)' }} /></div></Link>)}
-        </section>
+        <section className="panel" style={{ padding: '1rem 1.1rem' }}><div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', marginBottom: '.55rem' }}><Activity size={15} style={{ color: 'var(--text-tertiary)' }} /><h2 style={{ margin: 0, fontSize: '.95rem' }}>Session summary</h2></div><div style={{ display: 'grid', gap: '.6rem', fontSize: '.68rem' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="muted">Average move</span><strong className={tone(avgMove)}>{changeText(avgMove)}</strong></div><div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="muted">Turnover share</span><strong>{marketTurnover ? `${(turnover / marketTurnover * 100).toFixed(1)}%` : 'N/A'}</strong></div><div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="muted">Advancers / decliners</span><strong><span className="positive">{advances}</span> / <span className="negative">{declines}</span></strong></div></div></section>
       </div>
 
       <div className="lower-grid-3" style={{ marginBottom: '.75rem' }}>
         <Movers title="Top gainers" icon="up" rows={gainers} direction="up" />
         <Movers title="Top decliners" icon="down" rows={losers} direction="down" />
-        <section className="panel" style={{ padding: '1rem 1.1rem' }}><div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', marginBottom: '.55rem' }}><Activity size={15} style={{ color: 'var(--text-tertiary)' }} /><h2 style={{ margin: 0, fontSize: '.95rem' }}>Session summary</h2></div><div style={{ display: 'grid', gap: '.6rem', fontSize: '.68rem' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="muted">Average move</span><strong className={tone(avgMove)}>{changeText(avgMove)}</strong></div><div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="muted">Turnover share</span><strong>{marketTurnover ? `${(turnover / marketTurnover * 100).toFixed(1)}%` : 'N/A'}</strong></div><div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="muted">Advancers / decliners</span><strong><span className="positive">{advances}</span> / <span className="negative">{declines}</span></strong></div></div></section>
+        <section className="panel" style={{ padding: '1rem 1.1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', marginBottom: '.7rem' }}><Flame size={15} style={{ color: 'var(--accent)' }} /><h2 style={{ margin: 0, fontSize: '.95rem' }}>Turnover leaders</h2></div>
+          {leaders.map((stock, index) => <Link key={stock.symbol} href={`/market/${stock.symbol}`} style={{ display: 'block', padding: '.42rem .1rem', borderTop: index ? '1px solid var(--border-light)' : 0, color: 'inherit', textDecoration: 'none' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.67rem' }}><strong>{index + 1}. {stock.symbol}</strong><span>{formatNpr(stock.turnover)}</span></div><div style={{ height: 4, marginTop: '.3rem', borderRadius: 99, background: 'var(--bg-sunken)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${stock.turnover / leaderMax * 100}%`, background: 'var(--accent)' }} /></div></Link>)}
+        </section>
       </div>
 
       <section className="panel" id="constituents" style={{ scrollMarginTop: 90 }}>

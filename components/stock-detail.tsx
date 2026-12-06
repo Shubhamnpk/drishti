@@ -164,8 +164,9 @@ function samplePoints(points: NepsePricePoint[], limit = 720): NepsePricePoint[]
 function rangeLabel(date: string, range: RangeKey): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date)
   if (!match) return date
-  if (range === 'Max') return `${MONTHS[Number(match[2]) - 1]} '${match[1].slice(2)}`
-  return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]}`
+  const day = Number(match[3])
+  const month = MONTHS[Number(match[2]) - 1]
+  return range === 'Max' ? `${day} ${month} '${match[1].slice(2)}` : `${day} ${month}`
 }
 
 function reportOrder(report: NepseReport): number {
@@ -314,6 +315,8 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
   const [aboutOpen, setAboutOpen] = useState(false)
   const [focusPrice, setFocusPrice] = useState<number | null>(null)
   const [openFys, setOpenFys] = useState<Set<string>>(() => new Set())
+  const [fullHistory, setFullHistory] = useState<NepsePricePoint[] | null>(null)
+  const [maxLoading, setMaxLoading] = useState(false)
   const { sort: peerSort, toggleSort: togglePeerSort } = useTableSort<PeerSortKey>({ key: 'turnover', dir: -1 }, PEER_SORT_KINDS)
   const latest = history[history.length - 1] ?? null
   const price = stock.ltp > 0 ? stock.ltp : (latest?.close ?? 0)
@@ -323,10 +326,25 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
   const dayUp = dayPct >= 0
   const activePrice = focusPrice ?? price
 
+  const chartHistory = fullHistory ?? history
+
+  const pickRange = (next: RangeKey) => {
+    setRange(next)
+    if (next !== 'Max' || fullHistory || maxLoading) return
+    setMaxLoading(true)
+    fetch(`/api/market/stock/${encodeURIComponent(stock.symbol)}/history`)
+      .then(res => (res.ok ? res.json() : null))
+      .then((payload: { history?: NepsePricePoint[] } | null) => {
+        if (payload?.history?.length) setFullHistory(payload.history)
+      })
+      .catch(() => {})
+      .finally(() => setMaxLoading(false))
+  }
+
   const selected = useMemo(() => {
     const days = RANGES.find(item => item.key === range)?.days ?? null
-    return pointsFor(history, days)
-  }, [history, range])
+    return pointsFor(chartHistory, days)
+  }, [chartHistory, range])
 
   const chartPoints = useMemo(() => samplePoints(selected), [selected])
   const volumePoints = useMemo(() => samplePoints(chartPoints, 72), [chartPoints])
@@ -459,10 +477,13 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
             <div>
               <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Price history</p>
               <h3>{range} performance</h3>
+              {range === 'Max' && maxLoading && (
+                <p className="muted" style={{ margin: '.15rem 0 0', fontSize: '.6rem' }}>Loading the full archive…</p>
+              )}
             </div>
             <div style={{ display: 'flex', gap: '.25rem', flexWrap: 'wrap' }}>
               {RANGES.map(item => (
-                <button key={item.key} type="button" onClick={() => setRange(item.key)} style={pillStyle(range === item.key)}>
+                <button key={item.key} type="button" onClick={() => pickRange(item.key)} style={pillStyle(range === item.key)}>
                   {item.key}
                 </button>
               ))}

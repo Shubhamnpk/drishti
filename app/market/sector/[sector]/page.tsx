@@ -1,13 +1,19 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { MarketSectorDetail } from '@/components/market-sector-detail'
 import { fetchNepseSectorMap, fetchNepseSectorPerformance, fetchNepseStocks } from '@/lib/nepse'
+import { isOpenEndFund } from '@/lib/mutual-funds'
 import { pageMetadata } from '@/lib/seo'
 
 type Props = { params: Promise<{ sector: string }> }
 
 function routeSector(value: string): string {
   try { return decodeURIComponent(value).trim() } catch { return value.trim() }
+}
+
+/** The open-end funds are not a traded sector, so route them to their own board. */
+function isOpenEndRoute(name: string): boolean {
+  return /open[-_ ]?end/i.test(name)
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -23,8 +29,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SectorPage({ params }: Props) {
   const { sector: rawSector } = await params
   const sector = routeSector(rawSector)
+  if (isOpenEndRoute(sector)) redirect('/market/open-end-funds')
+
   const [stocks, sectorMap] = await Promise.all([fetchNepseStocks(), fetchNepseSectorMap()])
   const rows = stocks.filter(stock =>
+    !isOpenEndFund(stock.asset_type) &&
     (sectorMap[stock.symbol.toUpperCase()] ?? stock.sector ?? 'Others').trim().toLocaleLowerCase() === sector.toLocaleLowerCase(),
   )
   if (!rows.length) notFound()

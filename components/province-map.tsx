@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup, GeoJSON, useMap, type GeoJSONProps } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
+import { PlacePinMarkers, type MapPlacePin } from '@/components/place-pin-markers'
 
 export type ProvinceMapDistrict = {
   name: string
@@ -12,12 +13,7 @@ export type ProvinceMapDistrict = {
   population?: number | null
 }
 
-export type ProvinceMapAttraction = {
-  title: string
-  lat: number
-  lon: number
-  url: string
-}
+export type ProvinceMapAttraction = MapPlacePin
 
 const nf = new Intl.NumberFormat('en-IN')
 
@@ -94,19 +90,7 @@ export function ProvinceMap({ geoSlug, capital, districts, attractions = [] }: {
           </CircleMarker>
         )
       })}
-      {attractions.map(place => (
-        <CircleMarker
-          key={`a-${place.title}`}
-          center={[place.lat, place.lon]}
-          radius={5}
-          pathOptions={{ color: '#92400e', fillColor: '#f59e0b', fillOpacity: 0.9, weight: 1.5 }}
-        >
-          <Tooltip direction="top" offset={[0, -5]}>{place.title}</Tooltip>
-          <Popup>
-            <a href={place.url} target="_blank" rel="noreferrer">{place.title}</a>
-          </Popup>
-        </CircleMarker>
-      ))}
+      <PlacePinMarkers places={attractions} />
       <CircleMarker
         center={[capital.lat, capital.lon]}
         radius={9}

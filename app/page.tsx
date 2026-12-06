@@ -2,15 +2,16 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, CircleAlert, Database, FileText, FolderKanban, Globe2, TrendingUp, TrendingDown, CloudSun, Landmark } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CircleAlert, CloudSun, Coins, Database, FileText, FolderKanban, Fuel, Globe2, Landmark, TrendingDown, TrendingUp } from 'lucide-react'
 import { StatusBadge } from '@/components/shared'
 import { companies, projects, parseBudgetCr, projectProgressLabel, sources } from '@/lib/data'
-import { getNrbUsdRate } from '@/lib/nrb'
+import { fetchUsdNprSeries } from '@/lib/nrb'
 import { fetchNepseIndex, fetchNepseStocks } from '@/lib/nepse'
 import { nptTime12 } from '@/lib/calendar'
 import { isNptDay } from '@/lib/time'
-import { formatNpr, formatNprRate, formatNprText } from '@/lib/currency'
+import { formatNpr, formatNprExact, formatNprRate, formatNprText } from '@/lib/currency'
 import { fetchWbProjectCount } from '@/lib/api'
+import type { CommodityPrices } from '@/lib/commodity-prices'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
 
 // ── Everything below is computed from tracked records + live feeds. ──
@@ -42,11 +43,45 @@ const donutStyle = {
 
 type Live = {
   rate: number | null
-  nepse: { v: number; chg: number } | null
+  ratePct: number | null
+  nepse: { v: number; chg: number; pct: number } | null
   breadth: { adv: number; dec: number } | null
   wbCount: number | null
   temp: number | null
   pm25: number | null
+  gold: number | null
+  goldPct: number | null
+  petrol: number | null
+  petrolPct: number | null
+}
+
+function pctDelta(current: number | null, previous: number | null): number | null {
+  if (current == null || previous == null || previous <= 0) return null
+  return ((current - previous) / previous) * 100
+}
+
+function fmtPctText(pct: number | null): string {
+  if (pct == null || !Number.isFinite(pct)) return ''
+  if (Math.abs(pct) < 0.005) return '0%'
+  return `${pct > 0 ? '+' : ''}${pct.toFixed(2)}%`
+}
+
+function fmtPct(pct: number | null): string {
+  const text = fmtPctText(pct)
+  return text ? ` (${text})` : ''
+}
+
+function pctDirection(pct: number | null): boolean | undefined {
+  if (pct == null || Math.abs(pct) < 0.005) return undefined
+  return pct > 0
+}
+
+function ChipPct({ pct }: { pct: number | null }) {
+  const text = fmtPctText(pct)
+  if (!text) return null
+  const dir = pctDirection(pct)
+  const cls = dir === undefined ? '' : dir ? ' is-up' : ' is-down'
+  return <span className={`chip-pct${cls}`}>{text}</span>
 }
 
 const STARS = [
@@ -59,7 +94,19 @@ const STARS = [
 ]
 
 export default function HomePage() {
-  const [live, setLive] = useState<Live>({ rate: null, nepse: null, breadth: null, wbCount: null, temp: null, pm25: null })
+  const [live, setLive] = useState<Live>({
+    rate: null,
+    ratePct: null,
+    nepse: null,
+    breadth: null,
+    wbCount: null,
+    temp: null,
+    pm25: null,
+    gold: null,
+    goldPct: null,
+    petrol: null,
+    petrolPct: null,
+  })
   const [isDay, setIsDay] = useState(true)
   const [now, setNow] = useState(() => new Date())
 
@@ -75,43 +122,68 @@ export default function HomePage() {
   useEffect(() => {
     let cancelled = false
     async function load() {
-      const [rate, ix, stocks, wb, wx, pm] = await Promise.all([
-        getNrbUsdRate().catch(() => null),
+      const [rateSeries, ix, stocks, wb, wx, pm, commodities] = await Promise.all([
+        fetchUsdNprSeries(10).catch(() => []),
         fetchNepseIndex().catch(() => null),
         fetchNepseStocks().catch(() => []),
         fetchWbProjectCount().catch(() => 0),
         fetchCurrentWeather().catch(() => null),
         fetchCurrentPm25().catch(() => null),
+        fetch('/api/commodity-prices')
+          .then(res => (res.ok ? (res.json() as Promise<CommodityPrices>) : null))
+          .catch(() => null),
       ])
       if (cancelled) return
       const v = ix?.close ?? 0
       const chg = ix?.change ?? 0
+      const pct = ix?.changePct ?? 0
       const adv = stocks.filter(s => (s.percentChange ?? 0) > 0).length
       const dec = stocks.filter(s => (s.percentChange ?? 0) < 0).length
+
+      const gold = commodities?.metals?.goldLatest ?? commodities?.metals?.gold?.at(-1)?.value ?? null
+      const goldSeries = commodities?.metals?.gold ?? []
+      const goldPrev = commodities?.metals?.goldPrevious && commodities.metals.goldPrevious > 0
+        ? commodities.metals.goldPrevious
+        : goldSeries.length >= 2 ? goldSeries[goldSeries.length - 2].value : null
+
+      const petrolSeries = commodities?.fuel?.petrol ?? []
+      const petrol = petrolSeries.at(-1)?.value ?? null
+      const petrolPrev = petrolSeries.length >= 2 ? petrolSeries[petrolSeries.length - 2].value : null
+
+      const rateLatest = rateSeries.at(-1)?.value ?? null
+      const ratePrev = rateSeries.length >= 2 ? rateSeries[rateSeries.length - 2].value : null
+
       setLive({
-        rate,
-        nepse: v > 0 ? { v, chg } : null,
+        rate: rateLatest,
+        ratePct: pctDelta(rateLatest, ratePrev),
+        nepse: v > 0 ? { v, chg, pct } : null,
         breadth: stocks.length ? { adv, dec } : null,
         wbCount: wb > 0 ? wb : null,
         temp: (wx as CurrentWeather | null)?.temperature_2m ?? null,
         pm25: pm,
+        gold,
+        goldPct: pctDelta(gold, goldPrev),
+        petrol,
+        petrolPct: pctDelta(petrol, petrolPrev),
       })
     }
     load()
     return () => { cancelled = true }
   }, [])
 
-  const tape: { label: string; value: string; up?: boolean }[] = []
-  if (live.nepse) tape.push({ label: 'NEPSE', value: `${live.nepse.v.toFixed(2)} (${live.nepse.chg >= 0 ? '+' : ''}${live.nepse.chg.toFixed(2)})`, up: live.nepse.chg >= 0 })
-  if (live.rate) tape.push({ label: 'USD/NPR', value: formatNprRate(live.rate) })
+  const tape: { label: string; value: string; href: string; up?: boolean }[] = []
+  if (live.nepse) tape.push({ label: 'NEPSE', value: `${live.nepse.v.toFixed(2)}${fmtPct(live.nepse.pct)}`, href: '/market', up: pctDirection(live.nepse.pct) })
+  if (live.rate) tape.push({ label: 'USD/NPR', value: `${formatNprRate(live.rate)}${fmtPct(live.ratePct)}`, href: '/economy#prices', up: pctDirection(live.ratePct) })
+  if (live.gold != null) tape.push({ label: 'Gold/tola', value: `${formatNprExact(live.gold)}${fmtPct(live.goldPct)}`, href: '/economy#everyday', up: pctDirection(live.goldPct) })
+  if (live.petrol != null) tape.push({ label: 'Petrol/L', value: `${formatNprExact(live.petrol)}${fmtPct(live.petrolPct)}`, href: '/economy#everyday', up: pctDirection(live.petrolPct) })
   if (live.breadth) {
-    tape.push({ label: 'Advances', value: String(live.breadth.adv), up: true })
-    tape.push({ label: 'Declines', value: String(live.breadth.dec), up: false })
+    tape.push({ label: 'Advances', value: String(live.breadth.adv), href: '/market#market-table', up: true })
+    tape.push({ label: 'Declines', value: String(live.breadth.dec), href: '/market#market-table', up: false })
   }
-  if (live.temp != null) tape.push({ label: 'Kathmandu', value: `${live.temp.toFixed(1)}°C` })
-  if (live.pm25 != null) tape.push({ label: 'PM2.5', value: `${live.pm25.toFixed(1)}`, up: live.pm25 < 35.5 })
-  tape.push({ label: 'Entities tracked', value: String(trackedTotal) })
-  tape.push({ label: 'Project value', value: fmtBudgetCr(totalBudgetCr) })
+  if (live.temp != null) tape.push({ label: 'Kathmandu', value: `${live.temp.toFixed(1)}°C`, href: '/environment' })
+  if (live.pm25 != null) tape.push({ label: 'PM2.5', value: `${live.pm25.toFixed(1)}`, href: '/environment', up: live.pm25 < 35.5 })
+  tape.push({ label: 'Entities tracked', value: String(trackedTotal), href: '/companies' })
+  tape.push({ label: 'Project value', value: fmtBudgetCr(totalBudgetCr), href: '/projects' })
   // short tapes leave a blank gap on wide screens - repeat until the track overflows
   const loop = tape.length < 6 ? [...tape, ...tape, ...tape, ...tape] : [...tape, ...tape]
 
@@ -122,10 +194,10 @@ export default function HomePage() {
         <div className="ticker" aria-hidden={false}>
           <div className="ticker-track">
             {loop.map((t, i) => (
-              <span key={i} className="ticker-item">
+              <Link key={i} href={t.href} className="ticker-item">
                 <span className="ticker-label">{t.label}</span>
                 <strong className={t.up === undefined ? '' : t.up ? 'ticker-up' : 'ticker-down'}>{t.value}</strong>
-              </span>
+              </Link>
             ))}
           </div>
         </div>
@@ -168,18 +240,50 @@ export default function HomePage() {
             <path d="M0,90 L50,55 L95,78 L150,35 L210,70 L265,30 L320,66 L370,45 L400,60 L400,120 L0,120 Z" fill="rgba(6,40,32,.55)" />
             <path d="M0,100 L70,72 L140,92 L220,60 L300,88 L400,74 L400,120 L0,120 Z" fill="rgba(4,26,21,.7)" />
           </svg>
-          <div className="chip chip-1">
+          <Link href="/market" className="chip chip-1" aria-label="NEPSE index — open market board">
             <TrendingUp size={16} style={{ color: 'var(--accent)' }} />
-            <div><small>NEPSE</small><strong>{live.nepse ? live.nepse.v.toFixed(2) : '-'}</strong></div>
-          </div>
-          <div className="chip chip-2">
+            <div>
+              <small>NEPSE</small>
+              <span className="chip-val">
+                <strong>{live.nepse ? live.nepse.v.toFixed(2) : '-'}</strong>
+                {live.nepse && <ChipPct pct={live.nepse.pct} />}
+              </span>
+            </div>
+          </Link>
+          <Link href="/economy#prices" className="chip chip-2" aria-label="USD to NPR exchange rate — open economy prices section">
             <Globe2 size={16} style={{ color: 'var(--accent)' }} />
-            <div><small>USD / NPR · NRB</small><strong>{live.rate ? formatNprRate(live.rate) : '-'}</strong></div>
-          </div>
-          <div className="chip chip-3">
+            <div>
+              <small>USD / NPR · NRB</small>
+              <span className="chip-val">
+                <strong>{live.rate ? formatNprRate(live.rate) : '-'}</strong>
+                {live.rate != null && <ChipPct pct={live.ratePct} />}
+              </span>
+            </div>
+          </Link>
+          <Link href="/economy#everyday" className="chip chip-4" aria-label="Gold price per tola — open everyday prices section">
+            <Coins size={16} style={{ color: '#c8952a' }} />
+            <div>
+              <small>Gold · Tola</small>
+              <span className="chip-val">
+                <strong>{live.gold != null ? formatNprExact(live.gold) : '-'}</strong>
+                {live.gold != null && <ChipPct pct={live.goldPct} />}
+              </span>
+            </div>
+          </Link>
+          <Link href="/economy#everyday" className="chip chip-5" aria-label="Petrol price per litre — open everyday prices section">
+            <Fuel size={16} style={{ color: '#e11d48' }} />
+            <div>
+              <small>Petrol · Litre</small>
+              <span className="chip-val">
+                <strong>{live.petrol != null ? formatNprExact(live.petrol) : '-'}</strong>
+                {live.petrol != null && <ChipPct pct={live.petrolPct} />}
+              </span>
+            </div>
+          </Link>
+          <Link href="/environment" className="chip chip-3" aria-label="Kathmandu weather and PM2.5 — open environment page">
             <CloudSun size={16} style={{ color: 'var(--accent)' }} />
             <div><small>Kathmandu · PM2.5</small><strong>{live.temp != null ? `${live.temp.toFixed(1)}°C` : '-'}{live.pm25 != null ? ` · ${live.pm25.toFixed(0)}` : ''}</strong></div>
-          </div>
+          </Link>
         </aside>
       </section>
 

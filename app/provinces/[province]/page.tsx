@@ -23,6 +23,7 @@ import {
 } from '@/lib/meteo'
 import { pm25Band, skyKind } from '@/lib/condition'
 import { WeatherIcon } from '@/components/weather-icon'
+import { AgeStructurePanel } from '@/components/age-structure-panel'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { SortableTh, TableShell, useTableSort } from '@/components/data-table'
@@ -225,7 +226,6 @@ export default function ProvincePage() {
   const density = sums.population > 0 && provinceArea > 0 ? sums.population / provinceArea : null
   const literacy = sums.above5 > 0 ? (sums.literate / sums.above5) * 100 : null
   const avgHousehold = sums.households > 0 ? sums.population / sums.households : null
-  const sexTotal = sums.male + sums.female
   const sexRatio = sums.female > 0 ? (sums.male / sums.female) * 100 : null
 
   const ageMap = new Map<string, { male: number; female: number }>()
@@ -240,7 +240,6 @@ export default function ProvincePage() {
   const ageBands = [...ageMap.entries()]
     .map(([band, value]) => ({ band, ...value }))
     .sort((a, b) => (parseInt(a.band, 10) || 0) - (parseInt(b.band, 10) || 0))
-  const ageMax = ageBands.reduce((max, band) => Math.max(max, band.male + band.female), 0)
 
   const mostPopulous = [...rows]
     .filter(row => row.population != null)
@@ -412,59 +411,13 @@ export default function ProvincePage() {
         </section>
       </div>
 
-      {(sexTotal > 0 || ageBands.length > 0) && (
-        <section className="panel place-age">
-          <div className="panel-head"><h3>Age &amp; population structure</h3><span className="muted">Census {sums.year}</span></div>
-          {sexTotal > 0 && (
-            <div className="district-population-split">
-              <div className="district-population-split-head">
-                <strong>Population split</strong>
-                <span>{nf.format(sexTotal)} people</span>
-              </div>
-              <div className="sex-bar">
-                <span style={{ width: `${(sums.male / sexTotal) * 100}%` }} className="sex-male" />
-                <span style={{ width: `${(sums.female / sexTotal) * 100}%` }} className="sex-female" />
-              </div>
-              <div className="sex-legend">
-                <span><i className="dot sex-male" /> Male {nf.format(sums.male)} ({(sums.male / sexTotal * 100).toFixed(1)}%)</span>
-                <span><i className="dot sex-female" /> Female {nf.format(sums.female)} ({(sums.female / sexTotal * 100).toFixed(1)}%)</span>
-              </div>
-            </div>
-          )}
-
-          {ageBands.length > 0 && ageMax > 0 && (
-            <div className="age-pyramid" role="group" aria-label={`Population by age band and gender, census ${sums.year}`}>
-                <div className="age-pyramid-head">
-                  <span>Male</span><span>Age band</span><span>Female</span>
-                </div>
-                {ageBands.map(band => (
-                  <div key={band.band} className="age-pyramid-row">
-                    {(() => {
-                      const total = band.male + band.female
-                      const maleShare = total > 0 ? (band.male / total) * 100 : 0
-                      const femaleShare = total > 0 ? (band.female / total) * 100 : 0
-                      return <>
-                        <span className="age-pyramid-side age-pyramid-left">
-                          <span className="age-pyramid-track" title={`${band.band} male: ${nf.format(band.male)} people (${maleShare.toFixed(1)}% of this age band)`}>
-                            <span className="age-pyramid-bar age-male" style={{ width: `${(band.male / ageMax) * 100}%` }} />
-                            <span className="age-pyramid-value">{nf.format(band.male)} <small>{maleShare.toFixed(1)}%</small></span>
-                          </span>
-                        </span>
-                        <span className="age-pyramid-label">{band.band}</span>
-                        <span className="age-pyramid-side">
-                          <span className="age-pyramid-track" title={`${band.band} female: ${nf.format(band.female)} people (${femaleShare.toFixed(1)}% of this age band)`}>
-                            <span className="age-pyramid-bar age-female" style={{ width: `${(band.female / ageMax) * 100}%` }} />
-                            <span className="age-pyramid-value">{nf.format(band.female)} <small>{femaleShare.toFixed(1)}%</small></span>
-                          </span>
-                        </span>
-                      </>
-                    })()}
-                  </div>
-                ))}
-            </div>
-          )}
-        </section>
-      )}
+      <AgeStructurePanel
+        male={sums.male}
+        female={sums.female}
+        censusYear={sums.year}
+        ageBands={ageBands}
+        ariaLabel={`Population by age band and gender, census ${sums.year}`}
+      />
 
       <div className="province-map-grid">
         <section>
@@ -656,9 +609,10 @@ export default function ProvincePage() {
         </section>
       )}
 
-      <GovernmentAgencyDirectory scope="province" place={province.name} />
-
-      <PlaceActiveProjects province={province.name} />
+      <div className="place-civic-row">
+        <GovernmentAgencyDirectory scope="province" place={province.name} />
+        <PlaceActiveProjects province={province.name} />
+      </div>
 
       <p className="place-sources">
         Sources: NSO Census 2021 via BIPAD / NDRRMA · administrative areas, Nepali names and OCHA codes via DataNepal / OCHA COD ·

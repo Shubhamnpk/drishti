@@ -234,27 +234,92 @@ export async function fetchNepseMarketHistory(days = 40): Promise<NepseMarketDay
 
 export type NepseIndexPoint = { date: string; close: number }
 
-/** Daily NEPSE Index closes from monthly index shards. */
-export async function fetchNepseIndexHistory(monthsBack = 12): Promise<NepseIndexPoint[]> {
-  const man = await fetchJson<{ availableMonths?: string[] }>(`${BASE_URL}/indices/manifest.json`)
-  const months = (man?.availableMonths ?? []).slice(-monthsBack)
-  const files = await Promise.all(months.map(async month => ({
-    month,
-    data: await fetchJson<{ dates?: string[]; series?: Record<string, unknown[][]> }>(
-      `${BASE_URL}/indices/monthly/${month}.json`,
-    ),
-  })))
-  const points: NepseIndexPoint[] = []
-  for (const { data } of files) {
-    if (!data) continue
-    const dates = data.dates ?? []
-    for (const row of data.series?.NEPSE ?? []) {
-      const date = String(dates[Number(row[0])] ?? '')
-      const close = Number(row[1] ?? 0)
-      if (date && close > 0) points.push({ date, close })
+type IndexShard = { dates?: string[]; series?: Record<string, unknown[][]> }
+
+/** Archive series keys, keyed by the live index name shown in the hero. */
+const INDEX_SERIES_BY_NAME: Record<string, string> = {
+  'nepse index': 'NEPSE',
+  'sensitive index': 'SENSIND',
+  'float index': 'FLOATIND',
+  'sensitive float index': 'SENSFLTIND',
+  'banking sub-index': 'BANKSUBIND',
+  'development bank index': 'DEVBANKIND',
+  'finance index': 'FININD',
+  'hotels and tourism index': 'HOTELIND',
+  'hotel & tourism index': 'HOTELIND',
+  'hydro power index': 'HYDPOWIND',
+  'investment index': 'INVIDX',
+  'life insurance index': 'LIFINSIND',
+  'manufacturing and processing index': 'MANPROCIND',
+  'microfinance index': 'MICRFININD',
+  'mutual fund index': 'MUTUALIND',
+  'non-life insurance index': 'NONLIFIND',
+  'others index': 'OTHERSIND',
+  'trading index': 'TRDIND',
+}
+
+/** Map a live index name ("Sensitive Float Index") to its archive series key. */
+export function indexSeriesKey(name: string): string | null {
+  return INDEX_SERIES_BY_NAME[name.trim().toLowerCase()] ?? null
+}
+
+const INDEX_SHARD_TTL_MS = 6 * 60 * 60 * 1000
+let indexManifestCache: { at: number; data: Promise<{ availableMonths?: string[] } | null> } | null = null
+const indexShardCache = new Map<string, { at: number; data: Promise<IndexShard | null> }>()
+
+function indexManifest() {
+  if (indexManifestCache && Date.now() - indexManifestCache.at < INDEX_SHARD_TTL_MS) return indexManifestCache.data
+  const data = fetchJson<{ availableMonths?: string[] }>(`${BASE_URL}/indices/manifest.json`)
+  indexManifestCache = { at: Date.now(), data }
+  return data
+}
+
+function indexShard(month: string) {
+  const hit = indexShardCache.get(month)
+  if (hit && Date.now() - hit.at < INDEX_SHARD_TTL_MS) return hit.data
+  const data = fetchJson<IndexShard>(`${BASE_URL}/indices/monthly/${month}.json`)
+  indexShardCache.set(month, { at: Date.now(), data })
+  return data
+}
+
+/** Daily closes for several archive series in one pass over the monthly shards. */
+export async function fetchNepseIndexHistories(monthsBack = 12, seriesKeys = ['NEPSE']): Promise<Record<string, NepseIndexPoint[]>> {
+  try {
+    const man = await indexManifest()
+    const months = (man?.availableMonths ?? []).slice(-monthsBack)
+    const shards: IndexShard[] = []
+    for (let start = 0; start < months.length; start += 24) {
+      const loaded = await Promise.all(months.slice(start, start + 24).map(indexShard))
+      for (const shard of loaded) if (shard) shards.push(shard)
     }
+    const out: Record<string, NepseIndexPoint[]> = {}
+    for (const key of seriesKeys) out[key] = []
+    for (const shard of shards) {
+      const dates = shard.dates ?? []
+      for (const key of seriesKeys) {
+        for (const row of shard.series?.[key] ?? []) {
+          const date = String(dates[Number(row[0])] ?? '')
+          const close = Number(row[1] ?? 0)
+          if (date && close > 0) out[key].push({ date, close })
+        }
+      }
+    }
+    for (const key of seriesKeys) out[key].sort((a, b) => (a.date < b.date ? -1 : 1))
+    return out
+  } catch {
+    return {}
   }
-  return points.sort((a, b) => (a.date < b.date ? -1 : 1))
+}
+
+/** Daily closes for one archive series (NEPSE, SENSIND, …). */
+export async function fetchNepseIndexSeries(seriesKey = 'NEPSE', monthsBack = 12): Promise<NepseIndexPoint[]> {
+  const histories = await fetchNepseIndexHistories(monthsBack, [seriesKey])
+  return histories[seriesKey] ?? []
+}
+
+/** Daily NEPSE Index closes — kept for existing callers. */
+export async function fetchNepseIndexHistory(monthsBack = 12): Promise<NepseIndexPoint[]> {
+  return fetchNepseIndexSeries('NEPSE', monthsBack)
 }
 
 export type NepseMarketStatus = {
@@ -380,17 +445,16 @@ function ltpShard(month: string) {
   return data
 }
 
-/** Recent daily prices for one symbol from monthly LTP shards (single source: yonepse).
- *  Reads the manifest, takes the last `monthsBack` months (~177KB/file), merges
- *  per-symbol [dateIndex, ltp, volume, turnover, trades] rows chronologically. */
-export async function fetchLtpRecent(symbol: string, monthsBack = 3): Promise<NepsePricePoint[]> {
+const LTP_HISTORY_CACHE_MAX = 60
+const ltpHistoryCache = new Map<string, { at: number; data: Promise<NepsePricePoint[]> }>()
+
+async function loadLtpHistory(sym: string, monthsBack: number): Promise<NepsePricePoint[]> {
   try {
     const man = await ltpManifest()
     const months = (man?.availableMonths ?? []).slice(-monthsBack)
-    const sym = symbol.toUpperCase()
     const files: { month: string; d: LtpShard }[] = []
-    for (let start = 0; start < months.length; start += 12) {
-      const chunk = months.slice(start, start + 12)
+    for (let start = 0; start < months.length; start += 24) {
+      const chunk = months.slice(start, start + 24)
       const loaded = await Promise.all(chunk.map(async month => {
         const d = await ltpShard(month)
         return d ? { month, d } : null
@@ -418,6 +482,28 @@ export async function fetchLtpRecent(symbol: string, monthsBack = 3): Promise<Ne
   } catch {
     return []
   }
+}
+
+/** Recent daily prices for one symbol from monthly LTP shards (single source: yonepse).
+ *  Reads the manifest, takes the last `monthsBack` months (~177KB/file), merges
+ *  per-symbol [dateIndex, ltp, volume, turnover, trades] rows chronologically. */
+export async function fetchLtpRecent(symbol: string, monthsBack = 3): Promise<NepsePricePoint[]> {
+  const sym = symbol.toUpperCase()
+  const cacheKey = `${sym}:${monthsBack}`
+  const hit = ltpHistoryCache.get(cacheKey)
+  if (hit && Date.now() - hit.at < LTP_SHARD_TTL_MS) return hit.data
+  const data = loadLtpHistory(sym, monthsBack)
+  if (ltpHistoryCache.size >= LTP_HISTORY_CACHE_MAX) {
+    const oldest = ltpHistoryCache.keys().next().value
+    if (oldest) ltpHistoryCache.delete(oldest)
+  }
+  ltpHistoryCache.set(cacheKey, { at: Date.now(), data })
+  return data
+}
+
+/** Entire daily archive for one symbol (~20 years). Loaded on demand only. */
+export async function fetchLtpFullHistory(symbol: string): Promise<NepsePricePoint[]> {
+  return fetchLtpRecent(symbol, 1000)
 }
 
 export type NepseSectorPerformancePoint = { date: string; value: number }

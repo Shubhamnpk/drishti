@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import {
   KIND_LABEL, KIND_ORDER, fetchDailyForecast, fetchDistrictGeoMeta, fetchDistrictPalikaCensus,
-  fetchNearbyPlaces, fetchPlaceAreas, fetchWikiSummary, findDistrict, findProvinceByName, palikaCensusOf,
+  fetchPlaceAreas, fetchRecommendedPlaces, fetchWikiSummary, findDistrict, findProvinceByName, palikaCensusOf,
   palikaKey, palikasOfDistrict, provinceOfDistrict, wmoText, type DailyForecast, type DistrictGeoMeta, type NearbyPlace,
   type PlaceArea, type PlaceAreas, type WikiSummary,
 } from '@/lib/places'
@@ -19,6 +19,7 @@ import { fetchBipadDistrictProfile, type DistrictProfile, type PalikaCensus } fr
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
 import { skyKind, pm25Band } from '@/lib/condition'
 import { WeatherIcon } from '@/components/weather-icon'
+import { AgeStructurePanel } from '@/components/age-structure-panel'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 
@@ -74,7 +75,7 @@ export default function DistrictPage() {
         jobs.push(fetchCurrentWeather(at).then(w => { if (!cancelled) setWeather(w) }))
         jobs.push(fetchCurrentPm25(at).then(v => { if (!cancelled) setPm(v) }))
         jobs.push(fetchDailyForecast(lat, lon, 5).then(d => { if (!cancelled) setDaily(d) }))
-        jobs.push(fetchNearbyPlaces(lat, lon, 15000, 6).then(n => { if (!cancelled) setNearby(n) }))
+        jobs.push(fetchRecommendedPlaces({ lat, lon, districtName: district.name, radiusKm: 30, limit: 6 }).then(n => { if (!cancelled) setNearby(n) }))
       }
       jobs.push(fetchWikiSummary(`${district.name} District`, district.name).then(w => { if (!cancelled) setWiki(w) }))
 
@@ -110,7 +111,9 @@ export default function DistrictPage() {
     lat: place.lat,
     lon: place.lon,
     url: place.url,
-    note: `${place.distanceKm} km away`,
+    note: place.sitelinks ? `${place.distanceKm} km away · ${place.sitelinks} editions` : `${place.distanceKm} km away`,
+    image: place.image,
+    extract: place.extract,
   }))
   const grouped = KIND_ORDER.map(kind => ({ kind, items: palikas.filter(p => p.kind === kind) })).filter(g => g.items.length)
   const pmBand = pm25Band(pm)
@@ -118,11 +121,9 @@ export default function DistrictPage() {
   const avgHousehold = profile && profile.households > 0 ? profile.population / profile.households : null
   const sexMale = profile?.male ?? 0
   const sexFemale = profile?.female ?? 0
-  const sexTotal = sexMale + sexFemale
   const ageBands = (profile?.ageBands ?? [])
     .slice()
     .sort((a, b) => (parseInt(a.band, 10) || 0) - (parseInt(b.band, 10) || 0))
-  const ageMax = ageBands.reduce((m, b) => Math.max(m, b.male + b.female), 0)
 
   return (
     <main className="content-wrap">
@@ -215,61 +216,13 @@ export default function DistrictPage() {
         </section>
       </div>
 
-      {(sexTotal > 0 || (ageBands.length > 0 && ageMax > 0)) && (
-        <section className="panel place-age">
-          <div className="panel-head"><h3>Age &amp; population structure</h3><span className="muted">Census {profile?.censusYear}</span></div>
-          {sexTotal > 0 && (
-            <div className="district-population-split">
-              <div className="district-population-split-head">
-                <strong>Population split</strong>
-                <span>{nf.format(sexTotal)} people</span>
-              </div>
-              <div className="sex-bar">
-                <span style={{ width: `${(sexMale / sexTotal) * 100}%` }} className="sex-male" />
-                <span style={{ width: `${(sexFemale / sexTotal) * 100}%` }} className="sex-female" />
-              </div>
-              <div className="sex-legend">
-                <span><i className="dot sex-male" /> Male {nf.format(sexMale)} ({(sexMale / sexTotal * 100).toFixed(1)}%)</span>
-                <span><i className="dot sex-female" /> Female {nf.format(sexFemale)} ({(sexFemale / sexTotal * 100).toFixed(1)}%)</span>
-              </div>
-            </div>
-          )}
-          {ageBands.length > 0 && ageMax > 0 && (
-            <div className="age-pyramid" role="group" aria-label={`District population by age band and gender, census ${profile?.censusYear ?? 'unknown'}`}>
-              <div className="age-pyramid-head">
-                <span>Male</span><span>Age band</span><span>Female</span>
-              </div>
-              {ageBands.map(b => {
-                const total = b.male + b.female
-                const maleShare = total > 0 ? (b.male / total) * 100 : 0
-                const femaleShare = total > 0 ? (b.female / total) * 100 : 0
-                return (
-                  <div key={b.band} className="age-pyramid-row">
-                    <span className="age-pyramid-side age-pyramid-left">
-                      <span className="age-pyramid-track" title={`${b.band} male: ${nf.format(b.male)} people (${maleShare.toFixed(1)}% of this age band)`}>
-                        <span className="age-pyramid-bar age-male" style={{ width: `${(b.male / ageMax) * 100}%` }} />
-                        <span className="age-pyramid-value">{nf.format(b.male)} <small>{maleShare.toFixed(1)}%</small></span>
-                      </span>
-                    </span>
-                    <span className="age-pyramid-label">{b.band}</span>
-                    <span className="age-pyramid-side">
-                      <span className="age-pyramid-track" title={`${b.band} female: ${nf.format(b.female)} people (${femaleShare.toFixed(1)}% of this age band)`}>
-                        <span className="age-pyramid-bar age-female" style={{ width: `${(b.female / ageMax) * 100}%` }} />
-                        <span className="age-pyramid-value">{nf.format(b.female)} <small>{femaleShare.toFixed(1)}%</small></span>
-                      </span>
-                    </span>
-                  </div>
-                )
-              })}
-              <div className="sex-legend">
-                <span><i className="dot sex-male" /> Male</span>
-                <span><i className="dot sex-female" /> Female</span>
-                <span>Percentages are each gender&apos;s share within the age band.</span>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+      <AgeStructurePanel
+        male={sexMale}
+        female={sexFemale}
+        censusYear={profile?.censusYear}
+        ageBands={ageBands}
+        ariaLabel={`District population by age band and gender, census ${profile?.censusYear ?? 'unknown'}`}
+      />
 
       {coords && (
         <section className="place-map-section">
@@ -339,8 +292,8 @@ export default function DistrictPage() {
       {nearby.length > 0 && (
         <section className="place-nearby">
           <div className="section-heading" style={{ marginBottom: '.8rem' }}>
-            <h2>Nearby places</h2>
-            <span className="muted">Landmarks and places of interest within ~15 km</span>
+            <h2>Popular &amp; nearby places</h2>
+            <span className="muted">Top landmarks and attractions in and around {district.name}, ranked by notability and proximity</span>
           </div>
           <div className="nearby-grid">
             {nearby.map(n => (
@@ -348,7 +301,9 @@ export default function DistrictPage() {
                 {n.image && <img src={n.image} alt={n.title} loading="lazy" />}
                 <div>
                   <strong>{n.title}</strong>
-                  <span className="nearby-dist">{n.distanceKm} km away</span>
+                  <span className="nearby-dist">
+                    {n.distanceKm} km away{n.sitelinks ? ` · ${n.sitelinks} Wikipedia editions` : ''}
+                  </span>
                   <p>{excerpt(n.extract)}</p>
                 </div>
               </a>
@@ -357,9 +312,10 @@ export default function DistrictPage() {
         </section>
       )}
 
-      <GovernmentAgencyDirectory scope="district" place={district.name} />
-
-      <PlaceActiveProjects district={district.name} />
+      <div className="place-civic-row">
+        <GovernmentAgencyDirectory scope="district" place={district.name} />
+        <PlaceActiveProjects district={district.name} />
+      </div>
 
       <p className="place-sources">
         Sources: NSO Census 2021 via BIPAD / NDRRMA · area &amp; names via DataNepal (COD) · weather &amp; air quality via Open-Meteo ·
