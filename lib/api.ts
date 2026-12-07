@@ -23,16 +23,20 @@ const WB_BASE = 'https://api.worldbank.org/v2/country/NPL/indicator'
 export type WbDataPoint = { year: string; value: number | null }
 
 async function fetchWb(indicator: string, years = '2018:2025'): Promise<WbDataPoint[]> {
-  const url = `${WB_BASE}/${indicator}?format=json&per_page=20&date=${years}`
-  const res = await fetch(url, { next: { revalidate: 86400 } })
-  if (!res.ok) return []
-  const json = await res.json()
-  const arr = json?.[1]
-  if (!arr) return []
-  return arr
-    .filter((d: { value: number | null }) => d.value !== null)
-    .map((d: { date: string; value: number }) => ({ year: d.date, value: d.value }))
-    .reverse()
+  try {
+    const url = `${WB_BASE}/${indicator}?format=json&per_page=20&date=${years}`
+    const res = await fetch(url, { next: { revalidate: 86400 } })
+    if (!res.ok) return []
+    const json = await res.json()
+    const arr = json?.[1]
+    if (!Array.isArray(arr)) return []
+    return arr
+      .filter((d: { value: number | null }) => d.value !== null)
+      .map((d: { date: string; value: number }) => ({ year: d.date, value: d.value }))
+      .reverse()
+  } catch {
+    return []
+  }
 }
 
 // IMF API
@@ -106,71 +110,136 @@ export type EconomyData = {
   fertility: WbDataPoint[]
 }
 
+export type EconomyCoreData = Pick<
+  EconomyData,
+  'gdp' | 'gdpGrowth' | 'gdpPerCapita' | 'gdpPpp' | 'inflation' | 'exports' | 'unemployment' | 'exchangeRate'
+>
+export type EconomyGrowthData = Pick<EconomyData, 'investment' | 'fdi' | 'educationSpending' | 'healthSpending'>
+export type EconomyPricesData = Pick<EconomyData, 'imports' | 'remittances' | 'debt' | 'govtRevenue' | 'tradeOpenness'>
+export type EconomyPeopleData = Pick<
+  EconomyData,
+  'population' | 'lifeExpectancy' | 'infantMortality' | 'maternalMortality' | 'fertility' | 'literacy'
+>
+export type EconomyStructureData = Pick<
+  EconomyData,
+  | 'agriculture'
+  | 'industry'
+  | 'services'
+  | 'gini'
+  | 'poverty'
+  | 'urbanPopulation'
+  | 'internetUsers'
+  | 'mobileSubs'
+  | 'primaryEnrollment'
+  | 'electricityAccess'
+  | 'renewableEnergy'
+  | 'forestArea'
+  | 'energyUse'
+>
+
+async function fetchWbGroup<K extends string>(
+  spec: Record<K, readonly [indicator: string, years?: string]>,
+): Promise<Record<K, WbDataPoint[]>> {
+  const entries = Object.entries(spec) as [K, readonly [string, string?]][]
+  const results = await Promise.all(entries.map(([, [code, years]]) => fetchWb(code, years)))
+  const out = {} as Record<K, WbDataPoint[]>
+  entries.forEach(([key], idx) => {
+    out[key] = results[idx]
+  })
+  return out
+}
+
+export function fetchEconomyCore(): Promise<EconomyCoreData> {
+  return fetchWbGroup({
+    gdp: ['NY.GDP.MKTP.CD'],
+    gdpGrowth: ['NY.GDP.MKTP.KD.ZG'],
+    gdpPerCapita: ['NY.GDP.PCAP.CD'],
+    gdpPpp: ['NY.GDP.PCAP.PP.CD'],
+    inflation: ['FP.CPI.TOTL.ZG'],
+    exports: ['NE.EXP.GNFS.CD'],
+    unemployment: ['SL.UEM.TOTL.ZS'],
+    exchangeRate: ['PA.NUS.FCRF', '2018:2026'],
+  })
+}
+
+export function fetchEconomyGrowth(): Promise<EconomyGrowthData> {
+  return fetchWbGroup({
+    investment: ['NE.GDI.TOTL.ZS'],
+    fdi: ['BX.KLT.DINV.WD.GD.ZS'],
+    educationSpending: ['SE.XPD.TOTL.GD.ZS'],
+    healthSpending: ['SH.XPD.CHEX.GD.ZS'],
+  })
+}
+
+export function fetchEconomyPrices(): Promise<EconomyPricesData> {
+  return fetchWbGroup({
+    imports: ['NE.IMP.GNFS.CD'],
+    remittances: ['BX.TRF.PWKR.CD.DT'],
+    debt: ['GC.DOD.TOTL.GD.ZS', '2018:2025'],
+    govtRevenue: ['GC.REV.XGRT.GD.ZS'],
+    tradeOpenness: ['NE.TRD.GNFS.ZS'],
+  })
+}
+
+export function fetchEconomyPeople(): Promise<EconomyPeopleData> {
+  return fetchWbGroup({
+    population: ['SP.POP.TOTL', '2020:2025'],
+    lifeExpectancy: ['SP.DYN.LE00.IN'],
+    infantMortality: ['SP.DYN.IMRT.IN'],
+    maternalMortality: ['SH.STA.MMRT', '2010:2025'],
+    fertility: ['SP.DYN.TFRT.IN'],
+    literacy: ['SE.ADT.LITR.ZS', '2015:2025'],
+  })
+}
+
+export function fetchEconomyStructure(): Promise<EconomyStructureData> {
+  return fetchWbGroup({
+    agriculture: ['NV.AGR.TOTL.ZS'],
+    industry: ['NV.IND.TOTL.ZS'],
+    services: ['NV.SRV.TOTL.ZS'],
+    gini: ['SI.POV.GINI', '2010:2025'],
+    poverty: ['SI.POV.DDAY', '2010:2025'],
+    urbanPopulation: ['SP.URB.TOTL.IN.ZS'],
+    internetUsers: ['IT.NET.USER.ZS', '2015:2025'],
+    mobileSubs: ['IT.CEL.SETS.P2', '2015:2025'],
+    primaryEnrollment: ['SE.PRM.ENRR', '2015:2025'],
+    electricityAccess: ['EG.ELC.ACCS.ZS', '2020:2025'],
+    renewableEnergy: ['EG.FEC.RNEW.ZS', '2018:2025'],
+    forestArea: ['AG.LND.FRST.ZS', '2015:2025'],
+    energyUse: ['EG.USE.PCAP.KG.OE', '2010:2025'],
+  })
+}
+
 export async function fetchEconomyData(): Promise<EconomyData> {
   const [
-    gdp, gdpGrowth, gdpPerCapita, gdpPpp, inflation,
-    population, exports, imports, remittances, unemployment,
-    fdi, debt, electricityAccess, renewableEnergy,
-    lifeExpectancy, infantMortality, healthSpending, educationSpending, literacy,
-    agriculture, industry, services, gini, poverty,
-    urbanPopulation, internetUsers, exchangeRate, investment, govtRevenue, tradeOpenness,
+    core,
+    growth,
+    prices,
+    people,
+    structure,
     imfGdpGrowth, imfInflation, imfUnemployment, imfCurrentAccount,
     imfGovtDebt, imfFiscalBalance,
-    maternalMortality, primaryEnrollment, mobileSubs, forestArea, energyUse, fertility,
   ] = await Promise.all([
-    fetchWb('NY.GDP.MKTP.CD'),
-    fetchWb('NY.GDP.MKTP.KD.ZG'),
-    fetchWb('NY.GDP.PCAP.CD'),
-    fetchWb('NY.GDP.PCAP.PP.CD'),
-    fetchWb('FP.CPI.TOTL.ZG'),
-    fetchWb('SP.POP.TOTL', '2020:2025'),
-    fetchWb('NE.EXP.GNFS.CD'),
-    fetchWb('NE.IMP.GNFS.CD'),
-    fetchWb('BX.TRF.PWKR.CD.DT'),
-    fetchWb('SL.UEM.TOTL.ZS'),
-    fetchWb('BX.KLT.DINV.WD.GD.ZS'),
-    fetchWb('GC.DOD.TOTL.GD.ZS', '2018:2025'),
-    fetchWb('EG.ELC.ACCS.ZS', '2020:2025'),
-    fetchWb('EG.FEC.RNEW.ZS', '2018:2025'),
-    fetchWb('SP.DYN.LE00.IN'),
-    fetchWb('SP.DYN.IMRT.IN'),
-    fetchWb('SH.XPD.CHEX.GD.ZS'),
-    fetchWb('SE.XPD.TOTL.GD.ZS'),
-    fetchWb('SE.ADT.LITR.ZS', '2015:2025'),
-    fetchWb('NV.AGR.TOTL.ZS'),
-    fetchWb('NV.IND.TOTL.ZS'),
-    fetchWb('NV.SRV.TOTL.ZS'),
-    fetchWb('SI.POV.GINI', '2010:2025'),
-    fetchWb('SI.POV.DDAY', '2010:2025'),
-    fetchWb('SP.URB.TOTL.IN.ZS'),
-    fetchWb('IT.NET.USER.ZS', '2015:2025'),
-    fetchWb('PA.NUS.FCRF', '2018:2026'),
-    fetchWb('NE.GDI.TOTL.ZS'),
-    fetchWb('GC.REV.XGRT.GD.ZS'),
-    fetchWb('NE.TRD.GNFS.ZS'),
+    fetchEconomyCore(),
+    fetchEconomyGrowth(),
+    fetchEconomyPrices(),
+    fetchEconomyPeople(),
+    fetchEconomyStructure(),
     fetchImf('NGDP_RPCH'),
     fetchImf('PCPIPCH'),
     fetchImf('LUR'),
     fetchImf('BCA_NGDPD'),
     fetchImf('GGXWDN_NGDP'),
     fetchImf('GGXCNL_NGDP'),
-    fetchWb('SH.STA.MMRT', '2010:2025'),
-    fetchWb('SE.PRM.ENRR', '2015:2025'),
-    fetchWb('IT.CEL.SETS.P2', '2015:2025'),
-    fetchWb('AG.LND.FRST.ZS', '2015:2025'),
-    fetchWb('EG.USE.PCAP.KG.OE', '2010:2025'),
-    fetchWb('SP.DYN.TFRT.IN'),
   ])
   return {
-    gdp, gdpGrowth, gdpPerCapita, gdpPpp, inflation,
-    population, exports, imports, remittances, unemployment,
-    fdi, debt, electricityAccess, renewableEnergy,
-    lifeExpectancy, infantMortality, healthSpending, educationSpending, literacy,
-    agriculture, industry, services, gini, poverty,
-    urbanPopulation, internetUsers, exchangeRate, investment, govtRevenue, tradeOpenness,
+    ...core,
+    ...growth,
+    ...prices,
+    ...people,
+    ...structure,
     imfGdpGrowth, imfInflation, imfUnemployment, imfCurrentAccount,
     imfGovtDebt, imfFiscalBalance,
-    maternalMortality, primaryEnrollment, mobileSubs, forestArea, energyUse, fertility,
     // Filled by /api/imf (DBnomics WEO fallback); empty until the client merges.
     imfNominalGdp: [], imfGdpPerCapita: [], imfGdpPpp: [], imfPppPerCapita: [],
     imfInvestment: [], imfGovtRevenue: [], imfGovtExpenditure: [], imfGrossDebt: [],

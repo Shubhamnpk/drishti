@@ -1,0 +1,222 @@
+{
+  "nepal-electricity-authority": {
+    "file": "/logos/companies/nepal-electricity-authority.webp",
+    "source": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXUB1yU3Ys0vD7S9NNpq0sx6oLGhqkhAy-wvVCBNm_8g&s=10",
+    "sourceFormat": "jpeg",
+    "sourceWidth": 447,
+    "sourceHeight": 447,
+    "width": 256,
+    "height": 256,
+    "bytes": 17476,
+    "fetchedAt": "2026-12-07"
+  },
+  "nepal-telecom": {
+    "file": "/logos/companies/nepal-telecom.webp",
+    "source": "https://ntc.net.np/_nuxt/img/logo.6aa152d.png",
+    "sourceFormat": "png",
+    "sourceWidth": 96,
+    "sourceHeight": 167,
+    "width": 96,
+    "height": 167,
+    "bytes": 2256,
+    "fetchedAt": "2026-12-07"
+  },
+  "citizen-investment-trust": {
+    "file": "/logos/companies/citizen-investment-trust.webp",
+    "source": "https://www.nlk.org.np/media/setting/nlk-logo_9i3fQp9bF5.png",
+    "sourceFormat": "png",
+    "sourceWidth": 114,
+    "sourceHeight": 115,
+    "width": 114,
+    "height": 115,
+    "bytes": 6048,
+    "fetchedAt": "2026-12-07"
+  },
+  "rastriya-banijya-bank": {
+    "file": "/logos/companies/rastriya-banijya-bank.webp",
+    "source": "https://www.rbb.com.np/frontend/images/favicon_rbb.png",
+    "sourceFormat": "png",
+    "sourceWidth": 92,
+    "sourceHeight": 94,
+    "width": 92,
+    "height": 94,
+    "bytes": 4832,
+    "fetchedAt": "2026-12-07"
+  },
+  "nepal-oil-corporation": {
+    "file": "/logos/companies/nepal-oil-corporation.webp",
+    "source": "https://www.noc.org.np/nepal-oil.jpg",
+    "sourceFormat": "jpeg",
+    "sourceWidth": 200,
+    "sourceHeight": 200,
+    "width": 200,
+    "height": 200,
+    "bytes": 8116,
+    "fetchedAt": "2026-12-07"
+  },
+  "nepal-airlines-corporation": {
+    "file": "/logos/companies/nepal-airlines-corporation.webp",
+    "source": "https://www.nepalairlines.com.np/frontend/img/logo_sticky_2x.png",
+    "sourceFormat": "png",
+    "sourceWidth": 697,
+    "sourceHeight": 207,
+    "width": 256,
+    "height": 76,
+    "bytes": 12278,
+    "fetchedAt": "2026-12-07"
+  },
+  "udayapur-cement-industries": {
+    "file": "/logos/companies/udayapur-cement-industries.webp",
+    "source": "https://www.ucil.org.np/assets/images/logo.png",
+    "sourceFormat": "gif",
+    "sourceWidth": 100,
+    "sourceHeight": 100,
+    "width": 100,
+    "height": 100,
+    "bytes": 6062,
+    "fetchedAt": "2026-12-07"
+  },
+  "hetauda-cement-industry": {
+    "file": "/logos/companies/hetauda-cement-industry.webp",
+    "source": "https://baardali.org.np/wp-content/uploads/2022/07/logo-1-150x150.png",
+    "sourceFormat": "png",
+    "sourceWidth": 150,
+    "sourceHeight": 150,
+    "width": 150,
+    "height": 150,
+    "bytes": 9248,
+    "fetchedAt": "2026-12-07"
+  },
+  "agricultural-development-bank": {
+    "file": "/logos/companies/agricultural-development-bank.webp",
+    "source": "https://adbl.gov.np/images/logo.png",
+    "sourceFormat": "png",
+    "sourceWidth": 255,
+    "sourceHeight": 256,
+    "width": 255,
+    "height": 256,
+    "bytes": 22780,
+    "fetchedAt": "2026-12-07"
+  },
+  "nepal-bank-limited": {
+    "file": "/logos/companies/nepal-bank-limited.webp",
+    "source": "https://rpcdn.ratopati.com/media/albums/nepal_bank_XSzXs1X6ib.jpg",
+    "sourceFormat": "jpeg",
+    "sourceWidth": 300,
+    "sourceHeight": 300,
+    "width": 256,
+    "height": 256,
+    "bytes": 14286,
+    "fetchedAt": "2026-12-07"
+  },
+  "herbs-production-and-processing-company": {
+    "file": "/logos/companies/herbs-production-and-processing-company.webp",
+    "source": "https://hppcl.com.np/wp-content/themes/WPSTARTER/pagoda_s/img/logo/logo-white.png",
+    "sourceFormat": "png",
+    "sourceWidth": 96,
+    "sourceHeight": 110,
+    "width": 96,
+    "height": 110,
+    "bytes": 2694,
+    "fetchedAt": "2026-12-07"
+  },
+  "food-management-and-trading-company": {
+    "file": "/logos/companies/food-management-and-trading-company.webp",
+    "source": "https://nepalfoods.gov.np/u/fmtc-logo-64708133d4325.jpg",
+    "sourceFormat": "jpeg",
+    "sourceWidth": 400,
+    "sourceHeight": 400,
+    "width": 256,
+    "height": 256,
+    "bytes": 21688,
+    "fetchedAt": "2026-12-07"
+  },
+  "nepal-ban-nigam": {
+    "file": "/logos/companies/nepal-ban-nigam.webp",
+    "source": "https://suchanaa.com/media/filer_public/47/01/4701d226-d678-4ff5-af65-5184fbe2871a/nepal_ban_nigam_limited_logo.png",
+    "sourceFormat": "png",
+    "sourceWidth": 295,
+    "sourceHeight": 295,
+    "width": 256,
+    "height": 256,
+    "bytes": 23280,
+    "fetchedAt": "2026-12-07"
+  },
+  "nepal-transport-and-warehouse-management-company": {
+    "file": "/logos/companies/nepal-transport-and-warehouse-management-company.webp",
+    "source": "https://www.nepaltransit.gov.np/assets/images/sitelogo/logo/60925.png",
+    "sourceFormat": "png",
+    "sourceWidth": 143,
+    "sourceHeight": 110,
+    "width": 143,
+    "height": 110,
+    "bytes": 3508,
+    "fetchedAt": "2026-12-07"
+  },
+  "janakpur-cigarette-factory": {
+    "file": "/logos/companies/janakpur-cigarette-factory.webp",
+    "source": "https://npcdn.ratopati.com/media/news/janakpur_churot_karkhana-(1)_s04HYgkf5r.jpg",
+    "sourceFormat": "jpeg",
+    "sourceWidth": 1200,
+    "sourceHeight": 800,
+    "width": 256,
+    "height": 171,
+    "bytes": 16246,
+    "fetchedAt": "2026-12-07"
+  },
+  "public-service-broadcasting-nepal": {
+    "file": "/logos/companies/public-service-broadcasting-nepal.webp",
+    "source": "https://ntv.org.np/wp-content/uploads/2020/08/logo.png",
+    "sourceFormat": "png",
+    "sourceWidth": 123,
+    "sourceHeight": 150,
+    "width": 123,
+    "height": 150,
+    "bytes": 5270,
+    "fetchedAt": "2026-12-07"
+  },
+  "cultural-corporation": {
+    "file": "/logos/companies/cultural-corporation.webp",
+    "source": "https://www.sanskritiksansthan.gov.np/assets/images/favicon.png",
+    "sourceFormat": "png",
+    "sourceWidth": 79,
+    "sourceHeight": 79,
+    "width": 79,
+    "height": 79,
+    "bytes": 3730,
+    "fetchedAt": "2026-12-07"
+  },
+  "nepal-purwadhar-nirman-company": {
+    "file": "/logos/companies/nepal-purwadhar-nirman-company.webp",
+    "source": "https://www.npncl.gov.np/image/logo/logo_en.png",
+    "sourceFormat": "png",
+    "sourceWidth": 1600,
+    "sourceHeight": 1600,
+    "width": 256,
+    "height": 256,
+    "bytes": 11188,
+    "fetchedAt": "2026-12-07"
+  },
+  "employees-provident-fund-karmachari-sanchaya-kosh": {
+    "file": "/logos/companies/employees-provident-fund-karmachari-sanchaya-kosh.webp",
+    "source": "https://epf.org.np/wp-content/themes/geoinfra/assets/images/myLogo.svg",
+    "sourceFormat": "svg",
+    "sourceWidth": 769,
+    "sourceHeight": 180,
+    "width": 256,
+    "height": 60,
+    "bytes": 8670,
+    "fetchedAt": "2026-12-07"
+  },
+  "nepal-stock-exchange-nepse": {
+    "file": "/logos/companies/nepal-stock-exchange-nepse.webp",
+    "source": "https://www.nepalstock.com/assets/img/logo.png",
+    "sourceFormat": "png",
+    "sourceWidth": 181,
+    "sourceHeight": 66,
+    "width": 181,
+    "height": 66,
+    "bytes": 3952,
+    "fetchedAt": "2026-12-07"
+  }
+}

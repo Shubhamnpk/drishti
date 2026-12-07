@@ -31,7 +31,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXUB1yU3Ys0vD7S9NNpq0sx6oLGhqkhAy-wvVCBNm_8g&s=10",
+    "logo": "/logos/companies/nepal-electricity-authority.webp",
     "note": "The FY 2082/83 NEA annual report is provisional and subject to audit. It reports NPR 166.034B total income, NPR 148.625B electricity-sales revenue, and NPR 5.04B profit before tax; the latest profile figures use total income and pre-tax profit, not audited net profit."
   },
   {
@@ -41,7 +41,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF 2083 review / Nepal Telecom audited statements",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://ntc.net.np/_nuxt/img/logo.6aa152d.png",
+    "logo": "/logos/companies/nepal-telecom.webp",
     "note": "Ministry review gives operating income and net result for FY 2081/82; the standalone audited profit is NPR 6.007B. Government owns 91.49%."
   },
   {
@@ -50,7 +50,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of PEs",
     "sourceUrl": "https://mof.gov.np/",
-    "logo": "https://www.nlk.org.np/media/setting/nlk-logo_9i3fQp9bF5.png",
+    "logo": "/logos/companies/citizen-investment-trust.webp",
     "note": "Among the five most profitable public enterprises in the MoF FY 2022/23 review."
   },
   {
@@ -60,7 +60,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "RBB Q4 FY 2082/83 unaudited statements / MoF 2083 review",
     "sourceUrl": "https://www.rbb.com.np/uploads/images/report/1788260023-497769.pdf",
-    "logo": "https://www.rbb.com.np/frontend/images/favicon_rbb.png",
+    "logo": "/logos/companies/rastriya-banijya-bank.webp",
     "note": "Unaudited Q4 FY 2082/83 statements report NPR 15.12B consolidated total operating income and NPR 4.56B net profit (EPS NPR 29.18). The Q1 FY 2083/84 Basel III disclosure reports CAR 11.53% and Gross NPA 3.89%. MoF FY 2081/82 figures remain in the annual history."
   },
   {
@@ -70,7 +70,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083 / NOC audited statements",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://www.noc.org.np/nepal-oil.jpg",
+    "logo": "/logos/companies/nepal-oil-corporation.webp",
     "note": "FY 2081/82 Ministry table. NOC states that 99.46% is held by GoN and the rest by four state-owned enterprises. Revenue is operating income, not profit; high turnover reflects petroleum trading."
   },
   {
@@ -79,7 +79,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "STC 58th Annual Report / Republica",
     "sourceUrl": "https://stcnepal.com/",
-    "logo": "https://en.wikipedia.org/wiki/Special:FilePath/Salt_Trading_Corporation,_Nepal.png",
+    "logo": "/logos/companies/salt-trading-corporation.webp",
     "note": "Sole national salt supplier (PPP, 11.5% GoN). Paid-up capital Rs 32.07M; distributed Rs 320.7M total dividend from FY 2023/24 profit. Audit qualified opinion for FY 2022/23 (profit before tax Rs 90.8M) flagged control over subsidiaries."
   },
   {
@@ -88,7 +88,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "DCGF unaudited 4th-quarter financial statement, FY 2082/83",
     "sourceUrl": "https://dcgf.gov.np/uploads/report/1787132325_1.%20Final%20DCGF%204th%20Quarter%20Financial.pdf",
-    "logo": "https://dcgf.gov.np/front/dcgf-backup-img.jpg",
+    "logo": "/logos/companies/deposit-and-credit-guarantee-fund.webp",
     "note": "The official unaudited Q4 statement reports full-year net profit after tax of NPR 3,906,693,887 (about NPR 3.91B) and operating income of NPR 4,817,393,558 (about NPR 4.82B) for FY 2082/83. Q4 alone net profit was NPR 1,025,098,664 (about NPR 1.03B)."
   },
   {
@@ -98,7 +98,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://caanepal.gov.np/themes/caan-main-website-theme/assets/images/Civil_Aviation_Authority_of_Nepal.png",
+    "logo": "/logos/companies/civil-aviation-authority-of-nepal.webp",
     "note": "Latest Ministry operating income and net profit. CAAN remains among the leading contributors to accumulated PE profits, though annual results can vary."
   },
   {
@@ -107,7 +107,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of PEs",
     "sourceUrl": "https://mof.gov.np/",
-    "logo": "https://www.nepalairlines.com.np/frontend/img/logo_sticky_2x.png",
+    "logo": "/logos/companies/nepal-airlines-corporation.webp",
     "note": "The Ministry’s 2083 review reports FY 2081/82 accounts while listing FY 2080/81 as the latest final audit. Preliminary FY 2082/83 estimates reported in Aug 2026 indicate ~NPR 23.40B revenue against ~NPR 24.40B expenses (~NPR 1B deficit) pending final compilation."
   },
   {
@@ -136,7 +136,7 @@ const companyRegistry: CompanyRegistry[] = [
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
-    "logo": "https://www.ucil.org.np/assets/images/logo.png",
+    "logo": "/logos/companies/udayapur-cement-industries.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income."
   },
@@ -146,7 +146,7 @@ const companyRegistry: CompanyRegistry[] = [
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
-    "logo": "https://baardali.org.np/wp-content/uploads/2022/07/logo-1-150x150.png",
+    "logo": "/logos/companies/hetauda-cement-industry.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income."
   },
@@ -198,7 +198,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF 2083 review / ADBL Annual Report",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://adbl.gov.np/images/logo.png",
+    "logo": "/logos/companies/agricultural-development-bank.webp",
     "note": "Operating income and net profit from the MoF FY 2081/82 table; ADBL annual report confirms the Government’s 51% share. Banking income is not directly comparable with industrial sales."
   },
   {
@@ -208,7 +208,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF 2083 review / Nepal Bank capital structure",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://rpcdn.ratopati.com/media/albums/nepal_bank_XSzXs1X6ib.jpg",
+    "logo": "/logos/companies/nepal-bank-limited.webp",
     "note": "Operating income and net profit from the MoF FY 2081/82 table. The bank’s published capital structure lists GoN ownership at 51%."
   },
   {
@@ -228,7 +228,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://hppcl.com.np/wp-content/themes/WPSTARTER/pagoda_s/img/logo/logo-white.png",
+    "logo": "/logos/companies/herbs-production-and-processing-company.webp",
     "note": "Government-majority medicinal and aromatic plant processor. Latest MoF operating income and net loss for FY 2081/82."
   },
   {
@@ -247,7 +247,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://nepalfoods.gov.np/u/fmtc-logo-64708133d4325.jpg",
+    "logo": "/logos/companies/food-management-and-trading-company.webp",
     "note": "Public food procurement and distribution enterprise. Latest Ministry operating income and net profit."
   },
   {
@@ -256,7 +256,7 @@ const companyRegistry: CompanyRegistry[] = [
     "ownership": "Government majority (public enterprise)",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
-    "logo": "https://suchanaa.com/media/filer_public/47/01/4701d226-d678-4ff5-af65-5184fbe2871a/nepal_ban_nigam_limited_logo.png",
+    "logo": "/logos/companies/nepal-ban-nigam.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "note": "State-controlled timber trading enterprise. Latest operating income and net profit in the Ministry review; ownership is presented as government majority because the MoF summary does not state a single direct percentage."
   },
@@ -266,7 +266,7 @@ const companyRegistry: CompanyRegistry[] = [
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
-    "logo": "https://www.nepaltransit.gov.np/assets/images/sitelogo/logo/60925.png",
+    "logo": "/logos/companies/nepal-transport-and-warehouse-management-company.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "note": "Government logistics and warehouse operator. FY 2081/82 operating income and net profit from the MoF table."
   },
@@ -277,7 +277,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://en.wikipedia.org/wiki/Special:FilePath/Gorkhapatra.svg",
+    "logo": "/logos/companies/gorkhapatra-corporation.webp",
     "note": "State-owned publishing corporation. Operating income and net profit from the latest Ministry table."
   },
   {
@@ -305,7 +305,7 @@ const companyRegistry: CompanyRegistry[] = [
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of Public Institutions 2083",
-    "logo": "https://npcdn.ratopati.com/media/news/janakpur_churot_karkhana-(1)_s04HYgkf5r.jpg",
+    "logo": "/logos/companies/janakpur-cigarette-factory.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "note": "Factory is closed. The Ministry review reports a small positive net result, but does not disclose the income line that produced it; do not read this as cigarette-manufacturing profit."
   },
@@ -315,7 +315,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "logo": "https://ntv.org.np/wp-content/uploads/2020/08/logo.png",
+    "logo": "/logos/companies/public-service-broadcasting-nepal.webp",
     "note": "Listed as the public broadcasting institution in the current Ministry review; it consolidates the state broadcasting structure represented by Nepal Television and Radio Nepal."
   },
   {
@@ -324,7 +324,7 @@ const companyRegistry: CompanyRegistry[] = [
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
-    "logo": "https://www.sanskritiksansthan.gov.np/assets/images/favicon.png",
+    "logo": "/logos/companies/cultural-corporation.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "note": "State cultural institution. FY 2081/82 operating income and net profit from the Ministry review."
   },
@@ -334,7 +334,7 @@ const companyRegistry: CompanyRegistry[] = [
     "ownership": "100% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF Annual Status Review of Public Institutions 2083",
-    "logo": "https://www.npncl.gov.np/image/logo/logo_en.png",
+    "logo": "/logos/companies/nepal-purwadhar-nirman-company.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "note": "Government construction company. FY 2081/82 figures reported by the Ministry of Finance."
   },
@@ -346,7 +346,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "Employees Provident Fund Act, 2019 / official EPF profile",
     "sourceUrl": "https://epf.org.np/np/about-us/",
-    "logo": "https://epf.org.np/wp-content/themes/geoinfra/assets/images/myLogo.svg",
+    "logo": "/logos/companies/employees-provident-fund-karmachari-sanchaya-kosh.webp",
     "note": "Established by the Employees Provident Fund Act, 2019 as an autonomous statutory institution. Its relationship with the Government of Nepal is through the Ministry of Finance. It administers retirement savings for government, public-enterprise and private-sector employees; member contributions are not company revenue or government-owned equity."
   },
   {
@@ -375,7 +375,7 @@ const companyRegistry: CompanyRegistry[] = [
     "ownership": "Government of Nepal 58.66%; Rastriya Banijya Bank 11.23%; EPF 10%; NRB 9.50%; Prabhu Bank 5%; Laxmi Sunrise Bank 5%; other 0.61% (NEPSE Restructuring Report 2082).",
     "operatingStatus": "Operating",
     "source": "NEPSE Restructuring Report 2082 (financial statements for FY 2081/82)",
-    "logo": "https://www.nepalstock.com/assets/img/logo.png",
+    "logo": "/logos/companies/nepal-stock-exchange-nepse.webp",
     "sourceUrl": "https://giwmscdntwo.gov.np/media/pdf_upload/%E0%A4%A8%E0%A5%87%E0%A4%AA%E0%A5%8D%E0%A4%B8%E0%A5%87%20%E0%A4%AA%E0%A5%81%E0%A4%A8%E0%A4%B0%E0%A5%8D%E0%A4%B8%E0%A4%82%E0%A4%B0%E0%A4%9A%E0%A4%A8%E0%A4%BE%20%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A4%E0%A4%BF%E0%A4%B5%E0%A5%87%E0%A4%A6%E0%A4%A8_2ditykp.pdf",
     "note": "FY 2081/82 total income was NPR 3.40B, total expenses NPR 960M, and net profit after tax NPR 1.80B. The report's total income includes operating and investment income; it is shown in the revenue field as the closest reported equivalent."
   },
