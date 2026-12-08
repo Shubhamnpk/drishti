@@ -3,6 +3,7 @@ import { companies, projects, slugify } from '@/lib/data'
 import { DISTRICTS, PROVINCES } from '@/lib/geo-constants'
 import { fetchNepseSectorMap, fetchNepseStocks, fetchNepseTopBrokers } from '@/lib/nepse'
 import { fetchFundManagers } from '@/lib/mutual-funds'
+import { fetchBills } from '@/lib/parliament'
 import { resolveCompanyFinancials } from '@/lib/financials'
 import { SITE_URL } from '@/lib/site'
 
@@ -42,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // No lastModified on evergreen hub pages: a build timestamp is not a change.
   const core = [
     '/', '/companies', '/projects', '/economy', '/market', '/market/brokers', '/market/open-end-funds', '/places', '/map',
-    '/procurement', '/datasets', '/sources', '/environment', '/disasters', '/calendar', '/releases', '/about', '/news',
+    '/procurement', '/bills', '/datasets', '/sources', '/environment', '/disasters', '/calendar', '/releases', '/about', '/news',
   ].map((path) => entry(path, path === '/' ? 1 : 0.8, 'daily'))
 
   // The floor sheet is a live contract feed that changes every session, so it
@@ -73,11 +74,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // /environment for people, but crawlers leave them alone. Broker pages are
   // listed: each is a distinct member profile with its own turnover, branches
   // and contact record, not a duplicate of a shared template.
-  const [stocks, sectors, brokerFeed, fundManagers] = await Promise.allSettled([
+  const [stocks, sectors, brokerFeed, fundManagers, billsFeed] = await Promise.allSettled([
     fetchNepseStocks(),
     fetchNepseSectorMap(),
     fetchNepseTopBrokers(),
     fetchFundManagers(),
+    fetchBills(),
   ])
 
   const market: Entry[] = []
@@ -108,5 +110,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ]
       : []
 
-  return [...core, ...places, ...entities, ...market, ...brokers, ...funds]
+  // Parliament bills: one stable record page per bill (uuid keys, registered
+  // date as lastModified). The upstream portal's own sitemap omits bills, so
+  // these URLs only exist because we publish them.
+  const bills: Entry[] =
+    billsFeed.status === 'fulfilled'
+      ? billsFeed.value.map(bill => entry(`/bills/${bill.id}`, 0.6, 'weekly', parseRecordDate(bill.registeredDate)))
+      : []
+
+  return [...core, ...places, ...entities, ...market, ...brokers, ...funds, ...bills]
 }

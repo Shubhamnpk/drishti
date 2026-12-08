@@ -313,3 +313,63 @@ Two subagent sweeps probed ~30 company-data sources with real fetches. Integrate
 - Open-end funds are not exchange-traded. `nepse_data.json` still carries them with `asset_type: "open_ended_mutual_fund"` and a NAV-like `ltp` but no volume, turnover or OHLC, so `/market` splits them out of breadth and turnover, labels them NAV, and routes them to `/market/open-end-funds` instead of `/market/[symbol]`.
 - Upstream keeps only about six months of NAV per scheme, which is enough for short ranges. The longer SIPP series lives in `binayabaral/nepal-market-data` (`data/sip-mutual-funds/<symbol>.csv`, `published_date,nav`), used by meroshare-next; add it only when a multi-year NAV chart is needed.
 - Dead end: NAV values are not in the YONepse mirror, and NEPSE `market/indices.json` has no mutual-fund sub-index.
+
+## 22. Federal Parliament Digital portal, bills (`digital.parliament.gov.np/bills`, mapped 2026-12-09, no client yet)
+
+- **What it is**: the Federal Parliament of Nepal digital portal (Laravel SSR on Apache). The bills section tracks 46 bills of the current parliament (35 in progress, 11 completed; 44 House of Representatives origin, 2 National Assembly origin at map time) from registration to presidential certification, each with a per bill legislative journey and PDF documents.
+- **There is no JSON API for bills.** Verified: `/api/bills` and `/api/v1/bills` 404, `/bills.json` 404, and `Accept: application/json` with `X-Requested-With: XMLHttpRequest` still returns full HTML on both list and detail (same bytes as a plain GET). `?format=json` is ignored. Integration means server side HTML scraping. Contrast the other portal sections, which do have XHR JSON fragment endpoints handed to `main.js` through `data-*-url` attributes (HTML fragments, not data): `/portal/home-members` (`chamber, party, gender, search`), `/portal/calendar-month` (`year, month, locale`), `/portal/home-meetings` and `/portal/baithak-meetings` (`date`, `page, meeting_type, date_from, date_to`), `/portal/media-videos` (`page, chamber`). Bills has no `data-*-url` at all; its only XHR is the feedback post below.
+
+### Endpoints
+
+| Method and path | What it does |
+|---|---|
+| `GET /bills` | Bill list, server rendered, all bills on one page (139 KB, no pagination). Filters: `status=in_progress\|completed`, `house=hor\|na` (origin house), `q=<text>` (search form, `maxlength=120`). Filters combine (AND). Invalid `status`/`house` values are silently ignored and return the unfiltered list. `page` is ignored. Order is registration date descending. |
+| `GET /bills/{uuid}` | Bill detail: meta, documents, and the full journey. Unknown or malformed uuid returns the portal 404 page. `GET /bills/` 301s to `/bills`. No query params; the journey sits at `#bill-journey`. |
+| `POST /bills/{uuid}/feedback` | Per bill citizen feedback from the detail page modal. XHR JSON. `GET` on it returns 405. Fields: `full_name` (required, 255), `email` (255), `address` (255), `profession` (255), `message` (required, 1000), `is_public` (required radio, `1` or `0`), plus `_token` (CSRF), `_issued` (hidden anti bot timestamp token rendered into the form) and `company_website` (honeypot, must stay empty). Success: `{success: true, message}`. Validation failure: 422 `{message, errors}` where `errors` is per field (`{full_name: [...]}`) or `{form: [...]}` for generic failures (an instant automated submit gets the generic "please try again in a moment" form error, consistent with an `_issued` elapsed time check). Not for Drishti to call; listed for completeness. |
+| `GET https://digitalsystem.parliament.gov.np/storage/bills/{uuid}/{doc_slug}/{hash}.pdf` | Bill document PDFs on a sibling host. Public, no auth (HEAD 200, `application/pdf`). The 40 character hash filename is server generated per document, so always take URLs from the detail page, never construct them. |
+| `POST /portal/locale` | Language switch used when scraping. Body `_token` + `locale=en\|ne`, responds 302 back to the referer and sets the session cookie. There is no `/en/bills` route (404); locale lives only in the session. |
+
+### Document slugs (`storage/bills/{uuid}/<slug>/...`)
+
+- `bill_registration`: the bill document. Present on every bill (44 of 46 as the aside doc; the 2 National Assembly bills headline their amendment notice instead).
+- `notice_of_amendment`, `notice_of_amendment_na`: amendment notice documents (HoR phase and NA phase respectively).
+- `bill_passed_hor`: report of the bill as passed by the House (rare; only the Appropriation Bill carried it at map time).
+- `bill_authentication`: the authenticated document attached to the certified step.
+- `certified_by_president`: presidential certification document (7 bills at map time).
+- The same PDF is rendered 2 to 3 times in one detail page (hero call to action "विधेयक दस्तावेज (PDF)", the aside documents list, and the journey step), so dedupe by URL when harvesting.
+
+### List page shape (`GET /bills`)
+
+- One `<a class="bills-demo-card" href="/bills/{uuid}">` per bill. The uuid is the canonical id.
+- `.bills-demo-card-number`: registration number in Devanagari digits. Per origin house sequence, and it collides: the HoR has two bills numbered 1 (session 1 finance amendment and session 2 ordinary amendment), the NA numbers 1 and 2 separately. Never use it as a key without house plus session.
+- Card meta spans: category (साधारण विधेयक / अर्थ विधेयक, EN "Ordinary Bill" / "Finance Bill") and kind (मूल विधेयक / संशोधन विधेयक, EN "Original" / "Amendment"). Counts at map time: Ordinary Amendment 25, Ordinary Original 16, Finance Original 3, Finance Amendment 2.
+- `.bills-demo-status--live` ("प्रगतिमा") or `--done` ("सम्पन्न"): the bill status, also exposed as `?status=in_progress|completed`.
+- `h2.bills-demo-card-title`: Nepali title. Titles are not translated; the English locale keeps the Nepali title verbatim.
+- Facts (`dl.bills-demo-card-facts`): उत्पत्ति/Origin (प्रतिनिधि सभा or राष्ट्रिय सभा), अधिवेशन/Session (only 44 of 46; absent for NA origin bills, and the ordinal stays a Nepali word even in English), दर्ता मिति/Registered (BS date in Nepali locale, AD date in English locale, for example "२०८३ मंसिर १६ गते" vs "2nd Dec 2026"), plus a phrase fact for in progress bills (हाल प्रतिनिधि सभामा / हाल राष्ट्रिय सभामा, the house the bill currently sits in) and हालको चरण/Current stage.
+- Progress bar: always 11 segments (`.bills-demo-progress-seg` with `is-done`, `is-current` or `is-pending`). The segment position is derived server side and does not line up 1:1 with journey steps. Completed bills are all done except one (वैकल्पिक विकास वित्त परिचालन #1, finance amendment), whose segments 7 and 8 stay pending in the middle of the bar: the skipped step quirk, see journey below.
+- Hero stats on the list page: total on record (46), in progress (35), currently in HoR (34), currently in NA (1). Filter tab counts are global, not recomputed per combination.
+- Empty search state: `"xyznotfound123" सँग मिल्ने विधेयक भेटिएन।` inside the grid.
+- `q` matches Nepali text only (romanized queries return zero): matching is broad, not title only. `q=मन्त्रालय` returned 37 bills, `q=अर्थ` 10, `q=स्वास्थ्य` 5, `q=कृषि` 1, so search also hits ministry and presenter text. Combined with `status` it ANDs correctly.
+
+### Current stage vocabulary (list page, at map time)
+
+- In progress: विधेयक दर्ता (1), विधेयक वितरण (8), विधेयक प्रस्तुत (1), समितिमा दफावार छलफल (21), समितिको प्रतिवेदन सभामा पेश, वितरण र छलफल (2), सन्देश सहित विधेयक टेवूल / विधेयक वितरण (2).
+- Completed labels are inconsistent in the source: राष्ट्रपतिबाट प्रमाणीकरण (7 bills) vs राष्ट्रपतिबाट प्रमाणित (4 bills) for the same terminal state. Normalise on ingest, keep the raw label.
+
+### Detail page shape (`GET /bills/{uuid}`)
+
+- Aside details: दर्ता नं. (registration number), दर्ता मिति, मन्त्रालय (ministry), प्रस्तुतकर्ता (presenter, for example "मा. मन्त्री सिता बादी"), श्रेणी / प्रकार (सरकारी विधेयक · साधारण/अर्थ विधेयक), and प्रक्रियामा N दिन (days in process, computed server side). Hero line repeats ministry, presenter, origin house and session.
+- **Journey** (`#bill-journey`): three phase groups mirrored by origin house. HoR origin: प्रतिनिधि सभामा प्रारम्भिक गतिविधिहरू, राष्ट्रिय सभामा गतिविधिहरू, प्रतिनिधि सभामा पछिल्ला गतिविधिहरू. NA origin mirrors the order (NA initial, HoR, NA later). Each phase has named processes (h4).
+- Steps are per bill records, not a fixed template: 20 steps for a plain HoR origin bill, 21 to 23 when committee report steps exist, 22 to 23 for NA origin bills. Step markup: `.bills-demo-step` with `is-completed`, `is-current` or `is-upcoming`, a title, an optional BS date with **no year** ("मंसिर १६ गते"; the year has to be inferred from the registration year and step sequence), and an optional PDF.
+- Step vocabulary (HoR origin, 20 steps): विधेयक दर्ता, विधेयक वितरण, विधेयक प्रस्तुत, सैद्धान्तिक छलफल, संशोधनको सूचना, सभामा दफावार छलफल, समितिमा दफावार छलफल, विधेयक पारित, सन्देश सहित राष्ट्रिय सभामा प्रेषित, then in the NA: सन्देश सहित विधेयक टेवूल / विधेयक वितरण, सैद्धान्तिक छलफल, संशोधनको सूचना, सभामा दफावार छलफल, समितिमा दफावार छलफल, विधेयक पारित, सन्देश सहित प्रतिनिधि सभामा फिर्ता, then back in the HoR: सन्देश सहित विधेयक टेवूल, संशोधन स्वीकार वा अस्वीकार गरी पुनः पारित, विधेयक प्रमाणित, प्रमाणीकरणका लागि राष्ट्रपतिको कार्यालयमा पठाइएको.
+- NA origin bills add विरोधको सूचना (notice of opposition, initial phase only) and समितिको प्रतिवेदन सभामा पेश, वितरण र छलफल (committee report tabled, in whichever house the bill sits; appears 11 times across the 46 bills). Across all 46 bills the discussion block (सैद्धान्तिक छलफल, संशोधनको सूचना, सभामा दफावार छलफल, समितिमा दफावार छलफल, विधेयक पारित) appears exactly twice per bill, once per house.
+- **Skipped step quirk**: a step that never happened (for example clause discussion done in committee instead of in the house, or skipped for a money bill) stays `is-upcoming` with no date even after later steps are completed, and the `is-current` step carries no date either. Do not infer chronology from state order alone; treat `is-upcoming` with no date as "not recorded", and a completed bill can still contain upcoming steps (the Appropriation Bill has both committee clause steps upcoming).
+- English locale step titles exist and are clean ("Bill Registration", "Bill Distribution", "Bill Presentation", "Theoretical Discussion", "Notice of Amendment", "Clause-by-Clause Discussion in House", "Clause-by-Clause Discussion in Committee", "Bill Passed", "Forwarded to the National Assembly with a Message", and so on), with English phase headings. Titles, ministry and presenter names stay Nepali in both locales.
+
+### Transport, discovery, integration notes
+
+- Auth: none for GETs, and no cookies are required (the server sets `XSRF-TOKEN` and a session cookie on every response; `Cache-Control: no-cache, private`, Laravel defaults). Revalidate on our side instead: `revalidate: 3600` is a sane cadence (bills move a few times a month, step dates are the signal).
+- **User agent matters**: any explicit UA works (the Drishti UA, curl, python-requests all returned 200), but a headerless request (Node's undici default fetch) returned 403. Always send an explicit UA string.
+- **Discovery**: `/sitemap.xml` (891 URLs: home, members, committees, baithak, media, feedback, baithak-detail) contains **zero** `/bills` URLs, list or detail. Crawl `/bills` for uuids; there is no other index. `robots.txt` allows everything.
+- **Scraping plan for a future `lib/parliament.ts`**: server side only (no CORS reliance), one list fetch plus one detail fetch per bill (46 × ~65 to 82 KB is fine daily, fail soft to `[]`). Prefer the English session (one POST to `/portal/locale` with a cookie jar) because it yields AD registration dates and English stage labels for free; keep Nepali titles and store the raw Nepali step labels alongside. Parse the stable class hooks above (`.bills-demo-card`, `.bills-demo-card-facts`, `.bills-demo-step`, `.bills-demo-aside-details`). Derive status from the card status class, current house from the phrase fact, and current stage from the detail aside (हालको चरण), not from journey step states. Dedupe document PDFs by URL.
+- Dead ends (verified 2026-12-09, do not retry): `/api/bills`, `/api/v1/bills`, `/bills.json`, JSON content negotiation on `/bills` and `/bills/{uuid}`, `/en/bills`, `?page=` / `?format=json` (both ignored, HTML returned).

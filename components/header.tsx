@@ -3,7 +3,7 @@
 import {
   ChevronDown, Menu, Search, Sun, Moon, X, ArrowRight, TrendingUp, Building2,
   BarChart3, Map, MapPin, Construction, FileText, CloudSun, AlertTriangle,
-  Calendar, Home, Info, Newspaper,
+  Calendar, Home, Info, Newspaper, ScrollText,
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -35,10 +35,11 @@ const navGroups: NavGroup[] = [
   },
   {
     label: 'Projects',
-    blurb: 'Infrastructure and procurement',
+    blurb: 'Infrastructure, procurement and parliament',
     items: [
       { href: '/projects', label: 'Projects', desc: 'Public infrastructure tracker', icon: Construction },
       { href: '/procurement', label: 'Procurement', desc: 'Government tender archive', icon: FileText },
+      { href: '/bills', label: 'Bills', desc: 'Parliament bill journeys & official PDFs', icon: ScrollText },
     ],
   },
   {

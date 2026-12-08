@@ -45,7 +45,10 @@ const numOrNull = (v: unknown): number | null => {
 
 let dividendCache: Promise<NepseDividendRecord[]> | null = null
 let disclosureCache: Promise<NepseDisclosure[]> | null = null
-let floorSheetCache: Promise<FloorSheetBundle | null> | null = null
+/** Floor sheet is one file per trading session; recycle hourly so a new
+ *  session replaces yesterday's board without waiting for a restart. */
+const FLOOR_SHEET_CACHE_MS = 60 * 60 * 1000
+let floorSheetCache: { at: number; data: Promise<FloorSheetBundle | null> } | null = null
 
 /** Shared TTL cache for the small feeds every market page reads. */
 const MARKET_CACHE_MS = MARKET_REVALIDATE_SECONDS * 1000
@@ -179,7 +182,7 @@ export type NepseBroker = {
 
 /** Broker turnover rankings from the YONepse mirror. */
 export async function fetchNepseTopBrokers(): Promise<NepseBroker[]> {
-  const payload = await fetchJson<Record<string, unknown>[] | { value?: Record<string, unknown>[] }>(`${BASE_URL}/other/brokers.json`)
+  const payload = await fetchJson<Record<string, unknown>[] | { value?: Record<string, unknown>[] }>(`${BASE_URL}/other/brokers.json`, MARKET_REVALIDATE_SECONDS)
   const rows = Array.isArray(payload) ? payload : payload?.value ?? []
   return rows
     .filter(row => row.activeStatus === 'A')
@@ -629,21 +632,23 @@ type FloorSheetBundle = {
 
 /** One shared download of the latest session: manifest, lookups and the daily shard. */
 function floorSheetBundle(): Promise<FloorSheetBundle | null> {
-  if (!floorSheetCache) {
-    floorSheetCache = (async () => {
-      const man = await fetchJson<{ latestDate?: string; availableDates?: string[] }>(`${BASE_URL}/floor_sheet/manifest.json`)
-      const date = man?.latestDate ?? (man?.availableDates ?? [])[(man?.availableDates ?? []).length - 1] ?? ''
-      if (!date) return null
-      const [stocks, brokers, day] = await Promise.all([
-        fetchJson<Record<string, { symbol?: string; name?: string }>>(`${BASE_URL}/floor_sheet/lookups/stocks.json`),
-        fetchJson<Record<string, string>>(`${BASE_URL}/floor_sheet/lookups/brokers.json`),
-        fetchJson<FloorSheetBundle['day']>(`${BASE_URL}/floor_sheet/daily/${date}.json`),
-      ])
-      if (!stocks || !brokers || !day) return null
-      return { date, stocks, brokers, day }
-    })()
+  if (floorSheetCache && Date.now() - floorSheetCache.at < FLOOR_SHEET_CACHE_MS) {
+    return floorSheetCache.data
   }
-  return floorSheetCache
+  const data = (async (): Promise<FloorSheetBundle | null> => {
+    const man = await fetchJson<{ latestDate?: string; availableDates?: string[] }>(`${BASE_URL}/floor_sheet/manifest.json`)
+    const date = man?.latestDate ?? (man?.availableDates ?? [])[(man?.availableDates ?? []).length - 1] ?? ''
+    if (!date) return null
+    const [stocks, brokers, day] = await Promise.all([
+      fetchJson<Record<string, { symbol?: string; name?: string }>>(`${BASE_URL}/floor_sheet/lookups/stocks.json`),
+      fetchJson<Record<string, string>>(`${BASE_URL}/floor_sheet/lookups/brokers.json`),
+      fetchJson<FloorSheetBundle['day']>(`${BASE_URL}/floor_sheet/daily/${date}.json`),
+    ])
+    if (!stocks || !brokers || !day) return null
+    return { date, stocks, brokers, day }
+  })()
+  floorSheetCache = { at: Date.now(), data }
+  return data
 }
 
 /** Per-symbol floor-sheet summary from the latest trading session. */
