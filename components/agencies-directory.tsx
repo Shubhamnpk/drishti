@@ -186,10 +186,6 @@ export function AgenciesDirectory() {
             <p className="place-ne" style={{ fontSize: '1rem', color: 'var(--text-secondary)' }}>
               नेपाल सरकारका मन्त्रालय, विभाग, संवैधानिक निकाय, जिल्ला प्रशासन तथा स्थानीय सरकारहरू
             </p>
-            <p className="lede" style={{ maxWidth: '800px', marginTop: '.35rem' }}>
-              Click any agency to open its complete details, official contacts, citizen services, and jurisdiction profile.
-            </p>
-
             <div className="place-hero-tags" style={{ marginTop: '.75rem' }}>
               <span className="place-tag">{stats.totalFederal} Federal Ministries &amp; Central Bodies</span>
               <span className="place-tag">{stats.totalProvinces} Provincial Assemblies</span>

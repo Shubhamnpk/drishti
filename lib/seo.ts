@@ -75,7 +75,9 @@ export function pageMetadata({ title, description, path, noindex = false, image,
 }
 
 function inputImage({ image, imageAlt, title }: { image?: string; imageAlt?: string; title: string }) {
+  // Share cards need an absolute URL, and the logo field is a site path since
+  // the logos were copied into public/.
   return image
-    ? { url: image, alt: imageAlt ?? `${title} image` }
+    ? { url: image.startsWith('/') ? absoluteUrl(image) : image, alt: imageAlt ?? `${title} image` }
     : OG_IMAGE
 }

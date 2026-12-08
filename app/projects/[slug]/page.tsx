@@ -169,8 +169,10 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <div className="project-detail-cover bg-sunken" style={{ position: 'relative', height: 'clamp(200px, 32vw, 320px)', overflow: 'hidden' }}>
           <img
             src={heroPhoto?.src ?? project.image}
-            alt=""
+            alt={heroPhoto?.caption ?? `${project.name} site photograph`}
             referrerPolicy="no-referrer"
+            loading="eager"
+            decoding="async"
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />
           <div

@@ -199,13 +199,13 @@
   },
   "employees-provident-fund-karmachari-sanchaya-kosh": {
     "file": "/logos/companies/employees-provident-fund-karmachari-sanchaya-kosh.webp",
-    "source": "https://epf.org.np/wp-content/themes/geoinfra/assets/images/myLogo.svg",
+    "source": "https://epf.org.np/wp-content/uploads/2025/06/EPF-Logo-Yellow-Text-01.svg",
     "sourceFormat": "svg",
-    "sourceWidth": 769,
-    "sourceHeight": 180,
+    "sourceWidth": 1498,
+    "sourceHeight": 254,
     "width": 256,
-    "height": 60,
-    "bytes": 8670,
+    "height": 43,
+    "bytes": 7170,
     "fetchedAt": "2026-12-07"
   },
   "nepal-stock-exchange-nepse": {
@@ -217,6 +217,50 @@
     "width": 181,
     "height": 66,
     "bytes": 3952,
+    "fetchedAt": "2026-12-07"
+  },
+  "deposit-and-credit-guarantee-fund": {
+    "file": "/logos/companies/deposit-and-credit-guarantee-fund.webp",
+    "source": "https://dcgf.gov.np/front/dcgf-backup-img.jpg",
+    "sourceFormat": "jpeg",
+    "sourceWidth": 134,
+    "sourceHeight": 134,
+    "width": 134,
+    "height": 134,
+    "bytes": 6434,
+    "fetchedAt": "2026-12-07"
+  },
+  "civil-aviation-authority-of-nepal": {
+    "file": "/logos/companies/civil-aviation-authority-of-nepal.webp",
+    "source": "https://caanepal.gov.np/themes/caan-main-website-theme/assets/images/Civil_Aviation_Authority_of_Nepal.png",
+    "sourceFormat": "png",
+    "sourceWidth": 349,
+    "sourceHeight": 247,
+    "width": 256,
+    "height": 181,
+    "bytes": 15532,
+    "fetchedAt": "2026-12-07"
+  },
+  "salt-trading-corporation": {
+    "file": "/logos/companies/salt-trading-corporation.webp",
+    "source": "https://en.wikipedia.org/wiki/Special:FilePath/Salt_Trading_Corporation,_Nepal.png",
+    "sourceFormat": "png",
+    "sourceWidth": 102,
+    "sourceHeight": 125,
+    "width": 102,
+    "height": 125,
+    "bytes": 5982,
+    "fetchedAt": "2026-12-07"
+  },
+  "gorkhapatra-corporation": {
+    "file": "/logos/companies/gorkhapatra-corporation.webp",
+    "source": "https://gorkhapatraonline.com/storage/media/311657/gp-logo-black.svg",
+    "sourceFormat": "svg",
+    "sourceWidth": 547,
+    "sourceHeight": 138,
+    "width": 256,
+    "height": 65,
+    "bytes": 2168,
     "fetchedAt": "2026-12-07"
   }
 }

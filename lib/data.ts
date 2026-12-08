@@ -429,17 +429,17 @@ export const projects: Project[] = [
     "target": "Chaitra end 2086 / Apr 2030 (3rd extension)",
     "source": "Nepali Army project chief, reported by Khabarhub",
     "sourceUrl": "https://english.khabarhub.com/2026/18/576065/",
-    "image": "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/main-1769777905.jpg",
+    "image": "/images/projects/kathmandu-terai-madhes-expressway-01.webp",
     "gallery": [
-      "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/11-1769777950.jpg",
-      "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/22-1769777950.jpg",
-      "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/33-1769777972.jpg",
-      "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/44-1769777972.jpg",
-      "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/55-1769778001.jpg",
-      "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/66-1769778001.jpg",
-      "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/77-1769778029.jpg",
-      "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/88-1769778029.jpg",
-      "https://assets-cdn.kathmandupost.com/uploads/source/news/2026/news/99-1769778052.jpg"
+      "/images/projects/kathmandu-terai-madhes-expressway-02.webp",
+      "/images/projects/kathmandu-terai-madhes-expressway-03.webp",
+      "/images/projects/kathmandu-terai-madhes-expressway-04.webp",
+      "/images/projects/kathmandu-terai-madhes-expressway-05.webp",
+      "/images/projects/kathmandu-terai-madhes-expressway-06.webp",
+      "/images/projects/kathmandu-terai-madhes-expressway-07.webp",
+      "/images/projects/kathmandu-terai-madhes-expressway-08.webp",
+      "/images/projects/kathmandu-terai-madhes-expressway-09.webp",
+      "/images/projects/kathmandu-terai-madhes-expressway-10.webp"
     ],
     "galleryCredit": "Hemanta Shrestha / The Kathmandu Post",
     "gallerySourceUrl": "https://kathmandupost.com/visual-stories/2026/01/30/towering-bridges-rise-over-makawanpur-tunnels",
@@ -642,10 +642,10 @@ export const projects: Project[] = [
     "target": "FY 2092/93 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://notebazar.com/wp-content/uploads/2024/09/Budhigandaki%20Hydropower.png",
+    "image": "/images/projects/budhigandaki-hydropower-1-200-mw-01.webp",
     "gallery": [
-      "https://notebazar.com/wp-content/uploads/2024/09/Budhigandaki%20Hydropower.png",
-      "https://content.sharesansar.com/photos/FEB12/NewFolder/NewFolder/NewFolder/NewFolder/BudiGandaki_Hydroproject.jpg"
+      "/images/projects/budhigandaki-hydropower-1-200-mw-01.webp",
+      "/images/projects/budhigandaki-hydropower-1-200-mw-02.webp"
     ],
     "checklist": [
       {
@@ -750,7 +750,7 @@ export const projects: Project[] = [
     "target": "BS 2084/85 (extended)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://th.bing.com/th/id/R.a8bd696c47d26b3dedcd4c88cbd2a3d0?rik=C%2fRlwIAathqajw&pid=ImgRaw&r=0",
+    "image": "/images/projects/mid-hill-pushpalal-highway-01.webp",
     "changeLog": [
       {
         "date": "7 Oct 2026",
@@ -822,7 +822,7 @@ export const projects: Project[] = [
     "target": "FY 2086/87 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://www.eaarthik.com/wp-content/uploads/2020/11/Hulaki-Rajmarg.jpg",
+    "image": "/images/projects/postal-highway-hulaki-rajmarg-01.webp",
     "updates": [
       {
         "date": "27 Nov 2026",
@@ -928,7 +928,7 @@ export const projects: Project[] = [
     "target": "Not reported",
     "source": "Department of Roads - Madan Bhandari Highway (NH 09)",
     "sourceUrl": "https://dor.gov.np/mabhpd/notice/force/madan-bhandari-highway-nh-09",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Madan_Bhandari_Highway_NH09_Route_Map.jpg",
+    "image": "/images/projects/madan-bhandari-highway-01.webp",
     "changeLog": [
       {
         "date": "15 Oct 2026 (report dated 15 Sep 2026)",
@@ -1151,9 +1151,9 @@ export const projects: Project[] = [
     "target": "FY 2089/90 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Karnali_Highway_view.jpg",
+    "image": "/images/projects/north-south-karnali-corridor-01.webp",
     "gallery": [
-      "https://upload.wikimedia.org/wikipedia/commons/c/ce/Karnali_Highway_view.jpg",
+      "/images/projects/north-south-karnali-corridor-01.webp",
     ],
     "changeLog": [
       {
@@ -1234,7 +1234,7 @@ export const projects: Project[] = [
     "target": "Stalled - SC ruling",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Nijgadh_International_Airport_Concept.png",
+    "image": "/images/projects/nijgadh-international-airport-01.webp",
     "changeLog": [
       {
         "date": "FY 2077/78 (2020/21)",
@@ -1352,7 +1352,7 @@ export const projects: Project[] = [
     "target": "Survey phase; no construction completion date reported",
     "source": "Investment Board Nepal - Dispatch, Feb 2026",
     "sourceUrl": "https://giwmscdntwo.gov.np/media/pdf_upload/IBN%20Dispatch%20February%202026%20%2823%29-Final-%202082-9-27_i6xphmr.pdf",
-    "image": "https://www.world-energy.org/uploadfile/2023/1211/20231211021644280.jpg",
+    "image": "/images/projects/west-seti-reservoir-hydropower-800-mw-01.webp",
     "changeLog": [
       {
         "date": "5 Nov 2026",
@@ -1524,7 +1524,7 @@ export const projects: Project[] = [
     "target": "FY 2026/27",
     "source": "Nagdhunga Tunnel Construction Project, reported by Clickmandu / Nepal Press",
     "sourceUrl": "https://english.clickmandu.com/2026/11/12214/",
-    "image": "https://www.khabarkura.com/wp-content/uploads/2025/11/nagdhunga-tunnel.jpg",
+    "image": "/images/projects/nagdhunga-naubise-tunnel-01.webp",
     "changeLog": [
       {
         "date": "May 2026 (reported); completed-cost update Aug 2026",
@@ -1622,7 +1622,7 @@ export const projects: Project[] = [
     "target": "Aug 2028 (Cabinet approved 1-yr extension request to Aug 2029; MCC board review 8 Dec 2026)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://www.mcanp.org/MCANP/images/MCA-Nepal%20Project%20Areas_Map.jpg",
+    "image": "/images/projects/mcc-nepal-compact-electricity-transmission-project-01.webp",
     "changeLog": [
       {
         "date": "16 Oct 2026",
@@ -1791,9 +1791,9 @@ export const projects: Project[] = [
     "target": "FY 2086/87 (NPC estimate)",
     "source": "Melamchi Water Supply Development Board / KUKL, reported by The Standard",
     "sourceUrl": "https://nepalstandard.com/news/melamchi-water-temporary-intake-permanent-fix-2029",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/6/60/Melamchi_Project_Camp.JPG",
+    "image": "/images/projects/melamchi-water-supply-phase-1-01.webp",
     "gallery": [
-      "https://upload.wikimedia.org/wikipedia/commons/6/60/Melamchi_Project_Camp.JPG",
+      "/images/projects/melamchi-water-supply-phase-1-01.webp",
     ],
     "changeLog": [
       {
@@ -1886,7 +1886,7 @@ export const projects: Project[] = [
     "target": "Operational",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/d/db/Gautam_Buddha_International_Airport.jpg",
+    "image": "/images/projects/gautam-buddha-international-airport-01.webp",
     "completionNote": "Ten years in the making. Started 2009 under the ADB South Asia Tourism Infrastructure Project; Chinese contractor awarded Oct 2014 with a 2017 completion target that slipped repeatedly. Final result: a 3,000 m runway handling the largest commercial jets and a 15,169 m² terminal for ~1M passengers/year. Opened 16 May 2022 - but the expected international carriers never materialised, and it still serves few regular international routes. A Nepal-Saudi Arabia bilateral air services agreement signed in early September 2026 formally opens this airport (and Pokhara) to Saudi carriers; none has started flying yet.",
     "changeLog": [
       {
@@ -1976,7 +1976,7 @@ export const projects: Project[] = [
     "target": "Operational",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://upload.wikimedia.org/wikipedia/en/4/4d/Pokhara_Intl_Airport_Terminal_Tower_Parking.jpg",
+    "image": "/images/projects/pokhara-international-airport-03.webp",
     "completionNote": "Built by China CAMC Engineering under a 2013 agreement; financed by a रु 32.67B China EXIM concessional loan (~25% interest-free, rest at ~2% over 20 years), plus रु 5.62B from ADB and रु 1.67B from OPEC Fund. Delays came from the Rithepani hill flattening dispute and COVID-19. Inaugurated 1 Jan 2023; until September 2026 only charters and a halted Lhasa weekly served it, prompting 'white elephant' and debt-burden criticism (the $216M loan airport). From 23 September 2026 Flydubai flies a daily 166-seat Dubai-Pokhara roundtrip (codeshare with Emirates), the airport's first scheduled international commercial service.",
     "changeLog": [
       {
@@ -2066,7 +2066,7 @@ export const projects: Project[] = [
     "target": "Operational",
     "source": "Upper Tamakoshi Hydropower Ltd, reported by Spotlight / Urja Khabar / OnlineKhabar",
     "sourceUrl": "https://www.spotlightnepal.com/2026/08/22/tamamakoshi-makes-profit-interest-rates-decline/",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/2/28/Upper_Tamakoshi_Access_Tunnel.jpg",
+    "image": "/images/projects/upper-tamakoshi-hydropower-456-mw-05.webp",
     "management": {
       "agency": "Upper Tamakoshi Hydropower Ltd (UTL) - wholly owned by Nepal Electricity Authority",
       "person": "Purna Gopal Ranjit (acting CEO)",
@@ -2183,10 +2183,10 @@ export const projects: Project[] = [
     "target": "Apr 2027 (contract)",
     "source": "Siddhababa Tunnel Project Office, reported by Kathmandu Post",
     "sourceUrl": "https://kathmandupost.com/national/2026/11/04/floods-push-back-siddhababa-tunnel-opening-to-mid-january",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Siddha_baba_Temple.jpg",
+    "image": "/images/projects/siddhababa-tunnel-1-126-m-01.webp",
     "gallery": [
-      "https://upload.wikimedia.org/wikipedia/commons/e/eb/Siddha_baba_Temple.jpg",
-      "https://risingnepaldaily.com/storage/editor/photos/shares/_new/siddhababa_surung_marga__1_.jpeg"
+      "/images/projects/siddhababa-tunnel-1-126-m-01.webp",
+      "/images/projects/siddhababa-tunnel-1-126-m-02.webp"
     ],
     "management": {
       "agency": "Department of Roads - Siddhababa Tunnel Project Office (Dobhan, Palpa)",
@@ -2290,7 +2290,7 @@ export const projects: Project[] = [
     "target": "FY 2083 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/7/75/Maya_Devi_Temple_and_Ashoka_Pillar,_Lumbini,_Rupandehi,_Nepal.jpg",
+    "image": "/images/projects/lumbini-area-development-01.webp",
     "changeLog": [
       {
         "date": "5 Dec 2026",
@@ -2370,7 +2370,7 @@ export const projects: Project[] = [
     "target": "Continuous (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Nepal_-_Kathmandu_-_015_-_Pashupatinath_Temple.jpg",
+    "image": "/images/projects/pashupati-area-development-01.webp",
     "changeLog": [
       {
         "date": "FY 2077/78 (2020/21)",
@@ -2459,7 +2459,7 @@ export const projects: Project[] = [
     "target": "FY 2089/90 (NPC estimate)",
     "source": "Ministry of Energy action plan, reported by The Rising Nepal / Republica",
     "sourceUrl": "https://myrepublica.nagariknetwork.com/index.php/news/national-pride-irrigation-projects-to-be-completed-within-five-years-81-68.html",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Sikta_Irrigation_Canal_during_construction_2013.jpg",
+    "image": "/images/projects/sikta-irrigation-project-01.webp",
     "changeLog": [
       {
         "date": "19 Aug 2026",
@@ -2562,7 +2562,7 @@ export const projects: Project[] = [
     "target": "FY 2087/88 (NPC estimate)",
     "source": "Bheri-Babai Diversion project office, reported by Kantipur / Ministry of Energy action plan",
     "sourceUrl": "https://ekantipur.com/karnali-pradesh/2026/10/09/only-70-percent-of-the-work-on-the-bheri-babai-diversion-is-complete-with-the-goal-of-completing-it-in-three-years-44-49.html",
-    "image": "https://www.robbinstbm.com/wp-content/uploads/2021/01/himcase4.jpg",
+    "image": "/images/projects/bheri-babai-diversion-multipurpose-project-01.webp",
     "management": {
       "agency": "Bheri-Babai Diversion Multipurpose Project Office (DoWRI), Surkhet",
       "note": "The 12 km tunnel was completed with a Robbins double-shield TBM; civil, hydromechanical and electromechanical packages remain open and the civil contract has already run past its expiry."
@@ -2655,7 +2655,7 @@ export const projects: Project[] = [
     "target": "FY 2085/86 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://annapurnaexpress.prixacdn.net/media/albums/bridge_ptmVig5EeD.jpg",
+    "image": "/images/projects/babai-irrigation-project-01.webp",
     "changeLog": [
       {
         "date": "19 Aug 2026",
@@ -2745,7 +2745,7 @@ export const projects: Project[] = [
     "target": "FY 2087/88 (NPC estimate)",
     "source": "Ministry of Energy action plan, reported by Republica / Kathmandu Post",
     "sourceUrl": "https://kathmandupost.com/money/2026/07/27/land-disputes-stall-final-phase-of-rs51-billion-rani-jamara-kulariya-irrigation-project",
-    "image": "https://assets-cdn.kathmandupost.com/uploads/source/news/2017/others/p3-lead-21072017082054.jpg",
+    "image": "/images/projects/rani-jamara-kulariya-irrigation-project-01.webp",
     "changeLog": [
       {
         "date": "27 Jul 2026",
@@ -2834,7 +2834,7 @@ export const projects: Project[] = [
     "target": "FY 2089/90 (NPC estimate)",
     "source": "Sunkoshi-Marin project office / DWRI, reported by Kathmandu Post & Ratopati",
     "sourceUrl": "https://kathmandupost.com/money/2026/11/01/sunkoshi-marin-contract-cancellation-defers-madhesh-irrigation-dream",
-    "image": "https://assets-cdn.kathmandupost.com/uploads/source/news/2024/news/thumb16-1715154116.jpg",
+    "image": "/images/projects/sunkoshi-marin-diversion-multipurpose-project-01.webp",
     "management": {
       "agency": "Department of Water Resources and Irrigation - Sunkoshi-Marin project office",
       "note": "A Department of Irrigation project office runs the diversion dam, tunnel and Sarlahi canal works; the dam-package retender was abruptly cancelled in Nov 2026 just before financial-bid opening."
@@ -2854,8 +2854,8 @@ export const projects: Project[] = [
       }
     ],
     "gallery": [
-      "https://cdn.corporatekhabar.com/uploads/2025/11/Sunkoshi-Marin-Diversion-Project-4-scaled-1.webp",
-      "https://shilapatra.com/uploads/posts/2-1748050154.JPG"
+      "/images/projects/sunkoshi-marin-diversion-multipurpose-project-05.webp",
+      "/images/projects/sunkoshi-marin-diversion-multipurpose-project-06.webp"
     ],
     "changeLog": [
       {
@@ -3139,10 +3139,10 @@ export const projects: Project[] = [
     "target": "06 Jan 2027 (extension likely)",
     "source": "Bharatpur Metro / Ministry of Physical Infrastructure, reported by OnlineKhabar & NPL T20 League",
     "sourceUrl": "https://english.onlinekhabar.com/gautam-buddha-stadium-slows-down.html",
-    "image": "https://neplays.com/img/posts/Gautambuddha-Intl-Cricket-Stadium.jpg",
+    "image": "/images/projects/gautam-buddha-international-cricket-stadium-01.webp",
     "gallery": [
-      "https://neplays.com/img/posts/Gautambuddha-Intl-Cricket-Stadium.jpg",
-      "https://facts.net/wp-content/uploads/2023/09/8-captivating-facts-about-gautam-buddha-international-cricket-stadium-1695235576.jpg"
+      "/images/projects/gautam-buddha-international-cricket-stadium-01.webp",
+      "/images/projects/gautam-buddha-international-cricket-stadium-02.webp"
     ],
     "management": {
       "agency": "Bharatpur Metropolitan City (joint venture with Bagmati Province and the federal government)",
@@ -3244,7 +3244,7 @@ export const projects: Project[] = [
     "target": "FY 2084/85 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Mulpani_cricket_ground.jpg",
+    "image": "/images/projects/mulpani-cricket-stadium-01.webp",
     "changeLog": [
       {
         "date": "24 Sep 2026",
@@ -3390,7 +3390,7 @@ export const projects: Project[] = [
     "target": "Not reported",
     "source": "CAN VP Roshan Singh, reported by CricNepal",
     "sourceUrl": "https://www.cricnepal.com/can-lower-mulpani-2027-world-cup",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/3/32/Kirtipur_cricket_ground.jpg",
+    "image": "/images/projects/tribhuvan-university-cricket-ground-05.webp",
     "changeLog": [
       {
         "date": "19 Aug 2026",
@@ -3464,7 +3464,7 @@ export const projects: Project[] = [
     "target": "Five years under the PDA (reported Nov 2026; schedule not independently verified)",
     "source": "Investment Board Nepal; milestone reported by Onlinekhabar",
     "sourceUrl": "https://ibn.gov.np/uploads/documents/energy-sector-full-versionpdf-1746-815-1730779627.pdf",
-    "image": "https://english.onlinekhabar.com/wp-content/uploads/2026/11/balen-modi-4-1024x682-1.jpg",
+    "image": "/images/projects/lower-arun-hydropower-669-mw-01.webp",
     "updates": [
       {
         "date": "23 Nov 2026",
@@ -3517,7 +3517,7 @@ export const projects: Project[] = [
     "target": "1 Feb 2027 contract deadline; extension expected",
     "source": "Asian Development Bank project record; latest progress reported by Ratopati",
     "sourceUrl": "https://www.adb.org/projects/52097-003/main",
-    "image": "https://npcdn.ratopati.com/media/news/asian_highway_npl_pct-(3)_Ud7zVogBo0.jpg",
+    "image": "/images/projects/mahendra-east-west-highway-upgrade-kakarbhitta-laukahi-asian-highway-2-01.webp",
     "management": {
       "agency": "Department of Roads, Project Directorate (ADB) — SASEC Highway Enhancement Project",
       "note": "Eastern Section Office: Damak. Western Section Office: Itahari. The work is divided into five civil-works packages covering road sections and major bridges."
