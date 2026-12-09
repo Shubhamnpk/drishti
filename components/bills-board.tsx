@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  Check, ChevronRight, ExternalLink, Landmark, ScrollText, X,
+  Check, ExternalLink, Landmark, ScrollText, X,
 } from 'lucide-react'
 import { SearchFilterBar } from '@/components/search-filter-bar'
 import { CATEGORY_LABEL, HOUSE_LABEL, KIND_LABEL, formatAdDate } from '@/lib/bill-labels'
@@ -26,49 +26,28 @@ function progressSegments(item: BillSummaryItem): ('done' | 'current' | 'pending
 function BillCard({ item }: { item: BillSummaryItem }) {
   const done = item.status === 'completed'
   return (
-    <Link href={`/bills/${item.id}`} className="bill-card">
-      <div className="bill-card-top">
-        <span className="bill-card-number" title="Registration number">
+    <Link href={`/bills/${item.id}`} className={`bill-card${done ? ' is-done' : ''}`}>
+      <div className="bill-card-head">
+        <span className="bill-card-no" title="Registration number">
           {item.registrationNoRaw || item.registrationNo || '—'}
         </span>
-        <span className="bill-card-meta">
-          {CATEGORY_LABEL[item.category]} · {KIND_LABEL[item.kind]}
-        </span>
-        <span className={`bill-status-pill${done ? ' is-done' : ''}`}>
-          {done ? <Check size={11} /> : <span className="bill-status-dot" aria-hidden="true" />}
+        <span className="bill-card-status">
+          {done ? <Check size={11} aria-hidden="true" /> : <span className="bill-card-status-dot" aria-hidden="true" />}
           {done ? 'Completed' : 'In progress'}
         </span>
       </div>
 
       <h3 className="bill-card-title">{item.title}</h3>
 
-      <dl className="bill-card-facts">
-        <div>
-          <dt>Origin</dt>
-          <dd>{HOUSE_LABEL[item.originHouse]}</dd>
-        </div>
-        {item.sessionLabel && (
-          <div>
-            <dt>Session</dt>
-            <dd>{item.sessionLabel}</dd>
-          </div>
-        )}
-        <div>
-          <dt>Registered</dt>
-          <dd>{formatAdDate(item.registeredDate)}</dd>
-        </div>
-        {item.currentHouse && (
-          <div>
-            <dt>Now in</dt>
-            <dd>{HOUSE_LABEL[item.currentHouse].replace('House of Representatives', 'HoR').replace('National Assembly', 'NA')}</dd>
-          </div>
-        )}
-      </dl>
+      <p className="bill-card-meta">
+        {CATEGORY_LABEL[item.category]} · {KIND_LABEL[item.kind]} ·{' '}
+        {item.originHouse === 'na' ? 'NA' : 'HoR'} origin
+        {item.sessionLabel ? ` · Session ${item.sessionLabel}` : ''}
+      </p>
 
-      {item.currentStageLabel && (
+      {!done && item.currentStageLabel && (
         <p className="bill-card-stage">
-          <span>Current stage</span>
-          <strong>{item.currentStageLabel}</strong>
+          <span>Now</span> {item.currentStageLabel}
         </p>
       )}
 
@@ -82,9 +61,10 @@ function BillCard({ item }: { item: BillSummaryItem }) {
         ))}
       </div>
 
-      <span className="bill-card-cta">
-        View legislative journey <ChevronRight size={14} />
-      </span>
+      <div className="bill-card-foot">
+        <span>{formatAdDate(item.registeredDate)}</span>
+        <span className="bill-card-go">Journey →</span>
+      </div>
     </Link>
   )
 }
@@ -172,8 +152,7 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
             </p>
             <h1>Every bill, from registration to certification.</h1>
             <p className="bills-hero-intro">
-              Follow federal bills through both houses of Nepal&apos;s parliament: committee scrutiny,
-              clause-by-clause debate, messages between houses, and the official PDF record at every step.
+              Both houses, with the record behind every stage.
             </p>
             <div className="bills-hero-stats" aria-label="Bill totals">
               <div>

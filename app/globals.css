@@ -2312,6 +2312,13 @@ mark.sp-mark {
 }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 
+/* Shaped skeleton card: mirrors a real bill card so the swap does not jump. */
+.sk-card {
+  display: flex; flex-direction: column; gap: .55rem; height: 100%;
+  padding: .9rem 1rem 1rem; background: var(--bg-elevated);
+  border: 1px solid var(--border-light); border-radius: var(--radius-md);
+}
+
 /* Route-level loading shells for the market loading files. */
 .sk-page { display: grid; gap: .9rem; }
 .sk-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
@@ -4815,9 +4822,11 @@ mark.sp-mark {
   gap: 1rem; padding-top: .9rem; border-top: 1px solid rgba(255,255,255,.16);
   font-size: .7rem; color: rgba(255,255,255,.72); white-space: nowrap;
 }
+.bills-hero-source > span { display: inline-flex; align-items: center; gap: .25rem; }
 .bills-hero-source a {
   color: #fff; font-weight: 700; text-decoration: underline;
   text-decoration-color: rgba(255,255,255,.45); text-underline-offset: 2px;
+  display: inline-flex; align-items: center; gap: .2rem;
 }
 .bills-hero-source a:hover { text-decoration-color: #fff; }
 .bills-hero-recent {
@@ -4877,42 +4886,57 @@ mark.sp-mark {
 
 .bill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: .7rem; margin-top: 1rem; }
 .bill-card {
-  display: flex; flex-direction: column; gap: .65rem; height: 100%;
-  padding: 1rem 1.05rem; background: var(--bg-elevated);
-  border: 1px solid var(--border-light); border-radius: var(--radius-lg);
+  display: flex; flex-direction: column; gap: .55rem; height: 100%;
+  padding: .9rem 1rem 1rem; background: var(--bg-elevated);
+  border: 1px solid var(--border-light); border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm); text-decoration: none; color: var(--text);
-  transition: box-shadow .16s ease, transform .16s ease, border-color .16s ease;
+  transition: box-shadow .16s ease, border-color .16s ease;
+  /* Warm paper while the bill is still moving; green once it is certified. */
+  background-image: linear-gradient(180deg, var(--warning-light) 0%, transparent 62%);
 }
-.bill-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--accent); }
-.bill-card-top { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-.bill-card-number {
-  font-family: var(--font-serif); font-size: 1.05rem; font-weight: 600; line-height: 1;
-  padding: .32rem .55rem; border-radius: 8px; background: var(--bg-sunken); border: 1px solid var(--border-light);
+.bill-card.is-done { background-image: linear-gradient(180deg, var(--accent-light) 0%, transparent 62%); }
+.bill-card:hover { box-shadow: var(--shadow-md); border-color: var(--accent); }
+.bill-card-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.bill-card-no {
+  font-family: var(--font-serif); font-size: .95rem; font-weight: 600; line-height: 1;
+  color: var(--text-secondary); font-variant-numeric: tabular-nums;
 }
-.bill-card-meta { font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-tertiary); flex: 1; min-width: 0; }
-.bill-status-pill {
-  display: inline-flex; align-items: center; gap: .32rem; flex-shrink: 0;
-  font-size: .64rem; font-weight: 700; padding: .24rem .55rem; border-radius: 20px;
-  background: var(--warning-light); color: var(--warning); border: 1px solid var(--border-light);
+.bill-card-status {
+  display: inline-flex; align-items: center; gap: .3rem;
+  font-size: .6rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--warning);
 }
-.bill-status-pill.is-done { background: var(--accent-light); color: var(--accent); }
-.bill-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warning); }
+.bill-card.is-done .bill-card-status { color: var(--accent); }
+.bill-card-status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .bill-card-title {
-  font-family: var(--font-serif); font-weight: 550; font-size: 1.02rem; line-height: 1.35; letter-spacing: -.01em;
-  margin: 0; flex: 1;
+  font-family: var(--font-serif); font-weight: 550; font-size: 1rem; line-height: 1.38; letter-spacing: -.01em;
+  margin: .1rem 0 0; flex: 1;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
-.bill-card-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .8rem; margin: 0; }
-.bill-card-facts dt { font-size: .55rem; letter-spacing: .09em; text-transform: uppercase; font-weight: 700; color: var(--text-tertiary); }
-.bill-card-facts dd { margin: .08rem 0 0; font-size: .74rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bill-card-stage { display: flex; flex-direction: column; gap: .1rem; margin: 0; padding: .55rem .7rem; background: var(--bg-sunken); border-radius: 10px; }
-.bill-card-stage span { font-size: .55rem; letter-spacing: .09em; text-transform: uppercase; font-weight: 700; color: var(--text-tertiary); }
-.bill-card-stage strong { font-size: .76rem; font-weight: 700; color: var(--accent); }
-.bill-progress { display: flex; gap: 3px; }
-.bill-progress-seg { flex: 1; height: 5px; border-radius: 3px; background: var(--border); }
+.bill-card-meta {
+  margin: 0; font-size: .66rem; line-height: 1.5; color: var(--text-tertiary);
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+}
+.bill-card-stage {
+  margin: 0; font-size: .73rem; font-weight: 600; line-height: 1.4; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+}
+.bill-card-stage span {
+  font-size: .54rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 800;
+  color: var(--warning); margin-right: .35rem; vertical-align: 1px;
+}
+.bill-progress { display: flex; gap: 3px; margin-top: .1rem; }
+.bill-progress-seg { flex: 1; height: 4px; border-radius: 3px; background: var(--border-light); }
 .bill-progress-seg.is-done { background: var(--accent); }
 .bill-progress-seg.is-current { background: var(--warning); }
-.bill-card-cta { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 700; color: var(--accent); }
+.bill-card-foot {
+  display: flex; align-items: baseline; justify-content: space-between; gap: .5rem;
+  font-size: .63rem; color: var(--text-tertiary); font-variant-numeric: tabular-nums;
+}
+.bill-card-foot .bill-card-go {
+  color: var(--text-tertiary); font-weight: 700; transition: color .15s ease;
+}
+.bill-card:hover .bill-card-go { color: var(--accent); }
 
 /* Bill detail — one quiet sheet of paper, a ledger for the journey.
    Deliberately card-free: hairlines, serif headings, tabular dates. */
