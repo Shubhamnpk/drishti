@@ -3,7 +3,7 @@
 import {
   ChevronDown, Menu, Search, Sun, Moon, X, ArrowRight, TrendingUp, Building2,
   BarChart3, Map, MapPin, Construction, FileText, CloudSun, AlertTriangle,
-  Calendar, Home, Info, Newspaper, ScrollText,
+  Calendar, Flag, Home, Info, Newspaper, ScrollText, Vote,
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -25,21 +25,30 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
+    label: 'Government',
+    blurb: 'Leaders, laws and the offices of state',
+    items: [
+      { href: '/leadership', label: 'Leadership', desc: 'House, provincial assemblies, local units & wards', icon: Vote },
+      { href: '/parties', label: 'Political parties', desc: 'Every party in office', icon: Flag },
+      { href: '/bills', label: 'Bills', desc: 'Parliament bill journeys & official PDFs', icon: ScrollText },
+      { href: '/agencies', label: 'Government agencies', desc: 'Federal, provincial, district & municipal offices', icon: Building2 },
+    ],
+  },
+  {
     label: 'Places',
     blurb: 'Provinces, districts and the map',
     items: [
+      { href: '/nepal', label: 'Nepal hierarchy', desc: 'Province, district, palika: the whole country', icon: MapPin },
       { href: '/places', label: 'Provinces & districts', desc: '7 provinces, 77 districts, all local units', icon: MapPin },
-      { href: '/agencies', label: 'Government agencies', desc: 'Federal, provincial, district & municipal offices', icon: Building2 },
       { href: '/map', label: 'National map', desc: 'Live atlas of Nepal', icon: Map },
     ],
   },
   {
     label: 'Projects',
-    blurb: 'Infrastructure, procurement and parliament',
+    blurb: 'Infrastructure and procurement',
     items: [
       { href: '/projects', label: 'Projects', desc: 'Public infrastructure tracker', icon: Construction },
       { href: '/procurement', label: 'Procurement', desc: 'Government tender archive', icon: FileText },
-      { href: '/bills', label: 'Bills', desc: 'Parliament bill journeys & official PDFs', icon: ScrollText },
     ],
   },
   {

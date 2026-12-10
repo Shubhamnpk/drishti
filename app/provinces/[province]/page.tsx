@@ -28,6 +28,8 @@ import { GovernmentAgencyDirectory } from '@/components/government-agency-direct
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { SortableTh, TableShell, useTableSort } from '@/components/data-table'
 import { sortRows } from '@/lib/table-sort'
+import { ProvinceLeadership } from '@/components/leadership-strip'
+import { horForProvince } from '@/lib/leadership'
 
 const ProvinceMap = dynamic(() => import('@/components/province-map').then(m => m.ProvinceMap), { ssr: false })
 
@@ -58,6 +60,7 @@ export default function ProvincePage() {
   const slug = String(params?.province ?? '')
   const province = useMemo(() => findProvince(slug), [slug])
   const info = province ? PROVINCE_INFO[province.name] : undefined
+  const members = useMemo(() => (province ? horForProvince(province.name) : []), [province])
 
   const [areas, setAreas] = useState<PlaceAreas | null>(null)
   const [bipad, setBipad] = useState<BipadDistrict[]>([])
@@ -373,7 +376,7 @@ export default function ProvincePage() {
           {weather ? (
             <>
               <div className="place-wx-now">
-                <span className="wx-halo"><WeatherIcon kind={skyKind(condition)} size={62} /></span>
+                <span className="wx-halo"><WeatherIcon kind={skyKind(condition)} size={42} /></span>
                 <div>
                   <strong>{weather.temperature_2m != null ? `${Math.round(weather.temperature_2m)}°C` : 'N/A'}</strong>
                   <span>{condition}</span>
@@ -504,11 +507,12 @@ export default function ProvincePage() {
         </section>
       </div>
 
-      <section className="province-districts-section">
-        <div className="section-heading province-section-head">
-          <h2>Districts in {province.name}</h2>
-          <span className="muted">{provinceDistricts.length} districts · click a district for its full profile</span>
-        </div>
+      <details className="province-districts-section place-fold">
+        <summary>
+          <span className="place-fold-title place-fold-title-lg">Districts in {province.name}</span>
+          <span className="muted place-fold-note">{provinceDistricts.length} districts · click a district for its full profile</span>
+          <ChevronDown size={16} className="place-fold-chevron" />
+        </summary>
         <TableShell minWidth={780}>
           <table className="data-table">
             <thead>
@@ -557,7 +561,7 @@ export default function ProvincePage() {
           Population, households and literacy are summed from the newest palika census rows for each district.
           Area is the DataNepal / OCHA COD boundary figure.
         </p>
-      </section>
+      </details>
 
       <details className="panel province-unit-browser">
         <summary>
@@ -608,6 +612,8 @@ export default function ProvincePage() {
           </div>
         </section>
       )}
+
+      <ProvinceLeadership rows={members} province={province.name} />
 
       <div className="place-civic-row">
         <GovernmentAgencyDirectory scope="province" place={province.name} />

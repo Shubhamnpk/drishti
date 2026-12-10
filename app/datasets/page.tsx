@@ -1,11 +1,28 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Search, Database, ExternalLink, Building2, FolderKanban, Globe2, Filter } from 'lucide-react'
+import Link from 'next/link'
+import { Search, Database, ExternalLink, Building2, FolderKanban, Globe2, Filter, ArrowRight } from 'lucide-react'
 import { searchDatasets } from '@/lib/opendatanepal'
 import { fetchDataNepalDatasets, fetchDataNepalIndicators, fetchDataNepalPlaces } from '@/lib/datanepal'
 import type { DataNepalDataset } from '@/lib/datanepal'
 import type { CkanDataset } from '@/lib/types'
+
+/** Snapshots and live feeds this site itself maintains, behind its pages. */
+const SITE_DATASETS: { name: string; source: string; refresh: string; href: string; usedOn: string }[] = [
+  { name: 'Elected representatives: House, provincial assemblies, local units and ward committees', source: 'Election Commission of Nepal result feed', refresh: 'Snapshot per election', href: '/leadership', usedOn: 'Leadership, Nepal, district, province and palika pages' },
+  { name: 'House proportional members 2082', source: 'Federal Parliament member registry', refresh: 'Snapshot', href: '/leadership?tier=federal', usedOn: 'Leadership directory and Nepal page tallies' },
+  { name: 'National Assembly members (current staggered terms)', source: 'National Assembly member registry', refresh: 'Snapshot', href: '/leadership?tier=federal&chamber=na', usedOn: 'Leadership directory and Nepal page tallies' },
+  { name: 'Provincial proportional members 2079', source: 'Published assembly lists, checked against ECN party votes', refresh: 'Snapshot', href: '/leadership?tier=provincial', usedOn: 'Leadership directory and province pages' },
+  { name: 'Council of Ministers roster', source: 'Office of the Prime Minister and Council of Ministers', refresh: 'Checked 9 Dec 2026', href: '/nepal', usedOn: 'Nepal page' },
+  { name: 'Economy indicators and forecasts', source: 'World Bank and IMF', refresh: 'Live, daily cache', href: '/economy', usedOn: 'Economy and Nepal pages' },
+  { name: 'Exchange rates (USD/NPR)', source: 'Nepal Rastra Bank', refresh: 'Live, hourly cache', href: '/economy', usedOn: 'Currency figures across the site' },
+  { name: 'NEPSE prices, indices, sector map and history', source: 'yonepse mirror of NEPSE data', refresh: 'Live, 5 min to hourly cache', href: '/market', usedOn: 'Market and company pages' },
+  { name: 'Development projects', source: 'World Bank Projects API and Project Nepal dataset', refresh: 'Live, daily cache', href: '/projects', usedOn: 'Projects and Nepal pages' },
+  { name: 'Disasters, incidents, weather, rivers and earthquakes', source: 'BIPAD, DHM, Open-Meteo and USGS', refresh: 'Live, hourly to twice daily', href: '/environment', usedOn: 'Environment, disasters and place pages' },
+  { name: 'Province and district boundaries (GeoJSON)', source: 'COD-AB boundaries via OCHA HDX', refresh: 'Static snapshot in public/geo', href: '/nepal', usedOn: 'Maps on the Nepal, province and national map pages' },
+  { name: 'Bills before the federal parliament', source: 'Federal Parliament digital portal', refresh: 'Live, hourly cache', href: '/bills', usedOn: 'Bills tracker' },
+]
 
 const CATEGORIES = [
   { id: 'all', label: 'All Data', icon: Database },
@@ -74,7 +91,7 @@ export default function DatasetsPage() {
           </span>
         </div>
         <p className="section-intro">
-          Search Nepal&apos;s open data portal for government, economy, health, education, agriculture, environment and infrastructure datasets. Records are published by public agencies and partner organizations; availability and formats vary by dataset. Many files are downloadable as CSV, and some datasets support the DataStore API.
+          Search Nepal&apos;s open data portal for government, economy, health, education, agriculture, environment and infrastructure datasets. Records are published by public agencies and partner organizations; availability and formats vary by dataset. Many files are downloadable as CSV, and some datasets support the DataStore API. Below the catalogue we also list the datasets this site itself maintains, the snapshots and live feeds behind the leadership, economy, market, map and project pages.
         </p>
 
         <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center', flexWrap: 'wrap', marginTop: '.75rem' }}>
@@ -187,14 +204,40 @@ export default function DatasetsPage() {
               ))}
             </div>
             <p className="text-tertiary" style={{ fontSize: '.66rem', lineHeight: 1.5, margin: '.6rem 0 0' }}>
-              Census 2021, ECN mirrors & WDI series repackaged as static JSON - no key, refreshed from primary sources. Powers the district hierarchy on the Projects tracker.
+              Census 2021, ECN mirrors and WDI series repackaged as static JSON, no key, refreshed from primary sources. Powers the province, district and palika hierarchy, census figures and place joins across the site.
             </p>
           </div>
         )}
 
         <div className="bg-card border border-line-light rounded-md" style={{ marginTop: '1.5rem', padding: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap' }}>
+            <Database size={15} className="text-primary" />
+            <h3 style={{ fontSize: '.9rem', fontWeight: 600, margin: 0 }}>Datasets behind this site</h3>
+            <span className="text-tertiary bg-sunken border border-line-light rounded-[20px]" style={{ fontSize: '.64rem', padding: '.15rem .5rem' }}>
+              {SITE_DATASETS.length} maintained datasets
+            </span>
+          </div>
+          <p className="text-secondary" style={{ fontSize: '.75rem', lineHeight: 1.6, margin: '.5rem 0 0' }}>
+            Snapshots and live feeds maintained by the fetcher scripts in <code>scripts/</code> and the server clients in <code>lib/</code>. Election snapshots are verified before writing: counts must match declared seats, and proportional allocations are recomputed from ECN party votes. Unverified values are never shown.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem', marginTop: '.75rem' }}>
+            {SITE_DATASETS.map(d => (
+              <div key={d.name} className="bg-sunken border border-line-light rounded-[8px]" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem', flexWrap: 'wrap', fontSize: '.74rem', padding: '.5rem .65rem' }}>
+                <div>
+                  <strong style={{ fontWeight: 600 }}>{d.name}</strong>
+                  <span className="text-tertiary" style={{ display: 'block', fontSize: '.66rem' }}>{d.source} · {d.refresh}</span>
+                </div>
+                <Link href={d.href} className="text-button" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: '.7rem', fontWeight: 650, whiteSpace: 'nowrap' }}>
+                  {d.usedOn} <ArrowRight size={12} />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-card border border-line-light rounded-md" style={{ marginTop: '1.5rem', padding: '1rem' }}>
           <h3 style={{ fontSize: '.9rem', fontWeight: 600, marginBottom: '.5rem' }}>About Open Data Nepal</h3>          <p className="text-secondary" style={{ fontSize: '.75rem', lineHeight: 1.6, margin: 0 }}>
-            Open Data Nepal hosts datasets from 51 publishing organizations. Most are available in CSV format, some queryable via the DataStore API. Data covers industry registrations, foreign direct investment, hydropower projects, government budgets, and more.
+            Open Data Nepal hosts datasets from many publishing organizations. Most are available in CSV format, some queryable via the DataStore API. Data covers industry registrations, foreign direct investment, hydropower projects, government budgets, and more.
           </p>
           <a
             href="https://opendatanepal.com"

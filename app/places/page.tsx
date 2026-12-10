@@ -86,6 +86,7 @@ export default function PlacesPage() {
           <span><strong>{PROVINCES.length}</strong> provinces</span>
           <span><strong>{DISTRICTS.length}</strong> districts</span>
           <span><strong>{LOCAL_UNITS.length}</strong> local units</span>
+          <Link href="/nepal" className="text-button">Full Nepal hierarchy <ArrowRight size={13} /></Link>
         </div>
       </section>
 

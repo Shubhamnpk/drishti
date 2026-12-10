@@ -1,0 +1,209 @@
+{
+  "meta": {
+    "label": "Political parties",
+    "note": "Shared party list for every leadership file. Records store partyId (number) instead of repeating the party name; resolve the name here. IDs are assigned by descending frequency in the saved records and must never be renumbered.",
+    "source": "Election Commission of Nepal feeds and the Federal Parliament member registry (see fetch script)"
+  },
+  "parties": [
+    {
+      "id": 1,
+      "name": "नेपाली काँग्रेस",
+      "nameEn": "Nepali Congress"
+    },
+    {
+      "id": 2,
+      "name": "नेपाल कम्युनिष्ट पार्टी (एमाले)",
+      "nameEn": "Nepal Communist Party (UML)"
+    },
+    {
+      "id": 3,
+      "name": "नेपाल कम्युनिष्ट पार्टी (माओवादी केन्द्र)",
+      "nameEn": "Communist Party of Nepal (Maoist Centre)"
+    },
+    {
+      "id": 4,
+      "name": "जनता समाजवादी पार्टी, नेपाल",
+      "nameEn": "Janata Samajbadi Party, Nepal"
+    },
+    {
+      "id": 5,
+      "name": "नेपाल कम्युनिष्ट पार्टी (एकिकृत समाजबादी)",
+      "nameEn": "Communist Party of Nepal (Unified Socialist)"
+    },
+    {
+      "id": 6,
+      "name": "लोकतान्त्रिक समाजवादी पार्टी, नेपाल",
+      "nameEn": "Loktantrik Samajbadi Party, Nepal"
+    },
+    {
+      "id": 7,
+      "name": "स्वतन्त्र",
+      "nameEn": null
+    },
+    {
+      "id": 8,
+      "name": "राष्ट्रिय प्रजातन्त्र पार्टी",
+      "nameEn": "Rastriya Prajantantra Party"
+    },
+    {
+      "id": 9,
+      "name": "राष्ट्रिय जनमोर्चा",
+      "nameEn": "Rastriya Janamorcha"
+    },
+    {
+      "id": 10,
+      "name": "जनमत पार्टी",
+      "nameEn": "Janamat Party"
+    },
+    {
+      "id": 11,
+      "name": "राष्ट्रिय स्वतन्त्र पार्टी",
+      "nameEn": "Rastriya Swatantra Party"
+    },
+    {
+      "id": 12,
+      "name": "नागरिक उन्मुक्ति पार्टी",
+      "nameEn": "Citizens' Liberation Party"
+    },
+    {
+      "id": 13,
+      "name": "नेपाल मजदुर किसान पार्टी",
+      "nameEn": "Nepal Workers and Peasants Party"
+    },
+    {
+      "id": 14,
+      "name": "नेपाल कम्युनिष्ट पार्टी (माओवादी केन्द्र)(एकल चुनाव चिन्ह)",
+      "nameEn": null
+    },
+    {
+      "id": 15,
+      "name": "जनता प्रगतिशिल पार्टी, नेपाल",
+      "nameEn": null
+    },
+    {
+      "id": 16,
+      "name": "नेपाल कम्युनिष्ट पार्टी (एकीकृत मार्क्सवादी लेनिनवादी)",
+      "nameEn": null
+    },
+    {
+      "id": 17,
+      "name": "नेपाली कम्युनिष्ट पार्टी",
+      "nameEn": "Nepali Communist Party"
+    },
+    {
+      "id": 18,
+      "name": "नेपाली काङ्ग्रेस",
+      "nameEn": "Nepali Congress"
+    },
+    {
+      "id": 19,
+      "name": "नेपाली कांग्रेस (बी.पी.)",
+      "nameEn": null
+    },
+    {
+      "id": 20,
+      "name": "संघीय लोकतान्त्रिक राष्ट्रिय मञ्च",
+      "nameEn": null
+    },
+    {
+      "id": 21,
+      "name": "तराइ-मधेश लोकतान्त्रिक पार्टी",
+      "nameEn": null
+    },
+    {
+      "id": 22,
+      "name": "नेपाल जनता पार्टी",
+      "nameEn": null
+    },
+    {
+      "id": 23,
+      "name": "राष्ट्रिय जनमुक्ति पार्टी",
+      "nameEn": null
+    },
+    {
+      "id": 24,
+      "name": "विवेकशील साझा पार्टी",
+      "nameEn": null
+    },
+    {
+      "id": 25,
+      "name": "नेपाल लोकतान्त्रिक पार्टी",
+      "nameEn": null
+    },
+    {
+      "id": 26,
+      "name": "श्रम संस्कृति पार्टी",
+      "nameEn": "Shram Sanskriti Party"
+    },
+    {
+      "id": 27,
+      "name": "बहुजन शक्ति पार्टी",
+      "nameEn": null
+    },
+    {
+      "id": 28,
+      "name": "मंगोल नेशनल अर्गनाइजेसन",
+      "nameEn": null
+    },
+    {
+      "id": 29,
+      "name": "नेपाल सुशासन पार्टी",
+      "nameEn": null
+    },
+    {
+      "id": 30,
+      "name": "बहुजन एकता पार्टी नेपाल",
+      "nameEn": null
+    },
+    {
+      "id": 31,
+      "name": "नेपाल संघीय समाजवादी पार्टी",
+      "nameEn": "Nepal Federal Socialist Party"
+    },
+    {
+      "id": 32,
+      "name": "हाम्रो नेपाली पार्टी",
+      "nameEn": "Our Nepali Party"
+    },
+    {
+      "id": 33,
+      "name": "नेपाल कम्युनिष्ट पार्टी माओवादी समाजवादी",
+      "nameEn": null
+    },
+    {
+      "id": 34,
+      "name": "नेपाल सद्भावना पार्टी",
+      "nameEn": null
+    },
+    {
+      "id": 35,
+      "name": "नेपाल समाजवादी पार्टी(एकल चुनाव चिन्ह)",
+      "nameEn": null
+    },
+    {
+      "id": 36,
+      "name": "उज्यालो नेपाल पार्टी",
+      "nameEn": null
+    },
+    {
+      "id": 37,
+      "name": "जनसमाजवादी पार्टी नेपाल",
+      "nameEn": null
+    },
+    {
+      "id": 38,
+      "name": "नागरिक उन्मुक्ति पार्टी, नेपाल(एकल चुनाव चिन्ह)",
+      "nameEn": null
+    },
+    {
+      "id": 39,
+      "name": "नेपाल संघीय समाजवादी पार्टी(एकल चुनाव चिन्ह)",
+      "nameEn": null
+    },
+    {
+      "id": 40,
+      "name": "स्वाभिमान पार्टी",
+      "nameEn": null
+    }
+  ]
+}

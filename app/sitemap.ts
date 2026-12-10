@@ -6,6 +6,7 @@ import { fetchFundManagers } from '@/lib/mutual-funds'
 import { fetchBills } from '@/lib/parliament'
 import { resolveCompanyFinancials } from '@/lib/financials'
 import { SITE_URL } from '@/lib/site'
+import { PARTY_GROUPS } from '@/lib/leadership'
 
 /** Live feeds move, so the sitemap is refreshed a few times a day. */
 export const revalidate = 21600
@@ -42,7 +43,8 @@ function parseRecordDate(value: string | null | undefined): Date | undefined {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // No lastModified on evergreen hub pages: a build timestamp is not a change.
   const core = [
-    '/', '/companies', '/projects', '/economy', '/market', '/market/brokers', '/market/open-end-funds', '/places', '/map',
+    '/', '/companies', '/projects', '/economy', '/market', '/market/brokers', '/market/open-end-funds', '/places',
+    '/nepal', '/leadership', '/parties', '/map',
     '/procurement', '/bills', '/datasets', '/sources', '/environment', '/disasters', '/calendar', '/releases', '/about', '/news',
   ].map((path) => entry(path, path === '/' ? 1 : 0.8, 'daily'))
 
@@ -63,6 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return entry(`/companies/${slugify(company.name)}`, 0.6, 'monthly', parseRecordDate(lastUpdated))
     }),
     ...projects.map(project => entry(`/projects/${slugify(project.name)}`, 0.6, 'monthly', parseRecordDate(project.updated))),
+    ...PARTY_GROUPS.map(group => entry(`/parties/${group.slug}`, 0.6, 'monthly')),
   ]
 
   // Live families are fetched defensively: one dead upstream must never break

@@ -23,7 +23,7 @@ export default function SourcesPage() {
             <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)', fontWeight: 500, letterSpacing: '-.04em', margin: '.3rem 0 .4rem', lineHeight: 1.05 }}>Nepal public source registry</h1>
           </div>
         </div>
-        <p className="section-intro">These are the official public sources we can index. A source being listed does not mean every document is machine-readable or current.</p>
+        <p className="section-intro">Every public source behind this site, from election results and live market feeds to boundaries, weather and disasters. Election data is stored as verified snapshots; most other feeds are fetched live and cached by how fast they change. A source being listed does not mean every document it publishes is machine-readable.</p>
 
         <div className="source-table">
           {sources.map(s => (
@@ -42,7 +42,7 @@ export default function SourcesPage() {
           <div>
             <p className="eyebrow">NO STABLE API? BUILD AN ADAPTER.</p>
             <h3>Daily data pipeline brief</h3>
-            <p className="muted">Copy this implementation prompt into a Python project to collect, validate, and publish new records every day.</p>
+            <p className="muted">Copy this brief when adding a new feed. It describes the pipeline this site actually uses, from fetch caching and snapshot scripts to the never-guess rules.</p>
           </div>
           <button className="outline-button" onClick={copyPrompt}>
             <Clipboard size={16} /> {copied ? 'Copied' : 'Copy prompt'}

@@ -1,0 +1,66 @@
+import Link from 'next/link'
+import { MapPin } from 'lucide-react'
+import { partyLines, type Leader } from '@/lib/leadership'
+
+const nf = new Intl.NumberFormat('en-IN')
+
+export function initials(name: string): string {
+  const words = name.replace(/[।,]/g, ' ').split(/\s+/).filter(Boolean)
+  if (!words.length) return '?'
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
+  return (words[0].slice(0, 1) + words[words.length - 1].slice(0, 1)).toUpperCase()
+}
+
+export function LeaderAvatar({ leader, size = 'md' }: { leader: Pick<Leader, 'name' | 'nameEn' | 'photo'>; size?: 'sm' | 'md' | 'lg' }) {
+  if (leader.photo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        className={`leader-photo leader-photo-${size}`}
+        src={leader.photo}
+        alt={leader.nameEn ?? leader.name}
+        loading="lazy"
+        width={140}
+        height={170}
+      />
+    )
+  }
+  return (
+    <span className={`leader-photo leader-photo-${size} leader-photo-fallback`} aria-hidden="true">
+      {initials(leader.nameEn ?? leader.name)}
+    </span>
+  )
+}
+
+export function LeaderCard({ leader }: { leader: Leader }) {
+  const lines = partyLines(leader.party)
+  return (
+    <Link href={`/leadership/${leader.id}`} className="leader-card">
+      <LeaderAvatar leader={leader} />
+      <span className="leader-card-body">
+        <span className="leader-card-office">{leader.office}</span>
+        <strong>{leader.name}</strong>
+        {leader.nameEn && leader.nameEn !== leader.name && <span className="leader-card-en">{leader.nameEn}</span>}
+        <span className="leader-card-area">
+          <MapPin size={11} /> {leader.area}
+          {leader.district && leader.district !== leader.area ? `, ${leader.district}` : ''}
+        </span>
+        <span className="leader-card-meta">
+          {leader.party && (
+            <span className="rep-party" title={leader.party}>
+              {lines.map((line, i) => (
+                <span key={i}>{line}</span>
+              ))}
+            </span>
+          )}
+          {leader.unopposed ? (
+            <span className="leader-card-votes">Unopposed</span>
+          ) : leader.votes != null ? (
+            <span className="leader-card-votes">{nf.format(leader.votes)} votes</span>
+          ) : null}
+          {leader.nowMpId && <span className="leader-card-vacant">Seat vacant · now MP</span>}
+        </span>
+      </span>
+    </Link>
+  )
+}

@@ -3636,6 +3636,54 @@ export function findProjectBySlug(slug: string): Project | undefined {
 
 export const sources: Source[] = [
   {
+    "title": "Election Commission Result Feed (2082 federal, 2079 provincial and local)",
+    "publisher": "Election Commission of Nepal",
+    "date": "Election snapshots (2079, 2082 BS)",
+    "type": "Official results",
+    "verified": true,
+    "url": "https://result.election.gov.np/"
+  },
+  {
+    "title": "Federal Parliament Member Registry (2082 House, incl. proportional)",
+    "publisher": "Federal Parliament Secretariat",
+    "date": "Live registry",
+    "type": "Official registry",
+    "verified": true,
+    "url": "https://hr.parliament.gov.np/api/v1/members?getAllMemberDownload=true"
+  },
+  {
+    "title": "National Assembly Member Registry (current staggered terms)",
+    "publisher": "National Assembly Secretariat",
+    "date": "Live registry",
+    "type": "Official registry",
+    "verified": true,
+    "url": "https://na.parliament.gov.np/api/v1/members?getAllMemberDownload=true"
+  },
+  {
+    "title": "Federal Parliament Digital Portal (bills, members, meetings)",
+    "publisher": "Federal Parliament Secretariat",
+    "date": "Live (hourly cache)",
+    "type": "Official portal",
+    "verified": true,
+    "url": "https://digital.parliament.gov.np/bills"
+  },
+  {
+    "title": "Council of Ministers List",
+    "publisher": "Office of the Prime Minister and Council of Ministers",
+    "date": "Checked 9 Dec 2026",
+    "type": "Official list",
+    "verified": true,
+    "url": "https://opmcm.gov.np/pages/ministers-pages-23/"
+  },
+  {
+    "title": "Provincial Assembly Member Lists 2079 (proportional members)",
+    "publisher": "Nepali Wikipedia, second assemblies",
+    "date": "2079 BS assemblies (snapshot)",
+    "type": "Published member lists",
+    "verified": true,
+    "url": "https://ne.wikipedia.org/wiki/प्रदेश_सभा"
+  },
+  {
     "title": "IBN Dispatch - West Seti survey license extension",
     "publisher": "Investment Board Nepal",
     "date": "Feb 2026",
@@ -3805,9 +3853,9 @@ export const sources: Source[] = [
   },
   {
     "title": "HDX - Nepal COD boundaries & population",
-    "publisher": "OCHA / UNFPA via HDX",
-    "date": "Annual (live API)",
-    "type": "API (live)",
+    "publisher": "OCHA / UNFPA via HDX (COD-AB)",
+    "date": "Annual (bundled snapshot in public/geo)",
+    "type": "Static GeoJSON",
     "verified": true,
     "url": "https://data.humdata.org/group/npl"
   },
@@ -3834,7 +3882,63 @@ export const sources: Source[] = [
     "type": "API (live)",
     "verified": true,
     "url": "https://open-meteo.com/"
+  },
+  {
+    "title": "NEPSE Market Data (yonepse mirror)",
+    "publisher": "yonepse community mirror",
+    "date": "Live (hourly cache)",
+    "type": "Mirror (live)",
+    "verified": true,
+    "url": "https://github.com/Shubhamnpk/yonepse"
+  },
+  {
+    "title": "IMF World Economic Outlook",
+    "publisher": "International Monetary Fund",
+    "date": "Annual forecasts (live API)",
+    "type": "API (live)",
+    "verified": true,
+    "url": "https://www.imf.org/en/Publications/WEO"
+  },
+  {
+    "title": "Open Data Nepal (CKAN)",
+    "publisher": "Open Data Nepal",
+    "date": "Live catalogue",
+    "type": "API (live)",
+    "verified": true,
+    "url": "https://opendatanepal.com/"
+  },
+  {
+    "title": "Project Nepal Dataset",
+    "publisher": "Everest Valley (community)",
+    "date": "Live snapshots",
+    "type": "Dataset (live)",
+    "verified": true,
+    "url": "https://github.com/EverestValley/project-nepal"
+  },
+  {
+    "title": "Wikidata and Wikipedia (places, landmarks, summaries)",
+    "publisher": "Wikimedia Foundation",
+    "date": "Live (places and articles)",
+    "type": "API (live)",
+    "verified": true,
+    "url": "https://www.wikidata.org/"
+  },
+  {
+    "title": "Gold, Silver and Fuel Prices",
+    "publisher": "FENEgosida and Nepal Oil Corporation",
+    "date": "Live (daily)",
+    "type": "API (live)",
+    "verified": true,
+    "url": "https://api.fenegosida.org/"
+  },
+  {
+    "title": "Government of Nepal Updates (national portal)",
+    "publisher": "Government of Nepal",
+    "date": "Live",
+    "type": "API (live)",
+    "verified": true,
+    "url": "https://nepal.gov.np/"
   }
 ]
 
-export const prompt = `Build a production Python 3.12 data-ingestion service for a Nepal public accountability dashboard. Create source adapters for MoF (mof.gov.np), FCGO (fcgo.gov.np), PPMO/e-GP (bolpatra.gov.np), NPC, Department of Roads, NRB, Melamchi, NEA, Nepal Telecom, and public-enterprise report pages. Use httpx + BeautifulSoup first, Playwright only when necessary, and pdfplumber/pymupdf with OCR fallback for scanned PDFs. Run daily with APScheduler or cron. Store raw documents with URL, SHA-256 checksum, accessed_at, publication_period, parser_version, and extraction_confidence. Detect changes by checksum, normalize companies, quarterly reports, projects, milestones, budgets, spending, progress, and source records into Postgres tables. Respect robots.txt, rate limits, caching, retries, and a clear User-Agent. Never overwrite history: use idempotent upserts and immutable snapshots. Validate numeric units, fiscal years, NPR currency, duplicate documents, impossible progress values, and conflicting reports. Queue low-confidence/OCR/conflicting records for manual review before publishing. Expose /api/entities, /api/companies/:id/quarters, /api/projects/:id/checklist, /api/sources, and /api/health. Add pytest adapter fixtures, structured JSON logs, fetch failure alerts, parser metrics, and a review UI. Publish only records with provenance and confidence labels; return unavailable instead of guessing.`
+export const prompt = `Build or extend a data adapter for this Nepal accountability dashboard (Next.js, TypeScript, bun). Live feeds are fetched server side with fetch and Next revalidate windows (300s market data up to 86400s reference data); election results are snapshots refreshed by scripts/fetch-ecn-leadership.mjs, which writes JSON into lib/leadership/ and exits 1 on any count or allocation mismatch. Rules: send an explicit descriptive User-Agent; respect rate limits with backoff (the ECN handler 429s above concurrency 4); on a non-200 response return empty so pages degrade instead of crashing; keep the source URL and snapshot date with every record and label provenance in the UI (publisher plus election or period, for example "as of election 2082, source: Election Commission of Nepal"); never invent or fuzzy-match a person's name, and show nothing when a value is unverified; dedupe repeated party totals instead of summing them; verify every count against an independent total (seat counts, a recomputed allocation) before writing; keep all currency symbols and formatting in lib/currency.ts. When a feed has no stable API, scrape server side only and parse stable hooks, not theme-dependent markup. Publish only records with provenance; return unavailable instead of guessing.`

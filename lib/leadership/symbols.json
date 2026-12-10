@@ -1,0 +1,454 @@
+{
+  "meta": {
+    "label": "Election symbols",
+    "note": "Shared symbol list for every leadership file. Records store symbolId (number) instead of repeating the symbol name; resolve the name here. The English label (nameEn) is a gloss of the Nepali symbol name as published by the Election Commission. IDs must never be renumbered, only extended.",
+    "source": "Election Commission of Nepal candidate files (see fetch script)"
+  },
+  "symbols": [
+    {
+      "id": 1,
+      "name": "सूर्य",
+      "nameEn": "Sun"
+    },
+    {
+      "id": 2,
+      "name": "रुख",
+      "nameEn": "Tree"
+    },
+    {
+      "id": 3,
+      "name": "कलम",
+      "nameEn": "Pen"
+    },
+    {
+      "id": 4,
+      "name": "गोलाकारभित्र हँसिया हथौडा",
+      "nameEn": "Hammer and sickle inside a circle"
+    },
+    {
+      "id": 5,
+      "name": "हलो",
+      "nameEn": "Plough"
+    },
+    {
+      "id": 6,
+      "name": "लाउड स्पिकर",
+      "nameEn": "Loudspeaker"
+    },
+    {
+      "id": 7,
+      "name": "लालटिन",
+      "nameEn": "Lantern"
+    },
+    {
+      "id": 8,
+      "name": "ढल्केको छाता",
+      "nameEn": "Tilted umbrella"
+    },
+    {
+      "id": 9,
+      "name": "साइकल",
+      "nameEn": "Bicycle"
+    },
+    {
+      "id": 10,
+      "name": "जेब्रा",
+      "nameEn": "Zebra"
+    },
+    {
+      "id": 11,
+      "name": "लौरो",
+      "nameEn": "Walking stick"
+    },
+    {
+      "id": 12,
+      "name": "मादल",
+      "nameEn": "Madal drum"
+    },
+    {
+      "id": 13,
+      "name": "बिजुलीको चिम",
+      "nameEn": "Electric lamp"
+    },
+    {
+      "id": 14,
+      "name": "काउली",
+      "nameEn": "Cauliflower"
+    },
+    {
+      "id": 15,
+      "name": "पानीको धारा",
+      "nameEn": "Water tap"
+    },
+    {
+      "id": 16,
+      "name": "पिधँ भएको सादा ढकिया",
+      "nameEn": "Plain basket (dhakia) with a base"
+    },
+    {
+      "id": 17,
+      "name": "हाँस",
+      "nameEn": "Duck"
+    },
+    {
+      "id": 18,
+      "name": "दुई सूर्य",
+      "nameEn": "Two suns"
+    },
+    {
+      "id": 19,
+      "name": "दुई रुख",
+      "nameEn": "Two trees"
+    },
+    {
+      "id": 20,
+      "name": "खानेपानीको धारा",
+      "nameEn": "Drinking water tap"
+    },
+    {
+      "id": 21,
+      "name": "दुई गोलाकारभित्र हँसिया हथौडा",
+      "nameEn": "Two hammer-and-sickle in circles"
+    },
+    {
+      "id": 22,
+      "name": "दुई वटा हलो",
+      "nameEn": "Two ploughs"
+    },
+    {
+      "id": 23,
+      "name": "खरायो",
+      "nameEn": "Rabbit"
+    },
+    {
+      "id": 24,
+      "name": "कोदालो बोकेको किसान",
+      "nameEn": "Farmer carrying a spade"
+    },
+    {
+      "id": 25,
+      "name": "दुई वटा ढल्केको छाता",
+      "nameEn": "Two tilted umbrellas"
+    },
+    {
+      "id": 26,
+      "name": "गुलाफको फुल",
+      "nameEn": "Rose flower"
+    },
+    {
+      "id": 27,
+      "name": "दुई वटा लाउड स्पिकर",
+      "nameEn": "Two loudspeakers"
+    },
+    {
+      "id": 28,
+      "name": "दुई साइकल",
+      "nameEn": "Two bicycles"
+    },
+    {
+      "id": 29,
+      "name": "दुई कोदालो बोकेको किसान",
+      "nameEn": "Two farmers carrying spades"
+    },
+    {
+      "id": 30,
+      "name": "कमलको फूल",
+      "nameEn": "Lotus flower"
+    },
+    {
+      "id": 31,
+      "name": "दुई वटा कमलको फूल",
+      "nameEn": "Two lotus flowers"
+    },
+    {
+      "id": 32,
+      "name": "पुतली",
+      "nameEn": "Butterfly"
+    },
+    {
+      "id": 33,
+      "name": "घर",
+      "nameEn": "House"
+    },
+    {
+      "id": 34,
+      "name": "भूईकटर",
+      "nameEn": "Pineapple"
+    },
+    {
+      "id": 35,
+      "name": "जग",
+      "nameEn": "Jug"
+    },
+    {
+      "id": 36,
+      "name": "दुई जग",
+      "nameEn": "Two jugs"
+    },
+    {
+      "id": 37,
+      "name": "गिलास",
+      "nameEn": "Glass"
+    },
+    {
+      "id": 38,
+      "name": "दुई गिलास",
+      "nameEn": "Two glasses"
+    },
+    {
+      "id": 39,
+      "name": "कैँची",
+      "nameEn": "Scissors"
+    },
+    {
+      "id": 40,
+      "name": "मुढा",
+      "nameEn": "Log"
+    },
+    {
+      "id": 41,
+      "name": "दुई वटा कैंची",
+      "nameEn": "Two pairs of scissors"
+    },
+    {
+      "id": 42,
+      "name": "दुई वटा कलम",
+      "nameEn": "Two pens"
+    },
+    {
+      "id": 43,
+      "name": "कुखुराको भाले",
+      "nameEn": "Rooster"
+    },
+    {
+      "id": 44,
+      "name": "दुई वटा मुढा",
+      "nameEn": "Two logs"
+    },
+    {
+      "id": 45,
+      "name": "ब्याडमिन्टन कर्क",
+      "nameEn": "Badminton shuttlecock"
+    },
+    {
+      "id": 46,
+      "name": "आँप",
+      "nameEn": "Mango"
+    },
+    {
+      "id": 47,
+      "name": "दुई वटा खानेपानीको धारा",
+      "nameEn": "Two drinking water taps"
+    },
+    {
+      "id": 48,
+      "name": "दुई वटा पुतली",
+      "nameEn": "Two butterflies"
+    },
+    {
+      "id": 49,
+      "name": "दुई वटा लौरो",
+      "nameEn": "Two walking sticks"
+    },
+    {
+      "id": 50,
+      "name": "दाप सहितको खुकुरी",
+      "nameEn": "Khukuri in its sheath"
+    },
+    {
+      "id": 51,
+      "name": "दुई वटा दाप सहितको खुकुरी",
+      "nameEn": "Two khukuris in sheaths"
+    },
+    {
+      "id": 52,
+      "name": "दुई वटा गुलाफको फूल",
+      "nameEn": "Two rose flowers"
+    },
+    {
+      "id": 53,
+      "name": "लाल्टिन",
+      "nameEn": "Lantern"
+    },
+    {
+      "id": 54,
+      "name": "दुई घर",
+      "nameEn": "Two houses"
+    },
+    {
+      "id": 55,
+      "name": "दुई वटा खरायो",
+      "nameEn": "Two rabbits"
+    },
+    {
+      "id": 56,
+      "name": "दुई वटा आँप",
+      "nameEn": "Two mangoes"
+    },
+    {
+      "id": 57,
+      "name": "दुई वटा लालटिन",
+      "nameEn": "Two lanterns"
+    },
+    {
+      "id": 58,
+      "name": "दुई वटा हाँस",
+      "nameEn": "Two ducks"
+    },
+    {
+      "id": 59,
+      "name": "दुई मादल",
+      "nameEn": "Two madal drums"
+    },
+    {
+      "id": 60,
+      "name": "महिला पुरुष",
+      "nameEn": "Woman and man"
+    },
+    {
+      "id": 61,
+      "name": "दुई वटा पञ्जा छाप",
+      "nameEn": "Two hand prints"
+    },
+    {
+      "id": 62,
+      "name": "पञ्जाछाप",
+      "nameEn": "Hand print"
+    },
+    {
+      "id": 63,
+      "name": "लोककला कोरिएको गाग्रोमा आँपको कलश र त्यस माथि नरिवल",
+      "nameEn": "Coconut on a mango kalash in a folk-art etched pitcher"
+    },
+    {
+      "id": 64,
+      "name": "दुई वटा जेब्रा",
+      "nameEn": "Two zebras"
+    },
+    {
+      "id": 65,
+      "name": "दुई लोककला कोरिएको गाग्रोमा आँपको पात भएको कलश र त्यस माथि नरिवल",
+      "nameEn": "Two coconut-topped mango-leaf kalash in folk-art etched pitchers"
+    },
+    {
+      "id": 66,
+      "name": "दुई वटा पिँध भएको ढकिया",
+      "nameEn": "Two plain baskets (dhakia) with bases"
+    },
+    {
+      "id": 67,
+      "name": "दुई हात जोडेको नमस्कार",
+      "nameEn": "Folded-hands greeting (namaskar)"
+    },
+    {
+      "id": 68,
+      "name": "करुवा",
+      "nameEn": "Water pitcher (karuwa)"
+    },
+    {
+      "id": 69,
+      "name": "दुई वटा करुवा",
+      "nameEn": "Two water pitchers"
+    },
+    {
+      "id": 70,
+      "name": "बस",
+      "nameEn": "Bus"
+    },
+    {
+      "id": 71,
+      "name": "दुई वटा भुइँकटहर",
+      "nameEn": "Two pineapples"
+    },
+    {
+      "id": 72,
+      "name": "घण्टाघर",
+      "nameEn": "Clock tower"
+    },
+    {
+      "id": 73,
+      "name": "सातवटा खुडकिला भएको भर्‍याङ",
+      "nameEn": "Ladder with seven rungs"
+    },
+    {
+      "id": 74,
+      "name": "दुई वटा सातवटा खुड्किला भएको भर्‌याङ",
+      "nameEn": "Two ladders with seven rungs"
+    },
+    {
+      "id": 75,
+      "name": "सेतो पृष्ठभुमिमा रातो पाँचकुने तारा",
+      "nameEn": "Red five-pointed star on a white background"
+    },
+    {
+      "id": 76,
+      "name": "दुई वटा दुई हात जोडेको नमस्कार",
+      "nameEn": "Two folded-hands greetings"
+    },
+    {
+      "id": 77,
+      "name": "तराजु",
+      "nameEn": "Balance scale"
+    },
+    {
+      "id": 78,
+      "name": "दुई वटा तराजु",
+      "nameEn": "Two balance scales"
+    },
+    {
+      "id": 79,
+      "name": "आधा खोसेलो निकालिएको मकैको घोगा",
+      "nameEn": "Maize cob, half husked"
+    },
+    {
+      "id": 80,
+      "name": "दुई वटा आधा खोसेलो निकालिएको मकैको घोगा",
+      "nameEn": "Two maize cobs, half husked"
+    },
+    {
+      "id": 81,
+      "name": "सुर्य",
+      "nameEn": "Sun"
+    },
+    {
+      "id": 82,
+      "name": "अँजुलीमा रहेको माटो",
+      "nameEn": "Soil in cupped hands"
+    },
+    {
+      "id": 83,
+      "name": "घण्टी",
+      "nameEn": "Bell"
+    },
+    {
+      "id": 84,
+      "name": "पाँचकुने तारा",
+      "nameEn": "Five-pointed star"
+    },
+    {
+      "id": 85,
+      "name": "बाली बोकेको महिलाको आकृति",
+      "nameEn": "Figure of a woman carrying crops"
+    },
+    {
+      "id": 86,
+      "name": "बलिरहेको बिजुलीको चिम",
+      "nameEn": "Lit electric lamp"
+    },
+    {
+      "id": 87,
+      "name": "जीप",
+      "nameEn": "Jeep"
+    },
+    {
+      "id": 88,
+      "name": "त्रिभुज",
+      "nameEn": "Triangle"
+    },
+    {
+      "id": 89,
+      "name": "चकिया (जाँतो)",
+      "nameEn": "Millstone (hand mill)"
+    }
+  ]
+}

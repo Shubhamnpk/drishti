@@ -76,12 +76,12 @@ async function getLocalBody(id) {
 
 /** Devanagari-insensitive key: no spaces, no nasals, no vowel signs, ASCII digits. */
 function fold(value) {
-  return (value ?? '')
+  return String(value ?? '')
+    .replace(/\s*जिल्ला$/, '')
     .replace(/[\u0901-\u0903\u093C]/g, '') // chandrabindu, anusvara, visarga, nukta
-    .replace(/[\u093E-\u094D\u0962\u0963]/g, '') // matras, virama, vocalic signs
+    .replace(/[\u093D\u093E-\u094D\u0962\u0963]/g, '') // matras, virama, avagraha, vocalic signs
     .replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)))
     .replace(/\s+/g, '')
-    .replace(/जिल्ला$/, '')
     .trim()
 }
 
@@ -215,7 +215,6 @@ async function worker(queue) {
 
     const stateNe = stateNeById.get(districtParentById.get(body.parentId)) ?? null
     const kind = ourUnit.place_type
-    const recordKey = `${districtKey(ourUnit.parent_name_en)}:${ourUnit.slug}`
 
     output[recordKey] = {
       district: ourUnit.parent_name_en,
@@ -279,8 +278,8 @@ console.log(`matched ${matched.size}/${localBodies.length} units, ${candidatesRe
 if (unmatched.length) console.log(`unmatched ${unmatched.length}:`, unmatched.slice(0, 8).map(u => `${u.ecnName} (${u.districtNe})`).join(', '))
 if (failures.length) console.log(`failed ${failures.length}:`, failures.slice(0, 8).map(u => `${u.name} (${u.reason})`).join(', '))
 
-const missing = ourUnits.filter(u => !matched.has(u.slug))
-if (missing.length) console.log(`our units with no ECN row ${missing.length}:`, missing.slice(0, 8).map(u => u.name_en).join(', '))
+const missing = ourUnits.filter(u => !matched.has(`${districtKey(u.parent_name_en)}:${u.slug}`))
+if (missing.length) console.log(`our units with no ECN row ${missing.length}:`, missing.slice(0, 8).map(u => `${u.name_en} (${u.parent_name_en})`).join(', '))
 
 if (!REPORT_ONLY) {
   const sorted = Object.fromEntries(Object.entries(output).sort(([a], [b]) => a.localeCompare(b)))
@@ -289,5 +288,5 @@ if (!REPORT_ONLY) {
   console.log(`wrote ${OUT_FILE} (${(json.length / 1024 / 1024).toFixed(2)} MB, ${Object.keys(sorted).length} units)`)
 }
 
-const sample = output.lalitpur ?? Object.values(output)[0]
-console.log('\nsample:', JSON.stringify(sample, null, 1).slice(0, 800))
+const sample = output['lalitpur:lalitpur'] ?? Object.values(output)[0]
+console.log('\nsample:', JSON.stringify(sample, null, 1).slice(0, 900))

@@ -19,6 +19,8 @@ import { skyKind, pm25Band } from '@/lib/condition'
 import { WeatherIcon } from '@/components/weather-icon'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
+import { LocalLeadershipCard } from '@/components/leadership-strip'
+import { localLeadership } from '@/lib/leadership'
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
 
@@ -30,6 +32,10 @@ export default function PalikaPage() {
   const palikaSlug = String(params?.palika ?? '')
   const district = useMemo(() => findDistrict(districtSlug), [districtSlug])
   const palika = useMemo(() => (district ? findPalika(district.name, palikaSlug) : undefined), [district, palikaSlug])
+  const leadership = useMemo(
+    () => (district && palika ? localLeadership(district.name, palika.slug) : null),
+    [district, palika],
+  )
 
   const [census, setCensus] = useState<PalikaCensus | null>(null)
   const [area, setArea] = useState<PlaceArea | null>(null)
@@ -182,6 +188,8 @@ export default function PalikaPage() {
         <Stat icon={<Mountain size={15} />} label="Area" value={area?.areaSqKm != null ? `${area.areaSqKm.toFixed(1)} km²` : 'N/A'} note={KIND_LABEL[palika.kind]} />
       </section>
 
+      <LocalLeadershipCard record={leadership} name={palika.name} />
+
       <div className="place-two">
         <section className="panel place-about">
           <div className="panel-head"><h3><BookOpen size={16} /> About {palika.name}</h3></div>
@@ -200,7 +208,7 @@ export default function PalikaPage() {
           {weather ? (
             <>
               <div className="place-wx-now">
-                <span className="wx-halo"><WeatherIcon kind={skyKind(condition)} size={62} /></span>
+                <span className="wx-halo"><WeatherIcon kind={skyKind(condition)} size={42} /></span>
                 <div>
                   <strong>{weather.temperature_2m != null ? `${Math.round(weather.temperature_2m)}°C` : 'N/A'}</strong>
                   <span>{condition}</span>
