@@ -3,16 +3,18 @@ import Link from 'next/link'
 import { Search } from 'lucide-react'
 import { ALL_LEADERS, PARTY_GROUPS, type LeaderTier, type PartyGroup } from '@/lib/leadership'
 import { PARTY_LOGO_SOURCE } from '@/lib/party-branding'
+import { pageMetadata } from '@/lib/seo'
 import { PartyCard, TIER_ORDER, TIER_SHORT, tierCounts } from '@/components/party-card'
 import { SmoothFilterForm } from '@/components/smooth-filter-form'
 
 const nf = new Intl.NumberFormat('en-IN')
 
-export const metadata: Metadata = {
-  title: 'Political parties in office · Drishti',
+export const metadata: Metadata = pageMetadata({
+  title: 'Political parties in office in Nepal',
   description:
-    'Every political party and grouping that holds elected office in Nepal, with leader counts by house, provincial assembly and local tier, party logos and colours.',
-}
+    'Every political party and grouping that holds elected office in Nepal, with leader counts by house, provincial assembly and local tier, party logos, colours and election symbols.',
+  path: '/parties',
+})
 
 type PartySort = 'count' | 'name' | LeaderTier
 

@@ -5696,24 +5696,53 @@ a.leader-vacant-tag:hover { text-decoration: underline; }
 
 /* /nepal hierarchy page. */
 .nepal-kinds, .nepal-province { margin-bottom: 1.25rem; }
+/* Compact province collapse rows: seven slim rows instead of seven tall
+   empty panels, with tighter district cards when opened. */
+.nepal-province { margin-bottom: .5rem; padding: .65rem .9rem; }
 .nepal-kind-row { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .8rem; }
-.nepal-province > .panel-head h2 { font-family: var(--font-serif); font-weight: 500; font-size: 1.45rem; letter-spacing: -.02em; margin: 0; }
-.nepal-districts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .7rem; margin-top: 1rem; }
-.nepal-district { background: var(--bg-sunken); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: .7rem .8rem .55rem; }
+.nepal-province > .panel-head h2 { font-family: var(--font-serif); font-weight: 500; font-size: 1.05rem; letter-spacing: -.02em; margin: 0; }
+.nepal-province .place-fold-inner { margin-top: .35rem; }
+.nepal-province .place-fold[open] > summary { margin-bottom: .5rem; padding-bottom: .4rem; }
+.nepal-districts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; margin-top: .65rem; }
+.nepal-district { background: var(--bg-sunken); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: .55rem .7rem .45rem; }
 .nepal-district-head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
-.nepal-district-head strong { font-size: .95rem; }
+.nepal-district-head strong { font-size: .88rem; }
 .nepal-district-head > span { font-size: .68rem; color: var(--text-tertiary); white-space: nowrap; }
-.nepal-palikas { margin-top: .45rem; border-top: 1px solid var(--border-light); padding-top: .45rem; }
-.nepal-palikas summary { cursor: pointer; font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
-.nepal-palikas ul { list-style: none; margin: .45rem 0 .25rem; padding: 0; display: grid; gap: .15rem; }
-.nepal-palikas li a { font-size: .8rem; color: var(--text-secondary); text-decoration: none; }
+.nepal-palikas { margin-top: .35rem; border-top: 1px solid var(--border-light); padding-top: .35rem; }
+.nepal-palikas summary { cursor: pointer; font-size: .66rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
+.nepal-palikas ul { list-style: none; margin: .35rem 0 .15rem; padding: 0; display: grid; gap: .1rem; }
+.nepal-palikas li a { font-size: .76rem; color: var(--text-secondary); text-decoration: none; }
 .nepal-palikas li a:hover { color: var(--accent); text-decoration: underline; }
 .nepal-palikas li small { color: var(--text-tertiary); font-size: .68rem; }
 
 /* /nepal cabinet and leadership panels. */
+/* Panel title icons share the heading line on every /nepal panel (block svg
+   under Tailwind preflight otherwise drops the icon to its own row). */
+.nepal-cabinet .panel-head h3, .nepal-leadership .panel-head h3,
+.nepal-map-panel .panel-head h3, .nepal-explore .panel-head h3 {
+  display: inline-flex; align-items: center; gap: .4rem;
+}
 .nepal-cabinet, .nepal-leadership, .nepal-admin { margin-bottom: 1.25rem; }
 .nepal-pm { margin-top: .8rem; }
 .nepal-pm .rep-person strong { font-size: 1.05rem; }
+/* Featured Prime Minister card: warm accent wash so the head of government
+   reads differently from the minister grid below it. */
+.nepal-pm-card {
+  display: flex; align-items: center; gap: 1rem; margin-top: .9rem;
+  padding: .85rem 1rem; border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, var(--accent-light), var(--bg-sunken) 62%);
+}
+.nepal-pm-photo img {
+  display: block; width: 78px; height: 94px; object-fit: cover;
+  border-radius: 10px; border: 1px solid var(--border-light); background: var(--bg-elevated);
+}
+.nepal-pm-body { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.nepal-pm-role { margin: 0; color: var(--accent); font-size: .6rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.nepal-pm-body .rep-name-link strong { font-family: var(--font-serif); font-size: 1.3rem; font-weight: 500; letter-spacing: -.03em; }
+.nepal-pm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; margin-top: .3rem; color: var(--text-tertiary); font-size: .7rem; }
+.nepal-pm-days { color: var(--text-secondary); }
+.nepal-pm-days b { font-family: var(--font-serif); font-size: 1rem; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; margin-right: .2rem; }
 .nepal-ministers {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: .5rem; margin-top: .8rem;
@@ -5729,17 +5758,70 @@ a.leader-vacant-tag:hover { text-decoration: underline; }
 .nepal-minister .rep-person { align-items: flex-start; flex-wrap: nowrap; }
 .nepal-minister .rep-person > div { display: grid; gap: .08rem; min-width: 0; }
 
-/* /nepal map and explore panels. */
+/* /nepal leadership tier cards: one card per tier with a big total, party
+   colour tally chips and a pinned link, replacing the loose subhead stacks. */
+.nepal-leadership-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-top: .9rem; }
+.nepal-lead-card {
+  display: flex; flex-direction: column; gap: .55rem;
+  background: var(--bg-sunken); border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg); padding: .9rem 1rem;
+}
+.nepal-lead-card-head { display: flex; align-items: flex-start; gap: .6rem; }
+.nepal-lead-icon {
+  display: inline-flex; padding: .45rem; border-radius: 10px; flex-shrink: 0;
+  background: var(--bg-elevated); border: 1px solid var(--border-light); color: var(--accent);
+}
+.nepal-lead-card-head h4 { margin: 0; font-size: .98rem; font-weight: 650; color: var(--text); }
+.nepal-lead-card-head p { margin: .12rem 0 0; font-size: .72rem; color: var(--text-tertiary); }
+.nepal-lead-total { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex-shrink: 0; }
+.nepal-lead-total strong {
+  font-family: var(--font-serif); font-size: 1.55rem; font-weight: 500; line-height: 1;
+  color: var(--text); font-variant-numeric: tabular-nums;
+}
+.nepal-lead-total small { margin-top: .2rem; font-size: .6rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.nepal-party-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.nepal-party-chip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  font-size: .72rem; color: var(--text-secondary); text-decoration: none;
+  background: var(--bg-elevated); border: 1px solid var(--border-light);
+  border-radius: 999px; padding: .22rem .6rem; transition: border-color .15s ease, color .15s ease;
+}
+.nepal-party-chip:hover { border-color: var(--accent); color: var(--text); }
+.nepal-party-chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+.nepal-party-more { border-style: dashed; font-weight: 600; background: none; cursor: pointer; font-family: inherit; }
+.nepal-party-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.nepal-lead-note { margin: 0; font-size: .74rem; line-height: 1.55; color: var(--text-secondary); }
+.nepal-lead-more { margin-top: auto; align-self: flex-start; }
+@media (max-width: 900px) {
+  .nepal-leadership-grid { grid-template-columns: 1fr; }
+}
+
+/* /nepal map and explore panels. Admin sits beside the map on desktop and
+   stacks below it only on narrow screens; the map box flexes to the shared
+   row height instead of fixing both panels at their own heights. */
+.nepal-admin-map { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: .75rem; align-items: stretch; margin-bottom: 1.25rem; }
+.nepal-admin-map > section { margin-bottom: 0; min-width: 0; }
+.nepal-admin-map .nepal-map-panel { display: flex; flex-direction: column; }
+.nepal-admin-map .place-map-box { flex: 1; height: auto; min-height: 300px; }
+@media (max-width: 1020px) {
+  .nepal-admin-map { grid-template-columns: 1fr; }
+  .nepal-admin-map .place-map-box { flex: none; height: 300px; }
+}
 .nepal-map-panel, .nepal-explore { margin-bottom: 1.25rem; }
 .nepal-explore-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; margin-top: .8rem; }
 .nepal-explore-card {
-  position: relative; display: grid; gap: .15rem;
+  position: relative; display: flex; flex-direction: column; gap: .15rem;
   background: var(--bg-sunken); border: 1px solid var(--border-light);
-  border-radius: var(--radius-md); padding: .6rem .75rem; text-decoration: none;
+  border-radius: var(--radius-md); padding: .7rem .8rem; text-decoration: none;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.nepal-explore-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.nepal-explore-icon {
+  display: inline-flex; align-self: flex-start; padding: .4rem; margin-bottom: .25rem;
+  border-radius: 8px; background: var(--accent-light); color: var(--accent);
 }
 .nepal-explore-card strong { font-size: .85rem; color: var(--text); }
-.nepal-explore-card span { font-size: .78rem; color: var(--text-secondary); line-height: 1.45; padding-right: 1.1rem; }
-.nepal-explore-card:hover { border-color: var(--accent); }
+.nepal-explore-note { font-size: .78rem; color: var(--text-secondary); line-height: 1.45; padding-right: 1.1rem; }
 .nepal-explore-card:hover strong { color: var(--accent); }
-.nepal-explore-arrow { position: absolute; top: .65rem; right: .65rem; color: var(--text-tertiary); }
-.nepal-explore-card:hover .nepal-explore-arrow { color: var(--accent); }
+.nepal-explore-arrow { position: absolute; top: .8rem; right: .8rem; color: var(--text-tertiary); transition: transform .15s ease, color .15s ease; }
+.nepal-explore-card:hover .nepal-explore-arrow { color: var(--accent); transform: translateX(2px); }

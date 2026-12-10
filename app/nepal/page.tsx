@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import {
-  ArrowLeft, ArrowRight, BookOpen, Building2, ChevronDown, Cloud, Compass, ExternalLink, GraduationCap,
-  HeartPulse, Home, Landmark, MapPin, Maximize2, Mountain, Users,
+  ArrowLeft, ArrowRight, BookOpen, Building2, CalendarDays, ChartLine, ChevronDown, Cloud, Compass,
+  Construction, Database, ExternalLink, FileText, GraduationCap, HeartPulse, Home, Landmark, Leaf,
+  Map as MapIcon, MapPin, Maximize2, Mountain, Newspaper, ScrollText, TrendingUp, TriangleAlert, Users,
 } from 'lucide-react'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
 import {
@@ -11,14 +12,17 @@ import {
 } from '@/lib/places'
 import { PROVINCE_INFO } from '@/lib/province-info'
 import {
-  HOR_2082, HOR_PR_2082, NATIONAL_ASSEMBLY, PA_2079, PA_PR_2079, leaderById, leadershipCounts, partyShort,
+  HOR_2082, HOR_PR_2082, NATIONAL_ASSEMBLY, PA_2079, PA_PR_2079, leaderById, leadersByTier, leadershipCounts,
+  partyGroupLabel, partyShort, partySlugForLabel,
 } from '@/lib/leadership'
+import { partyBranding } from '@/lib/party-branding'
 import { CABINET_AS_OF, CABINET_SOURCE, MINISTERS, PRIME_MINISTER } from '@/lib/cabinet'
-import { fetchEconomyPeople, type WbDataPoint } from '@/lib/api'
+import { fetchWhoNpl, WHO_CODES } from '@/lib/who'
 import { fetchCurrentPm25, fetchCurrentWeather, NEPAL_DISTRICT_CENTERS } from '@/lib/meteo'
 import { pm25Band, skyKind } from '@/lib/condition'
 import { WeatherIcon } from '@/components/weather-icon'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
+import { NepalTallyChips } from '@/components/nepal-tally-chips'
 import { NepalMap } from '@/components/nepal-map-lazy'
 import { pageMetadata } from '@/lib/seo'
 
@@ -33,6 +37,37 @@ export const revalidate = 3600
 
 const nf = new Intl.NumberFormat('en-IN')
 
+/** National Statistics Office, National Population and Housing Census 2021 key findings. Verified counts only. */
+const CENSUS_POPULATION = 29164578
+const CENSUS_LITERACY_RATE = 76.2
+const CENSUS_DENSITY = 198
+
+/** Life expectancy is not a Census 2021 key figure, so it comes from the WHO
+ *  Global Health Observatory series instead (both sexes, Nepal). */
+function latestPoint(points: { year: string; value: number | null }[] | undefined): { year: string; value: number } | null {
+  const real = (points ?? []).filter((point): point is { year: string; value: number } => typeof point.value === 'number' && Boolean(point.year))
+  if (!real.length) return null
+  return real.reduce((best, point) => (Number(point.year) > Number(best.year) ? point : best), real[0])
+}
+
+/** Whole days served since a cabinet start date, counted to the day the page
+ *  was rendered. Dates in lib/cabinet.ts are the published OPMCM dates. */
+function daysInOffice(since: string, asOf: Date): number {
+  const start = new Date(`${since} UTC`)
+  if (Number.isNaN(start.getTime())) return 0
+  return Math.max(0, Math.floor((asOf.getTime() - start.getTime()) / 86_400_000))
+}
+
+function officeSpan(days: number): string {
+  if (days < 1) return 'less than a day'
+  if (days < 60) return `${days} day${days === 1 ? '' : 's'}`
+  const months = Math.floor(days / 30.44)
+  if (months < 12) return `${months} month${months === 1 ? '' : 's'}`
+  const years = Math.floor(months / 12)
+  const rest = months % 12
+  return `${years} year${years === 1 ? '' : 's'}${rest ? ` ${rest} month${rest === 1 ? '' : 's'}` : ''}`
+}
+
 const KIND_COLOR = {
   metropolitan: 'var(--accent)',
   sub_metropolitan: '#1a9e7a',
@@ -41,12 +76,6 @@ const KIND_COLOR = {
 } as const
 
 const KIND_LABEL_ORDER = ['metropolitan', 'sub_metropolitan', 'municipality', 'rural_municipality'] as const
-
-/** Latest point in a World Bank series (highest year wins, order independent). */
-function latest(points: WbDataPoint[] | undefined): WbDataPoint | null {
-  if (!points?.length) return null
-  return points.reduce((best, point) => (Number(point.year) > Number(best.year) ? point : best), points[0])
-}
 
 function Stat({ icon, label, value, note }: { icon: ReactNode; label: string; value: string; note?: string }) {
   return (
@@ -59,25 +88,38 @@ function Stat({ icon, label, value, note }: { icon: ReactNode; label: string; va
   )
 }
 
-const EXPLORE_LINKS: { href: string; title: string; note: string }[] = [
-  { href: '/economy', title: 'Economy', note: 'Growth, inflation, debt, trade and jobs indicators from the World Bank and IMF' },
-  { href: '/projects', title: 'Development projects', note: 'World Bank projects active across Nepal, by province and sector' },
-  { href: '/market', title: 'NEPSE market', note: 'Benchmark index, sector heatmap and the full company board' },
-  { href: '/environment', title: 'Environment', note: 'Live weather, air quality, river levels and earthquake feeds' },
-  { href: '/disasters', title: 'Disasters and incidents', note: 'BIPAD alerts, incidents and losses by district' },
-  { href: '/map', title: 'National map', note: 'Infrastructure, hydropower and hazards on one interactive map' },
-  { href: '/bills', title: 'Parliament bills', note: 'Bills before the federal parliament and their status' },
-  { href: '/procurement', title: 'Procurement', note: 'Public procurement notices from government agencies' },
-  { href: '/agencies', title: 'Government agencies', note: 'Ministries, departments and commissions directory' },
-  { href: '/datasets', title: 'Open datasets', note: 'The data catalogue behind this site, with sources' },
-  { href: '/news', title: 'News', note: 'Current headlines from Nepali media' },
-  { href: '/calendar', title: 'Calendar', note: 'Upcoming events, deadlines and public dates' },
+/** Build the chip props on the server (slug and colour are not derivable in
+ *  the client), then hand them to the client component that lazily renders
+ *  the long tail behind "+N more". */
+function TallyChips({ tally }: { tally: [string, number][] }) {
+  return (
+    <NepalTallyChips
+      chips={tally.map(([label, seats]) => {
+        const slug = partySlugForLabel(label)
+        return { label, seats, href: `/parties/${slug}`, color: partyBranding(slug).color }
+      })}
+    />
+  )
+}
+
+const EXPLORE_LINKS = [
+  { href: '/economy', title: 'Economy', note: 'Growth, inflation, debt, trade and jobs indicators from the World Bank and IMF', icon: TrendingUp },
+  { href: '/projects', title: 'Development projects', note: 'World Bank projects active across Nepal, by province and sector', icon: Construction },
+  { href: '/market', title: 'NEPSE market', note: 'Benchmark index, sector heatmap and the full company board', icon: ChartLine },
+  { href: '/environment', title: 'Environment', note: 'Live weather, air quality, river levels and earthquake feeds', icon: Leaf },
+  { href: '/disasters', title: 'Disasters and incidents', note: 'BIPAD alerts, incidents and losses by district', icon: TriangleAlert },
+  { href: '/map', title: 'National map', note: 'Infrastructure, hydropower and hazards on one interactive map', icon: MapIcon },
+  { href: '/bills', title: 'Parliament bills', note: 'Bills before the federal parliament and their status', icon: ScrollText },
+  { href: '/procurement', title: 'Procurement', note: 'Public procurement notices from government agencies', icon: FileText },
+  { href: '/agencies', title: 'Government agencies', note: 'Ministries, departments and commissions directory', icon: Building2 },
+  { href: '/datasets', title: 'Open datasets', note: 'The data catalogue behind this site, with sources', icon: Database },
+  { href: '/news', title: 'News', note: 'Current headlines from Nepali media', icon: Newspaper },
+  { href: '/calendar', title: 'Calendar', note: 'Upcoming events, deadlines and public dates', icon: CalendarDays },
 ]
 
 export default async function NepalPage() {
-  const [wiki, people, areasResult, weather, pm25, daily, provinceAttractions] = await Promise.all([
+  const [wiki, areasResult, weather, pm25, daily, provinceAttractions, lifeExpSeries] = await Promise.all([
     fetchWikiSummary('Nepal'),
-    fetchEconomyPeople().catch(() => null),
     fetchPlaceAreas().catch(() => ({ provinces: {}, districts: {}, palikas: {} }) as PlaceAreas),
     fetchCurrentWeather(NEPAL_DISTRICT_CENTERS.Kathmandu).catch(() => null),
     fetchCurrentPm25(NEPAL_DISTRICT_CENTERS.Kathmandu).catch(() => null),
@@ -88,21 +130,27 @@ export default async function NepalPage() {
         return info ? fetchProvinceAttractions(info.wikidata, 8).catch(() => []) : Promise.resolve([])
       }),
     ).catch(() => PROVINCES.map(() => [])),
+    fetchWhoNpl(WHO_CODES.LIFE_EXPECTANCY, 30).catch(() => []),
   ])
-
-  const pop = latest(people?.population)
-  const literacy = latest(people?.literacy)
-  const lifeExpectancy = latest(people?.lifeExpectancy)
 
   const districtAreas = DISTRICTS.map(d => areasResult.districts[d.slug]?.areaSqKm ?? null)
   const totalArea = districtAreas.filter((v): v is number => v != null && v > 0).reduce((sum, v) => sum + v, 0)
-  const density = pop && totalArea > 0 ? pop.value! / totalArea : null
+  const lifeExp = latestPoint(lifeExpSeries)
 
   // Every cabinet member is also a House member (FPTP or PR), so lib/cabinet.ts
   // carries the verified join into the leadership directory for photo, seat and party.
   const pmLeader = leaderById(PRIME_MINISTER.leaderId)
 
   const counts = leadershipCounts()
+  const cabinetAsOf = new Date()
+
+  // Local tier party tally, merged by the same short label as the other tiers.
+  const localTallyMap = new Map<string, number>()
+  for (const leader of leadersByTier('local')) {
+    const label = partyGroupLabel(leader)
+    localTallyMap.set(label, (localTallyMap.get(label) ?? 0) + 1)
+  }
+  const localTally = [...localTallyMap.entries()].sort((a, b) => b[1] - a[1])
 
   // Combined party tallies across constituency and proportional seats, keyed
   // by the short label so spelling variants of the same party merge.
@@ -188,7 +236,7 @@ export default async function NepalPage() {
             <span className="place-tag">{DISTRICTS.length} districts</span>
             <span className="place-tag">{nf.format(LOCAL_UNITS.length)} local units</span>
             {totalArea > 0 && <span className="place-tag">{nf.format(Math.round(totalArea))} km²</span>}
-            {pop && <span className="place-tag">Population {pop.year}</span>}
+            <span className="place-tag">Population · Census 2021</span>
           </div>
         </div>
         {wiki?.image && (
@@ -201,11 +249,11 @@ export default async function NepalPage() {
       </section>
 
       <section className="place-stats province-facts">
-        <Stat icon={<Users size={15} />} label="Population" value={pop?.value ? nf.format(Math.round(pop.value)) : 'N/A'} note={pop ? `World Bank ${pop.year}` : 'World Bank'} />
-        <Stat icon={<GraduationCap size={15} />} label="Adult literacy" value={literacy?.value != null ? `${literacy.value.toFixed(1)}%` : 'N/A'} note={literacy ? `World Bank ${literacy.year}` : ''} />
-        <Stat icon={<HeartPulse size={15} />} label="Life expectancy" value={lifeExpectancy?.value != null ? `${lifeExpectancy.value.toFixed(1)} years` : 'N/A'} note={lifeExpectancy ? `World Bank ${lifeExpectancy.year}` : ''} />
+        <Stat icon={<Users size={15} />} label="Population" value={nf.format(CENSUS_POPULATION)} note="Census 2021" />
+        <Stat icon={<GraduationCap size={15} />} label="Literacy rate" value={`${CENSUS_LITERACY_RATE}%`} note="Census 2021" />
+        <Stat icon={<HeartPulse size={15} />} label="Life expectancy" value={lifeExp ? `${lifeExp.value.toFixed(1)} years` : 'N/A'} note={lifeExp ? `WHO ${lifeExp.year}` : 'WHO'} />
         <Stat icon={<Mountain size={15} />} label="Area" value={totalArea > 0 ? `${nf.format(Math.round(totalArea))} km²` : 'N/A'} note="77 districts summed" />
-        <Stat icon={<MapPin size={15} />} label="Density" value={density != null ? `${nf.format(Math.round(density))}/km²` : 'N/A'} note={pop ? `Population ${pop.year}` : ''} />
+        <Stat icon={<MapPin size={15} />} label="Density" value={`${CENSUS_DENSITY}/km²`} note="Census 2021" />
         <Stat icon={<Building2 size={15} />} label="Local units" value={nf.format(LOCAL_UNITS.length)} note={`${kindCounts.find(k => k.kind === 'metropolitan')?.count ?? 0} metropolitan`} />
       </section>
 
@@ -267,30 +315,33 @@ export default async function NepalPage() {
           <span className="place-tag">Government of Nepal · {CABINET_AS_OF}</span>
         </div>
 
-        <article className="rep-row nepal-pm">
-          <div className="rep-person">
+        <article className="nepal-pm-card">
+          <div className="nepal-pm-photo">
             {pmLeader?.photo && (
-              <Link href={`/leadership/${pmLeader.id}`} className="rep-photo-link" aria-label={`${PRIME_MINISTER.name} profile`}>
+              <Link href={`/leadership/${pmLeader.id}`} aria-label={`${PRIME_MINISTER.name} profile`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="rep-photo" src={pmLeader.photo} alt="" width={140} height={170} />
+                <img src={pmLeader.photo} alt="" width={140} height={170} />
               </Link>
             )}
-            <div>
-              {pmLeader ? (
-                <Link href={`/leadership/${pmLeader.id}`} className="rep-name-link">
-                  <strong>{PRIME_MINISTER.name}</strong>
-                </Link>
-              ) : (
+          </div>
+          <div className="nepal-pm-body">
+            <p className="nepal-pm-role">Prime Minister{PRIME_MINISTER.alsoHolds ? ` · also ${PRIME_MINISTER.alsoHolds}` : ''}</p>
+            {pmLeader ? (
+              <Link href={`/leadership/${pmLeader.id}`} className="rep-name-link">
                 <strong>{PRIME_MINISTER.name}</strong>
-              )}
-              <small>
-                Prime Minister{PRIME_MINISTER.alsoHolds ? `, also ${PRIME_MINISTER.alsoHolds}` : ''} · in office since{' '}
-                {PRIME_MINISTER.tookOffice}
-                {pmLeader ? ` · MP for ${pmLeader.area}` : ''}
-              </small>
+              </Link>
+            ) : (
+              <strong>{PRIME_MINISTER.name}</strong>
+            )}
+            <div className="nepal-pm-meta">
+              <span className="nepal-pm-days">
+                <b>{daysInOffice(PRIME_MINISTER.tookOffice, cabinetAsOf)}</b> days in office
+              </span>
+              <span>Since {PRIME_MINISTER.tookOffice}</span>
+              {pmLeader && <span>{pmLeader.id.startsWith('pr-') ? 'PR MP' : 'MP'} · {pmLeader.area}</span>}
+              <span className="place-tag">{pmLeader ? partyShort(pmLeader.party) : 'RSP'}</span>
             </div>
           </div>
-          <span className="place-tag">{pmLeader ? partyShort(pmLeader.party) : 'RSP'}</span>
         </article>
 
         <div className="nepal-ministers">
@@ -316,6 +367,7 @@ export default async function NepalPage() {
                     <span>{minister.portfolio.replace(/^Minister of /, '')}</span>
                     <small>
                       {leader ? `${leader.id.startsWith('pr-') ? 'PR MP' : 'MP'} · ${leader.area} · ` : ''}Since {minister.tookOffice}
+                      {` · ${officeSpan(daysInOffice(minister.tookOffice, cabinetAsOf))}`}
                     </small>
                   </div>
                 </div>
@@ -342,67 +394,90 @@ export default async function NepalPage() {
           <Link href="/leadership" className="text-button">All elected leaders <ArrowRight size={13} /></Link>
         </div>
 
-        <h4 className="rep-subhead">Federal: House of Representatives (2082 BS)</h4>
-        <div className="rep-tally">
-          {federalTally.map(([label, seats]) => (
-            <span key={label} className="rep-tally-item">
-              <b>{seats}</b> {label}
-            </span>
-          ))}
-        </div>
-        <p className="rep-note">
-          All {counts.federal} seats: {counts.federalFptp} constituency winners from the Election Commission and{' '}
-          {counts.federalPr} proportional members from the Federal Parliament member registry. The commission
-          publishes proportional party votes but no elected proportional names, so the registry is the source
-          for those.{' '}
-          <Link href="/leadership?tier=federal" className="text-button">Federal members <ArrowRight size={12} /></Link>
-        </p>
+        <div className="nepal-leadership-grid">
+          <article className="nepal-lead-card">
+            <div className="nepal-lead-card-head">
+              <span className="nepal-lead-icon"><Landmark size={17} /></span>
+              <div>
+                <h4>House of Representatives</h4>
+                <p>Federal parliament · 2082 BS</p>
+              </div>
+              <span className="nepal-lead-total"><strong>{counts.federal}</strong><small>seats</small></span>
+            </div>
+            <TallyChips tally={federalTally} />
+            <p className="nepal-lead-note">
+              {counts.federalFptp} constituency winners from the Election Commission · {counts.federalPr}{' '}
+              proportional members from the Federal Parliament registry, which the commission does not publish
+              names for.
+            </p>
+            <Link href="/leadership?tier=federal" className="text-button nepal-lead-more">Federal members <ArrowRight size={12} /></Link>
+          </article>
 
-        <h4 className="rep-subhead">National Assembly (upper house, staggered terms)</h4>
-        <div className="rep-tally">
-          {nationalTally.map(([label, seats]) => (
-            <span key={label} className="rep-tally-item">
-              <b>{seats}</b> {label}
-            </span>
-          ))}
-          {nationalNominated > 0 && (
-            <span className="rep-tally-item">
-              <b>{nationalNominated}</b> Nominated
-            </span>
-          )}
-        </div>
-        <p className="rep-note">
-          {counts.nationalAssembly} of {counts.nationalAssemblySeats} seats are filled in the current registry
-          list: {counts.nationalAssembly - nationalNominated} elected on staggered six-year terms and{' '}
-          {nationalNominated} nominated. Source: National Assembly secretariat member registry. The registry
-          publishes no election symbol or vote count, so none is shown for upper house members.{' '}
-          <Link href="/leadership?tier=federal&chamber=na" className="text-button">National Assembly members <ArrowRight size={12} /></Link>
-        </p>
+          <article className="nepal-lead-card">
+            <div className="nepal-lead-card-head">
+              <span className="nepal-lead-icon"><Building2 size={17} /></span>
+              <div>
+                <h4>National Assembly</h4>
+                <p>Upper house · staggered terms</p>
+              </div>
+              <span className="nepal-lead-total">
+                <strong>{counts.nationalAssembly}</strong>
+                <small>of {counts.nationalAssemblySeats} seats</small>
+              </span>
+            </div>
+            <TallyChips
+              tally={
+                nationalNominated > 0
+                  ? [...nationalTally, ['Nominated', nationalNominated] as [string, number]].sort((a, b) => b[1] - a[1])
+                  : nationalTally
+              }
+            />
+            <p className="nepal-lead-note">
+              {counts.nationalAssembly - nationalNominated} elected on six-year terms · {nationalNominated}{' '}
+              nominated. Source: National Assembly secretariat registry, which publishes no election symbols or
+              vote counts.
+            </p>
+            <Link href="/leadership?tier=federal&chamber=na" className="text-button nepal-lead-more">National Assembly members <ArrowRight size={12} /></Link>
+          </article>
 
-        <h4 className="rep-subhead">Provincial assemblies (2079 BS, still current)</h4>
-        <div className="rep-tally">
-          {provincialTally.map(([label, seats]) => (
-            <span key={label} className="rep-tally-item">
-              <b>{seats}</b> {label}
-            </span>
-          ))}
-        </div>
-        <p className="rep-note">
-          {counts.provincial} elected members across the seven assemblies: {counts.provincialFptp} constituency
-          winners from the Election Commission and {counts.provincialPr} proportional members from the published
-          assembly lists, cross-checked against the commission&apos;s provincial proportional party votes.{' '}
-          <Link href="/leadership?tier=provincial" className="text-button">Provincial members <ArrowRight size={12} /></Link>
-        </p>
+          <article className="nepal-lead-card">
+            <div className="nepal-lead-card-head">
+              <span className="nepal-lead-icon"><Users size={17} /></span>
+              <div>
+                <h4>Provincial assemblies</h4>
+                <p>Seven assemblies · 2079 BS, still current</p>
+              </div>
+              <span className="nepal-lead-total"><strong>{counts.provincial}</strong><small>members</small></span>
+            </div>
+            <TallyChips tally={provincialTally} />
+            <p className="nepal-lead-note">
+              {counts.provincialFptp} constituency winners from the Election Commission · {counts.provincialPr}{' '}
+              proportional members from the published assembly lists.
+            </p>
+            <Link href="/leadership?tier=provincial" className="text-button nepal-lead-more">Provincial members <ArrowRight size={12} /></Link>
+          </article>
 
-        <h4 className="rep-subhead">Local government (2079 BS)</h4>
-        <p className="rep-note" style={{ marginTop: 0 }}>
-          {nf.format(counts.local)} elected local office-holders: mayors and chairpersons, deputies, ward
-          chairpersons and ward members (open, female and dalit female) in all 753 units.{' '}
-          <Link href="/leadership?tier=local" className="text-button">Local leaders <ArrowRight size={12} /></Link>
-          {counts.vacant > 0 && <> · {counts.vacant} local seats are marked vacant because the holder moved to parliament.</>}
-        </p>
+          <article className="nepal-lead-card">
+            <div className="nepal-lead-card-head">
+              <span className="nepal-lead-icon"><Home size={17} /></span>
+              <div>
+                <h4>Local government</h4>
+                <p>2079 BS · all {LOCAL_UNITS.length} local units</p>
+              </div>
+              <span className="nepal-lead-total"><strong>{nf.format(counts.local)}</strong><small>office-holders</small></span>
+            </div>
+            <TallyChips tally={localTally} />
+            <p className="nepal-lead-note">
+              Mayors and chairpersons, deputies, ward chairpersons and ward members (open, female and dalit
+              female) across all {LOCAL_UNITS.length} units.
+              {counts.vacant > 0 && <> {counts.vacant} seats are marked vacant because the holder moved to parliament.</>}
+            </p>
+            <Link href="/leadership?tier=local" className="text-button nepal-lead-more">Local leaders <ArrowRight size={12} /></Link>
+          </article>
+        </div>
       </section>
 
+      <div className="nepal-admin-map">
       <section className="panel province-admin nepal-admin">
         <div className="panel-head"><h3><Building2 size={16} /> Administration</h3></div>
         <dl className="province-admin-list">
@@ -432,7 +507,7 @@ export default async function NepalPage() {
             </span>
           ))}
         </div>
-        <p className="province-admin-label">Metropolitan &amp; sub-metropolitan</p>
+        <p className="province-admin-label">Metropolitan &amp; sub-metropolitan · {metroUnits.length}</p>
         <div className="province-unit-chips">
           {metroUnits.map(unit => {
             const district = DISTRICTS.find(d => d.name === unit.district)
@@ -483,6 +558,27 @@ export default async function NepalPage() {
           province. Select a pin for its Wikipedia summary, or open a district marker for that district page.
         </p>
       </section>
+      </div>
+
+      {popularPlaces.length > 0 && (
+        <section className="place-nearby nepal-popular" aria-labelledby="nepal-popular-title">
+          <div className="section-heading province-section-head">
+            <h2 id="nepal-popular-title">Popular places in Nepal</h2>
+            <span className="muted">Most linked landmarks and destinations · marked on the map above</span>
+          </div>
+          <div className="nearby-grid">
+            {popularPlaces.slice(0, 12).map(place => (
+              <a key={place.title} href={place.url} target="_blank" rel="noreferrer" className="nearby-card">
+                {place.image && <img src={place.image} alt={place.title} loading="lazy" />}
+                <div>
+                  <strong>{place.title}</strong>
+                  {place.extract && <p>{place.extract.length > 180 ? `${place.extract.slice(0, 177)}…` : place.extract}</p>}
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="province-districts-section" aria-labelledby="nepal-hierarchy-title">
         <div className="section-heading province-section-head">
@@ -555,18 +651,23 @@ export default async function NepalPage() {
           <h3 id="nepal-explore-title"><Compass size={16} /> Explore Nepal in depth</h3>
         </div>
         <div className="nepal-explore-grid">
-          {EXPLORE_LINKS.map(link => (
-            <Link key={link.href} href={link.href} className="nepal-explore-card">
-              <strong>{link.title}</strong>
-              <span>{link.note}</span>
-              <ArrowRight size={14} className="nepal-explore-arrow" />
-            </Link>
-          ))}
+          {EXPLORE_LINKS.map(link => {
+            const Icon = link.icon
+            return (
+              <Link key={link.href} href={link.href} className="nepal-explore-card">
+                <span className="nepal-explore-icon"><Icon size={16} /></span>
+                <strong>{link.title}</strong>
+                <span className="nepal-explore-note">{link.note}</span>
+                <ArrowRight size={14} className="nepal-explore-arrow" />
+              </Link>
+            )
+          })}
         </div>
       </section>
 
       <p className="place-sources">
-        Sources: population, literacy and life expectancy via World Bank · area summed from DataNepal district areas ·
+        Sources: population, literacy rate and density via National Statistics Office Census 2021
+        key findings · life expectancy via the WHO Global Health Observatory · area summed from DataNepal district areas ·
         capital weather via Open-Meteo · text and image via Wikipedia / Wikimedia Commons · Council of Ministers via
         the Office of the Prime Minister and Council of Ministers ({CABINET_AS_OF}) · elected leaders via the Election
         Commission of Nepal result feed (federal 2082 BS; provincial and local 2079 BS), with proportional members

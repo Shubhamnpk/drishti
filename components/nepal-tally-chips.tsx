@@ -1,0 +1,47 @@
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+
+export type NepalTallyChip = { label: string; seats: number; href: string; color: string }
+
+/**
+ * Party tally chips for one /nepal leadership card. The top five parties
+ * render immediately; the rest stay unrendered until the reader expands
+ * them, so the collapsed card pays nothing for the long tail.
+ */
+export function NepalTallyChips({ chips }: { chips: NepalTallyChip[] }) {
+  const [expanded, setExpanded] = useState(false)
+  const top = chips.slice(0, 5)
+  const rest = chips.slice(5)
+
+  const renderChip = (chip: NepalTallyChip) => (
+    <Link
+      key={chip.label}
+      href={chip.href}
+      className="nepal-party-chip"
+      title={`${chip.label}: ${chip.seats} seats`}
+      aria-label={`${chip.label}: ${chip.seats} seats, open party page`}
+    >
+      <i className="nepal-party-dot" style={{ background: chip.color }} />
+      <b>{chip.seats}</b> {chip.label}
+    </Link>
+  )
+
+  return (
+    <div className="nepal-party-chips">
+      {top.map(renderChip)}
+      {expanded && rest.map(renderChip)}
+      {rest.length > 0 && (
+        <button
+          type="button"
+          className="nepal-party-chip nepal-party-more"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(value => !value)}
+        >
+          {expanded ? 'Show less' : `+${rest.length} more`}
+        </button>
+      )}
+    </div>
+  )
+}

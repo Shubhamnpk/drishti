@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, ExternalLink, Flag, Landmark, MapPin, Users, Vote } from 'lucide-react'
 import { LeaderAvatar } from '@/components/leader-card'
 import { LeaderPhotoLightbox } from '@/components/leader-photo-lightbox'
+import { pageMetadata } from '@/lib/seo'
 import {
   leaderById,
   leadersByTier,
@@ -36,15 +37,17 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
   const leader = leaderById(id)
-  if (!leader) return { title: 'Leader not found · Drishti' }
+  if (!leader) return { title: 'Leader not found', robots: { index: false, follow: true } }
   const name = leader.nameEn ?? leader.name
-  return {
-    title: `${name} · ${leader.office} · Drishti`,
+  return pageMetadata({
+    title: `${name}, ${leader.office}`,
     description: leader.nominated
       ? `${name}, ${leader.office} for ${leader.area}. Nominated member of the National Assembly, term ends ${leader.termEnd ?? 'not published'}, source ${leader.sourceLabel}.`
       : `${name}, ${leader.office} for ${leader.area}${leader.party ? `, ${leader.party}` : ''}. Elected in the ${leader.election.toLowerCase()}, source ${leader.sourceLabel}.`,
-    openGraph: leader.photo ? { images: [{ url: leader.photo }] } : undefined,
-  }
+    path: `/leadership/${leader.id}`,
+    image: leader.photo ?? undefined,
+    imageAlt: `${name} official portrait`,
+  })
 }
 
 /** Party page for a short party label, when that grouping has a page. */

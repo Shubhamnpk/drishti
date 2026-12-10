@@ -30,7 +30,7 @@ const navGroups: NavGroup[] = [
     items: [
       { href: '/leadership', label: 'Leadership', desc: 'House, provincial assemblies, local units & wards', icon: Vote },
       { href: '/parties', label: 'Political parties', desc: 'Every party in office', icon: Flag },
-      { href: '/bills', label: 'Bills', desc: 'Parliament bill journeys & official PDFs', icon: ScrollText },
+      { href: '/bills', label: 'Bills', desc: 'Parliament bill journeys', icon: ScrollText },
       { href: '/agencies', label: 'Government agencies', desc: 'Federal, provincial, district & municipal offices', icon: Building2 },
     ],
   },
@@ -38,7 +38,7 @@ const navGroups: NavGroup[] = [
     label: 'Places',
     blurb: 'Provinces, districts and the map',
     items: [
-      { href: '/nepal', label: 'Nepal hierarchy', desc: 'Province, district, palika: the whole country', icon: MapPin },
+      { href: '/nepal', label: 'Nepal', desc: 'the whole country', icon: MapPin },
       { href: '/places', label: 'Provinces & districts', desc: '7 provinces, 77 districts, all local units', icon: MapPin },
       { href: '/map', label: 'National map', desc: 'Live atlas of Nepal', icon: Map },
     ],

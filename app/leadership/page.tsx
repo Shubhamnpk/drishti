@@ -1,5 +1,7 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Landmark, Search, Vote } from 'lucide-react'
+import { pageMetadata } from '@/lib/seo'
 import { LeaderCard } from '@/components/leader-card'
 import { LeaderFilterSelect } from '@/components/leader-filter-select'
 import { LeaderParliamentDots } from '@/components/leader-parliament-dots'
@@ -19,6 +21,13 @@ import {
 import { PROVINCES } from '@/lib/geo-constants'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = pageMetadata({
+  title: 'Nepal leadership directory: MPs, provincial assemblies and local offices',
+  description:
+    'Every elected office in Nepal in one place: the House of Representatives, National Assembly, all seven provincial assemblies and the 753 local governments, with party tallies and filters by chamber, party, province and gender.',
+  path: '/leadership',
+})
 
 const PAGE_SIZE = 72
 

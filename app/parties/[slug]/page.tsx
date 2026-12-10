@@ -14,6 +14,7 @@ import {
   type LeaderTier,
 } from '@/lib/leadership'
 import { PARTY_LOGO_SOURCE, partyBranding } from '@/lib/party-branding'
+import { pageMetadata } from '@/lib/seo'
 import { PROVINCES } from '@/lib/geo-constants'
 import { LeaderCard } from '@/components/leader-card'
 import { PartyLogo, TIER_ORDER, TIER_SHORT, tierCounts } from '@/components/party-card'
@@ -47,10 +48,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const tierLine = TIER_ORDER.filter(tier => counts[tier] > 0)
     .map(tier => `${nf.format(counts[tier])} ${TIER_SHORT[tier].toLowerCase()}`)
     .join(', ')
-  return {
-    title: `${group.label} · ${nf.format(group.count)} leaders in office · Drishti`,
+  return pageMetadata({
+    title: `${group.label}: ${nf.format(group.count)} leaders in office`,
     description: `${group.label} holds ${nf.format(group.count)} elected offices in Nepal (${tierLine}). Members, symbols and provinces, from the Drishti leadership directory.`,
-  }
+    path: `/parties/${group.slug}`,
+  })
 }
 
 function pct(count: number, total: number): string {

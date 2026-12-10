@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { companies, projects, slugify } from '@/lib/data'
-import { DISTRICTS, PROVINCES } from '@/lib/geo-constants'
+import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
 import { fetchNepseSectorMap, fetchNepseStocks, fetchNepseTopBrokers } from '@/lib/nepse'
 import { fetchFundManagers } from '@/lib/mutual-funds'
 import { fetchBills } from '@/lib/parliament'
@@ -41,22 +41,60 @@ function parseRecordDate(value: string | null | undefined): Date | undefined {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // No lastModified on evergreen hub pages: a build timestamp is not a change.
-  const core = [
-    '/', '/companies', '/projects', '/economy', '/market', '/market/brokers', '/market/open-end-funds', '/places',
-    '/nepal', '/leadership', '/parties', '/map',
-    '/procurement', '/bills', '/datasets', '/sources', '/environment', '/disasters', '/calendar', '/releases', '/about', '/news',
-  ].map((path) => entry(path, path === '/' ? 1 : 0.8, 'daily'))
+  // Crawl cadence is set from what actually moves each page, not a blanket
+  // "daily". Google ignores changefreq outright (lastmod is the only hint it
+  // trusts) and Bing treats it as weak, but a sitemap that calls a 2021 census
+  // page "daily" trains every other engine to recrawl what cannot have changed.
+  // Daily: live feeds and today's numbers. Weekly: rebuilt on deploy or a slow
+  // feed. Monthly: bundled election and directory records that only move when
+  // we ship a new dataset — these are the pages a crawler can safely skip.
+  const corePages: Array<[path: string, priority: number, freq: Entry['changeFrequency']]> = [
+    ['/', 1, 'daily'],
+    ['/market', 0.8, 'daily'],
+    ['/news', 0.8, 'daily'],
+    ['/nepal', 0.8, 'daily'],
+    ['/bills', 0.8, 'daily'],
+    ['/environment', 0.8, 'daily'],
+    ['/disasters', 0.8, 'daily'],
+    ['/economy', 0.7, 'daily'],
+    ['/companies', 0.8, 'weekly'],
+    ['/projects', 0.8, 'weekly'],
+    ['/places', 0.8, 'weekly'],
+    ['/map', 0.7, 'weekly'],
+    ['/procurement', 0.7, 'weekly'],
+    ['/calendar', 0.6, 'weekly'],
+    ['/releases', 0.6, 'weekly'],
+    ['/market/brokers', 0.6, 'weekly'],
+    ['/market/open-end-funds', 0.6, 'weekly'],
+    ['/leadership', 0.7, 'monthly'],
+    ['/parties', 0.7, 'monthly'],
+    ['/agencies', 0.6, 'monthly'],
+    ['/datasets', 0.6, 'monthly'],
+    ['/sources', 0.5, 'monthly'],
+    ['/about', 0.5, 'monthly'],
+  ]
+  const core = corePages.map(([path, priority, freq]) => entry(path, priority, freq))
 
   // The floor sheet is a live contract feed that changes every session, so it
   // gets a modest crawl hint instead of competing with the stable hubs.
-  core.push(entry('/market/floor-sheet', 0.5, 'weekly'))
+  core.push(entry('/market/floor-sheet', 0.4, 'weekly'))
 
-  // Provinces and districts only. The 753 palika pages are thin directory
-  // stubs and stay reachable from /places and their district page.
+  // Provinces, districts and their local units. Palika profiles carry census,
+  // map, weather and the elected local roster, so they are worth listing now
+  // that they are no longer bare stubs. They get a monthly hint and no
+  // lastModified: a 2021 census vintage is not a date the page changed.
+  // The /districts and /provinces hubs are redirects to /places, so they are
+  // deliberately absent — a sitemap should only carry final URLs.
   const places = [
-    ...PROVINCES.map(({ slug }) => entry(`/provinces/${slug}`, 0.7, 'weekly')),
-    ...DISTRICTS.map(({ slug }) => entry(`/districts/${slug}`, 0.6, 'weekly')),
+    // Province and district profiles are census and boundary records: the
+    // elected roster changes once every five years, the census once a decade.
+    // Monthly is already generous.
+    ...PROVINCES.map(({ slug }) => entry(`/provinces/${slug}`, 0.6, 'monthly')),
+    ...DISTRICTS.map(({ slug }) => entry(`/districts/${slug}`, 0.5, 'monthly')),
+    ...LOCAL_UNITS.flatMap(unit => {
+      const district = DISTRICTS.find((item) => item.name === unit.district)
+      return district ? [entry(`/districts/${district.slug}/${unit.slug}`, 0.4, 'monthly')] : []
+    }),
   ]
 
   const entities = [
@@ -93,7 +131,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       stocks.value.map(stock => (sectors.value[stock.symbol.toUpperCase()] ?? stock.sector ?? 'Others').trim()),
     )
     for (const sector of populated) {
-      market.push(entry(`/market/sector/${encodeURIComponent(sector)}`, 0.5, 'daily'))
+      // The open-end funds are not a traded sector: that URL redirects to
+      // /market/open-end-funds, so it must not be advertised here.
+      if (/open[-_ ]?end/i.test(sector)) continue
+      // Prices move every session, but a sector page is a stable set of
+      // constituents: weekly is the honest hint, not daily.
+      market.push(entry(`/market/sector/${encodeURIComponent(sector)}`, 0.4, 'weekly'))
     }
   }
 
@@ -101,15 +144,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     brokerFeed.status === 'fulfilled'
       ? brokerFeed.value
           .filter(broker => Number.isFinite(broker.memberCode) && broker.memberCode > 0)
-          .map(broker => entry(`/market/brokers/${broker.memberCode}`, 0.5, 'daily'))
+          .map(broker => entry(`/market/brokers/${broker.memberCode}`, 0.4, 'weekly'))
       : []
 
   const funds: Entry[] =
     fundManagers.status === 'fulfilled'
       ? [
-          entry('/market/open-end-funds/managers', 0.6, 'daily'),
-          ...fundManagers.value.map(manager => entry(`/market/open-end-funds/managers/${manager.slug}`, 0.5, 'weekly')),
-          ...fundManagers.value.flatMap(manager => manager.openEnd.map(fund => entry(`/market/open-end-funds/${fund.symbol}`, 0.5, 'daily'))),
+          entry('/market/open-end-funds/managers', 0.6, 'weekly'),
+          ...fundManagers.value.map(manager => entry(`/market/open-end-funds/managers/${manager.slug}`, 0.5, 'monthly')),
+          ...fundManagers.value.flatMap(manager => manager.openEnd.map(fund => entry(`/market/open-end-funds/${fund.symbol}`, 0.4, 'weekly'))),
         ]
       : []
 
@@ -118,7 +161,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // these URLs only exist because we publish them.
   const bills: Entry[] =
     billsFeed.status === 'fulfilled'
-      ? billsFeed.value.map(bill => entry(`/bills/${bill.id}`, 0.6, 'weekly', parseRecordDate(bill.registeredDate)))
+      ? billsFeed.value.map(bill => entry(`/bills/${bill.id}`, 0.6, 'daily', parseRecordDate(bill.registeredDate)))
       : []
 
   return [...core, ...places, ...entities, ...market, ...brokers, ...funds, ...bills]
