@@ -1,37 +1,145 @@
+// Leader panels for the place pages.
+//
+// These used to import `lib/leadership` directly, which statically pulls in
+// every election file — including the 11.6 MB local-election dataset — so all
+// 831 province, district and palika pages shipped it to the browser even when
+// nobody opened the fold. The panels now render only the summary, and ask
+// `/api/leaders` for that one place the first time a reader opens it.
+//
+// Nothing here imports a data module at runtime: only the feed types, which
+// are erased. Keep it that way, or the bundle saving disappears.
+
+'use client'
+
 import Link from 'next/link'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, ChevronDown, Landmark, Vote } from 'lucide-react'
-import {
-  leaderById,
-  leadersByTier,
-  movedToParliament,
-  partyLines,
-  partyShort,
-  provinceSeatTally,
-  sortLeaders,
-  type HorConstituency,
-  type Leader,
-  type LeaderTier,
-  type LocalLeadership,
-  type LocalPerson,
-  type WardMember,
-} from '@/lib/leadership'
+import type { FeedPerson, LeaderChip, PalikaLeadersFeed, PlaceLeadersFeed } from '@/lib/leader-feed'
 
 const nf = new Intl.NumberFormat('en-IN')
 const plural = (count: number | null | undefined) => (count === 1 ? 'candidate' : 'candidates')
 
-function PartyBadge({ party }: { party: string | null }) {
-  if (!party) return null
+type FeedState = 'idle' | 'loading' | 'ready' | 'error'
+
+/** Fetch once, on first open. Reopening the fold never refetches. */
+function useLeaderFeed<T>(url: string) {
+  const [data, setData] = useState<T | null>(null)
+  const [state, setState] = useState<FeedState>('idle')
+  const started = useRef(false)
+  const load = useCallback(() => {
+    if (started.current) return
+    started.current = true
+    setState('loading')
+    fetch(url)
+      .then(response => {
+        if (!response.ok) throw new Error(String(response.status))
+        return response.json() as Promise<T>
+      })
+      .then(json => {
+        setData(json)
+        setState('ready')
+      })
+      .catch(() => setState('error'))
+  }, [url])
+  return { data, state, load }
+}
+
+function FeedError({ what }: { what: string }) {
   return (
-    <span className="rep-party" title={party}>
-      {partyLines(party).map((line, i) => (
+    <p className="rep-note">
+      Could not load {what}. The full lists are in the{' '}
+      <Link href="/leadership" className="text-button">leadership directory</Link>.
+    </p>
+  )
+}
+
+/**
+ * Shaped placeholders, so the fold has something to show while the feed
+ * lands on a slow connection instead of an empty box. They mirror the real
+ * rows and chips closely enough that the swap does not jump.
+ */
+function CouncilSkeleton() {
+  return (
+    <div className="rep-list" aria-busy="true" aria-label="Loading council record">
+      {[0, 1].map(row => (
+        <div key={row} className="rep-row">
+          <div className="rep-seat">
+            <span className="sk" style={{ width: 84, height: 10 }} />
+            <span className="sk" style={{ width: 52, height: 8, marginTop: 3 }} />
+          </div>
+          <div className="rep-person">
+            <span className="sk" style={{ width: '58%', maxWidth: 168, height: 12 }} />
+            <span className="sk" style={{ width: '40%', maxWidth: 120, height: 9 }} />
+            <span className="sk" style={{ width: 68, height: 9 }} />
+          </div>
+          <div className="rep-votes">
+            <span className="sk" style={{ width: 46, height: 12 }} />
+            <span className="sk" style={{ width: 30, height: 8 }} />
+          </div>
+          <div className="rep-runner">
+            <span className="sk" style={{ width: '70%', maxWidth: 140, height: 9 }} />
+            <span className="sk" style={{ width: 76, height: 9 }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TallySkeleton() {
+  return (
+    <div className="rep-tally" aria-hidden="true">
+      {[74, 96, 112].map(width => (
+        <span key={width} className="sk" style={{ width, height: 22, borderRadius: 999 }} />
+      ))}
+    </div>
+  )
+}
+
+function PreviewSkeleton() {
+  return (
+    <div aria-hidden="true" style={{ marginTop: '.9rem' }}>
+      <span className="sk" style={{ width: 190, height: 11 }} />
+      <div className="rep-grid">
+        {[0, 1, 2, 3, 4, 5].map(i => (
+          <div key={i} className="rep-chip">
+            <span className="sk" style={{ width: '52%', height: 8 }} />
+            <span className="sk" style={{ width: '82%', height: 12, marginTop: 2 }} />
+            <span className="sk" style={{ width: '64%', height: 9 }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function LeadersSkeleton({ tally = true }: { tally?: boolean }) {
+  return (
+    <div aria-busy="true" aria-label="Loading leaders">
+      {tally && (
+        <>
+          <span className="sk" style={{ width: 158, height: 11, marginTop: '.9rem' }} />
+          <TallySkeleton />
+        </>
+      )}
+      <PreviewSkeleton />
+      <PreviewSkeleton />
+    </div>
+  )
+}
+
+function PartyBadge({ lines }: { lines: string[] }) {
+  if (!lines.length) return null
+  return (
+    <span className="rep-party">
+      {lines.map((line, i) => (
         <span key={i}>{line}</span>
       ))}
     </span>
   )
 }
 
-function VoteCount({ person }: { person: LocalPerson }) {
+function VoteCount({ person }: { person: FeedPerson }) {
   if (person.unopposed) {
     return (
       <div className="rep-votes">
@@ -70,40 +178,53 @@ function NoRecord() {
 }
 
 function PartyNote({ party }: { party: string | null }) {
-  return party ? <span className="rep-committee-party"> · {partyShort(party)}</span> : null
+  return party ? <span className="rep-committee-party"> · {party}</span> : null
 }
 
 /** Chip shown when a local office-holder left for parliament. */
-function VacantBadge({ leaderId }: { leaderId: string }) {
-  const mpId = movedToParliament(leaderId)
+function VacantBadge({ leaderId, vacant }: { leaderId: string; vacant: Record<string, string> }) {
+  const mpId = vacant[leaderId]
   if (!mpId) return null
-  const mp = leaderById(mpId)
   return (
-    <Link href={`/leadership/${mpId}`} className="rep-vacant" title={mp ? `Now MP for ${mp.area}` : undefined}>
+    <Link href={`/leadership/${mpId}`} className="rep-vacant" title="Now a member of parliament">
       Seat vacant · now MP
     </Link>
   )
 }
 
 /** One local unit: mayor/chair, deputy, ward chairpersons and council size. */
-export function LocalLeadershipCard({ record, name }: { record: LocalLeadership | null; name: string }) {
-  // Like the province and district panels, the body renders only after the
-  // fold is first opened, so a plain palika page view stays light.
+export function LocalLeadershipCard({
+  district,
+  palika,
+  name,
+}: {
+  district: string
+  palika: string
+  name: string
+}) {
   const [opened, setOpened] = useState(false)
-  if (!record?.head) return null
-  const { head, deputy } = record
-  const membersByWard = new Map<number, WardMember[]>()
-  for (const member of record.wardMembers ?? []) {
+  const feed = useLeaderFeed<PalikaLeadersFeed>(
+    `/api/leaders?scope=palika&district=${encodeURIComponent(district)}&palika=${encodeURIComponent(palika)}`,
+  )
+  const record = feed.data?.record ?? null
+  const vacant = feed.data?.vacant ?? {}
+
+  const membersByWard = new Map<number, FeedPerson[]>()
+  for (const member of record?.wardMembers ?? []) {
     if (member.ward == null) continue
     const list = membersByWard.get(member.ward) ?? []
     list.push(member)
     membersByWard.set(member.ward, list)
   }
+
   return (
     <details
       className="panel rep-panel place-fold"
       onToggle={event => {
-        if (event.currentTarget.open) setOpened(true)
+        if (event.currentTarget.open) {
+          setOpened(true)
+          feed.load()
+        }
       }}
     >
       <summary>
@@ -116,174 +237,156 @@ export function LocalLeadershipCard({ record, name }: { record: LocalLeadership 
         <ChevronDown size={15} className="place-fold-chevron" />
       </summary>
 
-      {opened && (
-        <>
+      {opened && feed.state === 'loading' && <CouncilSkeleton />}
+      {opened && feed.state === 'error' && <FeedError what="this council" />}
 
-      <div className="rep-list">
-        <article className="rep-row">
-          <div className="rep-seat">
-            <span>{head.office}</span>
-            <small>{record.wards} wards</small>
-          </div>
-          <div className="rep-person">
-            <Link href={`/leadership/${head.id}`} className="rep-name-link">
-              <strong>{head.nameNe || head.name || 'n/a'}</strong>
-            </Link>
-            {head.name && <small>{head.name}</small>}
-            <PartyBadge party={head.party} />
-            <VacantBadge leaderId={head.id} />
-          </div>
-          <VoteCount person={head} />
-          <div className="rep-runner">
-            {head.runnerUp[0] ? (
-              <>
-                <span>Runner-up: {head.runnerUp[0].nameNe || head.runnerUp[0].name}</span>
-                <small>{partyShort(head.runnerUp[0].party)}</small>
-              </>
-            ) : (
-              <span>{head.candidates} {plural(head.candidates)}</span>
-            )}
-          </div>
-        </article>
-
-        {deputy && (
-          <article className="rep-row">
-            <div className="rep-seat">
-              <span>{deputy.office}</span>
-              <small>{deputy.candidates} {plural(deputy.candidates)}</small>
-            </div>
-            <div className="rep-person">
-              <Link href={`/leadership/${deputy.id}`} className="rep-name-link">
-                <strong>{deputy.nameNe || deputy.name || 'n/a'}</strong>
-              </Link>
-              {deputy.name && <small>{deputy.name}</small>}
-              <PartyBadge party={deputy.party} />
-              <VacantBadge leaderId={deputy.id} />
-            </div>
-            <VoteCount person={deputy} />
-            <div className="rep-runner">
-              <span>{record.elected} of {record.candidates} candidates elected</span>
-            </div>
-          </article>
-        )}
-      </div>
-
-      {record.wardChairs?.length > 0 && (
-        <details className="place-fold place-fold-inner">
-          <summary>
-            <span className="place-fold-title place-fold-title-sm">Ward committees ({record.wardChairs.length} wards)</span>
-            <ChevronDown size={14} className="place-fold-chevron" />
-          </summary>
-          <div className="rep-ward-committees">
-            {record.wardChairs.map(chair => {
-              const members = membersByWard.get(chair.ward ?? -1) ?? []
-              const open = members.filter(m => m.post === 'member')
-              const female = members.find(m => m.post === 'female')
-              const dalitFemale = members.find(m => m.post === 'dalitFemale')
-              return (
-                <article key={chair.id} className="rep-committee">
-                  <div className="rep-committee-head">
-                    <span>Ward {chair.ward ?? '?'}</span>
-                    {movedToParliament(chair.id) && <span className="rep-ward-vacant">Chair seat vacant</span>}
-                  </div>
-                  <CommitteeRow label="Chairperson">
-                    <PersonLink person={chair} />
-                    <PartyNote party={chair.party} />
-                    {chair.unopposed && <span className="rep-committee-party"> · unopposed</span>}
-                  </CommitteeRow>
-                  <CommitteeRow label="Members">
-                    {open.length ? (
-                      open.map((member, i) => (
-                        <span key={member.id}>
-                          {i > 0 && ' · '}
-                          <PersonLink person={member} />
-                        </span>
-                      ))
-                    ) : (
-                      <NoRecord />
-                    )}
-                  </CommitteeRow>
-                  <CommitteeRow label="Female member">
-                    {female ? (
-                      <>
-                        <PersonLink person={female} />
-                        <PartyNote party={female.party} />
-                      </>
-                    ) : (
-                      <NoRecord />
-                    )}
-                  </CommitteeRow>
-                  <CommitteeRow label="Dalit female">
-                    {dalitFemale ? (
-                      <>
-                        <PersonLink person={dalitFemale} />
-                        <PartyNote party={dalitFemale.party} />
-                      </>
-                    ) : (
-                      <NoRecord />
-                    )}
-                  </CommitteeRow>
-                </article>
-              )
-            })}
-          </div>
-        </details>
+      {opened && feed.state === 'ready' && !record?.head && (
+        <p className="rep-note">No elected council record on file for this local unit.</p>
       )}
 
-      <p className="rep-note">
-        {name} council: {record.elected} elected of {record.candidates} candidates, {record.wards} wards. Ward
-        committees list the chairperson, two members, the female member and the dalit female member where the
-        commission records them. Source:
-        Election Commission of Nepal, local election 2079 BS (2022). Office-holders who moved to parliament after
-        2082 are marked seat vacant; by-elections and other later changes are not reflected.
-      </p>
+      {opened && feed.state === 'ready' && record?.head && (
+        <>
+          <div className="rep-list">
+            <article className="rep-row">
+              <div className="rep-seat">
+                <span>{record.head.office}</span>
+                <small>{record.wards} wards</small>
+              </div>
+              <div className="rep-person">
+                <Link href={`/leadership/${record.head.id}`} className="rep-name-link">
+                  <strong>{record.head.nameNe || record.head.name || 'n/a'}</strong>
+                </Link>
+                {record.head.name && <small>{record.head.name}</small>}
+                <PartyBadge lines={record.head.partyLines} />
+                <VacantBadge leaderId={record.head.id} vacant={vacant} />
+              </div>
+              <VoteCount person={record.head} />
+              <div className="rep-runner">
+                {record.head.runnerUp?.[0] ? (
+                  <>
+                    <span>Runner-up: {record.head.runnerUp[0].nameNe || record.head.runnerUp[0].name}</span>
+                    <small>{record.head.runnerUp[0].party}</small>
+                  </>
+                ) : (
+                  <span>{record.head.candidates} {plural(record.head.candidates)}</span>
+                )}
+              </div>
+            </article>
+
+            {record.deputy && (
+              <article className="rep-row">
+                <div className="rep-seat">
+                  <span>{record.deputy.office}</span>
+                  <small>{record.deputy.candidates} {plural(record.deputy.candidates)}</small>
+                </div>
+                <div className="rep-person">
+                  <Link href={`/leadership/${record.deputy.id}`} className="rep-name-link">
+                    <strong>{record.deputy.nameNe || record.deputy.name || 'n/a'}</strong>
+                  </Link>
+                  {record.deputy.name && <small>{record.deputy.name}</small>}
+                  <PartyBadge lines={record.deputy.partyLines} />
+                  <VacantBadge leaderId={record.deputy.id} vacant={vacant} />
+                </div>
+                <VoteCount person={record.deputy} />
+                <div className="rep-runner">
+                  <span>{record.elected} of {record.candidates} candidates elected</span>
+                </div>
+              </article>
+            )}
+          </div>
+
+          {record.wardChairs.length > 0 && (
+            <details className="place-fold place-fold-inner">
+              <summary>
+                <span className="place-fold-title place-fold-title-sm">
+                  Ward committees ({record.wardChairs.length} wards)
+                </span>
+                <ChevronDown size={14} className="place-fold-chevron" />
+              </summary>
+              <div className="rep-ward-committees">
+                {record.wardChairs.map(chair => {
+                  const members = membersByWard.get(chair.ward ?? -1) ?? []
+                  const open = members.filter(m => m.post === 'member')
+                  const female = members.find(m => m.post === 'female')
+                  const dalitFemale = members.find(m => m.post === 'dalitFemale')
+                  return (
+                    <article key={chair.id} className="rep-committee">
+                      <div className="rep-committee-head">
+                        <span>Ward {chair.ward ?? '?'}</span>
+                        {vacant[chair.id] && <span className="rep-ward-vacant">Chair seat vacant</span>}
+                      </div>
+                      <CommitteeRow label="Chairperson">
+                        <PersonLink person={chair} />
+                        <PartyNote party={chair.partyShort} />
+                        {chair.unopposed && <span className="rep-committee-party"> · unopposed</span>}
+                      </CommitteeRow>
+                      <CommitteeRow label="Members">
+                        {open.length ? (
+                          open.map((member, i) => (
+                            <span key={member.id}>
+                              {i > 0 && ' · '}
+                              <PersonLink person={member} />
+                            </span>
+                          ))
+                        ) : (
+                          <NoRecord />
+                        )}
+                      </CommitteeRow>
+                      <CommitteeRow label="Female member">
+                        {female ? (
+                          <>
+                            <PersonLink person={female} />
+                            <PartyNote party={female.partyShort} />
+                          </>
+                        ) : (
+                          <NoRecord />
+                        )}
+                      </CommitteeRow>
+                      <CommitteeRow label="Dalit female">
+                        {dalitFemale ? (
+                          <>
+                            <PersonLink person={dalitFemale} />
+                            <PartyNote party={dalitFemale.partyShort} />
+                          </>
+                        ) : (
+                          <NoRecord />
+                        )}
+                      </CommitteeRow>
+                    </article>
+                  )
+                })}
+              </div>
+            </details>
+          )}
+
+          <p className="rep-note">
+            {name} council: {record.elected} elected of {record.candidates} candidates, {record.wards} wards.
+            Ward committees list the chairperson, two members, the female member and the dalit female member
+            where the commission records them. Source: Election Commission of Nepal, local election 2079 BS
+            (2022). Office-holders who moved to parliament after 2082 are marked seat vacant; by-elections and
+            other later changes are not reflected.
+          </p>
         </>
       )}
     </details>
   )
 }
 
-/** Short province preview size per tier. */
-const PROVINCE_PREVIEW_LIMIT = 6
-
-/**
- * Leaders of one tier in one province who carry an individual vote count,
- * in vote order. Proportional members have no individual votes in the
- * source, so they are not picked here; they remain in the full lists that
- * the "See more" links open.
- */
-function tierVotePreview(tier: LeaderTier, inPlace: (leader: Leader) => boolean) {
-  const inPlaceList = leadersByTier(tier).filter(inPlace)
-  const voted = inPlaceList.filter(leader => leader.votes != null && leader.votes > 0 && !leader.unopposed)
-  return {
-    total: inPlaceList.length,
-    leaders: sortLeaders(voted, 'votes').slice(0, PROVINCE_PREVIEW_LIMIT),
-  }
-}
-
-function provinceVotePreview(tier: LeaderTier, province: string) {
-  return tierVotePreview(tier, leader => leader.province === province)
-}
-
-function districtVotePreview(tier: LeaderTier, district: string) {
-  return tierVotePreview(tier, leader => leader.district === district)
-}
-
-function PreviewChip({ leader }: { leader: Leader }) {
+function PreviewChip({ chip }: { chip: LeaderChip }) {
   return (
-    <Link href={`/leadership/${leader.id}`} className="rep-chip">
-      {leader.photo && (
+    <Link href={`/leadership/${chip.id}`} className="rep-chip">
+      {chip.photo && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="rep-chip-photo" src={leader.photo} alt="" loading="lazy" width={140} height={170} />
+        <img className="rep-chip-photo" src={chip.photo} alt="" loading="lazy" width={140} height={170} />
       )}
-      <span className="rep-chip-seat">{leader.area}</span>
-      <strong>{leader.name}</strong>
+      <span className="rep-chip-seat">{chip.area}</span>
+      <strong>{chip.name}</strong>
       <small>
-        {partyShort(leader.party)}
-        {leader.tier === 'local' ? ` · ${leader.office}` : ''}
+        {chip.party}
+        {chip.tier === 'local' ? ` · ${chip.office}` : ''}
       </small>
-      {leader.votes != null && <small>{nf.format(leader.votes)} votes</small>}
-      {leader.nowMpId && <small>Seat vacant</small>}
+      {chip.votes != null && <small>{nf.format(chip.votes)} votes</small>}
+      {chip.nowMpId && <small>Seat vacant</small>}
     </Link>
   )
 }
@@ -297,7 +400,7 @@ function PreviewSection({
   title: string
   href: string
   moreLabel: string
-  leaders: Leader[]
+  leaders: LeaderChip[]
 }) {
   if (!leaders.length) return null
   return (
@@ -309,8 +412,8 @@ function PreviewSection({
         </Link>
       </div>
       <div className="rep-grid">
-        {leaders.map(leader => (
-          <PreviewChip key={leader.id} leader={leader} />
+        {leaders.map(chip => (
+          <PreviewChip key={chip.id} chip={chip} />
         ))}
       </div>
     </>
@@ -318,31 +421,21 @@ function PreviewSection({
 }
 
 /** Province page: House seat tally, plus a short vote-ordered preview of leaders at each tier. */
-export function ProvinceLeadership({ rows, province }: { rows: HorConstituency[]; province: string }) {
-  // The previews are computed only when the fold is first opened: a plain
-  // province page view never pays for filtering and sorting the local tier.
-  // Once computed they stay mounted, so closing and reopening is free.
+export function ProvinceLeadership({ province }: { province: string }) {
   const [opened, setOpened] = useState(false)
-  const previews = useMemo(
-    () =>
-      opened
-        ? {
-            federal: provinceVotePreview('federal', province),
-            provincial: provinceVotePreview('provincial', province),
-            local: provinceVotePreview('local', province),
-          }
-        : null,
-    [opened, province],
+  const feed = useLeaderFeed<PlaceLeadersFeed>(
+    `/api/leaders?scope=province&province=${encodeURIComponent(province)}`,
   )
-  if (!rows.length) return null
-  const tally = provinceSeatTally(rows)
   const encodedProvince = encodeURIComponent(province)
 
   return (
     <details
       className="panel rep-panel place-fold"
       onToggle={event => {
-        if (event.currentTarget.open) setOpened(true)
+        if (event.currentTarget.open) {
+          setOpened(true)
+          feed.load()
+        }
       }}
     >
       <summary>
@@ -355,72 +448,68 @@ export function ProvinceLeadership({ rows, province }: { rows: HorConstituency[]
         <ChevronDown size={15} className="place-fold-chevron" />
       </summary>
 
-      <h4 className="rep-subhead">House seats by party (2082)</h4>
-      <div className="rep-tally">
-        {tally.map(([party, count]) => (
-          <span key={party} className="rep-tally-item">
-            <b>{count}</b> {party}
-          </span>
-        ))}
-      </div>
+      {opened && feed.state === 'loading' && <LeadersSkeleton />}
+      {opened && feed.state === 'error' && <FeedError what="leaders" />}
 
-      <PreviewSection
-        title="House of Representatives"
-        href={`/leadership?tier=federal&chamber=hor&province=${encodedProvince}&sort=votes`}
-        moreLabel={`See more House members from ${province}`}
-        leaders={previews?.federal.leaders ?? []}
-      />
-      <PreviewSection
-        title="Provincial assembly"
-        href={`/leadership?tier=provincial&province=${encodedProvince}&sort=votes`}
-        moreLabel={`See more provincial assembly members from ${province}`}
-        leaders={previews?.provincial.leaders ?? []}
-      />
-      <PreviewSection
-        title="Local leaders"
-        href={`/leadership?tier=local&province=${encodedProvince}&sort=votes`}
-        moreLabel={`See more local leaders from ${province}`}
-        leaders={previews?.local.leaders ?? []}
-      />
+      {opened && feed.state === 'ready' && feed.data && (
+        <>
+          <h4 className="rep-subhead">House seats by party (2082)</h4>
+          <div className="rep-tally">
+            {feed.data.tally.map(([party, count]) => (
+              <span key={party} className="rep-tally-item">
+                <b>{count}</b> {party}
+              </span>
+            ))}
+          </div>
 
-      <p className="rep-note">
-        A short preview from each tier, listed in vote order within the tier. Proportional members have no
-        individual vote count in the source, so they do not appear in these previews and are included in the
-        full lists linked above. Federal members as of the federal election 2082 BS; provincial and local
-        members are from the 2079 BS elections, the current assemblies and councils. Elected members only.
-        Constituency members: Election Commission of Nepal. Proportional members come from the Federal
-        Parliament member registry (House) and the published assembly member lists (provinces), because the
-        commission publishes proportional party votes but no elected proportional names.
-      </p>
+          <PreviewSection
+            title="House of Representatives"
+            href={`/leadership?tier=federal&chamber=hor&province=${encodedProvince}&sort=votes`}
+            moreLabel={`See more House members from ${province}`}
+            leaders={feed.data.previews.federal.leaders}
+          />
+          <PreviewSection
+            title="Provincial assembly"
+            href={`/leadership?tier=provincial&province=${encodedProvince}&sort=votes`}
+            moreLabel={`See more provincial assembly members from ${province}`}
+            leaders={feed.data.previews.provincial.leaders}
+          />
+          <PreviewSection
+            title="Local leaders"
+            href={`/leadership?tier=local&province=${encodedProvince}&sort=votes`}
+            moreLabel={`See more local leaders from ${province}`}
+            leaders={feed.data.previews.local.leaders}
+          />
+
+          <p className="rep-note">
+            A short preview from each tier, listed in vote order within the tier. Proportional members have no
+            individual vote count in the source, so they do not appear in these previews and are included in the
+            full lists linked above. Federal members as of the federal election 2082 BS; provincial and local
+            members are from the 2079 BS elections, the current assemblies and councils. Elected members only.
+            Constituency members: Election Commission of Nepal. Proportional members come from the Federal
+            Parliament member registry (House) and the published assembly member lists (provinces), because the
+            commission publishes proportional party votes but no elected proportional names.
+          </p>
+        </>
+      )}
     </details>
   )
 }
 
 /** District page: House seat tally, plus a short vote-ordered preview of leaders at each tier. */
 export function DistrictLeadersPanel({
-  rows,
+  districtSlug,
   districtName,
   provinceName,
 }: {
-  rows: HorConstituency[]
+  districtSlug: string
   districtName: string
   provinceName: string
 }) {
-  // Same lazy-on-first-open behaviour as the province panel.
   const [opened, setOpened] = useState(false)
-  const previews = useMemo(
-    () =>
-      opened
-        ? {
-            federal: districtVotePreview('federal', districtName),
-            provincial: districtVotePreview('provincial', districtName),
-            local: districtVotePreview('local', districtName),
-          }
-        : null,
-    [opened, districtName],
+  const feed = useLeaderFeed<PlaceLeadersFeed>(
+    `/api/leaders?scope=district&district=${encodeURIComponent(districtSlug)}`,
   )
-  if (!rows.length) return null
-  const tally = provinceSeatTally(rows)
   const encodedProvince = encodeURIComponent(provinceName)
   const encodedDistrict = encodeURIComponent(districtName)
 
@@ -428,7 +517,10 @@ export function DistrictLeadersPanel({
     <details
       className="panel rep-panel place-fold"
       onToggle={event => {
-        if (event.currentTarget.open) setOpened(true)
+        if (event.currentTarget.open) {
+          setOpened(true)
+          feed.load()
+        }
       }}
     >
       <summary>
@@ -441,47 +533,54 @@ export function DistrictLeadersPanel({
         <ChevronDown size={15} className="place-fold-chevron" />
       </summary>
 
-      {rows.length > 1 && (
+      {opened && feed.state === 'loading' && <LeadersSkeleton />}
+      {opened && feed.state === 'error' && <FeedError what="leaders" />}
+
+      {opened && feed.state === 'ready' && feed.data && (
         <>
-          <h4 className="rep-subhead">House seats by party (2082)</h4>
-          <div className="rep-tally">
-            {tally.map(([party, count]) => (
-              <span key={party} className="rep-tally-item">
-                <b>{count}</b> {party}
-              </span>
-            ))}
-          </div>
+          {feed.data.seats > 1 && (
+            <>
+              <h4 className="rep-subhead">House seats by party (2082)</h4>
+              <div className="rep-tally">
+                {feed.data.tally.map(([party, count]) => (
+                  <span key={party} className="rep-tally-item">
+                    <b>{count}</b> {party}
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+
+          <PreviewSection
+            title="House of Representatives"
+            href={`/leadership?tier=federal&chamber=hor&province=${encodedProvince}&q=${encodedDistrict}&sort=votes`}
+            moreLabel={`See more House members from ${districtName}`}
+            leaders={feed.data.previews.federal.leaders}
+          />
+          <PreviewSection
+            title="Provincial assembly"
+            href={`/leadership?tier=provincial&province=${encodedProvince}&q=${encodedDistrict}&sort=votes`}
+            moreLabel={`See more provincial assembly members from ${districtName}`}
+            leaders={feed.data.previews.provincial.leaders}
+          />
+          <PreviewSection
+            title="Local leaders"
+            href={`/leadership?tier=local&province=${encodedProvince}&q=${encodedDistrict}&sort=votes`}
+            moreLabel={`See more local leaders from ${districtName}`}
+            leaders={feed.data.previews.local.leaders}
+          />
+
+          <p className="rep-note">
+            A short preview from each tier, listed in vote order within the tier. Proportional members have no
+            individual vote count in the source, so they do not appear in these previews and are included in the
+            full lists linked above. Federal members as of the federal election 2082 BS; provincial and local
+            members are from the 2079 BS elections, the current assemblies and councils. Elected members only.
+            Constituency members: Election Commission of Nepal. Proportional members come from the Federal
+            Parliament member registry (House) and the published assembly member lists (provinces), because the
+            commission publishes proportional party votes but no elected proportional names.
+          </p>
         </>
       )}
-
-      <PreviewSection
-        title="House of Representatives"
-        href={`/leadership?tier=federal&chamber=hor&province=${encodedProvince}&q=${encodedDistrict}&sort=votes`}
-        moreLabel={`See more House members from ${districtName}`}
-        leaders={previews?.federal.leaders ?? []}
-      />
-      <PreviewSection
-        title="Provincial assembly"
-        href={`/leadership?tier=provincial&province=${encodedProvince}&q=${encodedDistrict}&sort=votes`}
-        moreLabel={`See more provincial assembly members from ${districtName}`}
-        leaders={previews?.provincial.leaders ?? []}
-      />
-      <PreviewSection
-        title="Local leaders"
-        href={`/leadership?tier=local&province=${encodedProvince}&q=${encodedDistrict}&sort=votes`}
-        moreLabel={`See more local leaders from ${districtName}`}
-        leaders={previews?.local.leaders ?? []}
-      />
-
-      <p className="rep-note">
-        A short preview from each tier, listed in vote order within the tier. Proportional members have no
-        individual vote count in the source, so they do not appear in these previews and are included in the
-        full lists linked above. Federal members as of the federal election 2082 BS; provincial and local
-        members are from the 2079 BS elections, the current assemblies and councils. Elected members only.
-        Constituency members: Election Commission of Nepal. Proportional members come from the Federal
-        Parliament member registry (House) and the published assembly member lists (provinces), because the
-        commission publishes proportional party votes but no elected proportional names.
-      </p>
     </details>
   )
 }

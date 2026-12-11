@@ -11,12 +11,8 @@ import {
   palikasOfDistrict, wmoText, KIND_LABEL, type PlaceAreas,
 } from '@/lib/places'
 import { PROVINCE_INFO } from '@/lib/province-info'
-import {
-  HOR_2082, HOR_PR_2082, NATIONAL_ASSEMBLY, PA_2079, PA_PR_2079, leaderById, leadersByTier, leadershipCounts,
-  partyGroupLabel, partyShort, partySlugForLabel,
-} from '@/lib/leadership'
+import { NEPAL_CABINET, NEPAL_LEADERSHIP, type NepalTally } from '@/lib/nepal-snapshot'
 import { partyBranding } from '@/lib/party-branding'
-import { CABINET_AS_OF, CABINET_SOURCE, MINISTERS, PRIME_MINISTER } from '@/lib/cabinet'
 import { fetchWhoNpl, WHO_CODES } from '@/lib/who'
 import { fetchCurrentPm25, fetchCurrentWeather, NEPAL_DISTRICT_CENTERS } from '@/lib/meteo'
 import { pm25Band, skyKind } from '@/lib/condition'
@@ -91,13 +87,15 @@ function Stat({ icon, label, value, note }: { icon: ReactNode; label: string; va
 /** Build the chip props on the server (slug and colour are not derivable in
  *  the client), then hand them to the client component that lazily renders
  *  the long tail behind "+N more". */
-function TallyChips({ tally }: { tally: [string, number][] }) {
+function TallyChips({ tally }: { tally: readonly NepalTally[] }) {
   return (
     <NepalTallyChips
-      chips={tally.map(([label, seats]) => {
-        const slug = partySlugForLabel(label)
-        return { label, seats, href: `/parties/${slug}`, color: partyBranding(slug).color }
-      })}
+      chips={tally.map(({ label, seats, slug }) => ({
+        label,
+        seats,
+        href: `/parties/${slug}`,
+        color: partyBranding(slug).color,
+      }))}
     />
   )
 }
@@ -137,39 +135,13 @@ export default async function NepalPage() {
   const totalArea = districtAreas.filter((v): v is number => v != null && v > 0).reduce((sum, v) => sum + v, 0)
   const lifeExp = latestPoint(lifeExpSeries)
 
-  // Every cabinet member is also a House member (FPTP or PR), so lib/cabinet.ts
-  // carries the verified join into the leadership directory for photo, seat and party.
-  const pmLeader = leaderById(PRIME_MINISTER.leaderId)
-
-  const counts = leadershipCounts()
+  // Leadership tallies and the cabinet joins come from the frozen snapshot in
+  // lib/nepal-snapshot.ts (rebuild with scripts/build-nepal-snapshot.ts), so this
+  // page does not load the 35,000-record leadership directory to count parties.
+  const { counts, federal: federalTally, national: nationalTally, nationalNominated, provincial: provincialTally, local: localTally } = NEPAL_LEADERSHIP
+  const cabinet = NEPAL_CABINET
+  const pm = cabinet.pm
   const cabinetAsOf = new Date()
-
-  // Local tier party tally, merged by the same short label as the other tiers.
-  const localTallyMap = new Map<string, number>()
-  for (const leader of leadersByTier('local')) {
-    const label = partyGroupLabel(leader)
-    localTallyMap.set(label, (localTallyMap.get(label) ?? 0) + 1)
-  }
-  const localTally = [...localTallyMap.entries()].sort((a, b) => b[1] - a[1])
-
-  // Combined party tallies across constituency and proportional seats, keyed
-  // by the short label so spelling variants of the same party merge.
-  const mergeTally = (lists: { name: string; seats: number }[][]) => {
-    const merged = new Map<string, number>()
-    for (const list of lists) {
-      for (const party of list) {
-        const label = partyShort(party.name)
-        merged.set(label, (merged.get(label) ?? 0) + party.seats)
-      }
-    }
-    return [...merged.entries()].sort((a, b) => b[1] - a[1])
-  }
-  const federalTally = mergeTally([HOR_2082.parties, HOR_PR_2082.parties])
-  const nationalTally = mergeTally([
-    NATIONAL_ASSEMBLY.parties.filter(party => party.name).map(party => ({ name: party.name as string, seats: party.seats })),
-  ])
-  const nationalNominated = NATIONAL_ASSEMBLY.parties.find(party => !party.name)?.seats ?? 0
-  const provincialTally = mergeTally([PA_2079.parties, PA_PR_2079.parties])
 
   // National map data: every province's most-linked popular places, deduped
   // across provinces and ranked by Wikipedia language editions, plus each
@@ -312,77 +284,66 @@ export default async function NepalPage() {
       <section className="panel nepal-cabinet" aria-labelledby="nepal-cabinet-title">
         <div className="panel-head">
           <h3 id="nepal-cabinet-title"><Landmark size={16} /> Council of Ministers</h3>
-          <span className="place-tag">Government of Nepal · {CABINET_AS_OF}</span>
+          <span className="place-tag">Government of Nepal · {cabinet.asOf}</span>
         </div>
 
         <article className="nepal-pm-card">
           <div className="nepal-pm-photo">
-            {pmLeader?.photo && (
-              <Link href={`/leadership/${pmLeader.id}`} aria-label={`${PRIME_MINISTER.name} profile`}>
+            {pm.photo && (
+              <Link href={`/leadership/${pm.leaderId}`} aria-label={`${pm.name} profile`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={pmLeader.photo} alt="" width={140} height={170} />
+                <img src={pm.photo} alt="" width={140} height={170} />
               </Link>
             )}
           </div>
           <div className="nepal-pm-body">
-            <p className="nepal-pm-role">Prime Minister{PRIME_MINISTER.alsoHolds ? ` · also ${PRIME_MINISTER.alsoHolds}` : ''}</p>
-            {pmLeader ? (
-              <Link href={`/leadership/${pmLeader.id}`} className="rep-name-link">
-                <strong>{PRIME_MINISTER.name}</strong>
-              </Link>
-            ) : (
-              <strong>{PRIME_MINISTER.name}</strong>
-            )}
+            <p className="nepal-pm-role">Prime Minister{pm.alsoHolds ? ` · also ${pm.alsoHolds}` : ''}</p>
+            <Link href={`/leadership/${pm.leaderId}`} className="rep-name-link">
+              <strong>{pm.name}</strong>
+            </Link>
             <div className="nepal-pm-meta">
               <span className="nepal-pm-days">
-                <b>{daysInOffice(PRIME_MINISTER.tookOffice, cabinetAsOf)}</b> days in office
+                <b>{daysInOffice(pm.tookOffice, cabinetAsOf)}</b> days in office
               </span>
-              <span>Since {PRIME_MINISTER.tookOffice}</span>
-              {pmLeader && <span>{pmLeader.id.startsWith('pr-') ? 'PR MP' : 'MP'} · {pmLeader.area}</span>}
-              <span className="place-tag">{pmLeader ? partyShort(pmLeader.party) : 'RSP'}</span>
+              <span>Since {pm.tookOffice}</span>
+              {pm.seatType && pm.area && <span>{pm.seatType} · {pm.area}</span>}
+              {pm.party && <span className="place-tag">{pm.party}</span>}
             </div>
           </div>
         </article>
 
         <div className="nepal-ministers">
-          {MINISTERS.map(minister => {
-            const leader = leaderById(minister.leaderId)
-            return (
-              <article key={minister.name} className="nepal-minister">
-                <div className="rep-person">
-                  {leader?.photo && (
-                    <Link href={`/leadership/${leader.id}`} className="rep-photo-link" aria-label={`${minister.name} profile`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img className="rep-photo" src={leader.photo} alt="" loading="lazy" width={140} height={170} />
-                    </Link>
-                  )}
-                  <div>
-                    {leader ? (
-                      <Link href={`/leadership/${leader.id}`} className="rep-name-link">
-                        <strong>{minister.name}</strong>
-                      </Link>
-                    ) : (
-                      <strong>{minister.name}</strong>
-                    )}
-                    <span>{minister.portfolio.replace(/^Minister of /, '')}</span>
-                    <small>
-                      {leader ? `${leader.id.startsWith('pr-') ? 'PR MP' : 'MP'} · ${leader.area} · ` : ''}Since {minister.tookOffice}
-                      {` · ${officeSpan(daysInOffice(minister.tookOffice, cabinetAsOf))}`}
-                    </small>
-                  </div>
+          {cabinet.ministers.map(minister => (
+            <article key={minister.name} className="nepal-minister">
+              <div className="rep-person">
+                {minister.photo && (
+                  <Link href={`/leadership/${minister.leaderId}`} className="rep-photo-link" aria-label={`${minister.name} profile`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="rep-photo" src={minister.photo} alt="" loading="lazy" width={140} height={170} />
+                  </Link>
+                )}
+                <div>
+                  <Link href={`/leadership/${minister.leaderId}`} className="rep-name-link">
+                    <strong>{minister.name}</strong>
+                  </Link>
+                  <span>{minister.portfolio.replace(/^Minister of /, '')}</span>
+                  <small>
+                    {minister.seatType && minister.area ? `${minister.seatType} · ${minister.area} · ` : ''}Since {minister.tookOffice}
+                    {` · ${officeSpan(daysInOffice(minister.tookOffice, cabinetAsOf))}`}
+                  </small>
                 </div>
-              </article>
-            )
-          })}
+              </div>
+            </article>
+          ))}
         </div>
 
         <p className="rep-note">
-          The Prime Minister also holds the Defence portfolio, so the council is {MINISTERS.length + 1} people over{' '}
-          {MINISTERS.length + 2} portfolios. Portfolios and start dates as published by the Office of the Prime
-          Minister and Council of Ministers, checked {CABINET_AS_OF}. Photos, seats and party lines come from each
+          The Prime Minister also holds the Defence portfolio, so the council is {cabinet.ministers.length + 1} people over{' '}
+          {cabinet.ministers.length + 2} portfolios. Portfolios and start dates as published by the Office of the Prime
+          Minister and Council of Ministers, checked {cabinet.asOf}. Photos, seats and party lines come from each
           minister&apos;s House of Representatives record in the leadership directory, linked from their name and
-          photo.{' '}
-          <a href={CABINET_SOURCE} target="_blank" rel="noreferrer" className="text-button">
+          photo, and are frozen into the country page snapshot.{' '}
+          <a href={cabinet.source} target="_blank" rel="noreferrer" className="text-button">
             OPMCM ministers list <ExternalLink size={12} />
           </a>
         </p>
@@ -425,13 +386,7 @@ export default async function NepalPage() {
                 <small>of {counts.nationalAssemblySeats} seats</small>
               </span>
             </div>
-            <TallyChips
-              tally={
-                nationalNominated > 0
-                  ? [...nationalTally, ['Nominated', nationalNominated] as [string, number]].sort((a, b) => b[1] - a[1])
-                  : nationalTally
-              }
-            />
+            <TallyChips tally={nationalTally} />
             <p className="nepal-lead-note">
               {counts.nationalAssembly - nationalNominated} elected on six-year terms · {nationalNominated}{' '}
               nominated. Source: National Assembly secretariat registry, which publishes no election symbols or
@@ -669,7 +624,7 @@ export default async function NepalPage() {
         Sources: population, literacy rate and density via National Statistics Office Census 2021
         key findings · life expectancy via the WHO Global Health Observatory · area summed from DataNepal district areas ·
         capital weather via Open-Meteo · text and image via Wikipedia / Wikimedia Commons · Council of Ministers via
-        the Office of the Prime Minister and Council of Ministers ({CABINET_AS_OF}) · elected leaders via the Election
+        the Office of the Prime Minister and Council of Ministers ({cabinet.asOf}) · elected leaders via the Election
         Commission of Nepal result feed (federal 2082 BS; provincial and local 2079 BS), with proportional members
         from the Federal Parliament member registry (House) and the published assembly member lists (provinces) ·
         hierarchy (7 / 77 / 753) via DataNepal places snapshot in lib/geo-constants · map province outlines via

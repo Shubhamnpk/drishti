@@ -29,7 +29,6 @@ import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { SortableTh, TableShell, useTableSort } from '@/components/data-table'
 import { sortRows } from '@/lib/table-sort'
 import { ProvinceLeadership } from '@/components/leadership-strip'
-import { horForProvince } from '@/lib/leadership'
 
 const ProvinceMap = dynamic(() => import('@/components/province-map').then(m => m.ProvinceMap), { ssr: false })
 
@@ -60,7 +59,6 @@ export default function ProvincePage() {
   const slug = String(params?.province ?? '')
   const province = useMemo(() => findProvince(slug), [slug])
   const info = province ? PROVINCE_INFO[province.name] : undefined
-  const members = useMemo(() => (province ? horForProvince(province.name) : []), [province])
 
   const [areas, setAreas] = useState<PlaceAreas | null>(null)
   const [bipad, setBipad] = useState<BipadDistrict[]>([])
@@ -303,6 +301,8 @@ export default function ProvincePage() {
     <main className="content-wrap">
       <nav className="place-crumbs" aria-label="Breadcrumb">
         <Link href="/places"><ArrowLeft size={13} /> All places</Link>
+        <span>/</span>
+        <Link href="/nepal">Nepal</Link>
         <span>/</span>
         <strong>{province.name}</strong>
       </nav>
@@ -613,7 +613,7 @@ export default function ProvincePage() {
         </section>
       )}
 
-      <ProvinceLeadership rows={members} province={province.name} />
+      <ProvinceLeadership province={province.name} />
 
       <div className="place-civic-row">
         <GovernmentAgencyDirectory scope="province" place={province.name} />

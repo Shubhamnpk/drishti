@@ -23,7 +23,6 @@ import { AgeStructurePanel } from '@/components/age-structure-panel'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { DistrictLeadersPanel } from '@/components/leadership-strip'
-import { horForDistrict } from '@/lib/leadership'
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
 
@@ -33,7 +32,6 @@ export default function DistrictPage() {
   const params = useParams()
   const slug = String(params?.district ?? '')
   const district = useMemo(() => findDistrict(slug), [slug])
-  const members = useMemo(() => (district ? horForDistrict(district.slug) : []), [district])
 
   const [area, setArea] = useState<PlaceArea | null>(null)
   const [palikaAreas, setPalikaAreas] = useState<PlaceAreas['palikas']>({})
@@ -133,6 +131,8 @@ export default function DistrictPage() {
       <nav className="place-crumbs" aria-label="Breadcrumb">
         <Link href="/places"><ArrowLeft size={13} /> All places</Link>
         <span>/</span>
+        <Link href="/nepal">Nepal</Link>
+        <span>/</span>
         {provinceSlug ? <Link href={`/provinces/${provinceSlug}`}>{province}</Link> : <span>{province}</span>}
         <span>/</span>
         <strong>{district.name}</strong>
@@ -170,7 +170,11 @@ export default function DistrictPage() {
         <Stat icon={<Mountain size={15} />} label="Area" value={area?.areaSqKm != null ? `${Math.round(area.areaSqKm).toLocaleString('en-IN')} km²` : 'N/A'} note={`${palikas.length} local units`} />
       </section>
 
-      <DistrictLeadersPanel rows={members} districtName={district.name} provinceName={province} />
+      <DistrictLeadersPanel
+        districtSlug={district.slug}
+        districtName={district.name}
+        provinceName={province}
+      />
 
       <div className="place-two">
         <section className="panel place-about">

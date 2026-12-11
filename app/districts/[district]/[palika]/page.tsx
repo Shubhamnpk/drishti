@@ -20,7 +20,6 @@ import { WeatherIcon } from '@/components/weather-icon'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { LocalLeadershipCard } from '@/components/leadership-strip'
-import { localLeadership } from '@/lib/leadership'
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
 
@@ -32,10 +31,6 @@ export default function PalikaPage() {
   const palikaSlug = String(params?.palika ?? '')
   const district = useMemo(() => findDistrict(districtSlug), [districtSlug])
   const palika = useMemo(() => (district ? findPalika(district.name, palikaSlug) : undefined), [district, palikaSlug])
-  const leadership = useMemo(
-    () => (district && palika ? localLeadership(district.name, palika.slug) : null),
-    [district, palika],
-  )
 
   const [census, setCensus] = useState<PalikaCensus | null>(null)
   const [area, setArea] = useState<PlaceArea | null>(null)
@@ -149,6 +144,8 @@ export default function PalikaPage() {
       <nav className="place-crumbs" aria-label="Breadcrumb">
         <Link href="/places"><ArrowLeft size={13} /> All places</Link>
         <span>/</span>
+        <Link href="/nepal">Nepal</Link>
+        <span>/</span>
         {provinceSlug ? <Link href={`/provinces/${provinceSlug}`}>{province}</Link> : <span>{province}</span>}
         <span>/</span>
         <Link href={`/districts/${district.slug}`}>{district.name}</Link>
@@ -188,7 +185,7 @@ export default function PalikaPage() {
         <Stat icon={<Mountain size={15} />} label="Area" value={area?.areaSqKm != null ? `${area.areaSqKm.toFixed(1)} km²` : 'N/A'} note={KIND_LABEL[palika.kind]} />
       </section>
 
-      <LocalLeadershipCard record={leadership} name={palika.name} />
+      <LocalLeadershipCard district={district.name} palika={palika.slug} name={palika.name} />
 
       <div className="place-two">
         <section className="panel place-about">
