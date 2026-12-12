@@ -277,12 +277,25 @@ export function NationalMap3D({ basemap, center, zoom, pitch, bounds, boundaries
             if (coords) map.easeTo({ center: coords, zoom: nextZoom, duration: 450 })
           }).catch(() => {})
         })
+        // Clicking a point zooms into it (the pre-rotation-fix behavior users
+        // expect), but only for points whose selection does not already move
+        // the camera: empty-map clicks must not move the camera, province/
+        // district/palika labels are not on this layer (their clicks keep the
+        // parent's fit-to-bounds), district-HQ capitals fit their district in
+        // the parent, and project/hydro points fly there from the parent —
+        // zooming again here would just fight that animation. Pitch and
+        // bearing are left alone: zooming in never rotates you.
+        const focusPoint = (lngLat: { lng: number; lat: number }) => {
+          map.easeTo({ center: [lngLat.lng, lngLat.lat], zoom: Math.min(17, Math.max(14, map.getZoom() + 2)), duration: 700 })
+        }
         map.on('click', 'atlas-points-layer', (event: MapLayerMouseEvent) => {
           const f = event.features?.[0]
           const kind = String(f?.properties?.kind ?? '')
           const id = String(f?.properties?.itemId ?? '')
-          if (kind === 'capital' && id.startsWith('district-')) event.preventDefault()
+          const districtCapital = kind === 'capital' && id.startsWith('district-')
+          if (districtCapital) event.preventDefault()
           if (kind && id) onSelectRef.current(kind, id)
+          if (kind && !districtCapital && kind !== 'project' && kind !== 'hydro') focusPoint(event.lngLat)
           const label = String(f?.properties?.label ?? '')
           if (label) showPopup(label, [event.lngLat.lng, event.lngLat.lat])
         })
@@ -292,6 +305,7 @@ export function NationalMap3D({ basemap, center, zoom, pitch, bounds, boundaries
           const kind = String(feature?.properties?.kind ?? '')
           const id = String(feature?.properties?.itemId ?? '')
           if (kind && id) onSelectRef.current(kind, id)
+          if (kind) focusPoint(event.lngLat)
           const label = String(feature?.properties?.label ?? '')
           if (label) showPopup(label, [event.lngLat.lng, event.lngLat.lat])
         }
