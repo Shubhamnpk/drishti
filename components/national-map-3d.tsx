@@ -156,7 +156,12 @@ export function NationalMap3D({ basemap, center, zoom, pitch, bounds, boundaries
         // beyond that only stretched mush. Updated on basemap switch below.
         maxZoom: initialRaster.maxzoom + 2,
         maxPitch: 85,
-        dragRotate: { around: 'center', movement: 'circular' },
+        // Linear, not circular: circular follows the pointer around the center
+        // like a wheel, so the same drag spins opposite ways above vs below
+        // center and couples pitch into every spin (measured: a sideways arc
+        // swung pitch 0 to 78 degrees). Linear maps horizontal drag to bearing
+        // and vertical drag to pitch, the same way anywhere on screen.
+        dragRotate: { around: 'center', movement: 'linear' },
         pitchWithRotate: true,
         attributionControl: false,
         renderWorldCopies: false,
@@ -258,8 +263,11 @@ export function NationalMap3D({ basemap, center, zoom, pitch, bounds, boundaries
         // the rest of the selectable feature markers rendered over the roads.
         if (map.getLayer('atlas-road-casing') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-casing', 'atlas-rain-point-markers')
         if (map.getLayer('atlas-road-lines') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-lines', 'atlas-rain-point-markers')
-        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-allow-overlap': false }, paint: { 'text-color': '#17212b', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } })
-        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, layout: { 'text-field': ['get', 'itemId'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9, 9, 11, 13, 13], 'text-font': ['Noto Sans Regular'], 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 4, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], '#075e49', '#183748'], 'text-halo-color': '#fff', 'text-halo-width': 2, 'text-halo-blur': 0.4 } })
+        // Label legibility on satellite: bold strokes sized so the white halo
+        // frames the glyphs instead of drowning them (the old regular 9px at
+        // country zoom with a 2px halo rendered as blotches on green terrain).
+        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.6], 'text-anchor': 'top', 'text-allow-overlap': false }, paint: { 'text-color': '#0a1a26', 'text-halo-color': '#fff', 'text-halo-width': 1.6, 'text-halo-blur': 0.35 } })
+        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, layout: { 'text-field': ['get', 'itemId'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 11, 9, 13, 12, 14], 'text-font': ['Noto Sans Bold'], 'text-letter-spacing': 0.03, 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 6, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], '#7c2d12', '#0d2436'], 'text-halo-color': '#fff', 'text-halo-width': 1.7, 'text-halo-blur': 0.5 } })
         map.on('click', 'atlas-clusters', event => {
           const cluster = event.features?.[0]
           const clusterId = Number(cluster?.properties?.cluster_id)
@@ -424,7 +432,10 @@ export function NationalMap3D({ basemap, center, zoom, pitch, bounds, boundaries
           .setLngLat([nextAnchor.lng, nextAnchor.lat])
           .setPopup(new maplibregl.Popup({ offset: 22, closeButton: false }).setText('Orbit anchor'))
           .addTo(map)
-        map.easeTo({ center: [nextAnchor.lng, nextAnchor.lat], zoom: Math.min(18, Math.max(15, map.getZoom() + 1)), pitch: Math.max(70, map.getPitch()), duration: 700 })
+        // Pinning must not move the camera: this handler sees every plain map
+        // click, so the old easeTo(pitch 70, zoom+1) teleported the view on
+        // any tap meant to select or dismiss. The Camera panel presets and
+        // sliders pivot around the anchor when the user actually asks.
       }
       map.on('click', handleAnchorClick)
       const canvas = map.getCanvas()
@@ -691,6 +702,10 @@ export function NationalMap3D({ basemap, center, zoom, pitch, bounds, boundaries
     })
   }
 
+  // Slider and readouts show 0-360; the dial keeps the continuous bearing so
+  // long spins do not snap 359 to 0 mid-gesture.
+  const displayBearing = ((camera.bearing % 360) + 360) % 360
+
   const clearAnchor = () => {
     anchorMarkerRef.current?.remove()
     anchorMarkerRef.current = null
@@ -704,7 +719,7 @@ export function NationalMap3D({ basemap, center, zoom, pitch, bounds, boundaries
       <div className="atlas-camera-controls">
         <div className="atlas-camera-toolbar">
           <button className="atlas-camera-trigger" type="button" aria-expanded={cameraOpen} onClick={() => setCameraOpen(open => !open)}>
-            <CompassDial size={17} bearing={camera.bearing} /><span>{cameraView === 'ground' ? 'Ground view' : cameraView === 'drone' ? 'Drone view' : 'Camera'}</span><small>{camera.pitch}° tilt · {((camera.bearing % 360) + 360) % 360}°</small><ChevronDown size={13} className={cameraOpen ? 'is-open' : ''} />
+            <CompassDial size={17} bearing={camera.bearing} /><span>{cameraView === 'ground' ? 'Ground view' : cameraView === 'drone' ? 'Drone view' : 'Camera'}</span><small>{camera.pitch}° tilt · {displayBearing}°</small><ChevronDown size={13} className={cameraOpen ? 'is-open' : ''} />
           </button>
           <button className="atlas-compass-button" type="button" title="Face north" aria-label="Reset compass to north" onClick={resetNorth}>
             <CompassDial size={21} bearing={camera.bearing} /><span>N</span>
@@ -723,7 +738,7 @@ export function NationalMap3D({ basemap, center, zoom, pitch, bounds, boundaries
           <div className="atlas-camera-presets" aria-label="Tilt presets">
             {[['Flat', 0], ['Low', 45], ['Ground', 70], ['Horizon', 85]].map(([label, pitch]) => <button key={label} type="button" aria-pressed={camera.pitch === pitch} onClick={() => applyPitch(Number(pitch))}>{label}</button>)}
           </div>
-          <label><span>360° rotation <b>{camera.bearing}°</b></span><input aria-label="Map rotation" type="range" min="0" max="360" step="1" value={camera.bearing} onChange={event => applyRotation(Number(event.currentTarget.value))} /></label>
+          <label><span>360° rotation <b>{displayBearing}°</b></span><input aria-label="Map rotation" type="range" min="0" max="360" step="1" value={displayBearing} onChange={event => applyRotation(Number(event.currentTarget.value))} /></label>
           <div className="atlas-camera-actions">
             <button className="atlas-camera-reset" type="button" onClick={() => { setCameraView('free'); setCamera({ pitch: 70, bearing: 0 }); mapRef.current?.easeTo({ ...(anchor ? { center: [anchor.lng, anchor.lat] as [number, number], zoom: 17 } : {}), pitch: 70, bearing: 0, duration: 450 }) }}><RotateCcw size={13} /> Reset view</button>
             {anchor && <button className="atlas-camera-reset" type="button" onClick={clearAnchor}>Clear anchor</button>}

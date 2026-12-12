@@ -211,6 +211,24 @@ Loading and caching:
     (OpenFreeMap tiles and fonts are one host, Esri, S3 elevation, datanepal.org,
     bipadportal.gov.np).
 
+16. **Label legibility** (follow-up pass): symbol labels switched to Noto Sans Bold
+    sized so the halo frames the glyphs instead of drowning them (admin labels
+    interpolate 11px at z6 to 14px at z12+, halo 1.7px/0.5 blur, letter-spacing
+    0.03; point labels 11px bold, halo 1.6px). Selected-area text is burnt orange
+    `#7c2d12` instead of dark teal, which vanished on satellite green.
+17. **Rotation decoupling**: `dragRotate` movement circular to linear. Circular
+    follows the pointer like a wheel (opposite spin above vs below center) and
+    couples pitch into spins — measured in-browser: a sideways arc swung pitch
+    0 to 78 degrees, orbiting while tilted collapsed pitch 85 to 21. Linear maps
+    horizontal drag to bearing and vertical to pitch anywhere on screen
+    (verified: horizontal drag now changes bearing only, pitch untouched).
+18. **Click pin no longer hijacks the camera**: `handleAnchorClick` used to ease
+    to pitch 70 / zoom+1 on every plain map click (measured: pitch 21 to 63,
+    center and zoom moved). Pinning now only drops the anchor marker; the Camera
+    panel presets/sliders pivot around it on request. Rotation slider/readout
+    normalised to 0-360 (the continuous bearing state could run past +/-360
+    during long spins, overflowing the slider range).
+
 Deliberately not touched: Leaflet 2D view, default mode selection, Esri as satellite
 source (Google decision stays with the owner), boundary `setData` on selection
 changes (feature-state selection is Phase 2), parks single-file extract (already
