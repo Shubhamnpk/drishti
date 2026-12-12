@@ -30,6 +30,13 @@ export type DataNepalPlace = {
 export type DataNepalDataset = {
   dataset_id?: string
   title?: string
+  publisher_name_en?: string
+  source_tier?: string
+  licence_id?: string
+  vintage?: string
+  retrieved?: string
+  update_frequency?: string
+  url?: string
   [key: string]: unknown
 }
 

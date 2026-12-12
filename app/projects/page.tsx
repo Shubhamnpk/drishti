@@ -7,7 +7,6 @@ import dynamic from 'next/dynamic'
 import { StatusBadge } from '@/components/shared'
 import { DetailDrawer } from '@/components/detail-drawer'
 import { DistrictDrilldown } from '@/components/district-drilldown'
-import { HydroAtlas } from '@/components/hydro-atlas'
 import { projects, slugify, parseBudgetCr, utilizationPct, PROVINCES, PROJECT_FX_NOTE, PROJECT_FX_SOURCE } from '@/lib/data'
 import { matchDistricts, projectMatchesProvince } from '@/lib/geo'
 import { fetchWbProjectCount } from '@/lib/api'
@@ -71,7 +70,12 @@ export default function ProjectsPage() {
         (districtFilter == null || matchDistricts(`${x.name} ${x.location} ${x.ministry}`).includes(districtFilter)) &&
         `${x.name} ${x.ministry} ${x.location} ${x.category}`.toLowerCase().includes(query.trim().toLowerCase())
     )
-    if (sort === 'Budget: high to low' || sort === 'Budget: low to high') {
+    if (sort === 'Newest') {
+      // Latest first means most recently updated, by the `updated` date on each card.
+      // Two projects only carry a fiscal year ("FY 2082/83"), which has no day to parse,
+      // so they sort as time 0 and sink to the end instead of pretending to be fresh.
+      out = [...out].sort((a, b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0))
+    } else if (sort === 'Budget: high to low' || sort === 'Budget: low to high') {
       out = [...out].sort((a, b) => {
         const av = parseBudgetCr(a.budget) ?? -1
         const bv = parseBudgetCr(b.budget) ?? -1
@@ -231,7 +235,6 @@ export default function ProjectsPage() {
           </div>
         )}
       </section>
-      <HydroAtlas />
 
       {selected && (
         <DetailDrawer selected={selected} onClose={() => setSelected(null)} />

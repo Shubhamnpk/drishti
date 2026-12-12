@@ -180,7 +180,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of PEs FY 2024/25",
     "sourceUrl": "https://mof.gov.np/",
-    "note": "Has not started commercial operations per the MoF FY 2024/25 review - Nepal's first iron mine project, in Nawalparasi."
+    "note": "Has not started commercial operations per the MoF FY 2024/25 review - Nepal's first iron mine project, in Nawalparasi. At the Dec 2026 Nepal Infrastructure Summit, China's Hunan Wujing Holdings Group and India's Tridev Global submitted letters of intent for the Dhaubadi iron ore mine and steel plant (Kathmandu Post, 11 Dec 2026) - investor interest at promotion stage only; no change to its pre-operational status is evidenced."
   },
   {
     "name": "Krishi Samagri Company",
@@ -637,7 +637,7 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Hydropower",
     "description": "263 m-high storage dam - the country’s largest reservoir - to generate 3.38 TWh/yr and tame floods near Kathmandu’s load centre.",
-    "updated": "25 Nov 2026",
+    "updated": "11 Dec 2026",
     "spent": "42.8B",
     "target": "FY 2092/93 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -693,6 +693,12 @@ export const projects: Project[] = [
     ],
     "updates": [
       {
+        "date": "11 Dec 2026",
+        "title": "Indian startup submits summit LOI for Budhi Gandaki",
+        "type": "News",
+        "text": "Neuron Energy Network Pvt Ltd of India submitted a letter of intent for the Budhi Gandaki multipurpose project (and the Dudhkoshi reservoir project) at the Nepal Infrastructure Summit. Summit reporting notes the startup's paid-up capital is about Rs 1.773M with turnover of 131,000 Indian rupees in 2023-24 - an LOI only, not an investment commitment, and no change to the January 2028 main-works target."
+      },
+      {
         "date": "25 Nov 2026",
         "title": "Camp office and bridge construction formally launched",
         "type": "Milestone",
@@ -732,6 +738,15 @@ export const projects: Project[] = [
         "source": "Budhigandaki Hydropower Company CEO, reported by Radio Nepal",
         "sourceUrl": "https://radionepalonline.com/en/2026/11/25/439275.html",
         "note": "This is a construction-enabling milestone, not the start of the dam or powerhouse. The 16.55% figure remains the NPC cumulative project progress through FY 2082/83."
+      },
+      {
+        "date": "11 Dec 2026",
+        "field": "Investment promotion (summit LOI)",
+        "from": "No summit investor interest reported",
+        "to": "Neuron Energy Network Pvt Ltd (India) submitted a letter of intent for the Budhi Gandaki multipurpose project at the Nepal Infrastructure Summit 2026",
+        "source": "Kathmandu Post, Nepal Infrastructure Summit reporting",
+        "sourceUrl": "https://kathmandupost.com/money/2026/12/11/domestic-firms-dominate-investment-pledges-at-nepal-infrastructure-summit",
+        "note": "Reported alongside a caution from former minister Kulman Ghising that LOIs should not be read as investment commitments. The same report gives Neuron Energy's paid-up capital as about Rs 1.773M and 2023-24 turnover as 131,000 Indian rupees, so investor quality is unverified. No change to progress (16.55% NPC), budget or the January 2028 main dam/powerhouse target."
       }
     ]
   },
@@ -1229,7 +1244,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Airport",
     "description": "Planned 4-runway mega-hub to relieve Tribhuvan Airport, frozen after the Supreme Court flagged its EIA inside old-growth forest.",
-    "updated": "4 Dec 2026",
+    "updated": "10 Dec 2026",
     "spent": "610M (partial, through FY 2077/78)",
     "target": "Stalled - SC ruling",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -1262,6 +1277,15 @@ export const projects: Project[] = [
         "source": "Tourism Info Nepal / OnlineKhabar / Ratopati",
         "sourceUrl": "https://tourisminfonepal.com/nijgadh-airport-1-07-billion-ppp-investment/",
         "note": "Ahead of the sixth Nepal Infrastructure Summit (9–10 Dec 2026, showcasing 23 strategic projects worth रु 24.46T), officials moved to present Nijgadh as a 15-million-passenger-capacity PPP investment. Financial structure, land boundaries, environmental requirements and settlement relocation remain unresolved before procurement can begin."
+      },
+      {
+        "date": "10 Dec 2026",
+        "field": "Investor expressions of interest (Phase 1)",
+        "from": "Pitched as $1.07B PPP among 23 summit schemes; no investor proposals reported",
+        "to": "Five groups submitted EOIs for Phase 1 at the summit: Matrix Investment Ventures, ICTC Group, Nepal Development PLC, Turkey-based BA Consulting and Kishor Jung International Trade; Phase 1 construction cost estimated at रु 162B in summit reporting",
+        "source": "Kathmandu Post, Nepal Infrastructure Summit reporting",
+        "sourceUrl": "https://kathmandupost.com/money/2026/12/10/five-groups-show-interest-in-nijgadh-airport-three-in-upper-arun-hydropower-project",
+        "note": "Matrix Investment Ventures proposed $3.2B under a 40-year concession, with proposed Japanese and Dubai-based equity groups, Japan's Resona Bank leading senior debt syndication, Dubai-based Procurely Group for procurement/logistics and Lufthansa Consulting for technical/master-planning support. This is an investor proposal, not the government cost estimate (NPC रु 165B budget field unchanged) and not an investment commitment; CAAN owns the proposed airport and land, environmental and relocation issues remain unresolved. Physical progress remains 0%."
       }
     ],
     "checklist": [
@@ -1309,6 +1333,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "10 Dec 2026",
+        "title": "Five groups submit Phase 1 EOIs at Infrastructure Summit",
+        "type": "Update",
+        "text": "Matrix Investment Ventures (proposing $3.2B under a 40-year concession), ICTC Group, Nepal Development PLC, Turkey's BA Consulting and Kishor Jung International Trade submitted EOIs for Nijgadh Phase 1, whose construction cost is estimated at रु 162B. EOI-stage only: land, environment and relocation remain unresolved and physical progress stays at 0%."
+      },
       {
         "date": "4 Dec 2026",
         "title": "Packaged as $1.07B PPP pitch for Nepal Infrastructure Summit",
@@ -3127,13 +3157,13 @@ export const projects: Project[] = [
     "ministry": "Ministry of Youth and Sports / Bharatpur Metro",
     "location": "Bharatpur, Chitwan (Bagmati)",
     "province": "Bagmati",
-    "budget": "785M",
-    "budgetNote": "Contract signed with Himalayan Kalinchowk-BBR JV in July 2024 (reported as रु 750.5M-785.1M across sources).",
-    "progress": 65,
+    "budget": "862.48M (contract after variation)",
+    "budgetNote": "Contract signed with Himalayan Kalinchowk-BBR JV in July 2024 at रु 785.091M; varied contract value increased to रु 862.484M (reported 11 Dec 2026). Bharatpur Metro has separately sought रु 889.9M from the federal government for additional floodlight/seating and finishing infrastructure - preliminary estimates pending a DPR, not yet sanctioned.",
+    "progress": 69,
     "status": "At risk",
     "category": "Sports",
     "description": "15,000-seat stadium for Nepal’s national team - from the Dhurmus Suntali rescue to a federal-province-city joint venture.",
-    "updated": "29 Nov 2026",
+    "updated": "11 Dec 2026",
     "spent": "420M",
     "spentNote": "Government funding confirmed by August 2026: रु 230M from Bagmati Province, रु 150M federal and रु 40M paid by Bharatpur Metro. The contractor separately reports ~45% financial progress (~रु 350M against the contract) - billing and disbursement are counted differently.",
     "target": "06 Jan 2027 (extension likely)",
@@ -3174,9 +3204,24 @@ export const projects: Project[] = [
         "source": "Bharatpur Metro / Infrastructure Minister Sunil Lamsal, reported by OnlineKhabar and NPL T20 League",
         "sourceUrl": "https://english.onlinekhabar.com/gautam-buddha-stadium-slows-down.html",
         "note": "On 27 Oct 2026 Bharatpur Metro engineer Adarsh Pokhrel reported 65% progress and said the 11 Jan 2027 deadline was unlikely after provincial budget-release delays temporarily halted work. On 28 Nov 2026 Minister Sunil Lamsal inspected the site, noting the DPR for remaining works was ready and directing DUDBC cost estimates and immediate bidding for floodlights, seating and furnishing."
+      },
+      {
+        "date": "11 Dec 2026",
+        "field": "Physical progress / contract value / finishing-works funding",
+        "from": "65% physical (29 Nov 2026); contract रु 785.091M",
+        "to": "69% physical; contract varied to रु 862.484M; Bharatpur Metro sought रु 889.9M federal funding for floodlights, seats and finishing works",
+        "source": "Bharatpur Metro acting mayor Chitrasen Adhikari and senior divisional engineer Santosh Acharya, reported by OnlineKhabar",
+        "sourceUrl": "https://english.onlinekhabar.com/bharatpur-money-govt-gautam-buddha-cricket-stadium.html",
+        "note": "The रु 889.9M request (through the Urban Development and Building Construction Project) breaks down as floodlights रु 600M, spectator seats रु 140M, two tower buildings रु 43.9M, boundary wall रु 40M, site management रु 50M and रु 50M to cover exposed steel reinforcement with concrete, with work hoped to start in February and floodlights from April. Engineer Santosh Acharya said the costs are preliminary estimates and a DPR will determine actual costs; three of the four spectator-stand blocks are complete and the contractor is preparing to seek an extension of the 30-month contract expiring Poush 27. The metro has allocated रु 140M in the current fiscal year. Cumulative spent field is unchanged - no newer cumulative expenditure figure was reported."
       }
     ],
     "updates": [
+      {
+        "date": "11 Dec 2026",
+        "title": "Progress reaches 69% as metro seeks रु 889.9M for finishing works",
+        "type": "Update",
+        "text": "Bharatpur Metro reported 69% physical progress and a varied contract value of रु 862.484M (up from रु 785.091M), and sought रु 889.9M in federal funding for floodlights, seating and other finishing infrastructure - preliminary, DPR-pending estimates. Three of four spectator blocks are complete; the contractor is preparing to seek a contract extension."
+      },
       {
         "date": "29 Nov 2026",
         "title": "Minister orders floodlight and seating estimates; progress at 65%",
@@ -3586,6 +3631,111 @@ export const projects: Project[] = [
       { "label": "Major bridges — Packages 4 and 5", "state": "Active", "date": "Oct 2026", "note": "Eastern-section bridge works were reported at 31%; bridge construction continues across the corridor." },
       { "label": "Completion and opening", "state": "Blocked", "date": "1 Feb 2027 contract deadline", "note": "The contractor period is nearing its end and project officials have said an extension will be required." }
     ]
+  },
+  {
+    "name": "Upper Arun Hydropower (1,063 MW)",
+    "ministry": "Upper Arun Hydro-Electric Limited (NEA subsidiary) / Investment Board Nepal - PPP promotion",
+    "location": "Arun River, Koshi (district not stated in summit reporting)",
+    "province": "Koshi",
+    "budget": "229B (summit estimate, including interest during construction)",
+    "budgetNote": "Summit estimate of रु 229B (~$1.5B), of which रु 68.8B (~$451M) is equity and the remainder debt. Projected return on equity is 13.3% with government facilitation (10.1% without); equity payback is projected within 7.1 years of commercial operation.",
+    "progress": null,
+    "status": "At risk",
+    "category": "Hydropower",
+    "description": "1,063.36 MW PPP hydropower project on the Arun River being developed through Upper Arun Hydro-Electric Limited, a Nepal Electricity Authority subsidiary. With a 100-metre-high dam, an 8.4 km main tunnel and an underground powerhouse with six turbines, it is designed to generate an estimated 4,531 GWh a year and supply at least 697 MW for six peak hours a day. Showcased for PPP investment at the Dec 2026 Nepal Infrastructure Summit, where three investor groups submitted EOIs - an early promotion stage with no construction yet reported.",
+    "updated": "10 Dec 2026",
+    "spent": "Unavailable",
+    "spentNote": "No cumulative expenditure figure reported; the project is at EOI/PPP-promotion stage.",
+    "target": "Commercial generation by 2033; 36-year licence (6 years construction, 30 years operation)",
+    "source": "Kathmandu Post, Nepal Infrastructure Summit reporting",
+    "sourceUrl": "https://kathmandupost.com/money/2026/12/10/five-groups-show-interest-in-nijgadh-airport-three-in-upper-arun-hydropower-project",
+    "image": "/images/nepal-infrastructure.webp",
+    "management": {
+      "agency": "Upper Arun Hydro-Electric Limited (subsidiary of Nepal Electricity Authority)",
+      "note": "The government is seeking promoters/developers to lead the project company and provide equity under a PPP model, plus contractors and operators for construction and operation (summit reporting, 10 Dec 2026)."
+    },
+    "updates": [
+      {
+        "date": "10 Dec 2026",
+        "title": "Three groups submit EOIs at Infrastructure Summit",
+        "type": "Update",
+        "text": "Neoron Energy Network Group, Tamor Energy-River Group and Kishor Jung International Trade submitted expressions of interest for the 1,063.36 MW Upper Arun project after it was showcased at the Nepal Infrastructure Summit under a PPP model estimated at रु 229B. On 11 Dec the Post also reported China's Kaifeng Houda International Trading Company expressing interest in Upper Arun; summit-wide, officials cautioned that LOIs are not investment commitments."
+      }
+    ],
+    "changeLog": [
+      {
+        "date": "10 Dec 2026",
+        "field": "Tracker inclusion / investment promotion",
+        "from": "Not tracked",
+        "to": "Showcased at Nepal Infrastructure Summit 2026 as a PPP investment opportunity; EOIs submitted by Neoron Energy Network Group, Tamor Energy-River Group and Kishor Jung International Trade",
+        "source": "Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/money/2026/12/10/five-groups-show-interest-in-nijgadh-airport-three-in-upper-arun-hydropower-project",
+        "note": "Capacity 1,063.36 MW including 2.36 MW environmental flow; gross head 508.26 m; licence 36 years (6 construction + 30 operation) with commercial generation targeted by 2033. EOI stage only - no financial close, construction or physical progress reported."
+      },
+      {
+        "date": "11 Dec 2026",
+        "field": "Investor interest",
+        "from": "Three EOI groups reported 10 Dec 2026",
+        "to": "China's Kaifeng Houda International Trading Company also reported to have expressed interest in Upper Arun",
+        "source": "Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/money/2026/12/11/domestic-firms-dominate-investment-pledges-at-nepal-infrastructure-summit",
+        "note": "Summit-wide caution applies: 105 investors submitted LOIs for 28 of 47 showcased projects, and officials warned LOI submission should not be read as investment arriving in the country."
+      }
+    ],
+    "checklist": [
+      { "label": "PPP promotion / investor EOIs", "state": "Active", "date": "Dec 2026", "note": "Showcased at Nepal Infrastructure Summit 2026; EOIs submitted (see updates)." },
+      { "label": "Project company & financing", "state": "Unknown", "date": "Not reported", "note": "Seeking promoters/developers for equity under PPP; no financial close reported." },
+      { "label": "Construction", "state": "Unknown", "date": "Not reported", "note": "Six-year construction period envisaged under the 36-year licence; not yet started." },
+      { "label": "Commercial operation", "state": "Unknown", "date": "2033 target", "note": "Summit reporting targets commercial generation by 2033." }
+    ]
+  },
+  {
+    "name": "Bheri HVAC 400kV Transmission Line",
+    "ministry": "Investment Board Nepal (facilitation) / National Transmission Grid Company Limited - RPGCL (promoter)",
+    "location": "Nalgad (Dandipipal) substation, Jajarkot → Maintada (Bheriganga) substation, Surkhet",
+    "province": "Karnali",
+    "budget": "25B (government estimate)",
+    "budgetNote": "Government estimate of around रु 25B under a design, build, finance, operate and transfer (DBFOT) model: three years' construction and 30 years' operation before handover to the government. NRNIL/Alpha Plus interest is an initial EOI - a final investment decision depends on further procedures, detailed studies and a government agreement.",
+    "progress": null,
+    "status": "At risk",
+    "category": "Power",
+    "description": "Proposed 150-circuit-km, 400 kV double-circuit transmission line connecting the Nalgad (Dandipipal) substation in Jajarkot to the Maintada (Bheriganga) substation in Surkhet, with capacity to transmit around 2,500 MW from the Bheri river basin in Karnali Province to the national grid. Presented to private investors under a PPP model at the Dec 2026 Nepal Infrastructure Summit as a national-priority project; no construction has been reported.",
+    "updated": "10 Dec 2026",
+    "spent": "Unavailable",
+    "spentNote": "No expenditure reported; the project is at EOI stage (Dec 2026).",
+    "target": "Commercial operation by 2031 (3-year construction; summit target)",
+    "source": "Kathmandu Post (NRNIL/Alpha Plus EOI report)",
+    "sourceUrl": "https://kathmandupost.com/money/2026/12/10/nrnil-alpha-plus-propose-investment-in-bheri-transmission-line",
+    "image": "/images/nepal-infrastructure.webp",
+    "management": {
+      "agency": "Investment Board Nepal (facilitation); National Transmission Grid Company Limited (RPGCL) - project promoter",
+      "note": "Being developed under a DBFOT PPP model with the Investment Board Nepal facilitating development and RPGCL as promoter, per summit reporting."
+    },
+    "updates": [
+      {
+        "date": "10 Dec 2026",
+        "title": "NRNIL and Alpha Plus Ventures submit joint EOI",
+        "type": "Update",
+        "text": "NRN Infrastructure and Development Limited (NRNIL), backed by non-resident Nepalis, and Alpha Plus Ventures Limited jointly submitted an EOI to invest in and develop the Bheri 400 kV line (~रु 25B, ~2,500 MW capacity). The companies said the EOI is an initial step and a final investment decision will depend on further procedures, detailed studies and a government agreement."
+      }
+    ],
+    "changeLog": [
+      {
+        "date": "10 Dec 2026",
+        "field": "Tracker inclusion / investment promotion",
+        "from": "Not tracked",
+        "to": "Presented to private investors under PPP (DBFOT) at Nepal Infrastructure Summit 2026; joint EOI by NRNIL and Alpha Plus Ventures",
+        "source": "Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/money/2026/12/10/nrnil-alpha-plus-propose-investment-in-bheri-transmission-line",
+        "note": "Designed to evacuate around 2,000 MW from projects including Jagdulla, Bheri-1, Upper Bheri and the Nalgad reservoir-based hydropower project; reported economic rate of return around 22% and about 1,400 direct construction jobs. Construction is envisaged at three years with commercial operation targeted by 2031 and handover after 30 years of operation. EOI stage only - no agreement, financing or construction reported."
+      }
+    ],
+    "checklist": [
+      { "label": "PPP promotion / investor EOI", "state": "Active", "date": "Dec 2026", "note": "Joint EOI submitted by NRNIL and Alpha Plus Ventures at the Nepal Infrastructure Summit." },
+      { "label": "Studies & government agreement", "state": "Unknown", "date": "Not reported", "note": "Final investment decision depends on detailed studies and an agreement with the government." },
+      { "label": "Construction", "state": "Unknown", "date": "Not reported", "note": "Three-year construction envisaged under DBFOT; not yet started." },
+      { "label": "Commercial operation & handover", "state": "Unknown", "date": "2031 target", "note": "Operation targeted by 2031, with handover to the government after 30 years of operation." }
+    ]
   }
 ]
 
@@ -3941,4 +4091,4 @@ export const sources: Source[] = [
   }
 ]
 
-export const prompt = `Build or extend a data adapter for this Nepal accountability dashboard (Next.js, TypeScript, bun). Live feeds are fetched server side with fetch and Next revalidate windows (300s market data up to 86400s reference data); election results are snapshots refreshed by scripts/fetch-ecn-leadership.mjs, which writes JSON into lib/leadership/ and exits 1 on any count or allocation mismatch. Rules: send an explicit descriptive User-Agent; respect rate limits with backoff (the ECN handler 429s above concurrency 4); on a non-200 response return empty so pages degrade instead of crashing; keep the source URL and snapshot date with every record and label provenance in the UI (publisher plus election or period, for example "as of election 2082, source: Election Commission of Nepal"); never invent or fuzzy-match a person's name, and show nothing when a value is unverified; dedupe repeated party totals instead of summing them; verify every count against an independent total (seat counts, a recomputed allocation) before writing; keep all currency symbols and formatting in lib/currency.ts. When a feed has no stable API, scrape server side only and parse stable hooks, not theme-dependent markup. Publish only records with provenance; return unavailable instead of guessing.`
+

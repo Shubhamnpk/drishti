@@ -1,55 +1,64 @@
-'use client'
-
-import { useState } from 'react'
-import { Clipboard, ExternalLink, FileText } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
 import { sources } from '@/lib/data'
-import { prompt } from '@/lib/data'
+import { SOURCE_GROUPS, sourceGroup, sourceGroupAnchor } from '@/lib/source-groups'
+import { SourceRegistry } from '@/components/source-registry'
 
 export default function SourcesPage() {
-  const [copied, setCopied] = useState(false)
-
-  const copyPrompt = async () => {
-    await navigator.clipboard?.writeText(prompt)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1800)
-  }
+  const publishers = new Set(sources.map((s) => s.publisher)).size
+  const liveFeeds = sources.filter((s) => sourceGroup(s) === 'Live feeds, APIs and datasets').length
+  const verified = sources.filter((s) => s.verified).length
+  const groupCounts = SOURCE_GROUPS.map((group) => ({
+    group,
+    count: sources.filter((s) => sourceGroup(s) === group).length,
+  }))
 
   return (
     <div className="content-wrap">
-      <section className="full-panel panel">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">EVIDENCE FIRST</p>
-            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)', fontWeight: 500, letterSpacing: '-.04em', margin: '.3rem 0 .4rem', lineHeight: 1.05 }}>Nepal public source registry</h1>
+      <header className="led-hero">
+        <div className="led-head">
+        <h1>The source registry</h1>
+        <p className="led-lede">
+          Every public source behind this site, from election results and live market feeds to
+          boundaries, weather and disasters. Election data is stored as verified snapshots; most
+          other feeds are fetched live and cached by how fast they change. A source being listed
+          does not mean every document it publishes is machine-readable.
+        </p>
+        <p className="led-meta">
+          <strong>{sources.length} sources</strong> from {publishers} publishers, {liveFeeds} of
+          them live feeds. Every record carries its publisher and its date, so nothing here asks
+          you to take a number on faith.
+        </p>
+        <p className="led-crosslink">
+          <Link href="/datasets" className="text-button">
+            Looking for downloadable files instead? Open the datasets catalog <ArrowRight size={13} aria-hidden />
+          </Link>
+        </p>
+        </div>
+        <aside className="led-side" aria-label="Registry index">
+          <h2>Registry index</h2>
+          <div className="led-side-list">
+            {groupCounts.map(({ group, count }) => (
+              <a className="led-side-row" key={group} href={`#${sourceGroupAnchor(group)}`}>
+                <span>{group}</span>
+                <strong>{count}</strong>
+              </a>
+            ))}
+            <div className="led-side-row">
+              <span>Publishers represented</span>
+              <strong>{publishers}</strong>
+            </div>
+            <div className="led-side-row">
+              <span>Verified sources</span>
+              <strong>
+                {verified} of {sources.length}
+              </strong>
+            </div>
           </div>
-        </div>
-        <p className="section-intro">Every public source behind this site, from election results and live market feeds to boundaries, weather and disasters. Election data is stored as verified snapshots; most other feeds are fetched live and cached by how fast they change. A source being listed does not mean every document it publishes is machine-readable.</p>
+        </aside>
+      </header>
 
-        <div className="source-table">
-          {sources.map(s => (
-            <a className="source-registry-row" key={s.title} href={s.url} target="_blank" rel="noreferrer">
-              <div className="file-icon"><FileText size={17} /></div>
-              <div className="source-main"><strong>{s.title}</strong><span>{s.publisher}</span></div>
-              <span className="source-type">{s.type}</span>
-              <span>{s.date}</span>
-              <span className="status-badge status-good"><span className="status-dot" />Verified</span>
-              <ExternalLink size={15} />
-            </a>
-          ))}
-        </div>
-
-        <div className="scraper-panel">
-          <div>
-            <p className="eyebrow">NO STABLE API? BUILD AN ADAPTER.</p>
-            <h3>Daily data pipeline brief</h3>
-            <p className="muted">Copy this brief when adding a new feed. It describes the pipeline this site actually uses, from fetch caching and snapshot scripts to the never-guess rules.</p>
-          </div>
-          <button className="outline-button" onClick={copyPrompt}>
-            <Clipboard size={16} /> {copied ? 'Copied' : 'Copy prompt'}
-          </button>
-          <pre>{prompt}</pre>
-        </div>
-      </section>
+      <SourceRegistry items={sources} />
     </div>
   )
 }
