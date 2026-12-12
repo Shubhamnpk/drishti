@@ -133,7 +133,9 @@ export function fetchDistrictPolygons(): Promise<DistrictPolygons> {
     polyCache = (async () => {
       const empty: DistrictPolygons = { geojson: { type: 'FeatureCollection', features: [] }, matched: [], unmatched: [], byName: {} }
       try {
-        const res = await fetch('https://datanepal.org/data/place_boundaries.json', {
+        // Self-hosted snapshot of the DataNepal boundaries file (public/geo/):
+        // same-origin and week-cached, no third-party hop on the map's mount path.
+        const res = await fetchWithTimeout('/geo/place_boundaries.json', 12000, {
           headers: HEADERS,
           next: { revalidate: 86400 },
         })

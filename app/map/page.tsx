@@ -11,6 +11,13 @@ export const metadata: Metadata = pageMetadata({
 export default function MapPage() {
   return (
     <main className="atlas-page">
+      {/* Warm the tile and geo origins before the atlas chunk hydrates, so the
+          first satellite screen and the boundary shards start downloading early. */}
+      <link rel="preconnect" href="https://tiles.openfreemap.org" crossOrigin="anonymous" />
+      <link rel="preconnect" href="https://server.arcgisonline.com" crossOrigin="anonymous" />
+      <link rel="preconnect" href="https://s3.amazonaws.com" crossOrigin="anonymous" />
+      <link rel="preconnect" href="https://datanepal.org" crossOrigin="anonymous" />
+      <link rel="preconnect" href="https://bipadportal.gov.np" crossOrigin="anonymous" />
       <NationalMapLoader />
     </main>
   )

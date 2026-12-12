@@ -18,6 +18,7 @@ type Props = {
   basemap: 'osm' | 'terrain' | 'topo' | 'satellite'
   center: { lat: number; lng: number }
   zoom: number
+  pitch?: number
   bounds: [[number, number], [number, number]] | null
   boundaries: Atlas3DFeature[]
   adminLabels: Atlas3DFeature[]
@@ -37,7 +38,12 @@ const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}
 function hasWebGL2(): boolean {
   try {
     const canvas = document.createElement('canvas')
-    return Boolean(canvas.getContext('webgl2'))
+    const ctx = canvas.getContext('webgl2')
+    if (!ctx) return false
+    // Release the probe context right away; leaking one per mount eventually
+    // exhausts the browser context pool on long atlas sessions.
+    ctx.getExtension('WEBGL_lose_context')?.loseContext()
+    return true
   } catch {
     return false
   }
@@ -94,14 +100,14 @@ function CompassDial({ size, bearing }: { size: number; bearing: number }) {
   )
 }
 
-export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, adminLabels, points, roadsVisible, onSelect, onMove, onReady, onFallback }: Props) {
+export function NationalMap3D({ basemap, center, zoom, pitch, bounds, boundaries, adminLabels, points, roadsVisible, onSelect, onMove, onReady, onFallback }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const [initError, setInitError] = useState<'webgl2' | 'load' | null>(null)
   const [loading, setLoading] = useState(true)
   const [attempt, setAttempt] = useState(0)
   const [cameraOpen, setCameraOpen] = useState(false)
-  const [camera, setCamera] = useState({ pitch: 0, bearing: 0 })
+  const [camera, setCamera] = useState({ pitch: Math.round(pitch ?? 0), bearing: 0 })
   const [cameraView, setCameraView] = useState<'free' | 'ground' | 'drone'>('free')
   const [gestureHint, setGestureHint] = useState(false)
   const [gestureMode, setGestureMode] = useState<'idle' | 'orbit' | 'tilt'>('idle')
@@ -135,37 +141,59 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
     void import('maplibre-gl').then(maplibregl => {
       if (!alive || !containerRef.current) return
       maplibregl.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString())
+      const initialRaster = rasterTiles(basemap)
       const map = new maplibregl.Map({
         container: containerRef.current,
-        style: { version: 8, sources: {}, layers: [] },
+        // Glyphs endpoint matching the OpenFreeMap vector source: without it the
+        // symbol layers below can never draw any text.
+        style: { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: {}, layers: [] },
         center: [center.lng, center.lat],
         zoom,
-        pitch: 0,
+        pitch: pitch ?? 0,
         bearing: 0,
         minZoom: 0,
-        maxZoom: 22,
+        // Two overzoom steps past each basemap's native tiles stay readable;
+        // beyond that only stretched mush. Updated on basemap switch below.
+        maxZoom: initialRaster.maxzoom + 2,
         maxPitch: 85,
         dragRotate: { around: 'center', movement: 'circular' },
         pitchWithRotate: true,
         attributionControl: false,
         renderWorldCopies: false,
-        canvasContextAttributes: { antialias: true },
-        fadeDuration: 0,
+        // Cap backing-store scale at 2x: 256px imagery gains nothing at DPR 3,
+        // and phones pay real fill-rate for every extra step.
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        // Keep more zoom levels of decoded tiles resident so zooming back out
+        // does not refetch, and do not revalidate expired tiles mid-session.
+        maxTileCacheZoomLevels: 8,
+        refreshExpiredTiles: false,
+        canvasContextAttributes: { antialias: true, powerPreference: 'high-performance' },
       })
       mapRef.current = map
       onReady(map)
 
+      // Terrain/buildings latch state: written once per transition by
+      // applyTiltedTerrain, never per pitch tick.
+      let terrainOn = false
+      let buildingsOn = false
+      // One tracked popup at a time; untracked popups used to pile up per click.
+      let activePopup: InstanceType<typeof maplibregl.Popup> | null = null
+      const showPopup = (label: string, lngLat: [number, number]) => {
+        activePopup?.remove()
+        activePopup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: '260px' }).setLngLat(lngLat).setText(label).addTo(map)
+      }
+
       const installLayers = () => {
         if (!alive || !map.isStyleLoaded()) return
+        // Globe projection: the round-earth limb is the point when orbiting
+        // wide. The sky atmosphere fades out by street zoom (the style-spec
+        // interpolate pattern) so distance stays crisp at ground level.
         map.setProjection({ type: 'globe' })
         map.setSky({
           'sky-color': '#78bdf4',
           'sky-horizon-blend': 0.34,
           'horizon-color': '#d7eaff',
-          'horizon-fog-blend': 0.72,
-          'fog-color': '#d7eaff',
-          'fog-ground-blend': 0.28,
-          'atmosphere-blend': 1,
+          'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.9, 10, 0.9, 14, 0],
         })
         if (!map.getSource('atlas-dem')) {
           // 2D/3D merged: DEM exists but terrain casts no relief until the user tilts.
@@ -176,7 +204,7 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
         const raster = rasterTiles(basemapRef.current)
         if (!map.getSource('atlas-base')) {
           map.addSource('atlas-base', { type: 'raster', tiles: raster.tiles, tileSize: 256, maxzoom: raster.maxzoom, attribution: raster.attribution })
-          map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base' }, 'atlas-hillshade')
+          map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base', paint: { 'raster-fade-duration': 150 } }, 'atlas-hillshade')
         }
         if (!map.getSource('atlas-boundaries')) map.addSource('atlas-boundaries', { type: 'geojson', data: { type: 'FeatureCollection', features: boundariesRef.current as never[] }, promoteId: 'id' })
         if (!map.getSource('atlas-admin-labels')) map.addSource('atlas-admin-labels', { type: 'geojson', data: { type: 'FeatureCollection', features: adminLabelsRef.current as never[] } })
@@ -192,19 +220,46 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
         if (!map.getSource('atlas-road-tiles')) map.addSource('atlas-road-tiles', { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: 'OpenFreeMap · © OpenStreetMap contributors' })
         if (!map.getLayer('atlas-road-casing')) map.addLayer({ id: 'atlas-road-casing', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation', minzoom: 5, layout: { visibility: roadsRef.current ? 'visible' : 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1, 8, 2.2, 12, 4, 16, 7], 'line-opacity': 0.88 } })
         if (!map.getLayer('atlas-road-lines')) map.addLayer({ id: 'atlas-road-lines', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation', minzoom: 5, layout: { visibility: roadsRef.current ? 'visible' : 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'class'], ['motorway', 'trunk'], '#dc2626', 'primary', '#ea580c', ['secondary', 'tertiary'], '#ca8a04', '#475569'], 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.8, 8, 1.5, 12, 2.8, 16, 5], 'line-opacity': 0.98 } })
+        // OpenStreetMap buildings, extruded from the building layer's own
+        // render_height. Muted concrete tones and a vertical gradient keep it
+        // photographic rather than cartoon. The planet source stops at z14
+        // tiles (z15 returns 0 bytes), so the layer starts at 14 and overzooms
+        // as vectors above that, the same minzoom OpenFreeMap's own liberty
+        // building-3d layer uses. The pitch latch below only raises them once
+        // the camera tilts.
+        if (!map.getLayer('atlas-buildings')) {
+          map.addLayer({
+            id: 'atlas-buildings', type: 'fill-extrusion', source: 'atlas-road-tiles', 'source-layer': 'building', minzoom: 14,
+            layout: { visibility: 'none' },
+            filter: ['!=', ['get', 'hide_3d'], true],
+            paint: {
+              // Only hex facade colours survive: OSM also carries pure named
+              // colours (a 43 m tower tagged colour=blue renders #0000ff over
+              // the imagery, another colour=black) which read cartoonish on
+              // satellite. Hex values are real facade tones; everything else
+              // falls back to muted concrete. Most buildings carry no colour.
+              'fill-extrusion-color': ['match', ['slice', ['coalesce', ['get', 'colour'], ''], 0, 1], '#', ['get', 'colour'], '#a49a8d'],
+              'fill-extrusion-height': ['min', ['coalesce', ['get', 'render_height'], 5], 220],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+              'fill-extrusion-opacity': 0.86,
+              'fill-extrusion-vertical-gradient': true,
+            },
+          })
+          if (map.getLayer('atlas-road-casing')) map.moveLayer('atlas-buildings', 'atlas-road-casing')
+        }
         if (!map.getLayer('atlas-rain-heat-layer')) map.addLayer({ id: 'atlas-rain-heat-layer', type: 'heatmap', source: 'atlas-rain-heat', maxzoom: 14, paint: { 'heatmap-weight': ['coalesce', ['get', 'intensity'], 0.1], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.65, 10, 1.4], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 18, 8, 32, 12, 46], 'heatmap-opacity': 0.72, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(56,189,248,0)', 0.2, '#38bdf8', 0.4, '#22c55e', 0.58, '#facc15', 0.75, '#f97316', 1, '#dc2626'] } })
         if (!map.getLayer('atlas-pm25-heat-layer')) map.addLayer({ id: 'atlas-pm25-heat-layer', type: 'heatmap', source: 'atlas-pm25-heat', maxzoom: 14, paint: { 'heatmap-weight': ['coalesce', ['get', 'intensity'], 0.1], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.7, 10, 1.5], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 20, 8, 34, 12, 48], 'heatmap-opacity': 0.76, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(34,197,94,0)', 0.2, '#22c55e', 0.4, '#facc15', 0.58, '#f97316', 0.75, '#ef4444', 1, '#7e22ce'] } })
         if (!map.getLayer('atlas-rain-point-markers')) map.addLayer({ id: 'atlas-rain-point-markers', type: 'circle', source: 'atlas-rain-heat', paint: { 'circle-color': ['coalesce', ['get', 'color'], '#38bdf8'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 4.5, 14, 6], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': 0.94 } })
         if (!map.getLayer('atlas-pm25-point-markers')) map.addLayer({ id: 'atlas-pm25-point-markers', type: 'circle', source: 'atlas-pm25-heat', paint: { 'circle-color': ['coalesce', ['get', 'color'], '#22c55e'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 4.5, 14, 6], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': 0.94 } })
         if (!map.getLayer('atlas-clusters')) map.addLayer({ id: 'atlas-clusters', type: 'circle', source: 'atlas-points', filter: ['has', 'point_count'], paint: { 'circle-color': '#0d7c5f', 'circle-opacity': 0.9, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 15, 20, 19, 100, 23, 500, 28] } })
-        if (!map.getLayer('atlas-cluster-count')) map.addLayer({ id: 'atlas-cluster-count', type: 'symbol', source: 'atlas-points', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 11, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } })
+        if (!map.getLayer('atlas-cluster-count')) map.addLayer({ id: 'atlas-cluster-count', type: 'symbol', source: 'atlas-points', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } })
         if (!map.getLayer('atlas-points-layer')) map.addLayer({ id: 'atlas-points-layer', type: 'circle', source: 'atlas-points', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['coalesce', ['get', 'color'], '#2563eb'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['coalesce', ['get', 'size'], 4], 12, ['+', ['coalesce', ['get', 'size'], 4], 2]], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-opacity': 0.94 } })
         // Keep roads legible above translucent heat layers, with station dots and
         // the rest of the selectable feature markers rendered over the roads.
         if (map.getLayer('atlas-road-casing') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-casing', 'atlas-rain-point-markers')
         if (map.getLayer('atlas-road-lines') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-lines', 'atlas-rain-point-markers')
-        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-size': 10, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-allow-overlap': false }, paint: { 'text-color': '#17212b', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } })
-        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, layout: { 'text-field': ['get', 'itemId'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9, 9, 11, 13, 13], 'text-font': ['Arial'], 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 4, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], '#075e49', '#183748'], 'text-halo-color': '#fff', 'text-halo-width': 2, 'text-halo-blur': 0.4 } })
+        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-allow-overlap': false }, paint: { 'text-color': '#17212b', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } })
+        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, layout: { 'text-field': ['get', 'itemId'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9, 9, 11, 13, 13], 'text-font': ['Noto Sans Regular'], 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 4, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], '#075e49', '#183748'], 'text-halo-color': '#fff', 'text-halo-width': 2, 'text-halo-blur': 0.4 } })
         map.on('click', 'atlas-clusters', event => {
           const cluster = event.features?.[0]
           const clusterId = Number(cluster?.properties?.cluster_id)
@@ -221,7 +276,7 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
           if (kind === 'capital' && id.startsWith('district-')) event.preventDefault()
           if (kind && id) onSelectRef.current(kind, id)
           const label = String(f?.properties?.label ?? '')
-          if (label) new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: '260px' }).setLngLat(event.lngLat).setText(label).addTo(map)
+          if (label) showPopup(label, [event.lngLat.lng, event.lngLat.lat])
         })
         const selectIndicator = (event: MapLayerMouseEvent) => {
           event.preventDefault()
@@ -230,7 +285,7 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
           const id = String(feature?.properties?.itemId ?? '')
           if (kind && id) onSelectRef.current(kind, id)
           const label = String(feature?.properties?.label ?? '')
-          if (label) new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: '260px' }).setLngLat(event.lngLat).setText(label).addTo(map)
+          if (label) showPopup(label, [event.lngLat.lng, event.lngLat.lat])
         }
         map.on('click', 'atlas-rain-point-markers', selectIndicator)
         map.on('click', 'atlas-pm25-point-markers', selectIndicator)
@@ -265,12 +320,96 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
       // stays cartographic like Google Maps; any meaningful tilt brings the
       // elevation surface and relief shading in.
       const applyTiltedTerrain = () => {
-        const tilted = map.getPitch() >= 15
-        if (tilted && !map.getTerrain()) map.setTerrain({ source: 'atlas-dem', exaggeration: 1.25 })
-        if (!tilted && map.getTerrain()) map.setTerrain(null)
-        if (map.getLayer('atlas-hillshade')) map.setLayoutProperty('atlas-hillshade', 'visibility', tilted ? 'visible' : 'none')
+        if (!map.isStyleLoaded()) return
+        const pitch = map.getPitch()
+        const zoom = map.getZoom()
+        // Hysteresis latch: terrain engages at 15 degrees and only releases at
+        // 8, so orbiting near the threshold never flaps setTerrain on and off.
+        // Visibility is reconciled against the layers' ACTUAL state on every
+        // call (cheap lookups, writes only on mismatch): pitch ticks that fire
+        // while the style is still loading are skipped by the guard above, so
+        // a latch that only wrote on transitions could miss a deep-linked
+        // pitch entirely. The idle/load/moveend hooks below re-run this once
+        // the map settles, which closes that hole.
+        const wantTerrain = terrainOn ? pitch > 8 : pitch >= 15
+        // Exaggeration roofs by zoom: wide views need the lift to read as
+        // mountains; street views sit at true scale instead of rubbery relief.
+        const exaggeration = zoom < 9 ? 1.3 : zoom < 11 ? 1.15 : zoom < 13 ? 1.05 : 1.0
+        const currentExaggeration = map.getTerrain()?.exaggeration ?? 1
+        if (wantTerrain !== terrainOn || (wantTerrain && (!map.getTerrain() || Math.abs(exaggeration - currentExaggeration) > 0.04))) {
+          terrainOn = wantTerrain
+          if (terrainOn) map.setTerrain({ source: 'atlas-dem', exaggeration })
+          else if (map.getTerrain()) map.setTerrain(null)
+        }
+        if (map.getLayer('atlas-hillshade')) {
+          const hillshadeVisible = (map.getLayoutProperty('atlas-hillshade', 'visibility') ?? 'visible') === 'visible'
+          if (hillshadeVisible !== terrainOn) map.setLayoutProperty('atlas-hillshade', 'visibility', terrainOn ? 'visible' : 'none')
+        }
+        // Buildings only read as 3D from an angle. Flat, the top faces would
+        // paint grey patches over the basemap, so raise the city once the
+        // camera tilts well clear of flat (on at 25 degrees, off at 15).
+        const wantBuildings = buildingsOn ? pitch > 15 : pitch >= 25
+        buildingsOn = wantBuildings
+        if (map.getLayer('atlas-buildings')) {
+          const buildingsVisible = (map.getLayoutProperty('atlas-buildings', 'visibility') ?? 'visible') === 'visible'
+          if (buildingsVisible !== buildingsOn) map.setLayoutProperty('atlas-buildings', 'visibility', buildingsOn ? 'visible' : 'none')
+        }
       }
       map.on('pitch', applyTiltedTerrain)
+      map.on('zoomend', applyTiltedTerrain)
+      map.on('moveend', applyTiltedTerrain)
+      map.on('idle', applyTiltedTerrain)
+      map.on('load', applyTiltedTerrain)
+      // Warm the terrarium tiles for the current viewport into the HTTP cache
+      // before the user tilts: MapLibre then builds the first mesh from cache
+      // instead of waiting about a second per tile on S3 us-east. Runs after
+      // first idle, immediately when a tilt gesture starts, and debounced
+      // after moves settle somewhere new. Each tile is fetched at most once
+      // per session; failures drop out of the set so a later pass retries.
+      const demPrefetched = new Set<string>()
+      let demTimer: number | null = null
+      const demTileXY = (lng: number, lat: number, z: number): [number, number] => {
+        const n = 2 ** z
+        const x = Math.floor((lng + 180) / 360 * n)
+        const y = Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n)
+        return [Math.min(n - 1, Math.max(0, x)), Math.min(n - 1, Math.max(0, y))]
+      }
+      const prefetchDemTiles = () => {
+        if (!alive) return
+        let z = Math.min(12, Math.max(5, Math.round(map.getZoom())))
+        const bounds = map.getBounds()
+        for (;;) {
+          const [x0, y0] = demTileXY(bounds.getWest(), bounds.getNorth(), z)
+          const [x1, y1] = demTileXY(bounds.getEast(), bounds.getSouth(), z)
+          if ((x1 - x0 + 3) * (y1 - y0 + 3) <= 24 || z <= 5) {
+            // Hard cap per burst: at wide zooms even z5 spans more tiles than
+            // the warm-up should ever fire, and a prefetch storm competing
+            // with the imagery on screen is worse than no warm-up at all.
+            let fetched = 0
+            outer: for (let x = Math.max(0, x0 - 1); x <= Math.min(2 ** z - 1, x1 + 1); x++) {
+              for (let y = Math.max(0, y0 - 1); y <= Math.min(2 ** z - 1, y1 + 1); y++) {
+                if (fetched >= 24) break outer
+                const key = `${z}/${x}/${y}`
+                if (demPrefetched.has(key)) continue
+                demPrefetched.add(key)
+                fetched++
+                void fetch(DEM.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y)), { mode: 'cors', cache: 'force-cache' })
+                  .then(res => { if (!res.ok) demPrefetched.delete(key) })
+                  .catch(() => { demPrefetched.delete(key) })
+              }
+            }
+            return
+          }
+          z--
+        }
+      }
+      const scheduleDemPrefetch = () => {
+        if (demTimer !== null) window.clearTimeout(demTimer)
+        demTimer = window.setTimeout(() => { demTimer = null; prefetchDemTiles() }, 900)
+      }
+      map.on('pitchstart', prefetchDemTiles)
+      map.on('moveend', scheduleDemPrefetch)
+      const demWarmTimer = window.setTimeout(prefetchDemTiles, 4000)
       const handleAnchorClick = (event: MapMouseEvent) => {
         if (event.defaultPrevented) return
         const target = event.originalEvent.target
@@ -309,12 +448,19 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
         // Right-drag / Ctrl-drag go to native dragRotate; only light the reticle up.
         if (event.button === 2 || event.ctrlKey) setGestureMode('orbit')
       }
+      let shiftFrame: number | null = null
+      let shiftPendingY = 0
       const onShiftMove = (event: MouseEvent) => {
         if (!shiftDrag) return
         event.preventDefault()
-        // Vertical drag distance → pitch: 0.3°/pixel keeps a full 85° sweep comfortable.
-        const delta = (event.clientY - shiftDrag.y) * 0.3
-        map.jumpTo({ pitch: Math.min(85, Math.max(0, shiftDrag.pitch + delta)) })
+        shiftPendingY = event.clientY
+        if (shiftFrame !== null) return
+        shiftFrame = window.requestAnimationFrame(() => {
+          shiftFrame = null
+          if (!alive || !shiftDrag) return
+          const delta = (shiftPendingY - shiftDrag.y) * 0.3
+          map.jumpTo({ pitch: Math.min(85, Math.max(0, shiftDrag.pitch + delta)) })
+        })
       }
       const onGestureUp = () => {
         if (shiftDrag) {
@@ -344,6 +490,7 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
         while (Math.abs(bearing - current.bearing) > 180) {
           bearing += bearing > current.bearing ? -360 : 360
         }
+        if (pitch === current.pitch && bearing === current.bearing) return current
         return { pitch, bearing }
       })
       map.on('moveend', syncCamera)
@@ -359,7 +506,21 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
       map.on('rotate', syncCameraLive)
       map.on('pitch', syncCameraLive)
       map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
-      map.scrollZoom.setWheelZoomRate(1 / 420)
+      map.scrollZoom.setWheelZoomRate(1 / 250)
+      // Heat washes are the priciest layers per frame; park them while the
+      // camera moves and bring them back when the gesture settles.
+      let heatVisible = true
+      const setHeatVisible = (visible: boolean) => {
+        if (visible === heatVisible) return
+        heatVisible = visible
+        for (const id of ['atlas-rain-heat-layer', 'atlas-pm25-heat-layer']) {
+          if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
+        }
+      }
+      const hideHeat = () => setHeatVisible(false)
+      const showHeat = () => setHeatVisible(true)
+      map.on('movestart', hideHeat)
+      map.on('moveend', showHeat)
       map.on('error', (event: ErrorEvent) => {
         console.warn('3D map resource error:', event.error.message)
       })
@@ -369,6 +530,11 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
       cleanup = () => {
         window.clearTimeout(loadingTimeout)
         window.clearTimeout(hintTimer)
+        window.clearTimeout(demWarmTimer)
+        if (demTimer !== null) window.clearTimeout(demTimer)
+        if (shiftFrame !== null) window.cancelAnimationFrame(shiftFrame)
+        activePopup?.remove()
+        activePopup = null
         if (cameraFrame !== null) window.cancelAnimationFrame(cameraFrame)
         anchorMarkerRef.current?.remove(); anchorMarkerRef.current = null
         containerRef.current?.removeEventListener('mousedown', onGestureDown, true)
@@ -381,6 +547,14 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
         map.off('rotate', syncCameraLive)
         map.off('pitch', syncCameraLive)
         map.off('pitch', applyTiltedTerrain)
+        map.off('zoomend', applyTiltedTerrain)
+        map.off('moveend', applyTiltedTerrain)
+        map.off('idle', applyTiltedTerrain)
+        map.off('load', applyTiltedTerrain)
+        map.off('pitchstart', prefetchDemTiles)
+        map.off('moveend', scheduleDemPrefetch)
+        map.off('movestart', hideHeat)
+        map.off('moveend', showHeat)
         map.remove()
       }
     }).catch(error => {
@@ -405,7 +579,8 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
       map.removeLayer('atlas-base-layer')
       map.removeSource('atlas-base')
       map.addSource('atlas-base', { type: 'raster', tiles: raster.tiles, tileSize: 256, maxzoom: raster.maxzoom, attribution: raster.attribution })
-      map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base' }, map.getLayer('atlas-hillshade') ? 'atlas-hillshade' : undefined)
+      map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base', paint: { 'raster-fade-duration': 150 } }, map.getLayer('atlas-hillshade') ? 'atlas-hillshade' : undefined)
+      map.setMaxZoom(raster.maxzoom + 2)
     }
   }, [basemap])
 

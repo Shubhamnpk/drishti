@@ -1193,10 +1193,13 @@ export function NationalMap() {
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -85.0511 || lat > 85.0511 || lng < -180 || lng > 180) return null
     const zoomValue = params.get('zoom')
     const requestedZoom = zoomValue === null || zoomValue.trim() === '' ? 11 : Number(zoomValue)
+    const pitchValue = params.get('pitch')
+    const requestedPitch = pitchValue === null || pitchValue.trim() === '' ? 0 : Number(pitchValue)
     const layer = params.get('layer')
     return {
       center: { lat, lng },
       zoom: Number.isFinite(requestedZoom) ? Math.min(22, Math.max(0, requestedZoom)) : 11,
+      pitch: Number.isFinite(requestedPitch) ? Math.min(85, Math.max(0, requestedPitch)) : 0,
       quakeLayer: layer === 'earthquakes' ? 'all' : layer === 'quakes' || layer === 'quakesPast' ? layer : null,
       mapMode: params.get('view') === '2d' ? '2d' : '3d',
     }
@@ -1944,8 +1947,9 @@ export function NationalMap() {
   // Rain and PM2.5 are both whole-country washes, so only one can be on at a time:
   // switching either on switches the other off rather than stacking two quantities.
   const toggle = (k: keyof Layers) => {
-    // Indicator layers are temporarily supported only by the 2D renderer.
-    setMapMode('2d')
+    // Toggling a layer must never switch renderers: the 3D map carries every
+    // layer kind (rain/PM2.5 have native heat layers there), and remounting
+    // the active renderer on a layer tap destroys the camera and all tiles.
     setLayers(l => {
       if (k === 'rain') return { ...l, rain: !l.rain, pm25: l.rain ? l.pm25 : false }
       if (k === 'pm25') return { ...l, pm25: !l.pm25, rain: l.pm25 ? l.rain : false }
@@ -2039,8 +2043,13 @@ export function NationalMap() {
       }
     })
 
+  // Labels recompute on zoom BAND and primitive place keys only, so ordinary
+  // zooming inside a band never re-uploads label GeoJSON into the 3D map.
+  const labelBand = zoomLevel < 7.5 ? 0 : zoomLevel < 11.5 ? 1 : 2
+  const vpProvince = viewportPlace.province
+  const vpDistrictName = viewportPlace.district?.name ?? null
   const atlasAdminLabels = useMemo<Atlas3DFeature[]>(() => {
-    if (zoomLevel < 7.5) {
+    if (labelBand === 0) {
       const geo = provinceGeo as { features?: Record<string, unknown>[] } | null
       return (geo?.features ?? []).flatMap((feature, index) => {
         const props = feature.properties as { id?: number } | undefined
@@ -2050,19 +2059,19 @@ export function NationalMap() {
         return [{
           type: 'Feature' as const, id: `province-label-${index}`,
           geometry: { type: 'Point', coordinates: center },
-          properties: { kind: 'province', itemId: name, selected: viewportPlace.province === name },
+          properties: { kind: 'province', itemId: name, selected: vpProvince === name },
         }]
       })
     }
-    if (!viewportPlace.province) return []
-    if (zoomLevel < 11.5 || !viewportPlace.district) {
-      return districts.filter(d => d.province === viewportPlace.province).map(d => ({
+    if (!vpProvince) return []
+    if (labelBand < 2 || !vpDistrictName) {
+      return districts.filter(d => d.province === vpProvince).map(d => ({
         type: 'Feature' as const, id: `district-label-${d.id}`,
         geometry: { type: 'Point' as const, coordinates: [d.lon, d.lat] as [number, number] },
         properties: { kind: 'district', itemId: d.name, selected: district === d.name },
       }))
     }
-    return viewportMunis.filter(m => m.district === canonDistrictKey(viewportPlace.district!.name)).flatMap((m, index) => {
+    return viewportMunis.filter(m => m.district === canonDistrictKey(vpDistrictName)).flatMap((m, index) => {
       const center = featureCenter(m.feature)
       if (!center) return []
       return [{
@@ -2071,7 +2080,7 @@ export function NationalMap() {
         properties: { kind: 'palika', itemId: m.name, selected: muniSel?.name === m.name },
       }]
     })
-  }, [zoomLevel, provinceGeo, viewportPlace, districts, district, viewportMunis, muniSel?.name])
+  }, [labelBand, provinceGeo, vpProvince, vpDistrictName, districts, district, viewportMunis, muniSel?.name])
 
   const selectedDistrictBoundary = useMemo(() => district
     ? allDistrictFeatures3d.features.find(feature => (feature.properties as { _district?: string } | undefined)?._district === district)
@@ -2140,9 +2149,8 @@ export function NationalMap() {
       }
       return
     }
-    // The 3D indicator interactions are still being tuned; open their details
-    // in the fully supported 2D view for now.
-    setMapMode('2d')
+    // Stay in whichever renderer the user is in: detail panels render over
+    // both, and switching to 2D here used to remount the map on every click.
     if (kind === 'park') { const p = displayParks.find(x => x.name === id); if (p) setParkSel(p); return }
     if (kind === 'project') { const x = projectPoints.find(x => x.p.name === id); if (x) handleSelectProject(x); return }
     if (kind === 'hydro') { const h = hydro.find(x => x.name === id); if (h) handleSelectHydro(h); return }
@@ -2174,7 +2182,7 @@ export function NationalMap() {
   return (
     <>
       <div className="atlas-map">
-        {mapMode === '3d' && <NationalMap3D basemap={basemap} center={centerCoord} zoom={zoomLevel} bounds={fit} boundaries={atlasBoundaries} adminLabels={atlasAdminLabels} points={atlasPoints} roadsVisible={layers.roads} onSelect={selectAtlasFeature} onMove={(lat, lng, zoom) => { setCenterCoord({ lat, lng }); setZoomLevel(zoom) }} onReady={map => { map3dRef.current = map }} onFallback={() => setMapMode('2d')} />}
+        {mapMode === '3d' && <NationalMap3D basemap={basemap} center={centerCoord} zoom={zoomLevel} bounds={fit} pitch={initialMapView?.pitch} boundaries={atlasBoundaries} adminLabels={atlasAdminLabels} points={atlasPoints} roadsVisible={layers.roads} onSelect={selectAtlasFeature} onMove={handleMapMove} onReady={map => { map3dRef.current = map }} onFallback={() => setMapMode('2d')} />}
         {mapMode === '2d' && <MapContainer
           center={[centerCoord.lat, centerCoord.lng] as [number, number]}
           zoom={zoomLevel}
