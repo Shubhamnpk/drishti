@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, BookOpen, Cloud, Compass, ExternalLink, GraduationCap, Home, MapPin, Maximize2, Mountain, Users,
 } from 'lucide-react'
@@ -15,7 +15,8 @@ import {
 } from '@/lib/places'
 import { canonDistrictKey } from '@/lib/district-geo'
 import { PROVINCE_INFO } from '@/lib/province-info'
-import { fetchBipadDistrictProfile, type DistrictProfile, type PalikaCensus } from '@/lib/bipad'
+import { fetchBipadDistrictProfile, fetchBipadDistrictVulnerability, type DistrictProfile, type DistrictVulnerability, type PalikaCensus } from '@/lib/bipad'
+import { fetchNsoAreaExtra, nsoDistrictCode, nsoProvinceCodeForName, type NsoAreaExtra } from '@/lib/nso-census'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
 import { skyKind, pm25Band } from '@/lib/condition'
 import { WeatherIcon } from '@/components/weather-icon'
@@ -37,6 +38,13 @@ export default function DistrictPage() {
   const [palikaAreas, setPalikaAreas] = useState<PlaceAreas['palikas']>({})
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null)
   const [profile, setProfile] = useState<DistrictProfile | null>(null)
+  const [bipadId, setBipadId] = useState<number | null>(null)
+  // Undefined until the age panel is first opened; then fetched once.
+  const [vuln, setVuln] = useState<DistrictVulnerability | null | undefined>(undefined)
+  const vulnRequestedRef = useRef(false)
+  // Undefined until the age panel is first opened; then NSO detail is fetched once.
+  const [nso, setNso] = useState<NsoAreaExtra | null | undefined>(undefined)
+  const nsoRequestedRef = useRef(false)
   const [census, setCensus] = useState<Record<string, PalikaCensus>>({})
   const [weather, setWeather] = useState<CurrentWeather | null>(null)
   const [pm, setPm] = useState<number | null>(null)
@@ -49,7 +57,9 @@ export default function DistrictPage() {
     if (!district) { setLoading(false); return }
     let cancelled = false
     setLoading(true)
-    setProfile(null); setWeather(null); setPm(null); setDaily([]); setWiki(null); setNearby([]); setCensus({})
+    setProfile(null); setBipadId(null); setVuln(undefined); vulnRequestedRef.current = false
+    setNso(undefined); nsoRequestedRef.current = false
+    setWeather(null); setPm(null); setDaily([]); setWiki(null); setNearby([]); setCensus({})
     setPalikaAreas({})
 
     ;(async () => {
@@ -62,6 +72,7 @@ export default function DistrictPage() {
       setArea(districtArea)
       setPalikaAreas(areas.palikas)
       const g = meta[canonDistrictKey(district.name)]
+      setBipadId(g?.id ?? null)
       const lat = g?.lat ?? districtArea?.lat ?? null
       const lon = g?.lon ?? districtArea?.lon ?? null
       if (lat != null && lon != null) setCoords({ lat, lon })
@@ -231,6 +242,27 @@ export default function DistrictPage() {
         censusYear={profile?.censusYear}
         ageBands={ageBands}
         ariaLabel={`District population by age band and gender, census ${profile?.censusYear ?? 'unknown'}`}
+        vulnerability={vuln}
+        nso={nso}
+        placeLabel={`${district.name} district`}
+        onExpand={() => {
+          // On demand only: both Census 2021 extras load when the age section
+          // is first opened, each once per district.
+          if (!nsoRequestedRef.current) {
+            nsoRequestedRef.current = true
+            const pc = nsoProvinceCodeForName(province)
+            if (pc != null) {
+              fetchNsoAreaExtra({ province: pc, district: nsoDistrictCode(district.slug) ?? undefined })
+                .then(setNso)
+                .catch(() => setNso(null))
+            } else setNso(null)
+          }
+          if (vulnRequestedRef.current || bipadId == null) return
+          vulnRequestedRef.current = true
+          fetchBipadDistrictVulnerability(bipadId)
+            .then(v => setVuln(v))
+            .catch(() => setVuln(null))
+        }}
       />
 
       {coords && (

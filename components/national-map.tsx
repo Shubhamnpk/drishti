@@ -28,8 +28,8 @@ import { skyMarkerSvg, quakePinSvg } from '@/lib/sky-svg'
 import { hazardPinSvg } from '@/lib/hazard-svg'
 import L from 'leaflet'
 import { fetchDhmForecast } from '@/lib/dhm'
-import { fetchBipadIncidents, fetchBipadRainStationsAll, fetchBipadRiverStationsAll, fetchBipadDistrictProfile, fetchBipadDistrictIds, fetchBipadQuakeRisk, fetchBipadRoadBlocks, fetchBipadPalikaCensus, fetchBipadHazards, fetchBipadIncidentDetail, fetchBipadLoss, fetchBipadIncidentPlace, type PalikaCensus } from '@/lib/bipad'
-import type { BipadIncident, BipadStation, DistrictProfile, BipadQuakeRisk, BipadRoadBlock, BipadHazard, BipadIncidentDetail, BipadLoss, BipadIncidentPlace } from '@/lib/bipad'
+import { fetchBipadIncidents, fetchBipadRainStationsAll, fetchBipadRiverStationsAll, fetchBipadDistrictProfile, fetchBipadDistrictIds, fetchBipadQuakeRisk, fetchBipadRoadBlocks, fetchBipadPalikaCensus, fetchBipadDistrictVulnerability, fetchBipadHazards, fetchBipadIncidentDetail, fetchBipadLoss, fetchBipadIncidentPlace, type PalikaCensus } from '@/lib/bipad'
+import type { BipadIncident, BipadStation, DistrictProfile, DistrictVulnerability, BipadQuakeRisk, BipadRoadBlock, BipadHazard, BipadIncidentDetail, BipadLoss, BipadIncidentPlace } from '@/lib/bipad'
 import { DISTRICTS as PLACE_DISTRICTS, LOCAL_UNITS, PROVINCES as PLACE_PROVINCES } from '@/lib/geo-constants'
 import { districtFacts } from '@/lib/district-facts'
 import { palikaFact } from '@/lib/palika-facts'
@@ -1390,6 +1390,9 @@ export function NationalMap() {
   const [quakeRisk, setQuakeRisk] = useState<Record<number, BipadQuakeRisk>>({})
   const [districtIds, setDistrictIds] = useState<Record<string, number> | null>(null)
   const [profiles, setProfiles] = useState<Record<number, DistrictProfile | null>>({})
+  /** Census 2021 vulnerability aggregates (HDI, life expectancy, amenities),
+   *  fetched on the same on-demand gate as the census profile and cached. */
+  const [vulnProfiles, setVulnProfiles] = useState<Record<number, DistrictVulnerability | null>>({})
   const [palikaCensus, setPalikaCensus] = useState<Record<number, { year: string; rows: PalikaCensus[]; byName: Record<string, PalikaCensus> } | null>>({})
   const [riverStations, setRiverStations] = useState<BipadStation[]>([])
   const [quakes, setQuakes] = useState<NepalQuake[]>([])
@@ -1882,6 +1885,15 @@ export function NationalMap() {
       .catch(() => { if (!cancelled) setProfiles(cur => ({ ...cur, [districtId]: null })) })
     return () => { cancelled = true }
   }, [districtCensusWanted, districtId, profiles])
+
+  useEffect(() => {
+    if (!districtCensusWanted || districtId == null || vulnProfiles[districtId] !== undefined) return
+    let cancelled = false
+    fetchBipadDistrictVulnerability(districtId)
+      .then(v => { if (!cancelled) setVulnProfiles(cur => ({ ...cur, [districtId]: v })) })
+      .catch(() => { if (!cancelled) setVulnProfiles(cur => ({ ...cur, [districtId]: null })) })
+    return () => { cancelled = true }
+  }, [districtCensusWanted, districtId, vulnProfiles])
 
   /** Palika-level census, fetched only when a palika is opened (one extra request
    *  per district) and cached like the district profile. */
@@ -4250,6 +4262,22 @@ export function NationalMap() {
               const key = `district:${d.name}`
               const open = censusOpenFor === key
               const peak = prof ? Math.max(1, ...prof.ageBands.map(b => Math.max(b.male, b.female))) : 1
+              const vuln = districtId != null ? vulnProfiles[districtId] : undefined
+              // Headline ratios read straight off the pyramid bands: who works,
+              // who is minded, and the sex balance. No extra request.
+              const ageLine = (() => {
+                if (!prof || !prof.ageBands.length) return null
+                const starts = prof.ageBands.map(b => parseInt(b.band, 10))
+                const total = prof.ageBands.reduce((s, b) => s + b.male + b.female, 0)
+                const inRange = (lo: number, hi: number) => prof.ageBands.reduce((s, b, i) => (starts[i] >= lo && starts[i] < hi ? s + b.male + b.female : s), 0)
+                const child = inRange(0, 15)
+                const working = inRange(15, 65)
+                const elderly = inRange(65, 999)
+                if (!total || !working) return null
+                const pct = (n: number) => `${Math.round((n / total) * 100)}%`
+                const sexRatio = prof.male > 0 ? Math.round((prof.female / prof.male) * 100) : null
+                return `${sexRatio != null ? `Sex ratio ${sexRatio} women per 100 men · ` : ''}Working-age (15–64) ${pct(working)} · Children (0–14) ${pct(child)} · 65+ ${pct(elderly)} · Dependency ${Math.round(((child + elderly) / working) * 100)} per 100 working-age`
+              })()
               // The toggle always shows; the profile fetch only fires once the
               // fold is opened (or the inspector), so a plain district click
               // spends no calls. "Loading…" appears only inside the open fold,
@@ -4300,6 +4328,37 @@ export function NationalMap() {
                               </div>
                             ))}
                           </div>
+                        </div>
+                      )}
+                      {ageLine && (
+                        <p className="muted" style={{ fontSize: '.6rem', margin: '.55rem 0 0', lineHeight: 1.5 }}>{ageLine}</p>
+                      )}
+                      {vuln === undefined && prof && (
+                        <p className="muted" style={{ fontSize: '.62rem', margin: '.6rem 0 0' }}>Loading Census 2021 HDI and amenities…</p>
+                      )}
+                      {vuln && (
+                        <div style={{ marginTop: '.7rem' }}>
+                          <div style={{ fontSize: '.55rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">
+                            More from Census {vuln.censusYear} · BIPAD
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem', marginTop: '.3rem' }}>
+                            {[
+                              ['HDI', vuln.hdi != null ? vuln.hdi.toFixed(3) : 'N/A', '#0d7c5f'],
+                              ['Life expectancy', vuln.lifeExpectancy != null ? `${Math.round(vuln.lifeExpectancy)} yrs` : 'N/A', '#2563eb'],
+                              ['Income per person', vuln.percapita != null ? formatNpr(Math.round(vuln.percapita)) : 'N/A', '#b45309'],
+                              ['Internet households', vuln.internetPct != null ? `${Math.round(vuln.internetPct)}%` : 'N/A', '#0891b2'],
+                              ['Tap water', vuln.tapWaterPct != null ? `${Math.round(vuln.tapWaterPct)}%` : 'N/A', '#0284c7'],
+                              ['Flush toilet', vuln.flushToiletPct != null ? `${Math.round(vuln.flushToiletPct)}%` : 'N/A', '#059669'],
+                            ].map(([label, val, c]) => (
+                              <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
+                                <span style={{ fontSize: '.52rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
+                                <strong style={{ display: 'block', fontSize: '.95rem', marginTop: '.05rem', color: c as string }}>{val}</strong>
+                              </div>
+                            ))}
+                          </div>
+                          <p className="muted" style={{ fontSize: '.58rem', margin: '.45rem 0 0' }}>
+                            Population-weighted means of {vuln.units} palika rows, computed here. Income is per person per year.
+                          </p>
                         </div>
                       )}
                       <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>

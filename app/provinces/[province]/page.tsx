@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, ChevronDown, Cloud, Compass, ExternalLink, GraduationCap, Home,
   MapPin, Maximize2, Mountain, Users,
@@ -16,7 +16,8 @@ import {
   type ProvinceAttraction, type WikiSummary,
 } from '@/lib/places'
 import { canonDistrictKey, fetchBipadDistricts, type BipadDistrict } from '@/lib/district-geo'
-import { fetchBipadDistrictProfile, type DistrictProfile } from '@/lib/bipad'
+import { fetchBipadDistrictProfile, fetchBipadDistrictVulnerability, type DistrictProfile, type DistrictVulnerability } from '@/lib/bipad'
+import { fetchNsoAreaExtra, nsoProvinceCodeForSlug, type NsoAreaExtra } from '@/lib/nso-census'
 import {
   fetchClimateSummary, fetchCurrentPm25, fetchCurrentWeather,
   type ClimateSummary, type CurrentWeather,
@@ -63,6 +64,13 @@ export default function ProvincePage() {
   const [areas, setAreas] = useState<PlaceAreas | null>(null)
   const [bipad, setBipad] = useState<BipadDistrict[]>([])
   const [profiles, setProfiles] = useState<Record<string, DistrictProfile>>({})
+  const [districtIds, setDistrictIds] = useState<Record<string, number>>({})
+  // Undefined until the age panel is first opened; then fetched once.
+  const [vuln, setVuln] = useState<DistrictVulnerability | null | undefined>(undefined)
+  const vulnRequestedRef = useRef(false)
+  // Undefined until the age panel is first opened; then NSO detail is fetched once.
+  const [nso, setNso] = useState<NsoAreaExtra | null | undefined>(undefined)
+  const nsoRequestedRef = useRef(false)
   const [weather, setWeather] = useState<CurrentWeather | null>(null)
   const [pm, setPm] = useState<number | null>(null)
   const [daily, setDaily] = useState<DailyForecast[]>([])
@@ -88,6 +96,11 @@ export default function ProvincePage() {
     setAreas(null)
     setBipad([])
     setProfiles({})
+    setDistrictIds({})
+    setVuln(undefined)
+    vulnRequestedRef.current = false
+    setNso(undefined)
+    nsoRequestedRef.current = false
     setWeather(null)
     setPm(null)
     setDaily([])
@@ -118,6 +131,12 @@ export default function ProvincePage() {
           .filter(d => d.province === province.name)
           .map(d => [canonDistrictKey(d.name), d]),
       )
+      const idsBySlug: Record<string, number> = {}
+      for (const d of provinceDistricts) {
+        const id = byKey.get(canonDistrictKey(d.name))?.id
+        if (id != null) idsBySlug[d.slug] = id
+      }
+      setDistrictIds(idsBySlug)
 
       const jobs: Promise<void>[] = [
         Promise.all(provinceDistricts.map(async district => {
@@ -420,6 +439,58 @@ export default function ProvincePage() {
         censusYear={sums.year}
         ageBands={ageBands}
         ariaLabel={`Population by age band and gender, census ${sums.year}`}
+        vulnerability={vuln}
+        nso={nso}
+        placeLabel={`${province.name} Province`}
+        onExpand={() => {
+          // On demand only: NSO detail loads in one province call when the age
+          // section is first opened; vulnerability below follows the same rule.
+          if (!nsoRequestedRef.current) {
+            nsoRequestedRef.current = true
+            const pc = nsoProvinceCodeForSlug(slug)
+            if (pc != null) {
+              fetchNsoAreaExtra({ province: pc })
+                .then(setNso)
+                .catch(() => setNso(null))
+            } else setNso(null)
+          }
+          // Census 2021 vulnerability loads for the province's districts only
+          // when the age section is first opened, once.
+          if (vulnRequestedRef.current) return
+          vulnRequestedRef.current = true
+          const ids = Object.values(districtIds)
+          if (!ids.length) { setVuln(null); return }
+          Promise.all(ids.map(id => fetchBipadDistrictVulnerability(id).catch(() => null)))
+            .then(results => {
+              const list = results.filter((v): v is DistrictVulnerability => v != null)
+              if (!list.length) { setVuln(null); return }
+              const wMean = (pick: (v: DistrictVulnerability) => number | null, weight: (v: DistrictVulnerability) => number) => {
+                let sum = 0
+                let wsum = 0
+                for (const v of list) {
+                  const x = pick(v)
+                  if (x == null) continue
+                  const w = weight(v)
+                  sum += x * w
+                  wsum += w
+                }
+                return wsum > 0 ? sum / wsum : null
+              }
+              setVuln({
+                censusYear: list[0].censusYear,
+                units: list.reduce((s, v) => s + v.units, 0),
+                population: list.reduce((s, v) => s + v.population, 0),
+                households: list.reduce((s, v) => s + v.households, 0),
+                hdi: wMean(v => v.hdi, v => v.population),
+                lifeExpectancy: wMean(v => v.lifeExpectancy, v => v.population),
+                percapita: wMean(v => v.percapita, v => v.population),
+                internetPct: wMean(v => v.internetPct, v => v.households),
+                tapWaterPct: wMean(v => v.tapWaterPct, v => v.households),
+                flushToiletPct: wMean(v => v.flushToiletPct, v => v.households),
+              })
+            })
+            .catch(() => setVuln(null))
+        }}
       />
 
       <div className="province-map-grid">
@@ -507,7 +578,7 @@ export default function ProvincePage() {
         </section>
       </div>
 
-      <details className="province-districts-section place-fold">
+      <details open className="province-districts-section place-fold">
         <summary>
           <span className="place-fold-title place-fold-title-lg">Districts in {province.name}</span>
           <span className="muted place-fold-note">{provinceDistricts.length} districts · click a district for its full profile</span>

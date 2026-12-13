@@ -358,7 +358,7 @@ html::-webkit-scrollbar-thumb:hover {
 }
 .mobile-foot-links a:hover { color: var(--accent); }
 
-.content-wrap { width: 100%; margin: 0 auto; padding: 2.5rem clamp(1.25rem, 4vw, 4rem) 4rem; flex: 1; }
+.content-wrap { width: 100%; margin: 0 auto; padding: 1.25rem clamp(1.25rem, 4vw, 4rem) 4rem; flex: 1; }
 
 /* ─── WELCOME / HERO ─── */
 .welcome-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; margin-bottom: 1.5rem; }
@@ -1229,7 +1229,7 @@ html::-webkit-scrollbar-thumb:hover {
 .places-section-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 500; letter-spacing: -.03em; }
 .places-section-head span { color: var(--text-tertiary); font-size: .68rem; font-variant-numeric: tabular-nums; }
 
-.place-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: 1rem; color: var(--text-tertiary); font-size: .72rem; }
+.place-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: .7rem; color: var(--text-tertiary); font-size: .72rem; }
 .place-crumbs a { display: inline-flex; align-items: center; gap: .3rem; color: var(--text-secondary); font-weight: 500; }
 .place-crumbs a:hover { color: var(--accent); }
 .place-crumbs strong { color: var(--text); }
@@ -1338,10 +1338,10 @@ details.place-fold.panel { padding: .85rem 1.1rem; }
 .place-age-meta { display: inline-flex; align-items: center; gap: .4rem; }
 .place-age-chevron { color: var(--text-tertiary); flex-shrink: 0; transition: transform .15s ease; }
 .place-age-collapsible[open] .place-age-chevron { transform: rotate(180deg); }
-.age-pyramid { display: flex; flex-direction: column; gap: .28rem; margin: .8rem 0 .2rem; padding-top: .75rem; border-top: 1px solid var(--border-light); }
+.age-pyramid { display: flex; flex-direction: column; gap: .16rem; margin: .35rem 0 .1rem; padding-top: .5rem; border-top: 1px solid var(--border-light); }
 .age-pyramid .sex-legend .dot.sex-male { background: #2563eb; }
 .age-pyramid .sex-legend .dot.sex-female { background: #db2777; }
-.age-pyramid-head, .age-pyramid-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); align-items: center; gap: .5rem; }
+.age-pyramid-head, .age-pyramid-row { display: grid; grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr); align-items: center; gap: .45rem; }
 .age-pyramid-head { color: var(--text-tertiary); font-size: .58rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .age-pyramid-head > :first-child { text-align: right; }
 .age-pyramid-head > :nth-child(2) { text-align: center; }
@@ -1351,13 +1351,24 @@ details.place-fold.panel { padding: .85rem 1.1rem; }
 .age-pyramid-left .age-pyramid-value { justify-content: flex-end; padding-right: .42rem; }
 .age-pyramid-side:not(.age-pyramid-left) .age-pyramid-value { justify-content: flex-start; padding-left: .42rem; }
 .age-pyramid-value small { color: inherit; font-size: .52rem; }
-.age-pyramid-track { position: relative; display: flex; flex: 1; min-width: 10px; height: 18px; overflow: hidden; border-radius: 4px; background: var(--bg-sunken); cursor: help; }
+.age-pyramid-track { position: relative; display: flex; flex: 1; min-width: 10px; height: 14px; overflow: hidden; border-radius: 4px; background: var(--bg-sunken); cursor: help; }
 .age-pyramid-track:hover { outline: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 1px; }
 .age-pyramid-left .age-pyramid-track { justify-content: flex-end; }
 .age-pyramid-bar { position: absolute; inset-block: 0; display: block; min-width: 0; }
 .age-pyramid-left .age-pyramid-bar { right: 0; }
 .age-pyramid-side:not(.age-pyramid-left) .age-pyramid-bar { left: 0; }
-.age-pyramid-label { color: var(--text-secondary); font-size: .62rem; text-align: center; font-variant-numeric: tabular-nums; }
+.age-pyramid-label { color: var(--text-secondary); font-size: .58rem; text-align: center; font-variant-numeric: tabular-nums; }
+/* Expanded age panel: compact pyramid left, ratios + Census extras right. */
+.place-age-body.is-split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.place-age-side { display: flex; flex-direction: column; gap: .8rem; padding-top: .75rem; }
+.census-tile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; }
+@media (max-width: 640px) {
+  .census-tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .place-age-body.is-split { grid-template-columns: 1fr; }
+  .place-age-side { padding-top: 0; }
+}
 .age-male { background: #2563eb; }
 .age-female { background: #db2777; }
 
@@ -2326,8 +2337,11 @@ mark.sp-mark {
   .place-civic-row:has(> :nth-child(2)) .gov-agency-list,
   .place-civic-row:has(> :nth-child(2)) .place-project-grid,
   .place-civic-row:has(> :nth-child(2)) .place-project-grid.has-three-cards { grid-template-columns: 1fr; }
-  .age-pyramid-head, .age-pyramid-row { grid-template-columns: 58px minmax(0, 1fr) 42px minmax(0, 1fr) 58px; gap: .3rem; }
-  .age-pyramid-num small { display: none; }
+  .age-pyramid-head, .age-pyramid-row { grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: .3rem; }
+  .age-pyramid-value { font-size: .54rem; }
+  .age-pyramid-value small { display: none; }
+  .age-pyramid-track { height: 16px; }
+  .age-pyramid-label { font-size: .55rem; }
   .search-kind { width: auto; }
 }
 
@@ -2402,7 +2416,7 @@ mark.sp-mark {
 @media (max-width: 700px) {
   .search { width: 170px; }
   .districts-search, .search-page-input { width: 100%; padding: .6rem .8rem; }
-  .content-wrap { padding: 1.5rem 1rem 3rem; }
+  .content-wrap { padding: 1rem 1rem 3rem; }
   .sector-hero-title { align-items: flex-start; flex-direction: column; gap: .5rem; }
   .sector-hero-move { text-align: left; }
   .welcome-row { display: block; }

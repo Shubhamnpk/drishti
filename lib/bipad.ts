@@ -496,6 +496,91 @@ export async function fetchBipadPalikaCensus(districtId: number): Promise<{ year
   return { year, rows, byName }
 }
 
+/** Census 2021 vulnerability profile for one district: the per-palika rows BIPAD
+ *  carries (NHDR-derived) aggregated here. HDI, life expectancy and per-capita
+ *  income are population-weighted means; amenity shares use summed household
+ *  denominators from `/demographic/`. Computed here, not published district-level. */
+export type DistrictVulnerability = {
+  censusYear: string
+  units: number
+  /** Joined population/household totals, so provinces can re-weight district
+   *  means (by population for rates, by households for amenity shares). */
+  population: number
+  households: number
+  hdi: number | null
+  lifeExpectancy: number | null
+  percapita: number | null
+  internetPct: number | null
+  tapWaterPct: number | null
+  flushToiletPct: number | null
+}
+
+type VulnerabilityRow = {
+  censusYear?: string | null
+  municipality?: number | null
+  data?: Record<string, unknown> | null
+}
+
+export async function fetchBipadDistrictVulnerability(districtId: number): Promise<DistrictVulnerability | null> {
+  const [vuln, dem] = await Promise.all([
+    fetchBipad<VulnerabilityRow>('/vulnerability/', 100, `&district=${districtId}`),
+    fetchBipad<BipadDemographicRow>('/demographic/', 100, `&district=${districtId}`),
+  ])
+  const rows = vuln.results.filter(r => r.data && r.municipality != null)
+  if (!rows.length) return null
+  const year = dem.results.map(r => String(r.censusYear ?? '')).sort().at(-1) ?? ''
+  const popByMuni = new Map<number, number>()
+  const hhByMuni = new Map<number, number>()
+  for (const r of dem.results) {
+    if (String(r.censusYear ?? '') !== year || r.municipality == null) continue
+    popByMuni.set(r.municipality, r.totalPopulation ?? 0)
+    hhByMuni.set(r.municipality, r.householdCount ?? 0)
+  }
+  const num = (row: VulnerabilityRow, key: string) => {
+    const v = row.data?.[key]
+    return typeof v === 'number' && Number.isFinite(v) ? v : null
+  }
+  const weightedMean = (key: string) => {
+    let sum = 0
+    let wsum = 0
+    let plain = 0
+    let n = 0
+    for (const row of rows) {
+      const v = num(row, key)
+      if (v == null || row.municipality == null) continue
+      plain += v
+      n++
+      const w = popByMuni.get(row.municipality) ?? 0
+      sum += v * w
+      wsum += w
+    }
+    if (wsum > 0) return sum / wsum
+    return n > 0 ? plain / n : null
+  }
+  const share = (...keys: string[]) => {
+    let count = 0
+    let households = 0
+    for (const row of rows) {
+      if (row.municipality == null) continue
+      households += hhByMuni.get(row.municipality) ?? 0
+      for (const key of keys) count += num(row, key) ?? 0
+    }
+    return households > 0 ? Math.min(100, (count / households) * 100) : null
+  }
+  return {
+    censusYear: String(rows[0].censusYear ?? year),
+    units: rows.length,
+    population: rows.reduce((s, r) => s + (r.municipality != null ? popByMuni.get(r.municipality) ?? 0 : 0), 0),
+    households: rows.reduce((s, r) => s + (r.municipality != null ? hhByMuni.get(r.municipality) ?? 0 : 0), 0),
+    hdi: weightedMean('HDI'),
+    lifeExpectancy: weightedMean('lifeExpectancy'),
+    percapita: weightedMean('percapita'),
+    internetPct: share('internet'),
+    tapWaterPct: share('tapWaterInside', 'tapWaterOutside'),
+    flushToiletPct: share('flushToiletPitToilet', 'flushToiletPublicSewerage'),
+  }
+}
+
 export type BipadRoadBlock = {
   id: number
   title: string

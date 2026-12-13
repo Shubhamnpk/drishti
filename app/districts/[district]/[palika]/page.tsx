@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Cloud, Compass, ExternalLink, Home, MapPin, Maximize2, Mountain, Users } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, Cloud, Compass, ExternalLink, Home, MapPin, Maximize2, Mountain, Users } from 'lucide-react'
 import {
   KIND_LABEL, fetchDailyForecast, fetchDistrictGeoMeta, fetchDistrictPalikaCensus,
   fetchPlaceAreas, fetchRecommendedPlaces, fetchWikiSummary, findDistrict, findPalika, findProvinceByName, palikaCensusOf, palikaKey,
@@ -14,6 +14,8 @@ import {
 import { canonDistrictKey } from '@/lib/district-geo'
 import { PROVINCE_INFO } from '@/lib/province-info'
 import type { PalikaCensus } from '@/lib/bipad'
+import { fetchNsoPalikaExtra, nsoDistrictCode, nsoMunicipalityCode, nsoProvinceCodeForName, type NsoPalikaExtra } from '@/lib/nso-census'
+import { NsoTopChart } from '@/components/nso-top-chart'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
 import { skyKind, pm25Band } from '@/lib/condition'
 import { WeatherIcon } from '@/components/weather-icon'
@@ -33,6 +35,9 @@ export default function PalikaPage() {
   const palika = useMemo(() => (district ? findPalika(district.name, palikaSlug) : undefined), [district, palikaSlug])
 
   const [census, setCensus] = useState<PalikaCensus | null>(null)
+  // Undefined until the NSO Census fold is first opened; then fetched once.
+  const [nso, setNso] = useState<NsoPalikaExtra | null | undefined>(undefined)
+  const nsoRequestedRef = useRef(false)
   const [area, setArea] = useState<PlaceArea | null>(null)
   const [palikaAreas, setPalikaAreas] = useState<PlaceAreas['palikas']>({})
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null)
@@ -48,7 +53,7 @@ export default function PalikaPage() {
     if (!district || !palika) { setLoading(false); return }
     let cancelled = false
     setLoading(true)
-    setCensus(null); setWeather(null); setPm(null); setDaily([]); setWiki(null); setNearby([]); setArea(null)
+    setCensus(null); setNso(undefined); nsoRequestedRef.current = false; setWeather(null); setPm(null); setDaily([]); setWiki(null); setNearby([]); setArea(null)
     setPalikaAreas({}); setDistrictCoords(null)
 
     ;(async () => {
@@ -250,6 +255,77 @@ export default function PalikaPage() {
         </section>
       )}
 
+      <details
+        className="panel place-age-collapsible"
+        onToggle={e => {
+          // On demand only: the official NSO palika detail loads when this
+          // Census fold is first opened, and only once.
+          if (!e.currentTarget.open || nsoRequestedRef.current) return
+          nsoRequestedRef.current = true
+          const pcCode = nsoProvinceCodeForName(province)
+          const dcCode = nsoDistrictCode(district.slug)
+          const mcCode = nsoMunicipalityCode(district.slug, palika.slug)
+          if (pcCode == null || dcCode == null || mcCode == null) { setNso(null); return }
+          fetchNsoPalikaExtra({ province: pcCode, district: dcCode, municipality: mcCode })
+            .then(setNso)
+            .catch(() => setNso(null))
+        }}
+      >
+        <summary className="place-age-summary" title="Click to expand official Census 2021 detail for this local unit">
+          <div className="panel-head">
+            <h3>Census 2021 in detail</h3>
+            <span className="place-age-meta"><span className="muted">NSO · official</span><ChevronDown size={15} className="place-age-chevron" aria-hidden="true" /></span>
+          </div>
+        </summary>
+
+        {nso === undefined && <p className="muted" style={{ fontSize: '.78rem', margin: 0 }}>Loading official Census 2021 detail from NSO…</p>}
+        {nso === null && <p className="muted" style={{ fontSize: '.78rem', margin: 0 }}>Official Census detail could not be loaded right now.</p>}
+        {nso && (
+          <div>
+            <div className="census-tile-grid">
+              {([
+                ['Literacy', pc(nso.literacy?.total), '#0d7c5f'],
+                ['Women-led households', pc(nso.womenLedPct), '#7c3aed'],
+                ['Internet households', pc(nso.internetPct), '#0891b2'],
+                ['Tap water', pc(nso.tapWaterPct), '#0284c7'],
+                ['Flush toilet', pc(nso.flushToiletPct), '#059669'],
+                ['Disability', pc(nso.disabilityPct), '#2563eb'],
+                ['Age 60 and over', pc(nso.age60PlusPct), '#b45309'],
+                ['Absent abroad', pc(nso.absentAbroadPct), '#be185d'],
+              ] as const).map(([label, val, c]) => (
+                <div key={label} style={{ padding: '.55rem .7rem' }} className="bg-sunken rounded-[8px]">
+                  <span style={{ fontSize: '.58rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
+                  <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '.1rem', color: c }}>{val ?? 'N/A'}</strong>
+                </div>
+              ))}
+            </div>
+
+            <p className="muted" style={{ fontSize: '.78rem', margin: '.7rem 0 0', lineHeight: 1.6 }}>
+              {[
+                nso.literacy?.male != null && nso.literacy?.female != null
+                  ? `Literacy: men ${pc(nso.literacy.male)} · women ${pc(nso.literacy.female)}`
+                  : null,
+                nso.wardLiteracy
+                  ? `Ward literacy ranges from ${pc(nso.wardLiteracy.minPct)} in ward ${nso.wardLiteracy.minWard} to ${pc(nso.wardLiteracy.maxPct)} in ward ${nso.wardLiteracy.maxWard} (${nso.wardLiteracy.wards} wards)`
+                  : null,
+                nso.gasCookingPct != null ? `Gas cooking ${pc(nso.gasCookingPct)}` : null,
+                nso.noToiletPct != null ? `No toilet ${pc(nso.noToiletPct)}` : null,
+                nso.absentCountryPct != null ? `Absent elsewhere in Nepal ${pc(nso.absentCountryPct)}` : null,
+              ].filter(Boolean).join(' · ')}
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '.9rem', marginTop: '.85rem' }}>
+              <NsoTopChart title="Religion" items={nso.religion} placeLabel={`${palika.name}, ${district.name}`} />
+              <NsoTopChart title="Caste / ethnicity" items={nso.caste} placeLabel={`${palika.name}, ${district.name}`} />
+            </div>
+
+            <p className="muted" style={{ fontSize: '.68rem', margin: '.6rem 0 0' }}>
+              Official NSO Census 2021 figures for this local unit. Household figures combine NSO ward tables. The chart preview shows the top five groups; hover (or tap) a slice or its list row for the count behind the share, and click a chart to open every published group with downloads.
+            </p>
+          </div>
+        )}
+      </details>
+
       {mapCenter && (
         <section className="place-map-section">
           <div className="panel-head" style={{ marginBottom: '.6rem' }}>
@@ -322,11 +398,13 @@ export default function PalikaPage() {
       </div>
 
       <p className="place-sources">
-        Sources: NSO Census 2021 via BIPAD / NDRRMA · weather &amp; air quality via Open-Meteo · text and images via Wikipedia / Wikimedia Commons.
+        Sources: NSO Census 2021 via BIPAD / NDRRMA and the official NSO Census API · weather &amp; air quality via Open-Meteo · text and images via Wikipedia / Wikimedia Commons.
       </p>
     </main>
   )
 }
+
+const pc = (v: number | null | undefined) => (v == null ? null : `${Math.round(v * 10) / 10}%`)
 
 function Stat({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note?: string }) {
   return (
