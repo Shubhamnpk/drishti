@@ -16,8 +16,14 @@ export type Atlas3DFeature = {
 
 type Props = {
   basemap: 'osm' | 'terrain' | 'topo' | 'satellite'
+  /** Esri Wayback release number when satellite history is on (satellite only). */
+  historyRelease?: number | null
   center: { lat: number; lng: number }
   zoom: number
+  /** Camera tilt/orientation at mount, carried over from the last 3D session
+   *  so a 2D round trip returns to the exact same view. Defaults flat/north. */
+  initialPitch?: number
+  initialBearing?: number
   bounds: [[number, number], [number, number]] | null
   boundaries: Atlas3DFeature[]
   adminLabels: Atlas3DFeature[]
@@ -32,6 +38,15 @@ type Props = {
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 
+/** Label ink that survives the basemap underneath, like Google Maps: white type
+ *  with a dark edge over imagery, dark type with a white edge over paper maps. */
+function labelInk(basemap: Props['basemap']) {
+  if (basemap === 'satellite' || basemap === 'terrain') {
+    return { text: '#ffffff', halo: 'rgba(9, 20, 33, .78)', haloWidth: 1.7, haloBlur: 0.4, selected: '#8df2cd' }
+  }
+  return { text: '#3c4a57', halo: 'rgba(255, 255, 255, .92)', haloWidth: 1.8, haloBlur: 0.25, selected: '#0a6b52' }
+}
+
 // MapLibre v6 needs a real WebGL2 context — test one offscreen canvas first so a
 // blocked GPU shows the guidance panel instead of a broken map.
 function hasWebGL2(): boolean {
@@ -43,11 +58,18 @@ function hasWebGL2(): boolean {
   }
 }
 
-function rasterTiles(basemap: Props['basemap']): { tiles: string[]; attribution: string; maxzoom: number } {
-  if (basemap === 'satellite') return {
-    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-    // Use z18 imagery as the highest native level and overzoom it beyond that.
-    attribution: 'Tiles &copy; Esri, Maxar', maxzoom: 18,
+function rasterTiles(basemap: Props['basemap'], historyRelease?: number | null): { tiles: string[]; attribution: string; maxzoom: number } {
+  if (basemap === 'satellite') {
+    if (historyRelease != null) return {
+      // World Imagery Wayback archive tile for one release (see national-map.tsx).
+      tiles: [`https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${historyRelease}/{z}/{y}/{x}`],
+      attribution: 'Tiles &copy; Esri, Maxar · World Imagery Wayback', maxzoom: 19,
+    }
+    return {
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      // Use z18 imagery as the highest native level and overzoom it beyond that.
+      attribution: 'Tiles &copy; Esri, Maxar', maxzoom: 18,
+    }
   }
   if (basemap === 'topo') return {
     tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
@@ -70,6 +92,11 @@ function offsetLngLat(lng: number, lat: number, bearing: number, distanceMeters:
   return [lng + lonOffset, lat + latOffset]
 }
 
+/** Dial value for a bearing that may have been spun past ±360: 0–359, looped. */
+const normBearing = (bearing: number) => ((Math.round(bearing) % 360) + 360) % 360
+/** Same, but 360 stays 360 so the slider's right end means "all the way round". */
+const dialBearing = (bearing: number) => (bearing === 360 ? 360 : normBearing(bearing))
+
 // Two-tone compass dial: red north needle, slate south needle, tick ring.
 // The needle rotates opposite to the camera bearing, the casing stays fixed.
 function CompassDial({ size, bearing }: { size: number; bearing: number }) {
@@ -80,7 +107,7 @@ function CompassDial({ size, bearing }: { size: number; bearing: number }) {
       viewBox="-12 -12 24 24"
       role="presentation"
       aria-hidden="true"
-      style={{ transform: `rotate(${-bearing}deg)`, filter: 'drop-shadow(0 1px 1.5px rgba(15, 23, 42, .35))' }}
+      style={{ transform: `rotate(${-normBearing(bearing)}deg)`, filter: 'drop-shadow(0 1px 1.5px rgba(15, 23, 42, .35))' }}
     >
       <circle r="10.4" fill="none" stroke="currentColor" strokeOpacity=".42" strokeWidth="1.2" />
       <circle r="8.1" fill="none" stroke="currentColor" strokeOpacity=".15" strokeWidth=".8" />
@@ -94,14 +121,24 @@ function CompassDial({ size, bearing }: { size: number; bearing: number }) {
   )
 }
 
-export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, adminLabels, points, roadsVisible, onSelect, onMove, onReady, onFallback }: Props) {
+export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPitch = 0, initialBearing = 0, bounds, boundaries, adminLabels, points, roadsVisible, onSelect, onMove, onReady, onFallback }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const [initError, setInitError] = useState<'webgl2' | 'load' | null>(null)
   const [loading, setLoading] = useState(true)
   const [attempt, setAttempt] = useState(0)
   const [cameraOpen, setCameraOpen] = useState(false)
-  const [camera, setCamera] = useState({ pitch: 0, bearing: 0 })
+  const [camera, setCamera] = useState({ pitch: initialPitch, bearing: initialBearing })
+  // Unwrapped mirror of what the dial shows. Kept in a ref so a slider write and
+  // the map's echo of it can never compare against a stale React value.
+  const bearingRef = useRef(initialBearing)
+  const pitchRef = useRef(initialPitch)
+  // Bounds seen at mount count as already framed: the centre/zoom props
+  // position the camera on mount, so fitBounds only answers a bounds CHANGE
+  // after that (picking a province/district while this map lives).
+  const lastBoundsKeyRef = useRef<string | null>(
+    bounds ? `${bounds[0][0]},${bounds[0][1]},${bounds[1][0]},${bounds[1][1]}` : null,
+  )
   const [cameraView, setCameraView] = useState<'free' | 'ground' | 'drone'>('free')
   const [gestureHint, setGestureHint] = useState(false)
   const [gestureMode, setGestureMode] = useState<'idle' | 'orbit' | 'tilt'>('idle')
@@ -116,11 +153,13 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
   const adminLabelsRef = useRef(adminLabels)
   const pointsRef = useRef(points)
   const basemapRef = useRef(basemap)
+  const historyReleaseRef = useRef(historyRelease)
   const roadsRef = useRef(roadsVisible)
   boundariesRef.current = boundaries
   adminLabelsRef.current = adminLabels
   pointsRef.current = points
   basemapRef.current = basemap
+  historyReleaseRef.current = historyRelease
   roadsRef.current = roadsVisible
 
   useEffect(() => {
@@ -140,12 +179,16 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
         style: { version: 8, sources: {}, layers: [] },
         center: [center.lng, center.lat],
         zoom,
-        pitch: 0,
-        bearing: 0,
+        pitch: initialPitch,
+        bearing: initialBearing,
         minZoom: 0,
         maxZoom: 22,
         maxPitch: 85,
-        dragRotate: { around: 'center', movement: 'circular' },
+        // Linear drag rotation: bearing follows horizontal travel only. MapLibre's
+        // `circular` movement switches to pointer-angle math once the drag is ~100px
+        // off the centre line, which reverses the spin mid-gesture. Pitch coupling
+        // stays on: vertical travel in the same drag tilts, like Google Earth.
+        dragRotate: { around: 'center', movement: 'linear' },
         pitchWithRotate: true,
         attributionControl: false,
         renderWorldCopies: false,
@@ -173,7 +216,7 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
           map.addSource('atlas-dem', { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: 15, attribution: 'Terrain tiles by Mapzen, hosted by AWS Open Data' })
           map.addLayer({ id: 'atlas-hillshade', type: 'hillshade', source: 'atlas-dem', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': 0.28, 'hillshade-shadow-color': '#263447', 'hillshade-highlight-color': '#fff8e8', 'hillshade-illumination-direction': 320 } })
         }
-        const raster = rasterTiles(basemapRef.current)
+        const raster = rasterTiles(basemapRef.current, historyReleaseRef.current)
         if (!map.getSource('atlas-base')) {
           map.addSource('atlas-base', { type: 'raster', tiles: raster.tiles, tileSize: 256, maxzoom: raster.maxzoom, attribution: raster.attribution })
           map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base' }, 'atlas-hillshade')
@@ -203,13 +246,17 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
         // the rest of the selectable feature markers rendered over the roads.
         if (map.getLayer('atlas-road-casing') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-casing', 'atlas-rain-point-markers')
         if (map.getLayer('atlas-road-lines') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-lines', 'atlas-rain-point-markers')
-        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-size': 10, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-allow-overlap': false }, paint: { 'text-color': '#17212b', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } })
-        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, layout: { 'text-field': ['get', 'itemId'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9, 9, 11, 13, 13], 'text-font': ['Arial'], 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 4, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], '#075e49', '#183748'], 'text-halo-color': '#fff', 'text-halo-width': 2, 'text-halo-blur': 0.4 } })
+        const ink = labelInk(basemapRef.current)
+        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 10, 13, 11.5], 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-allow-overlap': false, 'text-padding': 8, 'text-letter-spacing': 0.01 }, paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
+        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, layout: { 'text-field': ['get', 'itemId'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9.5, 9, 11, 13, 12.5], 'text-font': ['Arial'], 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 9, 'text-letter-spacing': 0.04, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], ink.selected, ink.text], 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
         map.on('click', 'atlas-clusters', event => {
           const cluster = event.features?.[0]
           const clusterId = Number(cluster?.properties?.cluster_id)
           const source = map.getSource('atlas-points') as GeoJSONSource
           source.getClusterExpansionZoom(clusterId).then(nextZoom => {
+            // The map may be gone by the time the cluster zoom resolves
+            // (mode switch); easing a removed map throws inside MapLibre.
+            if (!alive) return
             const coords = (cluster?.geometry as { coordinates?: [number, number] } | undefined)?.coordinates
             if (coords) map.easeTo({ center: coords, zoom: nextZoom, duration: 450 })
           }).catch(() => {})
@@ -337,15 +384,22 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
         onMoveRef.current(c.lat, c.lng, map.getZoom())
       }
       map.on('moveend', handleMove)
-      const syncCamera = () => setCamera(current => {
+      // MapLibre reports bearing wrapped to ±180 and keeps the camera's own
+      // unwrapped value internal. Carry the spin forward from what the UI already
+      // shows, so 179 → -175 reads as 185 and the dial never snaps back.
+      const syncCamera = () => {
         const pitch = Math.round(map.getPitch())
         let bearing = Math.round(map.getBearing())
-        // Count past ±360 during long spins instead of snapping 359→0 mid-gesture.
-        while (Math.abs(bearing - current.bearing) > 180) {
-          bearing += bearing > current.bearing ? -360 : 360
+        while (Math.abs(bearing - bearingRef.current) > 180) {
+          bearing += bearing > bearingRef.current ? -360 : 360
         }
-        return { pitch, bearing }
-      })
+        // A frame can land between a slider write and the render it caused; if the
+        // two already agree, leave the UI alone instead of echoing it back.
+        if (bearing === bearingRef.current && pitch === pitchRef.current) return
+        bearingRef.current = bearing
+        pitchRef.current = pitch
+        setCamera({ pitch, bearing })
+      }
       map.on('moveend', syncCamera)
       // Compass and sliders follow drags live, not just on moveend.
       const syncCameraLive = () => {
@@ -400,14 +454,25 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    const raster = rasterTiles(basemap)
+    const raster = rasterTiles(basemap, historyRelease)
     if (map.isStyleLoaded() && map.getSource('atlas-base')) {
       map.removeLayer('atlas-base-layer')
       map.removeSource('atlas-base')
       map.addSource('atlas-base', { type: 'raster', tiles: raster.tiles, tileSize: 256, maxzoom: raster.maxzoom, attribution: raster.attribution })
       map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base' }, map.getLayer('atlas-hillshade') ? 'atlas-hillshade' : undefined)
     }
-  }, [basemap])
+    // Labels flip ink with the basemap so they never sink into the tiles.
+    const ink = labelInk(basemap)
+    for (const id of ['atlas-labels', 'atlas-admin-labels']) {
+      if (!map.getLayer(id)) continue
+      map.setPaintProperty(id, 'text-halo-color', ink.halo)
+      map.setPaintProperty(id, 'text-halo-width', ink.haloWidth)
+      map.setPaintProperty(id, 'text-halo-blur', ink.haloBlur)
+      map.setPaintProperty(id, 'text-color', id === 'atlas-admin-labels'
+        ? ['case', ['==', ['get', 'selected'], true], ink.selected, ink.text]
+        : ink.text)
+    }
+  }, [basemap, historyRelease])
 
   useEffect(() => {
     const map = mapRef.current
@@ -436,13 +501,20 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
   }, [points])
 
   useEffect(() => {
-    if (!bounds || !mapRef.current) return
+    if (!bounds) { lastBoundsKeyRef.current = null; return }
+    const key = `${bounds[0][0]},${bounds[0][1]},${bounds[1][0]},${bounds[1][1]}`
+    if (lastBoundsKeyRef.current === key) return
+    lastBoundsKeyRef.current = key
+    // Mount (or a mode switch remount): the camera already sits at the carried
+    // over centre/zoom, so framing the bounds would yank the view.
+    if (!mapRef.current) return
     mapRef.current.fitBounds([[bounds[0][1], bounds[0][0]], [bounds[1][1], bounds[1][0]]], { padding: 70, maxZoom: 12, duration: 900 })
   }, [bounds])
 
   // jumpTo keeps the slider in exact sync with the camera; easing per tick
   // rubber-bands. With an anchor, the camera centers on it: tilt pivots there.
   const applyPitch = (pitch: number) => {
+    pitchRef.current = pitch
     setCamera(current => ({ ...current, pitch }))
     const map = mapRef.current
     if (!map) return
@@ -450,19 +522,24 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
     map.jumpTo({ pitch, ...(target ? { center: [target.lng, target.lat] as [number, number] } : {}) })
   }
 
-  // Pin 360° to the slider's right end; MapLibre wraps the camera bearing to 0.
+  // Slider value → camera. 360 is the dial's right end and means north, so the
+  // UI keeps 360 while the map takes 0. The ref moves with the write, so the
+  // map→UI sync that follows compares two fresh numbers instead of a stale one.
   const applyRotation = (bearing: number) => {
-    setCamera(current => ({ ...current, bearing: bearing % 360 === 0 ? 360 : bearing }))
+    const shown = bearing >= 360 ? 360 : bearing
+    bearingRef.current = shown
+    setCamera(current => ({ ...current, bearing: shown }))
     const map = mapRef.current
     if (!map) return
     const target = anchorRef.current
-    map.jumpTo({ bearing: bearing % 360 === 0 ? 0 : bearing, ...(target ? { center: [target.lng, target.lat] as [number, number] } : {}) })
+    map.jumpTo({ bearing: shown % 360, ...(target ? { center: [target.lng, target.lat] as [number, number] } : {}) })
   }
 
   // Ease back to north along the shortest arc so the compass needle glides home.
   const resetNorth = () => {
     const map = mapRef.current
     const target = anchorRef.current
+    bearingRef.current = 0
     setCamera(current => ({ ...current, bearing: 0 }))
     map?.easeTo({ bearing: 0, ...(target ? { center: [target.lng, target.lat] as [number, number] } : {}), duration: 650 })
   }
@@ -529,7 +606,7 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
       <div className="atlas-camera-controls">
         <div className="atlas-camera-toolbar">
           <button className="atlas-camera-trigger" type="button" aria-expanded={cameraOpen} onClick={() => setCameraOpen(open => !open)}>
-            <CompassDial size={17} bearing={camera.bearing} /><span>{cameraView === 'ground' ? 'Ground view' : cameraView === 'drone' ? 'Drone view' : 'Camera'}</span><small>{camera.pitch}° tilt · {((camera.bearing % 360) + 360) % 360}°</small><ChevronDown size={13} className={cameraOpen ? 'is-open' : ''} />
+            <CompassDial size={17} bearing={camera.bearing} /><span>{cameraView === 'ground' ? 'Ground view' : cameraView === 'drone' ? 'Drone view' : 'Camera'}</span><small>{camera.pitch}° tilt · {normBearing(camera.bearing)}°</small><ChevronDown size={13} className={cameraOpen ? 'is-open' : ''} />
           </button>
           <button className="atlas-compass-button" type="button" title="Face north" aria-label="Reset compass to north" onClick={resetNorth}>
             <CompassDial size={21} bearing={camera.bearing} /><span>N</span>
@@ -548,9 +625,9 @@ export function NationalMap3D({ basemap, center, zoom, bounds, boundaries, admin
           <div className="atlas-camera-presets" aria-label="Tilt presets">
             {[['Flat', 0], ['Low', 45], ['Ground', 70], ['Horizon', 85]].map(([label, pitch]) => <button key={label} type="button" aria-pressed={camera.pitch === pitch} onClick={() => applyPitch(Number(pitch))}>{label}</button>)}
           </div>
-          <label><span>360° rotation <b>{camera.bearing}°</b></span><input aria-label="Map rotation" type="range" min="0" max="360" step="1" value={camera.bearing} onChange={event => applyRotation(Number(event.currentTarget.value))} /></label>
+          <label><span>360° rotation <b>{dialBearing(camera.bearing)}°</b></span><input aria-label="Map rotation" type="range" min="0" max="360" step="1" value={dialBearing(camera.bearing)} onChange={event => applyRotation(Number(event.currentTarget.value))} /></label>
           <div className="atlas-camera-actions">
-            <button className="atlas-camera-reset" type="button" onClick={() => { setCameraView('free'); setCamera({ pitch: 70, bearing: 0 }); mapRef.current?.easeTo({ ...(anchor ? { center: [anchor.lng, anchor.lat] as [number, number], zoom: 17 } : {}), pitch: 70, bearing: 0, duration: 450 }) }}><RotateCcw size={13} /> Reset view</button>
+            <button className="atlas-camera-reset" type="button" onClick={() => { bearingRef.current = 0; pitchRef.current = 70; setCameraView('free'); setCamera({ pitch: 70, bearing: 0 }); mapRef.current?.easeTo({ ...(anchor ? { center: [anchor.lng, anchor.lat] as [number, number], zoom: 17 } : {}), pitch: 70, bearing: 0, duration: 450 }) }}><RotateCcw size={13} /> Reset view</button>
             {anchor && <button className="atlas-camera-reset" type="button" onClick={clearAnchor}>Clear anchor</button>}
           </div>
           {anchor ? <small>Orbit anchored at {anchor.lat.toFixed(4)}°, {anchor.lng.toFixed(4)}°. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts. Ground and Drone pin the camera next to / over the point; click elsewhere to move it.</small> : <small>Click a place to pin it. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts.</small>}

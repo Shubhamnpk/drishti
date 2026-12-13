@@ -7,14 +7,14 @@ import {
   Waves, CalendarDays, MapPin, ArrowLeft, Zap, Building2, Activity, History,
   AlertTriangle, CloudRain, SunMedium, Navigation, Landmark, TreePine,
   Plus, Minus, RotateCcw, SlidersHorizontal, ChevronDown, ChevronUp, X, Sun, Moon,
-  Maximize, Minimize, Search, Layers as LayersIcon, Check,
+  Maximize, Minimize, Search, Layers as LayersIcon, Check, Ruler, Eraser, Clock3, Undo2,
 } from 'lucide-react'
-import { MapContainer, TileLayer, GeoJSON, CircleMarker, Marker, Popup, Tooltip, Pane, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, GeoJSON, CircleMarker, Marker, Popup, Tooltip, Pane, Polyline, Polygon, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { projects, projectProgressLabel, slugify } from '@/lib/data'
 import { projectSite } from '@/lib/project-coords'
 import { forecastDayLabel, isNptDay, isDayBySun, shortClock } from '@/lib/time'
-import { formatNpr, formatNprText } from '@/lib/currency'
+import { formatNpr, formatNprText, formatNum } from '@/lib/currency'
 import { matchDistricts } from '@/lib/geo'
 import { fetchBipadDistricts, fetchDistrictPolygons, fetchLocalDistricts, districtsFromPolygons, provinceBbox, normName, fetchLocalMunicipalities, canonDistrictKey, fetchLocalProtected, fetchProvinceShapes, type BipadDistrict, type LocalDistrict, type LocalMunicipality } from '@/lib/district-geo'
 import { fetchHydroProjects, hydroKind, HYDRO_KIND_COLOR, HYDRO_KIND_LABEL, type HydroProject, type HydroKind } from '@/lib/hydro'
@@ -30,6 +30,9 @@ import L from 'leaflet'
 import { fetchDhmForecast } from '@/lib/dhm'
 import { fetchBipadIncidents, fetchBipadRainStationsAll, fetchBipadRiverStationsAll, fetchBipadDistrictProfile, fetchBipadDistrictIds, fetchBipadQuakeRisk, fetchBipadRoadBlocks, fetchBipadPalikaCensus, fetchBipadHazards, fetchBipadIncidentDetail, fetchBipadLoss, fetchBipadIncidentPlace, type PalikaCensus } from '@/lib/bipad'
 import type { BipadIncident, BipadStation, DistrictProfile, BipadQuakeRisk, BipadRoadBlock, BipadHazard, BipadIncidentDetail, BipadLoss, BipadIncidentPlace } from '@/lib/bipad'
+import { DISTRICTS as PLACE_DISTRICTS, LOCAL_UNITS, PROVINCES as PLACE_PROVINCES } from '@/lib/geo-constants'
+import { districtFacts } from '@/lib/district-facts'
+import { palikaFact } from '@/lib/palika-facts'
 import { useTheme } from '@/components/theme-provider'
 import { NationalMap3D, type Atlas3DFeature } from '@/components/national-map-3d'
 import type { Map as MapLibreMap } from 'maplibre-gl'
@@ -735,6 +738,30 @@ const BASEMAPS: Record<BasemapKey, { name: string; url: string; attribution: str
 
 const BASEMAP_KEYS: BasemapKey[] = ['osm', 'terrain', 'topo', 'satellite']
 
+/** Esri World Imagery Wayback: the satellite archive. Latest release of each
+ *  year from config.maptiles.arcgis.com/waybackconfig.json (checked 2026-12-13,
+ *  tiles answer keyless). December releases suit Nepal (post-monsoon, clear);
+ *  2026 is the Nov release, newest in the archive. */
+const WAYBACK_YEARS = [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+const WAYBACK_RELEASES: Record<number, number> = {
+  2014: 5844, 2015: 28163, 2016: 18966, 2017: 25521, 2018: 23448, 2019: 4756,
+  2020: 29260, 2021: 26120, 2022: 45134, 2023: 56102, 2024: 16453, 2025: 13192, 2026: 3692,
+}
+const WAYBACK_DATES: Record<number, string> = {
+  2014: '30 Dec 2014', 2015: '16 Dec 2015', 2016: '20 Dec 2016', 2017: '16 Nov 2017',
+  2018: '14 Dec 2018', 2019: '12 Dec 2019', 2020: '16 Dec 2020', 2021: '21 Dec 2021',
+  2022: '14 Dec 2022', 2023: '7 Dec 2023', 2024: '12 Dec 2024', 2025: '18 Dec 2025', 2026: '18 Nov 2026',
+}
+const waybackTileUrl = (year: number) =>
+  `https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${WAYBACK_RELEASES[year]}/{z}/{y}/{x}`
+/** Esri tilemap change check: select[0] is the closest release with local
+ *  changes at that tile (keyless JSON, CORS *). */
+const waybackTilemapUrl = (release: number, level: number, row: number, col: number) =>
+  `https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tilemap/${release}/${level}/${row}/${col}`
+
+/** Places offered before typing, in the search box. */
+const POPULAR_PLACES = ['Kathmandu', 'Pokhara', 'Dharan', 'Biratnagar', 'Bharatpur', 'Birgunj', 'Butwal', 'Dhangadhi']
+
 function BasemapPreview({ kind, className = '' }: { kind: BasemapKey; className?: string }) {
   const strokes: Record<BasemapKey, ReactElement> = {
     osm: <><path d="M0 23h64M32 0v46M0 9h64M0 37h64" stroke="#fff" strokeWidth="3.2"/><path d="M0 23h64M32 0v46" stroke="#e0d6bf" strokeWidth=".9"/><path d="M6 0v46M52 0v46" stroke="#f4d59a" strokeWidth="1.2"/></>,
@@ -849,13 +876,17 @@ function MapInstanceBridge({
     container.addEventListener('touchstart', handleTouchStart, { passive: true })
     container.addEventListener('keydown', handleKeyDown)
     const handleMoveStart = () => {
-      map.getContainer().classList.add('map-is-moving')
       const closeLayerTooltips = (layer: L.Layer) => {
         layer.closeTooltip()
         if (layer instanceof L.LayerGroup) layer.eachLayer(closeLayerTooltips)
       }
       map.eachLayer(closeLayerTooltips)
     }
+    // Suppress shape hover only while the USER is dragging. Programmatic flights
+    // also fire movestart; blanking pointer-events then made a second click land
+    // on the map background, which stepped a level out instead of moving on.
+    const handleDragStart = () => map.getContainer().classList.add('map-is-moving')
+    const handleDragEnd = () => map.getContainer().classList.remove('map-is-moving')
     const handleMoveEnd = () => {
       map.getContainer().classList.remove('map-is-moving')
     }
@@ -865,6 +896,8 @@ function MapInstanceBridge({
     map.on('zoomend', handleMove)
     map.on('zoomend', handleZoom)
     map.on('movestart', handleMoveStart)
+    map.on('dragstart', handleDragStart)
+    map.on('dragend', handleDragEnd)
     map.on('moveend', handleMoveEnd)
     handleMove()
     return () => {
@@ -872,6 +905,8 @@ function MapInstanceBridge({
       map.off('zoomend', handleMove)
       map.off('zoomend', handleZoom)
       map.off('movestart', handleMoveStart)
+      map.off('dragstart', handleDragStart)
+      map.off('dragend', handleDragEnd)
       map.off('moveend', handleMoveEnd)
       container.removeEventListener('wheel', armZoomIntent)
       container.removeEventListener('dblclick', armZoomIntent)
@@ -1087,14 +1122,57 @@ function MuniFocus({ muni }: { muni: LocalMunicipality | null }) {
   return null
 }
 
+type Pt = { lat: number; lng: number }
+
+/** Great-circle distance between two points, metres (haversine). */
+function haversineM(a: Pt, b: Pt): number {
+  const R = 6371000
+  const dLat = (b.lat - a.lat) * Math.PI / 180
+  const dLng = (b.lng - a.lng) * Math.PI / 180
+  const s = Math.sin(dLat / 2) ** 2
+    + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(s))
+}
+
+function pathDistanceM(pts: Pt[]): number {
+  let total = 0
+  for (let i = 1; i < pts.length; i++) total += haversineM(pts[i - 1], pts[i])
+  return total
+}
+
+/** Geodesic polygon area, m² (Chamberlain & Duquette spherical excess). */
+function polygonAreaM2(pts: Pt[]): number {
+  if (pts.length < 3) return 0
+  const R = 6371008.8
+  let total = 0
+  for (let i = 0; i < pts.length; i++) {
+    const p1 = pts[i]
+    const p2 = pts[(i + 1) % pts.length]
+    total += (p2.lng - p1.lng) * Math.PI / 180 * (2 + Math.sin(p1.lat * Math.PI / 180) + Math.sin(p2.lat * Math.PI / 180))
+  }
+  return Math.abs(total * R * R / 2)
+}
+
+function fmtDistance(m: number): string {
+  if (m < 1000) return `${Math.round(m)} m`
+  return m < 10000 ? `${(m / 1000).toFixed(2)} km` : `${(m / 1000).toFixed(1)} km`
+}
+
+function fmtArea(m2: number): string {
+  if (m2 < 1_000_000) return `${Math.round(m2).toLocaleString('en-US')} m²`
+  const km2 = m2 / 1_000_000
+  return km2 < 100 ? `${km2.toFixed(2)} km²` : `${Math.round(km2).toLocaleString('en-US')} km²`
+}
+
 /** Clicking empty map (not a shape, pin, popup or control) steps one level out. */
-function MapDeselect({ onEmptyClick }: { onEmptyClick: () => void }) {
+function MapDeselect({ onEmptyClick, suppressedRef }: { onEmptyClick: () => void; suppressedRef?: { current: boolean } }) {
   const map = useMap()
   const onClickRef = useRef(onEmptyClick)
   onClickRef.current = onEmptyClick
 
   useEffect(() => {
     const handler = (e: { originalEvent: MouseEvent }) => {
+      if (suppressedRef?.current) return
       const t = e.originalEvent.target as HTMLElement | null
       if (t?.closest?.('.leaflet-interactive, .leaflet-popup, .leaflet-control, .atlas-topbar, .atlas-bottom-controls, .atlas-station, .atlas-inspector, .atlas-legend-floating, .atlas-float')) return
       onClickRef.current()
@@ -1105,6 +1183,96 @@ function MapDeselect({ onEmptyClick }: { onEmptyClick: () => void }) {
     }
   }, [map])
   return null
+}
+
+/** Measure tool: clicks add vertices, the cursor rubber-bands a preview and
+ *  each finished segment carries its length. Distance mode draws a polyline;
+ *  area mode fills the polygon. Double-click (or the parent Done button)
+ *  finishes; double-click zoom is parked meanwhile. */
+function MeasureLayer({ mode, points, cursor, finished, onPoint, onCursor, onFinish }: {
+  mode: 'distance' | 'area'
+  points: Pt[]
+  cursor: Pt | null
+  finished: boolean
+  onPoint: (p: Pt) => void
+  onCursor: (p: Pt | null) => void
+  onFinish: () => void
+}) {
+  const map = useMap()
+  const onPointRef = useRef(onPoint)
+  const onCursorRef = useRef(onCursor)
+  const onFinishRef = useRef(onFinish)
+  onPointRef.current = onPoint
+  onCursorRef.current = onCursor
+  onFinishRef.current = onFinish
+
+  useEffect(() => {
+    const container = map.getContainer()
+    container.classList.add('atlas-measuring')
+    map.doubleClickZoom?.disable()
+    let raf = 0
+    let pending: Pt | null = null
+    const flush = () => {
+      raf = 0
+      onCursorRef.current(pending)
+    }
+    const onMove = (e: L.LeafletMouseEvent) => {
+      pending = { lat: e.latlng.lat, lng: e.latlng.lng }
+      if (!raf) raf = requestAnimationFrame(flush)
+    }
+    const onClick = (e: L.LeafletMouseEvent) => onPointRef.current({ lat: e.latlng.lat, lng: e.latlng.lng })
+    const onDblClick = () => onFinishRef.current()
+    const onLeave = () => onCursorRef.current(null)
+    map.on('mousemove', onMove)
+    map.on('click', onClick)
+    map.on('dblclick', onDblClick)
+    container.addEventListener('mouseleave', onLeave)
+    return () => {
+      map.off('mousemove', onMove)
+      map.off('click', onClick)
+      map.off('dblclick', onDblClick)
+      container.removeEventListener('mouseleave', onLeave)
+      container.classList.remove('atlas-measuring')
+      map.doubleClickZoom?.enable()
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [map])
+
+  const preview = !finished && cursor && points.length > 0 ? [...points, cursor] : points
+  const positions = preview.map(p => [p.lat, p.lng] as [number, number])
+  const closed = points.length >= 3
+
+  return (
+    <>
+      {mode === 'area' && closed && (
+        <Polygon positions={points.map(p => [p.lat, p.lng] as [number, number])} pathOptions={{ color: '#dc2626', weight: 2, fillColor: '#dc2626', fillOpacity: 0.12 }} interactive={false} />
+      )}
+      {positions.length > 1 && (
+        <Polyline positions={positions} pathOptions={{ color: '#dc2626', weight: 2.5, dashArray: '6 4' }} interactive={false} />
+      )}
+      {preview.slice(1).map((b, i) => {
+        const a = preview[i]
+        const mid: [number, number] = [(a.lat + b.lat) / 2, (a.lng + b.lng) / 2]
+        const label = fmtDistance(haversineM(a, b))
+        return (
+          <Marker
+            key={`seg-${i}`}
+            position={mid}
+            interactive={false}
+            icon={L.divIcon({
+              html: `<span class="atlas-measure-seg">${label}</span>`,
+              className: 'atlas-measure-seg-icon',
+              iconSize: [48, 16],
+              iconAnchor: [24, 8],
+            })}
+          />
+        )
+      })}
+      {points.map((p, i) => (
+        <CircleMarker key={i} center={[p.lat, p.lng]} radius={i === 0 && mode === 'area' ? 7 : i === 0 ? 6 : 5} pathOptions={{ color: '#dc2626', fillColor: '#fff', fillOpacity: 1, weight: 2 }} interactive={false} />
+      ))}
+    </>
+  )
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -1123,7 +1291,9 @@ function makeProvinceEach(selectProvince: (p: string) => void, selected: string 
         color: isActive ? '#0b4f3e' : '#94a3b8',
       }
     }
-    l.on('click', () => { if (target) selectProvince(target) })
+    // Re-clicking the province we are already in used to drop the open district
+    // and fly back out to the whole province. Stay put instead.
+    l.on('click', () => { if (target && target !== selected) selectProvince(target) })
     // With the rain wash on, hovering must not restyle the outline out from under the
     // readings, so the layer stays quiet: click still drills into the province.
     if (quiet) return
@@ -1253,6 +1423,69 @@ export function NationalMap() {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchFocused, setSearchFocused] = useState(false)
   const searchRef = useRef<HTMLInputElement | null>(null)
+  // Places from OpenStreetMap (Nominatim), debounced — popular spots the
+  // bundled indexes don't carry. Cleared when the search closes.
+  type OsmPlace = { name: string; sub: string; lat: number; lon: number }
+  const [osmPlaces, setOsmPlaces] = useState<OsmPlace[]>([])
+  const [osmLoading, setOsmLoading] = useState(false)
+  const searchWrapRef = useRef<HTMLDivElement | null>(null)
+  const searchActiveRef = useRef(0)
+  const osmSeq = useRef(0)
+  // A palika picked from search whose geometry is not loaded yet: resolved
+  // to a highlight as soon as the district's palikas arrive.
+  const [pendingPalika, setPendingPalika] = useState<string | null>(null)
+  // Pin dropped for a picked place (search result / OSM place).
+  const [placePin, setPlacePin] = useState<{ lat: number; lng: number; label: string } | null>(null)
+  // Measure tool (2D). Mode 'area' fills the polygon and reports its area.
+  const [measureMode, setMeasureMode] = useState<'off' | 'distance' | 'area'>('off')
+  const [measurePoints, setMeasurePoints] = useState<Pt[]>([])
+  const [measureCursor, setMeasureCursor] = useState<Pt | null>(null)
+  // True once the current measurement is finished (Done, double-click, or the
+  // first point tapped again in area mode): the rubber band stops growing.
+  const [measureDone, setMeasureDone] = useState(false)
+  const measuringRef = useRef(false)
+  measuringRef.current = measureMode !== 'off'
+
+  // Nominatim (OpenStreetMap) place search for Nepal, debounced. This is the
+  // public instance: keep it polite (800 ms debounce, ≥3 chars, small limit).
+  useEffect(() => {
+    const q = searchQuery.trim()
+    if (q.length < 3 || !searchFocused) { setOsmPlaces([]); setOsmLoading(false); return }
+    const seq = ++osmSeq.current
+    const t = window.setTimeout(async () => {
+      setOsmLoading(true)
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=np&addressdetails=1&accept-language=en&q=${encodeURIComponent(q)}`
+        const res = await fetch(url)
+        if (!res.ok || osmSeq.current !== seq) { if (osmSeq.current === seq) setOsmLoading(false); return }
+        const data = (await res.json()) as {
+          name?: string; display_name?: string; lat: string; lon: string; type?: string; class?: string
+          address?: Record<string, string | undefined>
+        }[]
+        if (osmSeq.current !== seq) return
+        setOsmPlaces(data.map(r => {
+          const a = r.address ?? {}
+          const sub = [a.state, a.county].filter(Boolean).join(' · ') || r.type || ''
+          return { name: r.name || (r.display_name ?? '').split(',')[0], sub, lat: Number(r.lat), lon: Number(r.lon) }
+        }).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon)))
+        setOsmLoading(false)
+      } catch { if (osmSeq.current === seq) { setOsmPlaces([]); setOsmLoading(false) } }
+    }, 800)
+    return () => window.clearTimeout(t)
+  }, [searchQuery, searchFocused])
+
+  // Search dropdown keyboard highlight (DOM-driven: arrow keys move
+  // searchActiveRef and repaint .is-active on the existing result rows).
+  useEffect(() => {
+    searchActiveRef.current = 0
+    const paint = () => {
+      const rows = searchWrapRef.current?.querySelectorAll<HTMLElement>('button.atlas-search-row')
+      rows?.forEach((r, i) => r.classList.toggle('is-active', i === searchActiveRef.current))
+    }
+    paint()
+    const t = window.setTimeout(paint, 60)
+    return () => window.clearTimeout(t)
+  }, [searchQuery, searchFocused, osmPlaces])
   const [quakeSel, setQuakeSel] = useState<NepalQuake | null>(null)
   const [muniSel, setMuniSel] = useState<LocalMunicipality | null>(null)
   const router = useRouter()
@@ -1285,16 +1518,63 @@ export function NationalMap() {
     router.push('/')
   }, [router])
   const [basemap, setBasemap] = useState<BasemapKey>('satellite')
+  // Satellite history year (Esri Wayback). null = live satellite imagery.
+  const [historyYear, setHistoryYear] = useState<number | null>(null)
+  // Timeline armed (slider shown) but still on live imagery until scrubbed.
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const historyRelease = historyYear != null ? WAYBACK_RELEASES[historyYear] ?? null : null
+  // Years that brought fresh imagery to the map centre (tilemap dots). null = unknown yet.
+  const [historyAvail, setHistoryAvail] = useState<number[] | null>(null)
+  const historyTouchedRef = useRef(false)
+  const historySeqRef = useRef(0)
+  const historyFetchRef = useRef({ lat: 0, lng: 0, level: -1 })
+  // Thumb position while live: newest dotted year for this spot, else latest year.
+  const historySliderYear = historyYear ?? (historyAvail?.length ? Math.max(...historyAvail) : WAYBACK_YEARS[WAYBACK_YEARS.length - 1])
   const [mapMode, setMapMode] = useState<'2d' | '3d'>(initialMapView?.mapMode === '2d' ? '2d' : '3d')
   const map3dRef = useRef<MapLibreMap | null>(null)
+  // Last 3D tilt/orientation, restored when toggling back from 2D so the view
+  // round-trips exactly (2D is always flat, so there is nothing to carry over
+  // in that direction beyond centre and zoom).
+  const view3dRef = useRef({ pitch: 0, bearing: 0 })
+
+  // 2D/3D switch keeps the same spot, same zoom, same position: read the live
+  // camera off whichever map is on screen (settled React state can lag a
+  // gesture), and tell both region-fit helpers to stay put on the remount.
+  const switchMapMode = (mode: '2d' | '3d') => {
+    if (mode === mapMode) return
+    if (mode === '2d') {
+      const m3 = map3dRef.current
+      if (m3) {
+        view3dRef.current = { pitch: m3.getPitch(), bearing: m3.getBearing() }
+        const c = m3.getCenter()
+        setCenterCoord({ lat: c.lat, lng: c.lng })
+        setZoomLevel(m3.getZoom())
+        // Drop the ref now, not at unmount: pick handlers run right after a
+        // switch resolve their flyTo/fitBounds against map3dRef, and flying a
+        // map that is about to be removed crashes inside MapLibre (reading
+        // 'on' of undefined) when the removal lands mid-flight.
+        map3dRef.current = null
+      }
+    } else if (mapInstance) {
+      const c = mapInstance.getCenter()
+      setCenterCoord({ lat: c.lat, lng: c.lng })
+      setZoomLevel(mapInstance.getZoom())
+    }
+    skipNextRegionFit.current = true
+    setMapMode(mode)
+  }
   const autoZoomPending = useRef(false)
   const [districtQuiet, setDistrictQuiet] = useState(false)
+  // Census blocks stay folded in the place cards: the card is a summary, the
+  // full census lives on the place page. Keyed so the fold resets per place.
+  const [censusOpenFor, setCensusOpenFor] = useState<string | null>(null)
   // The district/palika GeoJSON handlers are created when their layer mounts,
   // long before a zoom quietly selects a district, so the click handler reads
   // the quiet flag through a ref instead of a stale render closure.
   const districtQuietRef = useRef(false)
   useEffect(() => { districtQuietRef.current = districtQuiet }, [districtQuiet])
   const [isBasemapMenuOpen, setIsBasemapMenuOpen] = useState(false)
+  const [isLayersOpen, setIsLayersOpen] = useState(false)
   const [isInspectorOpen, setIsInspectorOpen] = useState(false)
   const [isLegendOpen, setIsLegendOpen] = useState(false)
   const [isRegionMenuOpen, setIsRegionMenuOpen] = useState(false)
@@ -1360,11 +1640,24 @@ export function NationalMap() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      // Ctrl/Cmd+Z pops the last measure point (never while typing in a field).
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && measureMode !== 'off') {
+        const t = e.target as HTMLElement | null
+        if (t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA') return
+        e.preventDefault()
+        setMeasurePoints(prev => prev.slice(0, -1))
+        setMeasureDone(false)
+        return
+      }
       if (e.key === 'Escape') {
         if (searchFocused) { setSearchQuery(''); searchRef.current?.blur(); setSearchFocused(false) }
+        else if (measureMode !== 'off') { setMeasureMode('off'); setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false) }
+        else if (historyOpen) { setHistoryOpen(false); setHistoryYear(null); historyTouchedRef.current = false }
+        else if (placePin) setPlacePin(null)
         else if (isRegionMenuOpen) setIsRegionMenuOpen(false)
         else if (isInspectorOpen) setIsInspectorOpen(false)
         else if (isLegendOpen) setIsLegendOpen(false)
+        else if (isLayersOpen) setIsLayersOpen(false)
         else if (stationSel) setStationSel(null)
         else if (hydroSel) setHydroSel(null)
         else if (riverSel) setRiverSel(null)
@@ -1375,13 +1668,13 @@ export function NationalMap() {
         else if (quakeSel) setQuakeSel(null)
         else if (parkSel) setParkSel(null)
         else if (muniSel) setMuniSel(null)
-        else if (district) { setDistrict(null); setDistrictQuiet(false) }
+        else if (district) { skipNextRegionFit.current = true; setDistrict(null); setDistrictQuiet(false) }
         else if (province) selectProvince(null)
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [searchFocused, isRegionMenuOpen, isInspectorOpen, isLegendOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, incidentSel, quakeSel, parkSel, muniSel, district, province])
+  }, [searchFocused, measureMode, historyOpen, placePin, isRegionMenuOpen, isInspectorOpen, isLegendOpen, isLayersOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, incidentSel, quakeSel, parkSel, muniSel, district, province])
 
   /** The pin only knows the slim list row; the card joins the full record, the
    *  linked loss row (casualties/damage) and the ward → palika → district names. */
@@ -1550,8 +1843,22 @@ export function NationalMap() {
 
   const activeKey = useMemo(() => (district ? canonDistrictKey(district) : null), [district])
   const activeMunis = useMemo(() => (activeKey ? munis.filter(m => m.district === activeKey) : []), [munis, activeKey])
+
+  // Resolve a palika picked from search once its geometry has loaded for the
+  // district (MuniFocus then flies to it).
+  useEffect(() => {
+    if (!pendingPalika) return
+    const hit = activeMunis.find(m => normName(m.name) === normName(pendingPalika))
+    if (hit) { setMuniSel(hit); setPendingPalika(null) }
+  }, [pendingPalika, activeMunis])
   const activeParks = useMemo(() => (activeKey ? parks.filter(m => m.district === activeKey) : []), [parks, activeKey])
-  const displayParks = useMemo(() => (allParks.length > 0 ? allParks : parks), [allParks, parks])
+  const displayParks = useMemo(() => {
+    const list = allParks.length > 0 ? allParks : parks
+    // A cross-district park is listed once per district in the shards. The
+    // all-parks feed dedupes by name (line above), the province fallback does
+    // not, so the same row reached search twice (duplicate React keys).
+    return [...new Map(list.map(m => [m.name, m])).values()]
+  }, [allParks, parks])
   const muniByName = useMemo(() => new Map(munis.map(m => [m.name, m] as const)), [munis])
 
   // A palika belongs to one district: drop the pick when the district changes.
@@ -1560,16 +1867,21 @@ export function NationalMap() {
   }, [district, province, activeKey])
 
   const districtId = district && districtIds ? districtIds[canonDistrictKey(district)] ?? null : null
-  /** Census profile: the API files it per palika, so it is fetched once per district opened
-   *  (11–22 rows) and cached in `profiles` for the rest of the session. */
+  /** Census profile: the API files it per palika, so it is fetched once per district
+   *  opened (11–22 rows) and cached in `profiles` for the rest of the session.
+   *  Land area, headcount and literacy come from the bundled snapshot, so this
+   *  request only fires when someone actually opens the census fold or the
+   *  explorer drawer — it is not spent on every plain district click. */
+  const districtCensusWanted = districtId != null
+    && (isInspectorOpen || (district != null && censusOpenFor === `district:${district}`))
   useEffect(() => {
-    if (districtId == null || profiles[districtId] !== undefined) return
+    if (!districtCensusWanted || districtId == null || profiles[districtId] !== undefined) return
     let cancelled = false
     fetchBipadDistrictProfile(districtId)
       .then(p => { if (!cancelled) setProfiles(cur => ({ ...cur, [districtId]: p })) })
       .catch(() => { if (!cancelled) setProfiles(cur => ({ ...cur, [districtId]: null })) })
     return () => { cancelled = true }
-  }, [districtId, profiles])
+  }, [districtCensusWanted, districtId, profiles])
 
   /** Palika-level census, fetched only when a palika is opened (one extra request
    *  per district) and cached like the district profile. */
@@ -1869,6 +2181,131 @@ export function NationalMap() {
     setDistrictQuiet(false)
   }
 
+  // Place cards hand off to the full place pages. Slugs live in the bundled
+  // hierarchy; boundary files spell a few names differently ("Pokhara Lekhnath"
+  // vs "Pokhara"), so district keys and palika names are canonicalised first.
+  const districtSlugOf = (name: string | null | undefined) => {
+    if (!name) return null
+    const key = canonDistrictKey(name)
+    return PLACE_DISTRICTS.find(d => canonDistrictKey(d.name) === key)?.slug ?? null
+  }
+  const palikaSlugOf = (districtName: string | null | undefined, palikaName: string) => {
+    if (!districtName) return null
+    const key = canonDistrictKey(districtName)
+    return LOCAL_UNITS.find(u => canonDistrictKey(u.district) === key && normName(u.name) === normName(palikaName))?.slug ?? null
+  }
+  const provinceSlugOf = (name: string | null | undefined) =>
+    PLACE_PROVINCES.find(p => p.name === name)?.slug ?? null
+
+  /** Palika / city picked from search ("Dharan", "Pokhara"…): open its
+   *  district, fly to the palika centroid, and highlight it once the
+   *  district geometry arrives. */
+  const handleSelectPalika = (unit: (typeof LOCAL_UNITS)[number]) => {
+    const d = districts.find(x => canonDistrictKey(x.name) === canonDistrictKey(unit.district))
+    const fact = palikaFact(unit.name)
+    // The bundled unit names its province/district too, so the pick works even
+    // before the live district list has loaded.
+    selectProvince(d?.province ?? unit.province)
+    setDistrict(d?.name ?? unit.district)
+    setDistrictQuiet(false)
+    skipNextRegionFit.current = true
+    setPendingPalika(unit.name)
+    if (fact?.lat != null && fact?.lon != null) {
+      mapInstance?.flyTo([fact.lat, fact.lon], 12, { duration: 1 })
+      map3dRef.current?.flyTo({ center: [fact.lon, fact.lat], zoom: 12, duration: 1000 })
+      setPlacePin({ lat: fact.lat, lng: fact.lon, label: unit.name })
+    }
+    setSearchQuery('')
+    setSearchFocused(false)
+    searchRef.current?.blur()
+  }
+
+  /** OpenStreetMap place picked from search: fly there and drop a pin. */
+  const handleSelectOsmPlace = (p: { name: string; lat: number; lon: number }) => {
+    mapInstance?.flyTo([p.lat, p.lon], 13, { duration: 1 })
+    map3dRef.current?.flyTo({ center: [p.lon, p.lat], zoom: 13, duration: 1000 })
+    setPlacePin({ lat: p.lat, lng: p.lon, label: p.name })
+    setSearchQuery('')
+    setSearchFocused(false)
+    searchRef.current?.blur()
+  }
+
+  // ── Measure tool ──
+  const startMeasure = (mode: 'distance' | 'area') => {
+    switchMapMode('2d')
+    setMeasureMode(mode)
+    setMeasurePoints([])
+    setMeasureCursor(null)
+    setMeasureDone(false)
+  }
+  const stopMeasure = () => { setMeasureMode('off'); setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false) }
+  const clearMeasure = () => { setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false) }
+  const undoMeasurePoint = () => { setMeasurePoints(prev => prev.slice(0, -1)); setMeasureDone(false) }
+  const finishMeasure = () => {
+    if (measurePoints.length >= (measureMode === 'area' ? 3 : 2)) setMeasureDone(true)
+  }
+  const addMeasurePoint = (p: Pt) => {
+    const prev = measurePoints
+    // Double-click lands two clicks on nearly the same spot: keep one vertex.
+    if (prev.length && haversineM(prev[prev.length - 1], p) < 2) return
+    // Tapping the first vertex again (within ~12 px) closes an area measure.
+    if (measureMode === 'area' && prev.length >= 3) {
+      const zoom = mapInstance?.getZoom() ?? 12
+      const mpp = 156543.03392 * Math.cos(p.lat * Math.PI / 180) / Math.pow(2, zoom)
+      if (haversineM(prev[0], p) < Math.max(15, mpp * 12)) { setMeasureDone(true); return }
+    }
+    setMeasurePoints([...prev, p])
+    setMeasureDone(false)
+  }
+  const measurePreview = !measureDone && measureCursor && measurePoints.length > 0 ? [...measurePoints, measureCursor] : measurePoints
+  const measureDistance = pathDistanceM(measurePreview)
+  const measureArea = measureMode === 'area' ? polygonAreaM2(measurePreview) : 0
+  const anyLayerOn = (['hydro', 'projects', 'quakes', 'quakesPast', 'incidents', 'rain', 'pm25', 'rivers', 'weather', 'roads', 'parks'] as const).some(k => layers[k])
+
+  // Satellite history toggle (top-bar toolbar): opening only arms the
+  // timeline and stays on live imagery (already the latest). The pictures
+  // switch only when the user drags the slider. Closing returns to live.
+  const toggleHistory = () => {
+    if (historyOpen) { setHistoryOpen(false); setHistoryYear(null); historyTouchedRef.current = false }
+    else { setBasemap('satellite'); setHistoryOpen(true); historyTouchedRef.current = false }
+  }
+
+  // Which years brought new imagery to the map centre? Esri's tilemap endpoint
+  // answers select[0] = closest release with local changes at that tile, so a
+  // year earns a timeline dot when its select differs from the previous year's.
+  useEffect(() => {
+    if (!historyOpen || basemap !== 'satellite') return
+    const level = Math.min(16, Math.max(10, Math.round(zoomLevel)))
+    const last = historyFetchRef.current
+    if (Math.abs(last.lat - centerCoord.lat) < 0.02 && Math.abs(last.lng - centerCoord.lng) < 0.02 && last.level === level) return
+    const seq = ++historySeqRef.current
+    const t = window.setTimeout(async () => {
+      const n = 2 ** level
+      const x = Math.floor((centerCoord.lng + 180) / 360 * n)
+      const latRad = centerCoord.lat * Math.PI / 180
+      const y = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n)
+      const selects: (number | null)[] = []
+      for (const year of WAYBACK_YEARS) {
+        if (historySeqRef.current !== seq) return
+        try {
+          const res = await fetch(waybackTilemapUrl(WAYBACK_RELEASES[year], level, y, x))
+          if (!res.ok) { selects.push(null); continue }
+          const j = (await res.json()) as { select?: number[] }
+          selects.push(j.select?.[0] ?? null)
+        } catch { selects.push(null) }
+      }
+      if (historySeqRef.current !== seq) return
+      historyFetchRef.current = { lat: centerCoord.lat, lng: centerCoord.lng, level }
+      const avail: number[] = []
+      WAYBACK_YEARS.forEach((year, i) => {
+        if (selects[i] != null && (i === 0 || selects[i] !== selects[i - 1])) avail.push(year)
+      })
+      // Even empty: a spot with no dotted year at all shows no timeline.
+      setHistoryAvail(avail)
+    }, 700)
+    return () => window.clearTimeout(t)
+  }, [historyOpen, basemap, centerCoord, zoomLevel])
+
   const handleMapMove = useCallback((lat: number, lng: number, z: number) => {
     setCenterCoord(prev => {
       if (Math.abs(prev.lat - lat) < 0.0001 && Math.abs(prev.lng - lng) < 0.0001) return prev
@@ -1919,6 +2356,10 @@ export function NationalMap() {
   }, [provinceGeo, province, district, districts, polyByName])
 
   const handleEmptyClick = useCallback(() => {
+    // Stepping out of a place only closes the card: yanking the map back to the
+    // wider bounds made an accidental tap look like the view reset itself.
+    skipNextRegionFit.current = true
+    setPlacePin(null)
     if (district) { setDistrict(null); setDistrictQuiet(false) }
     else if (province) selectProvince(null)
   }, [district, province])
@@ -1945,7 +2386,7 @@ export function NationalMap() {
   // switching either on switches the other off rather than stacking two quantities.
   const toggle = (k: keyof Layers) => {
     // Indicator layers are temporarily supported only by the 2D renderer.
-    setMapMode('2d')
+    switchMapMode('2d')
     setLayers(l => {
       if (k === 'rain') return { ...l, rain: !l.rain, pm25: l.rain ? l.pm25 : false }
       if (k === 'pm25') return { ...l, pm25: !l.pm25, rain: l.pm25 ? l.rain : false }
@@ -2142,7 +2583,7 @@ export function NationalMap() {
     }
     // The 3D indicator interactions are still being tuned; open their details
     // in the fully supported 2D view for now.
-    setMapMode('2d')
+    switchMapMode('2d')
     if (kind === 'park') { const p = displayParks.find(x => x.name === id); if (p) setParkSel(p); return }
     if (kind === 'project') { const x = projectPoints.find(x => x.p.name === id); if (x) handleSelectProject(x); return }
     if (kind === 'hydro') { const h = hydro.find(x => x.name === id); if (h) handleSelectHydro(h); return }
@@ -2160,21 +2601,22 @@ export function NationalMap() {
     }
   }
 
-  const viewportDistrictId = viewportPlace.district && districtIds
-    ? districtIds[canonDistrictKey(viewportPlace.district.name)] ?? null
-    : null
-  const viewportProfile = viewportDistrictId != null ? profiles[viewportDistrictId] : null
-  const viewportStatistic = viewportProfile
-    ? `Population ${viewportProfile.population.toLocaleString()} · Census ${viewportProfile.censusYear}`
-    : `${viewportPlace.projects} tracked project${viewportPlace.projects === 1 ? '' : 's'}`
   const viewportLabel = viewportPlace.palika?.name
     ?? viewportPlace.district?.name
-    ?? (viewportPlace.province ? `${viewportPlace.province} Province` : 'Nepal (All)')
+    ?? viewportPlace.province
+    ?? 'Nepal (All)'
+  // Breadcrumb: province › district › palika. A district and its namesake palika
+  // (Bhaktapur) collapse into one crumb instead of repeating. Capped by CSS so a
+  // long name cannot stretch the top bar.
+  const crumbs = [viewportPlace.province, viewportPlace.district?.name, viewportPlace.palika?.name]
+    .filter((part): part is string => Boolean(part))
+    .filter((part, index, list) => part !== list[index - 1])
+  const viewportCrumbs = crumbs.length ? crumbs : [viewportLabel]
 
   return (
     <>
       <div className="atlas-map">
-        {mapMode === '3d' && <NationalMap3D basemap={basemap} center={centerCoord} zoom={zoomLevel} bounds={fit} boundaries={atlasBoundaries} adminLabels={atlasAdminLabels} points={atlasPoints} roadsVisible={layers.roads} onSelect={selectAtlasFeature} onMove={(lat, lng, zoom) => { setCenterCoord({ lat, lng }); setZoomLevel(zoom) }} onReady={map => { map3dRef.current = map }} onFallback={() => setMapMode('2d')} />}
+        {mapMode === '3d' && <NationalMap3D basemap={basemap} historyRelease={basemap === 'satellite' ? historyRelease : null} center={centerCoord} zoom={zoomLevel} initialPitch={view3dRef.current.pitch} initialBearing={view3dRef.current.bearing} bounds={fit} boundaries={atlasBoundaries} adminLabels={atlasAdminLabels} points={atlasPoints} roadsVisible={layers.roads} onSelect={selectAtlasFeature} onMove={(lat, lng, zoom) => { setCenterCoord({ lat, lng }); setZoomLevel(zoom) }} onReady={map => { map3dRef.current = map }} onFallback={() => switchMapMode('2d')} />}
         {mapMode === '2d' && <MapContainer
           center={[centerCoord.lat, centerCoord.lng] as [number, number]}
           zoom={zoomLevel}
@@ -2187,11 +2629,13 @@ export function NationalMap() {
           style={{ height: '100%', width: '100%', background: '#eef2f0' }}
         >
           <TileLayer
-            key={basemap}
-            url={BASEMAPS[basemap].url}
-            attribution={BASEMAPS[basemap].attribution}
+            key={`${basemap}-${historyRelease ?? 'live'}`}
+            url={basemap === 'satellite' && historyYear != null ? waybackTileUrl(historyYear) : BASEMAPS[basemap].url}
+            attribution={basemap === 'satellite' && historyYear != null
+              ? `Tiles &copy; Esri, Maxar · World Imagery Wayback ${historyYear}`
+              : BASEMAPS[basemap].attribution}
             maxZoom={22}
-            maxNativeZoom={BASEMAPS[basemap].maxNativeZoom}
+            maxNativeZoom={basemap === 'satellite' && historyYear != null ? 19 : BASEMAPS[basemap].maxNativeZoom}
           />
           <MapInstanceBridge
             onMapReady={setMapInstance}
@@ -2202,7 +2646,10 @@ export function NationalMap() {
           <FitHelper bbox={fit ?? NEPAL_BBOX} skipNextFit={skipNextRegionFit} />
           <MuniFocus muni={muniSel} />
           <RoadFocus road={roadSel} />
-          <MapDeselect onEmptyClick={handleEmptyClick} />
+          <MapDeselect onEmptyClick={handleEmptyClick} suppressedRef={measuringRef} />
+          {measureMode !== 'off' && (
+            <MeasureLayer mode={measureMode} points={measurePoints} cursor={measureCursor} finished={measureDone} onPoint={addMeasurePoint} onCursor={setMeasureCursor} onFinish={finishMeasure} />
+          )}
           {/* Stacking is by pane, not load order: polygons stay low so the
               asynchronously-loaded shapes can never cover the clickable pins. */}
           <Pane name="shapes" style={{ zIndex: 390 }} />
@@ -2212,6 +2659,21 @@ export function NationalMap() {
           <Pane name="borders" style={{ zIndex: 430 }} />
           <Pane name="points" style={{ zIndex: 620 }} />
           <Pane name="gps" style={{ zIndex: 700 }} />
+          {placePin && (
+            <Marker
+              pane="gps"
+              interactive={false}
+              position={[placePin.lat, placePin.lng]}
+              icon={L.divIcon({
+                html: '<span class="atlas-place-pin"></span>',
+                className: 'atlas-place-pin-icon',
+                iconSize: [18, 18],
+                iconAnchor: [9, 9],
+              })}
+            >
+              <Tooltip permanent direction="top" offset={[0, -10]}>{placePin.label}</Tooltip>
+            </Marker>
+          )}
           {gpsPosition && (
             <Marker
               pane="gps"
@@ -2511,8 +2973,8 @@ export function NationalMap() {
           </button>
 
           <div className="atlas-view-switch" role="group" aria-label="Map dimension">
-            <button type="button" onClick={() => setMapMode('2d')} aria-pressed={mapMode === '2d'}>2D</button>
-            <button type="button" onClick={() => setMapMode('3d')} aria-pressed={mapMode === '3d'}>3D</button>
+            <button type="button" onClick={() => switchMapMode('2d')} aria-pressed={mapMode === '2d'}>2D</button>
+            <button type="button" onClick={() => switchMapMode('3d')} aria-pressed={mapMode === '3d'}>3D</button>
           </div>
 
           <div style={{ position: 'relative' }}>
@@ -2530,13 +2992,17 @@ export function NationalMap() {
                 alignItems: 'center',
                 gap: 5,
               }}
-              title={`${viewportLabel} · ${viewportStatistic}. Click to select Province or District.`}
-              aria-label={`Current map location: ${viewportLabel}. ${viewportStatistic}. Open place selector.`}
+              title={`${viewportLabel}. Click to select Province or District.`}
+              aria-label={`Current map location: ${viewportCrumbs.join(' › ')}. Open place selector.`}
             >
               <MapPin size={13} className={viewportPlace.province ? 'text-accent' : 'text-tertiary'} />
               <span className="atlas-current-place">
-                <span>{viewportPlace.province ? `${viewportPlace.province} › ${viewportLabel}` : viewportLabel}</span>
-                <small>{viewportStatistic}</small>
+                <span className="atlas-crumbs">
+                  {viewportCrumbs.slice(0, -1).map((part, index) => (
+                    <span key={`${index}-${part}`} className="atlas-crumb is-parent">{part} ›</span>
+                  ))}
+                  <span className="atlas-crumb is-leaf">{viewportCrumbs[viewportCrumbs.length - 1]}</span>
+                </span>
               </span>
               <ChevronDown size={13} className="text-tertiary" />
             </button>
@@ -2663,19 +3129,34 @@ export function NationalMap() {
         </div>
 
         {/* Center: Search Bar */}
-        <div className="atlas-search-wrap">
+        <div className="atlas-search-wrap" ref={searchWrapRef}>
           <div className={`atlas-search-box${searchFocused ? ' is-focused' : ''}`}>
             <Search size={14} className={searchFocused ? 'text-accent' : 'text-tertiary'} style={{ flexShrink: 0 }} />
             <input
               ref={searchRef}
               type="text"
-              placeholder="Search projects, districts, hydro, parks…"
+              placeholder="Search places, projects, hydro, parks…"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setTimeout(() => setSearchFocused(false), 240)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  const rows = searchWrapRef.current?.querySelectorAll<HTMLElement>('button.atlas-search-row')
+                  if (!rows?.length) return
+                  e.preventDefault()
+                  const dir = e.key === 'ArrowDown' ? 1 : -1
+                  searchActiveRef.current = (searchActiveRef.current + dir + rows.length) % rows.length
+                  rows.forEach((r, i) => r.classList.toggle('is-active', i === searchActiveRef.current))
+                  rows[searchActiveRef.current]?.scrollIntoView({ block: 'nearest' })
+                } else if (e.key === 'Enter') {
+                  // The highlighted row wins; otherwise fall back to the chain below.
+                  const activeBtn = searchWrapRef.current?.querySelectorAll<HTMLButtonElement>('button.atlas-search-row')[searchActiveRef.current]
+                  if (activeBtn) {
+                    e.preventDefault()
+                    activeBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+                    return
+                  }
                   e.preventDefault()
                   const q = searchQuery.trim().toLowerCase()
                   const pMatch = projectPoints.find(pt => pt.p.name.toLowerCase().includes(q) || (pt.p.category && pt.p.category.toLowerCase().includes(q)))
@@ -2688,6 +3169,9 @@ export function NationalMap() {
                   if (pkMatch) { handleSelectPark(pkMatch); return }
                   const prMatch = PROVINCES.find(p => p.toLowerCase().includes(q))
                   if (prMatch) { handleSelectProvince(prMatch); return }
+                  const paMatch = LOCAL_UNITS.find(u => u.name.toLowerCase().includes(q))
+                  if (paMatch) { handleSelectPalika(paMatch); return }
+                  if (osmPlaces[0]) { handleSelectOsmPlace(osmPlaces[0]); return }
                 } else if (e.key === 'Escape') {
                   setSearchQuery('')
                   setSearchFocused(false)
@@ -2700,6 +3184,26 @@ export function NationalMap() {
               <button onClick={() => { setSearchQuery(''); searchRef.current?.focus() }} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-tertiary)', padding: 0, lineHeight: 1, fontSize: '.8rem', flexShrink: 0 }} aria-label="Clear search">✕</button>
             )}
           </div>
+          {/* Focused and empty: one-tap popular places (bundled, instant). */}
+          {searchFocused && searchQuery.trim().length === 0 && (
+            <div className="atlas-search-results">
+              <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Popular places</div>
+              {POPULAR_PLACES
+                .map(name => LOCAL_UNITS.find(u => u.name === name))
+                .filter((u): u is (typeof LOCAL_UNITS)[number] => Boolean(u))
+                .map(u => (
+                  <button
+                    key={`pop-${u.slug}-${u.district}`}
+                    onMouseDown={(e) => { e.preventDefault(); handleSelectPalika(u) }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+                    className="atlas-search-row"
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><MapPin size={12} className="text-accent" /><span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)' }}>{u.name}</span></div>
+                    <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)' }}>{u.district}</span>
+                  </button>
+                ))}
+            </div>
+          )}
           {searchFocused && searchQuery.trim().length >= 1 && (() => {
             const q = searchQuery.trim().toLowerCase()
             const projMatches = projectPoints.filter(pt =>
@@ -2721,13 +3225,19 @@ export function NationalMap() {
               p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q)
             ).slice(0, 4)
             const provMatches = PROVINCES.filter(p => p.toLowerCase().includes(q)).slice(0, 3)
+            // Cities and towns (Dharan, Pokhara, Biratnagar…) from the bundled
+            // palika list — instant, no network.
+            const palikaMatches = LOCAL_UNITS.filter(u => u.name.toLowerCase().includes(q)).slice(0, 4)
+            // OpenStreetMap hits that duplicate a bundled place only add noise.
+            const bundledNames = new Set([...palikaMatches.map(u => normName(u.name)), ...distMatches.map(d => normName(d.name))])
+            const osmShown = osmPlaces.filter(p => !bundledNames.has(normName(p.name)))
 
-            const totalMatches = projMatches.length + hydroMatches.length + distMatches.length + parkMatches.length + provMatches.length
+            const totalMatches = projMatches.length + hydroMatches.length + distMatches.length + parkMatches.length + provMatches.length + palikaMatches.length + osmShown.length
 
             if (totalMatches === 0) {
               return (
                 <div className="atlas-search-results atlas-search-empty">
-                  <span style={{ fontSize: '.72rem', color: 'var(--text-tertiary)' }}>No projects, districts or parks found for &ldquo;{searchQuery}&rdquo;</span>
+                  <span style={{ fontSize: '.72rem', color: 'var(--text-tertiary)' }}>{osmLoading ? 'Searching OpenStreetMap…' : <>No projects, districts or places found for &ldquo;{searchQuery}&rdquo;</>}</span>
                 </div>
               )
             }
@@ -2779,6 +3289,19 @@ export function NationalMap() {
                   </button>
                 ))}
 
+                {palikaMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">City / Palika</div>}
+                {palikaMatches.map(u => (
+                  <button
+                    key={`spal-${u.slug}-${u.district}`}
+                    onMouseDown={(e) => { e.preventDefault(); handleSelectPalika(u) }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+                    className="atlas-search-row"
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><Building2 size={12} className="text-tertiary" /><span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)' }}>{u.name}</span></div>
+                    <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)' }}>{u.district}</span>
+                  </button>
+                ))}
+
                 {provMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Province</div>}
                 {provMatches.map(p => (
                   <button
@@ -2804,13 +3327,45 @@ export function NationalMap() {
                     <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)' }}>{p.type}</span>
                   </button>
                 ))}
+
+                {osmShown.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Places · OpenStreetMap</div>}
+                {osmShown.map((p, i) => (
+                  <button
+                    key={`sosm-${i}-${p.lat}-${p.lon}`}
+                    onMouseDown={(e) => { e.preventDefault(); handleSelectOsmPlace(p) }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+                    className="atlas-search-row"
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}><MapPin size={12} style={{ color: '#dc2626', flexShrink: 0 }} /><span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span></div>
+                    <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)', flexShrink: 0 }}>{p.sub}</span>
+                  </button>
+                ))}
+                {osmLoading && <div className="atlas-search-note">Searching OpenStreetMap…</div>}
               </div>
             )
           })()}
         </div>
 
         {/* Layer Toggles */}
-        <div className="atlas-layer-bar">
+        {/* Toolbar: icons only. Layers live in a panel dropping from it. */}
+        <div className="atlas-layer-bar-wrap">
+          <div className="atlas-layer-bar">
+            <button type="button" onClick={() => setIsLayersOpen(o => !o)} className={`atlas-toolbtn${isLayersOpen ? ' is-on' : ''}`} aria-pressed={isLayersOpen} aria-expanded={isLayersOpen} title="Layers" aria-label="Layers">
+              <LayersIcon size={16} />
+              {anyLayerOn && <span className="atlas-toolbtn-dot" aria-hidden="true" />}
+            </button>
+            <span className="atlas-tool-divider" aria-hidden="true" />
+            <button type="button" onClick={toggleHistory} className={`atlas-toolbtn${historyOpen && basemap === 'satellite' ? ' is-history-on' : ''}`} aria-pressed={historyOpen && basemap === 'satellite'} title={historyOpen ? (historyYear != null ? `Satellite imagery from ${historyYear}. Click to close` : 'Timeline open on live imagery. Drag it to travel back') : 'See this same place in earlier years, 2014 to 2026'} aria-label="Satellite history">
+              <Clock3 size={16} />
+            </button>
+            <button type="button" onClick={() => (measureMode === 'off' ? startMeasure('distance') : stopMeasure())} className={`atlas-toolbtn${measureMode !== 'off' ? ' is-measure-on' : ''}`} aria-pressed={measureMode !== 'off'} title={measureMode === 'off' ? 'Measure distance or area' : 'Stop measuring'} aria-label="Measure">
+              <Ruler size={16} />
+            </button>
+          </div>
+          {isLayersOpen && (
+            <div className="atlas-layers-panel" role="group" aria-label="Map layers">
+              <div className="atlas-layers-panel-title">Layers</div>
+              <div className="atlas-layers-panel-chips">
           {([
             { key: 'hydro', label: 'Hydro', color: '#16a34a', count: counts.hydro },
             { key: 'projects', label: 'Projects', color: '#0d7c5f', count: counts.projects },
@@ -2864,6 +3419,7 @@ export function NationalMap() {
               </button>
             )
           })}
+              </div>
 
           {layers.hydro && (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: '2px 3px', borderRadius: 99, background: 'var(--bg-sunken)', border: '1px solid var(--border-light)', marginLeft: 2 }}>
@@ -2887,6 +3443,8 @@ export function NationalMap() {
                   {k === 'all' ? 'All' : k === 'operation' ? 'Op' : k === 'generation' ? 'Gen' : 'Surv'}
                 </button>
               ))}
+            </div>
+          )}
             </div>
           )}
         </div>
@@ -3234,56 +3792,88 @@ export function NationalMap() {
                 {canonDistrictKey(district ?? '') === muniSel.district ? (district?.toUpperCase() ?? '') + ' · PALIKA' : 'PALIKA'}
               </p>
               <strong style={{ fontSize: '1.1rem', display: 'block', marginTop: '.15rem' }}>{muniSel.name} {muniSel.type}</strong>
+              {palikaFact(muniSel.name) && (
+                <p style={{ marginTop: '.1rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
+                  Area: {palikaFact(muniSel.name)?.areaSqKm != null
+                    ? `${palikaFact(muniSel.name)?.areaSqKm?.toLocaleString('en-US')} km²`
+                    : ''}
+                </p>
+              )}
               <p className="muted" style={{ margin: '.1rem 0 0', fontSize: '.64rem' }}>
                 {activeMunis.length} palikas in {district} · this one highlighted
               </p>
             </div>
             <button onClick={() => setMuniSel(null)} aria-label="Close palika" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
           </div>
-          <p className="muted" style={{ fontSize: '.62rem', margin: '.6rem 0 0' }}>
-            Click another palika to switch, or the district outline to step back out.
-          </p>
           {(() => {
+            const key = `palika:${district ?? ''}:${muniSel.name}`
+            const open = censusOpenFor === key
             const c = districtId != null ? palikaCensus[districtId] : undefined
-            if (districtId == null) return null
             const row = c ? palikaRow(c, muniSel) : null
-            if (c === undefined) return <p className="muted" style={{ fontSize: '.62rem', margin: '.55rem 0 0' }}>Loading palika census…</p>
-            if (c === null || !row) return <p className="muted" style={{ fontSize: '.62rem', margin: '.55rem 0 0' }}>No census row matched this palika.</p>
-            const dist = profiles[districtId]?.population ?? 0
-            const share = dist > 0 ? (row.population / dist) * 100 : null
-            const femaleShare = row.population > 0 ? (row.female / row.population) * 100 : null
+            const dist = districtId != null ? profiles[districtId]?.population ?? 0 : 0
+            const share = row && dist > 0 ? (row.population / dist) * 100 : null
+            const femaleShare = row && row.population > 0 ? (row.female / row.population) * 100 : null
+            const districtSlug = districtSlugOf(muniSel.district)
+            const palikaSlug = palikaSlugOf(muniSel.district, muniSel.name)
             return (
-              <div style={{ marginTop: '.75rem', paddingTop: '.7rem', borderTop: '1px solid var(--border-light)' }}>
-                <p className="eyebrow" style={{ margin: '0 0 .45rem' }}>CENSUS PROFILE · {row.censusYear}</p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem' }}>
-                  {[
-                    ['Population', row.population.toLocaleString('en-US'), '#2563eb'],
-                    ['Households', row.households.toLocaleString('en-US'), '#0891b2'],
-                    ['Literate · 5+', row.literacy != null ? `${row.literacy.toFixed(0)}%` : 'N/A', '#16a34a'],
-                    ['Share of district', share != null ? `${share.toFixed(1)}%` : 'N/A', '#7c3aed'],
-                  ].map(([label, val, c2]) => (
-                    <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
-                      <span style={{ fontSize: '.52rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
-                      <strong style={{ display: 'block', fontSize: '.95rem', marginTop: '.05rem', color: c2 as string }}>{val}</strong>
-                    </div>
-                  ))}
-                </div>
-                {femaleShare != null && (
-                  <div style={{ marginTop: '.6rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.55rem', fontWeight: 700 }} className="text-tertiary">
-                      <span>Male {row.male.toLocaleString('en-US')}</span>
-                      <span>Female {row.female.toLocaleString('en-US')}</span>
-                    </div>
-                    <div style={{ display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', marginTop: '.25rem' }}>
-                      <span style={{ width: `${100 - femaleShare}%`, background: '#2563eb' }} />
-                      <span style={{ width: `${femaleShare}%`, background: '#db2777' }} />
-                    </div>
-                  </div>
+              <>
+                {districtId != null && (
+                  <>
+                    <button
+                      onClick={() => setCensusOpenFor(open ? null : key)}
+                      aria-expanded={open}
+                      style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', marginTop: '.7rem', padding: '.45rem .1rem', border: 0, borderTop: '1px solid var(--border-light)', background: 'transparent', cursor: 'pointer', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}
+                    >
+                      <span>Census profile{row ? ` · ${row.censusYear}` : ''}</span>
+                      <span>{open ? '▲' : '▼'}</span>
+                    </button>
+                    {open && (c === undefined
+                      ? <p className="muted" style={{ fontSize: '.62rem', margin: '.2rem 0 0' }}>Loading palika census…</p>
+                      : (!row
+                        ? <p className="muted" style={{ fontSize: '.62rem', margin: '.2rem 0 0' }}>No census row matched this palika.</p>
+                        : (
+                          <div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem' }}>
+                              {[
+                                ['Population', row.population.toLocaleString('en-US'), '#2563eb'],
+                                ['Households', row.households.toLocaleString('en-US'), '#0891b2'],
+                                ['Literate · 5+', row.literacy != null ? `${row.literacy.toFixed(0)}%` : 'N/A', '#16a34a'],
+                                ['Share of district', share != null ? `${share.toFixed(1)}%` : 'N/A', '#7c3aed'],
+                              ].map(([label, val, c2]) => (
+                                <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
+                                  <span style={{ fontSize: '.52rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
+                                  <strong style={{ display: 'block', fontSize: '.95rem', marginTop: '.05rem', color: c2 as string }}>{val}</strong>
+                                </div>
+                              ))}
+                            </div>
+                            {femaleShare != null && (
+                              <div style={{ marginTop: '.6rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.55rem', fontWeight: 700 }} className="text-tertiary">
+                                  <span>Male {row.male.toLocaleString('en-US')}</span>
+                                  <span>Female {row.female.toLocaleString('en-US')}</span>
+                                </div>
+                                <div style={{ display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', marginTop: '.25rem' }}>
+                                  <span style={{ width: `${100 - femaleShare}%`, background: '#2563eb' }} />
+                                  <span style={{ width: `${femaleShare}%`, background: '#db2777' }} />
+                                </div>
+                              </div>
+                            )}
+                            <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>
+                              Census {row.censusYear} counts as filed for this palika (NDRRMA/BIPAD){share == null ? '' : ', with the share computed here from the district total'}.
+                            </p>
+                          </div>
+                        )))}
+                  </>
                 )}
-                <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>
-                  Census {row.censusYear} counts as filed for this palika (NDRRMA/BIPAD){share == null ? '' : ', with the share computed here from the district total'}.
-                </p>
-              </div>
+                {districtSlug && (
+                  <Link
+                    href={palikaSlug ? `/districts/${districtSlug}/${palikaSlug}` : `/districts/${districtSlug}`}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '.7rem', padding: '.5rem .7rem', borderRadius: 9, background: 'var(--accent-light)', color: 'var(--accent)', fontSize: '.72rem', fontWeight: 800, textDecoration: 'none' }}
+                  >
+                    Open {palikaSlug ? 'palika' : 'district'} page <span aria-hidden>→</span>
+                  </Link>
+                )}
+              </>
             )
           })()}
         </div>
@@ -3601,6 +4191,9 @@ export function NationalMap() {
       {district && !districtQuiet && !muniSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && (() => {
         const d = districts.find(x => x.name === district)
         if (!d) return null
+        // Land area + census basics come from the bundled snapshot: they never
+        // change between censuses, so the card shows them before any API call.
+        const facts = districtFacts(d.name)
         const hq = localByName.get(normName(d.name))?.hq
         const inBox = d.bbox
         const nProj = projectPoints.filter(x => x.district === d.name).length
@@ -3619,71 +4212,113 @@ export function NationalMap() {
                     ? ' · loading palikas…'
                     : `${activeMunis.length > 0 ? ` · ${activeMunis.length} palikas` : ''}${activeParks.length > 0 ? ` · ${activeParks.length} protected` : ''}`}
                 </p>
+                {/* The facts that don't change between censuses: land area, people,
+                    literacy — shown first, before anything that costs a call. */}
+                {facts && (facts.areaSqKm != null || facts.literacy != null || facts.population != null) && (
+                  <p style={{ display: 'flex', flexWrap: 'wrap', gap: '.55rem', margin: '.35rem 0 0', fontSize: '.72rem' }} className="text-secondary">
+                    {facts.areaSqKm != null && (
+                      <span title="Land area, OCHA COD boundary"><strong>{facts.areaSqKm.toLocaleString('en-US')}</strong> km²</span>
+                    )}
+                    {facts.population != null && (
+                      <span title={`${facts.population.toLocaleString('en-US')} people${facts.censusYear ? `, Census ${facts.censusYear}` : ''}`}>
+                        <strong>{formatNum(facts.population)}</strong> people
+                      </span>
+                    )}
+                    {facts.literacy != null && (
+                      <span title={`Literate share of the 5+ population${facts.censusYear ? `, Census ${facts.censusYear}` : ''}`}>
+                        <strong>{facts.literacy.toFixed(0)}%</strong> literate
+                      </span>
+                    )}
+                  </p>
+                )}
               </div>
-              <button onClick={() => { setDistrict(null); setDistrictQuiet(false) }} aria-label="Close district" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+              <button onClick={() => { skipNextRegionFit.current = true; setDistrict(null); setDistrictQuiet(false) }} aria-label="Close district" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem', marginTop: '.7rem' }}>
-              {[
-                ['Projects', nProj, '#0d7c5f'],
-                ['Hydro plants', nHydro, '#16a34a'],
-                ['Earthquake', nQuake, '#f59e0b'],
-                ['Incidents', nInc, '#7c3aed'],
-              ].map(([label, n, c]) => (
-                <div key={label as string} style={{ padding: '.5rem .6rem' }} className="bg-sunken rounded-[8px]">
-                  <span style={{ fontSize: '.56rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
-                  <strong style={{ display: 'block', fontSize: '1rem', marginTop: '.1rem', color: c as string }}>{n as number}</strong>
-                </div>
-              ))}
-            </div>
+            {/* Secondary stats — one compact line, only when there's something to
+                show. These live on the layers, so they stay out of the way. */}
+            {(nProj || nHydro || nQuake || nInc) && (
+              <div style={{ display: 'flex', gap: '.5rem', marginTop: '.5rem', padding: '.35rem .1rem', borderRadius: 9, background: 'var(--bg-sunken)' }}>
+                {nProj && <div style={{ minWidth: 0 }} title={`Projects: ${nProj}`}><strong style={{ color: '#0d7c5f', fontSize: '.8rem' }}>{nProj}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.45rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">projects</span></div>}
+                {nHydro && <div style={{ minWidth: 0 }} title={`Hydro plants: ${nHydro}`}><strong style={{ color: '#16a34a', fontSize: '.8rem' }}>{nHydro}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.45rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">hydro</span></div>}
+                {nQuake && <div style={{ minWidth: 0 }} title={`Quakes: ${nQuake}`}><strong style={{ color: '#f59e0b', fontSize: '.8rem' }}>{nQuake}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.45rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">quakes</span></div>}
+                {nInc && <div style={{ minWidth: 0 }} title={`Incidents: ${nInc}`}><strong style={{ color: '#7c3aed', fontSize: '.8rem' }}>{nInc}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.45rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">incidents</span></div>}
+              </div>
+            )}
             {(() => {
               const prof = districtId != null ? profiles[districtId] : undefined
               const risk = districtId != null ? quakeRisk[districtId] : undefined
-              if (districtIds === null || (districtId != null && prof === undefined)) return <p className="muted" style={{ fontSize: '.62rem', margin: '.55rem 0 0' }}>Loading district profile…</p>
-              if (prof == null && !risk) return <p className="muted" style={{ fontSize: '.62rem', margin: '.55rem 0 0' }}>No NDRRMA profile matched this district.</p>
+              const key = `district:${d.name}`
+              const open = censusOpenFor === key
               const peak = prof ? Math.max(1, ...prof.ageBands.map(b => Math.max(b.male, b.female))) : 1
+              // The toggle always shows; the profile fetch only fires once the
+              // fold is opened (or the inspector), so a plain district click
+              // spends no calls. "Loading…" appears only inside the open fold,
+              // while that fetch is in flight — never on the plain card.
               return (
-                <div style={{ marginTop: '.75rem', paddingTop: '.7rem', borderTop: '1px solid var(--border-light)' }}>
-                  <p className="eyebrow" style={{ margin: '0 0 .45rem' }}>CENSUS PROFILE{prof?.censusYear ? ` · ${prof.censusYear}` : ''}</p>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem' }}>
-                    {[
-                      ['Population', prof ? prof.population.toLocaleString('en-US') : 'N/A', '#2563eb'],
-                      ['Households', prof ? prof.households.toLocaleString('en-US') : 'N/A', '#0891b2'],
-                      ['Literate · 5+', prof?.literacy != null ? `${prof.literacy.toFixed(0)}%` : 'N/A', '#16a34a'],
-                      ['Seismic risk', risk ? `${risk.riskScore.toFixed(1)} · #${risk.rank}` : 'N/A', '#dc2626'],
-                    ].map(([label, val, c]) => (
-                      <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
-                        <span style={{ fontSize: '.52rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
-                        <strong style={{ display: 'block', fontSize: '.95rem', marginTop: '.05rem', color: c as string }}>{val}</strong>
-                      </div>
-                    ))}
-                  </div>
-                  {prof && prof.ageBands.length > 0 && (
-                    <div style={{ marginTop: '.6rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.55rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">
-                        <span>‹ Male</span><span>Age band</span><span>Female ›</span>
-                      </div>
-                      <div style={{ marginTop: '.25rem', display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        {prof.ageBands.map(b => (
-                          <div key={b.band} style={{ display: 'flex', alignItems: 'center', gap: '.3rem', fontSize: '.55rem' }}>
-                            <span style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-                              <span style={{ width: `${(b.male / peak) * 100}%`, height: 6, background: '#2563eb', borderRadius: '3px 0 0 3px', minWidth: b.male > 0 ? 1 : 0 }} />
-                            </span>
-                            <span className="text-tertiary" style={{ width: 34, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{b.band}</span>
-                            <span style={{ flex: 1 }}>
-                              <span style={{ width: `${(b.female / peak) * 100}%`, height: 6, display: 'block', background: '#db2777', borderRadius: '0 3px 3px 0', minWidth: b.female > 0 ? 1 : 0 }} />
-                            </span>
+                <>
+                  <button
+                    onClick={() => setCensusOpenFor(open ? null : key)}
+                    aria-expanded={open}
+                    style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', marginTop: '.8rem', padding: '.45rem .1rem', border: 0, borderTop: '1px solid var(--border-light)', background: 'transparent', cursor: 'pointer', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}
+                  >
+                    <span>Census profile{prof?.censusYear ? ` · ${prof.censusYear}` : ''}</span>
+                    <span>{open ? '▲' : '▼'}</span>
+                  </button>
+                  {open && (prof === undefined
+                    ? <p className="muted" style={{ fontSize: '.62rem', margin: '.35rem 0 0' }}>Loading district profile…</p>
+                    : (prof == null && !risk
+                      ? <p className="muted" style={{ fontSize: '.62rem', margin: '.35rem 0 0' }}>No NDRRMA profile matched this district.</p>
+                      : (
+                    <div style={{ marginTop: '.5rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem' }}>
+                        {[
+                          ['Households', prof ? prof.households.toLocaleString('en-US') : 'N/A', '#0891b2'],
+                          ['Literate · 5+', prof?.literacy != null ? `${prof.literacy.toFixed(0)}%` : 'N/A', '#16a34a'],
+                          ['Seismic risk', risk ? `${risk.riskScore.toFixed(1)} · #${risk.rank}` : 'N/A', '#dc2626'],
+                        ].map(([label, val, c]) => (
+                          <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
+                            <span style={{ fontSize: '.52rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
+                            <strong style={{ display: 'block', fontSize: '.95rem', marginTop: '.05rem', color: c as string }}>{val}</strong>
                           </div>
                         ))}
                       </div>
+                      {prof && prof.ageBands.length > 0 && (
+                        <div style={{ marginTop: '.6rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.55rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">
+                            <span>‹ Male</span><span>Age band</span><span>Female ›</span>
+                          </div>
+                          <div style={{ marginTop: '.25rem', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            {prof.ageBands.map(b => (
+                              <div key={b.band} style={{ display: 'flex', alignItems: 'center', gap: '.3rem', fontSize: '.55rem' }}>
+                                <span style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                                  <span style={{ width: `${(b.male / peak) * 100}%`, height: 6, background: '#2563eb', borderRadius: '3px 0 0 3px', minWidth: b.male > 0 ? 1 : 0 }} />
+                                </span>
+                                <span className="text-tertiary" style={{ width: 34, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{b.band}</span>
+                                <span style={{ flex: 1 }}>
+                                  <span style={{ width: `${(b.female / peak) * 100}%`, height: 6, display: 'block', background: '#db2777', borderRadius: '0 3px 3px 0', minWidth: b.female > 0 ? 1 : 0 }} />
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>
+                        {prof ? `${prof.units} palika rows summed here  ` : ''}
+                        Seismic risk score is NDRRMA&apos;s own per-district ranking.
+                      </p>
                     </div>
-                  )}
-                  <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>
-                    {prof ? `${prof.units} palika rows summed here  ` : ''}
-                    Seismic risk score is NDRRMA&apos;s own per-district ranking.
-                  </p>
-                </div>
+                      )))}
+                </>
               )
             })()}
+            {districtSlugOf(d.name) && (
+              <Link
+                href={`/districts/${districtSlugOf(d.name)}`}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '.7rem', padding: '.5rem .7rem', borderRadius: 9, background: 'var(--accent-light)', color: 'var(--accent)', fontSize: '.72rem', fontWeight: 800, textDecoration: 'none' }}
+              >
+                Open district page <span aria-hidden>→</span>
+              </Link>
+            )}
             <p className="muted" style={{ fontSize: '.62rem', margin: '.6rem 0 0' }}>Projects in scope are listed in the right panel.</p>
           </div>
         )
@@ -3807,7 +4442,7 @@ export function NationalMap() {
             </button>
             {isBasemapMenuOpen && <div className="atlas-basemap-menu" role="dialog" aria-label="Choose map style">
               <div className="atlas-basemap-menu-heading"><span>Map style</span><button type="button" onClick={() => setIsBasemapMenuOpen(false)} aria-label="Close map style menu"><X size={15} /></button></div>
-              <div className="atlas-basemap-options">{BASEMAP_KEYS.map(key => <button key={key} type="button" className={`atlas-basemap-option${basemap === key ? ' is-selected' : ''}`} aria-pressed={basemap === key} onClick={() => { setBasemap(key); setIsBasemapMenuOpen(false) }}>
+              <div className="atlas-basemap-options">{BASEMAP_KEYS.map(key => <button key={key} type="button" className={`atlas-basemap-option${basemap === key ? ' is-selected' : ''}`} aria-pressed={basemap === key} onClick={() => { setBasemap(key); if (key !== 'satellite') { setHistoryYear(null); setHistoryOpen(false) }; setIsBasemapMenuOpen(false) }}>
                 <BasemapPreview kind={key} />
                 <span>{BASEMAPS[key].name}</span>
                 {basemap === key && <Check size={14} aria-hidden="true" />}
@@ -3837,6 +4472,7 @@ export function NationalMap() {
               )}
             </button>
           </div>
+
         </div>
 
         {/* GPS error snackbar */}
@@ -3890,6 +4526,77 @@ export function NationalMap() {
         )}
       </div>
 
+      {/* Measure controls: side panel (right) while measuring */}
+      {measureMode !== 'off' && (
+        <div className="atlas-measure-panel" role="toolbar" aria-label="Measure tools">
+          <div className="atlas-measure-panel-head">
+            <span className="atlas-measure-panel-title"><Ruler size={14} /> Measure</span>
+            <button type="button" onClick={stopMeasure} className="atlas-measure-panel-close" title="Stop measuring (Esc)" aria-label="Stop measuring"><X size={14} /></button>
+          </div>
+          <div className="atlas-measure-panel-modes">
+            <button type="button" onClick={() => { if (measureMode !== 'distance') { setMeasureMode('distance'); setMeasureDone(false) } }} aria-pressed={measureMode === 'distance'} className={measureMode === 'distance' ? 'is-on' : ''}>Distance</button>
+            <button type="button" onClick={() => { if (measureMode !== 'area') { setMeasureMode('area'); setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false) } }} aria-pressed={measureMode === 'area'} className={measureMode === 'area' ? 'is-on' : ''}>Area</button>
+          </div>
+          <div className="atlas-measure-panel-readout" aria-live="polite">
+            {measureMode === 'distance'
+              ? (measurePoints.length === 0 ? '0 m' : fmtDistance(measureDistance))
+              : (measurePoints.length < 3 ? '0 m²' : fmtArea(measureArea))}
+          </div>
+          <div className="atlas-measure-panel-hint">
+            {measureDone
+              ? 'Finished. Undo to keep going, or Clear to start again.'
+              : measureMode === 'distance'
+                ? (measurePoints.length === 0 ? 'Click the map to set the first point.' : 'Click to add points. Double-click to finish.')
+                : (measurePoints.length < 3 ? `Click ${3 - measurePoints.length} more point${3 - measurePoints.length === 1 ? '' : 's'} to close the shape.` : 'Tap the first point again to close, or double-click to finish.')}
+          </div>
+          <div className="atlas-measure-panel-actions">
+            <button type="button" onClick={undoMeasurePoint} disabled={measurePoints.length === 0} className="atlas-measure-action" title="Undo last point (Ctrl+Z)"><Undo2 size={13} /> Undo</button>
+            <button type="button" onClick={clearMeasure} disabled={measurePoints.length === 0} className="atlas-measure-action" title="Clear all points"><Eraser size={13} /> Clear</button>
+            <button type="button" onClick={finishMeasure} disabled={measureMode === 'distance' ? measurePoints.length < 2 : measurePoints.length < 3} className="atlas-measure-action is-done" title="Finish (double-click also works)"><Check size={13} /> Done</button>
+          </div>
+        </div>
+      )}
+
+      {/* Satellite history timeline: opens quiet on live imagery, switches only
+          when dragged. Dots exist only for years with fresh imagery here, and
+          a spot with no dotted year at all shows no timeline. */}
+      {basemap === 'satellite' && historyOpen && historyAvail?.length !== 0 && (
+        <div className="atlas-history-bar" role="group" aria-label="Satellite image year">
+          <span className="atlas-history-label"><Clock3 size={13} /> Satellite</span>
+          <span className="atlas-history-end">{WAYBACK_YEARS[0]}</span>
+          <div className="atlas-history-track">
+            <input
+              type="range"
+              min={WAYBACK_YEARS[0]}
+              max={WAYBACK_YEARS[WAYBACK_YEARS.length - 1]}
+              step={1}
+              value={historySliderYear}
+              onChange={e => {
+                historyTouchedRef.current = true
+                const v = Number(e.target.value)
+                if (historyAvail?.length) {
+                  const nearest = historyAvail.reduce((best, y) => (Math.abs(y - v) < Math.abs(best - v) ? y : best), historyAvail[0])
+                  setHistoryYear(nearest)
+                } else setHistoryYear(v)
+              }}
+              aria-label="Imagery year"
+            />
+            <div className="atlas-history-dots" aria-hidden="true">
+              {(historyAvail ?? []).map(year => {
+                const p = ((year - WAYBACK_YEARS[0]) / (WAYBACK_YEARS[WAYBACK_YEARS.length - 1] - WAYBACK_YEARS[0])) * 100
+                return <span key={year} className="atlas-history-dot" style={{ left: `${p}%` }} />
+              })}
+            </div>
+          </div>
+          <span className="atlas-history-end">{WAYBACK_YEARS[WAYBACK_YEARS.length - 1]}</span>
+          <span className="atlas-history-yearwrap">
+            <span className="atlas-history-year" aria-live="polite">{historySliderYear}</span>
+            <span className="atlas-history-date">{historyYear == null ? 'live imagery' : WAYBACK_DATES[historyYear]}</span>
+          </span>
+          <button type="button" className="atlas-history-live" onClick={() => { setHistoryYear(null); historyTouchedRef.current = false }} title="Back to live satellite imagery">Live</button>
+        </div>
+      )}
+
       {/* Attribution bar */}
       <div className="atlas-attribution">
         {BASEMAPS[basemap].attribution} · Drishti v2 · BIPAD · DHM · USGS{mapMode === '3d' ? ' · Terrain: Mapzen / SRTM (USGS), AWS Open Data' : ''}{mapMode === '3d' && layers.roads ? ' · Roads: OpenFreeMap / OpenStreetMap' : ''}
@@ -3907,6 +4614,19 @@ export function NationalMap() {
               <p style={{ margin: '2px 0 0', fontSize: '.64rem' }} className="text-secondary">
                 {visibleProjects.length} projects · {visibleHydro.length} hydro plants in scope
               </p>
+              {(() => {
+                const href = district
+                  ? (districtSlugOf(district) ? `/districts/${districtSlugOf(district)}` : null)
+                  : province
+                    ? (provinceSlugOf(province) ? `/provinces/${provinceSlugOf(province)}` : null)
+                    : null
+                if (!href) return null
+                return (
+                  <Link href={href} style={{ display: 'inline-block', marginTop: 4, fontSize: '.66rem', fontWeight: 800, color: 'var(--accent)' }}>
+                    Open {district ? 'district' : 'province'} page →
+                  </Link>
+                )
+              })()}
             </div>
             <button
               onClick={() => setIsInspectorOpen(false)}

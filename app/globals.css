@@ -2761,8 +2761,11 @@ mark.sp-mark {
 .atlas-view-switch { display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 3px; border: 1px solid var(--border-light); border-radius: 10px; background: var(--bg-elevated); box-shadow: var(--shadow-sm); }
 .atlas-view-switch button { height: 26px; padding: 0 9px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); font: inherit; font-size: .65rem; font-weight: 700; cursor: pointer; }
 .atlas-view-switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-.atlas-current-place { display: grid; min-width: 0; max-width: 230px; line-height: 1.15; text-align: left; }
-.atlas-current-place > span { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.atlas-current-place { display: grid; min-width: 0; max-width: 250px; line-height: 1.15; text-align: left; }
+.atlas-crumbs { display: flex; min-width: 0; overflow: hidden; color: var(--text); white-space: nowrap; }
+.atlas-crumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-crumb.is-parent { flex: 0 1 auto; min-width: 0; padding-right: 2px; color: var(--text-secondary); }
+.atlas-crumb.is-leaf { flex: 0 0 auto; font-weight: 600; }
 .atlas-current-place small { overflow: hidden; color: var(--text-tertiary); font-size: .55rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .atlas-maplibre .maplibregl-ctrl-attrib { max-width: min(70vw, 520px); font-size: 9px; }
 /* 3D camera controls dock top-right under the topbar, so the map's own controls
@@ -2888,6 +2891,54 @@ mark.sp-mark {
 }
 .atlas-layer-chip:hover { opacity: 1; }
 
+/* Top-bar toolbar: icon buttons only (layers, history, measure) */
+.atlas-layer-bar-wrap { position: relative; flex-shrink: 0; }
+.atlas-toolbtn {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  border-radius: 999px; border: 1px solid transparent; background: transparent;
+  color: var(--text-secondary); cursor: pointer; flex-shrink: 0; position: relative;
+  transition: background .15s, color .15s;
+}
+.atlas-toolbtn:hover { background: var(--bg-sunken); color: var(--text); }
+.atlas-toolbtn.is-on { background: var(--bg-sunken); color: var(--text); border-color: var(--border); }
+.atlas-toolbtn.is-measure-on { background: #dc2626; color: #fff; border-color: #dc2626; box-shadow: 0 1px 3px rgba(220, 38, 38, .35); }
+.atlas-toolbtn.is-history-on { background: #92400e; color: #fff; border-color: #92400e; }
+.atlas-toolbtn-dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); pointer-events: none; }
+.atlas-tool-divider { width: 1px; height: 20px; background: var(--border); margin: 0 3px; flex-shrink: 0; }
+
+/* Layers panel dropping from the toolbar */
+.atlas-layers-panel {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 930;
+  width: min(330px, calc(100vw - 28px)); padding: .6rem .65rem; border-radius: 14px;
+  background: rgba(255,255,255,.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-light); box-shadow: var(--shadow-lg); animation: stationIn .16s ease;
+}
+.atlas-layers-panel-title { font-size: .6rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); padding: 0 .1rem .45rem; }
+.atlas-layers-panel-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* Measure side panel (right) */
+.atlas-measure-panel {
+  position: absolute; top: 64px; right: 14px; z-index: 660;
+  width: 232px; max-width: calc(100vw - 28px); padding: .7rem .8rem; border-radius: 14px;
+  background: rgba(255,255,255,.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-light); box-shadow: var(--shadow-lg); animation: inspectorIn .18s ease;
+}
+.atlas-measure-panel-head { display: flex; align-items: center; justify-content: space-between; }
+.atlas-measure-panel-title { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 800; color: var(--text); }
+.atlas-measure-panel-close { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.atlas-measure-panel-close:hover { background: var(--bg-sunken); color: var(--text); }
+.atlas-measure-panel-modes { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--bg-sunken); margin-top: .55rem; }
+.atlas-measure-panel-modes button { flex: 1; border: 0; border-radius: 7px; padding: .3rem .5rem; background: transparent; cursor: pointer; font: inherit; font-size: .66rem; font-weight: 700; color: var(--text-secondary); }
+.atlas-measure-panel-modes button.is-on { background: #dc2626; color: #fff; }
+.atlas-measure-panel-readout { font-size: 1.08rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; margin-top: .5rem; line-height: 1.25; }
+.atlas-measure-panel-hint { font-size: .64rem; color: #dc2626; line-height: 1.45; margin-top: .15rem; }
+.atlas-measure-panel-actions { display: flex; gap: 6px; margin-top: .6rem; }
+.atlas-measure-action { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; border-radius: 9px; border: 1px solid var(--border-light); background: transparent; color: var(--text-secondary); font: inherit; font-size: .66rem; font-weight: 700; cursor: pointer; }
+.atlas-measure-action:hover { background: var(--bg-sunken); color: var(--text); }
+.atlas-measure-action:disabled { opacity: .35; cursor: default; }
+.atlas-measure-action.is-done { background: #dc2626; border-color: #dc2626; color: #fff; }
+.atlas-measure-action.is-done:hover { background: #b91c1c; color: #fff; }
+
 /* ── Bottom-left area: legend dock + basemap picker ── */
 .atlas-bottom-left {
   position: absolute; bottom: 16px; left: 14px; z-index: 550;
@@ -2962,6 +3013,8 @@ mark.sp-mark {
 
 /* Search result rows in topbar dropdown */
 .atlas-search-row:hover { background: var(--bg-sunken) !important; }
+.atlas-search-row.is-active { background: var(--bg-sunken) !important; box-shadow: inset 2px 0 0 var(--accent); }
+.atlas-search-note { padding: .4rem .7rem; font-size: .62rem; color: var(--text-tertiary); border-top: 1px solid var(--border-light); }
 
 /* Version history / GitHub releases */
 .release-page { flex: 1; width: min(1160px, 100% - 2.5rem); margin: 0 auto; padding: 2.25rem 0 4.5rem; }
@@ -3112,6 +3165,49 @@ mark.sp-mark {
 }
 .atlas-zoom-btn:hover { background: var(--bg-sunken); color: var(--accent); }
 .atlas-zoom-btn.gps-active { color: #2563eb; }
+/* Measure tool: crosshair cursor, segment labels on the line */
+.leaflet-container.atlas-measuring,
+.leaflet-container.atlas-measuring .leaflet-grab { cursor: crosshair; }
+.atlas-measuring .leaflet-interactive { pointer-events: none !important; }
+.atlas-measure-seg-icon { background: transparent; border: none; }
+.atlas-measure-seg {
+  display: inline-block; padding: 1px 6px; border-radius: 999px;
+  background: rgba(255,255,255,.94); border: 1px solid rgba(220,38,38,.65); color: #b91c1c;
+  font-size: 10px; font-weight: 700; line-height: 1.4; white-space: nowrap;
+  font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+}
+
+/* Satellite history timeline (bottom centre, shown when a year is picked) */
+.atlas-history-bar {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 28px; z-index: 560;
+  display: flex; align-items: center; gap: .6rem; padding: .45rem .7rem; border-radius: 999px;
+  background: rgba(255,255,255,.95); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-light); box-shadow: var(--shadow-md);
+  max-width: calc(100vw - 28px); animation: stationIn .18s ease;
+}
+.atlas-history-label { display: inline-flex; align-items: center; gap: 5px; font-size: .66rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.atlas-history-end { font-size: .6rem; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.atlas-history-bar input[type='range'] { width: 100%; accent-color: #92400e; cursor: pointer; }
+.atlas-history-year { font-size: 1rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; min-width: 4ch; text-align: center; }
+.atlas-history-live {
+  display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--border-light); background: var(--bg-sunken); color: var(--text);
+  font-size: .66rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.atlas-history-live:hover { border-color: #92400e; color: #92400e; }
+.atlas-history-track { position: relative; width: min(280px, 38vw); display: flex; align-items: center; }
+.atlas-history-dots { position: absolute; left: 9px; right: 9px; bottom: -4px; height: 5px; pointer-events: none; }
+.atlas-history-dot { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #92400e; transform: translateX(-50%); }
+.atlas-history-yearwrap { display: flex; flex-direction: column; align-items: center; line-height: 1.15; flex-shrink: 0; }
+.atlas-history-date { font-size: .54rem; font-weight: 600; color: var(--text-tertiary); white-space: nowrap; }
+
+/* Place pin dropped by search */
+.atlas-place-pin-icon { background: transparent; border: 0; }
+.atlas-place-pin {
+  display: block; width: 14px; height: 14px; border-radius: 50% 50% 50% 0;
+  background: #dc2626; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(220,38,38,.45);
+  transform: rotate(-45deg);
+}
 .atlas-zoom-badge {
   font-size: .56rem; font-weight: 800; text-align: center; color: var(--text-tertiary);
   padding: 2px 0; border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light);
@@ -3176,10 +3272,13 @@ mark.sp-mark {
 @media (max-width: 900px) {
   .atlas-topbar { top: 8px; left: 8px; right: 8px; flex-wrap: wrap; }
   .atlas-topbar > div:first-child { flex-wrap: wrap; flex-shrink: 1 !important; max-width: 100%; }
-  .atlas-layer-bar { order: 3; max-width: 100%; width: 100%; }
+  .atlas-layer-bar-wrap { order: 3; }
+  .atlas-layer-bar { max-width: calc(100vw - 28px); }
+  .atlas-measure-panel { top: 110px; left: 8px; right: 8px; width: auto; }
   .atlas-station { top: 110px; left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 120px); }
   .atlas-inspector { top: 110px; left: 8px; right: 8px; width: auto; bottom: 8px; }
   .atlas-bottom-controls { bottom: 12px; right: 12px; }
+  .atlas-history-bar { bottom: 72px; }
   .atlas-bottom-left { left: 8px; bottom: 12px; }
   .atlas-basemap-menu { width: min(260px, calc(100vw - 24px)); }
 }
@@ -3229,6 +3328,14 @@ mark.sp-mark {
 :root:not([data-theme="light"]) .atlas-attribution {
   background: rgba(10,15,20,.65); color: #5a6a75;
 }
+[data-theme="dark"] .atlas-history-bar,
+[data-theme="dark"] .atlas-layers-panel,
+[data-theme="dark"] .atlas-measure-panel,
+:root:not([data-theme="light"]) .atlas-history-bar,
+:root:not([data-theme="light"]) .atlas-layers-panel,
+:root:not([data-theme="light"]) .atlas-measure-panel {
+  background: rgba(18,25,32,.94);
+}
 /* MapLibre's own widgets (attribution) blend into both themes */
 [data-theme="dark"] .atlas-maplibre .maplibregl-ctrl-attrib,
 [data-theme="dark"] .atlas-maplibre .maplibregl-ctrl-attrib.maplibregl-compact,
@@ -3244,6 +3351,9 @@ mark.sp-mark {
 .leaflet-popup-content-wrapper { border-radius: 12px !important; }
 .leaflet-popup-content { margin: .7rem .9rem !important; line-height: 1.45; }
 .leaflet-tooltip { border-radius: 8px !important; border: 1px solid var(--border) !important; box-shadow: var(--shadow-md) !important; font-size: .68rem !important; font-weight: 600; pointer-events: none !important; }
+/* Shape hover/hit suppression while the user drags. Drag-only on purpose:
+   applying it during a programmatic flyTo blocked clicks on the very shapes
+   the map was flying toward. */
 .map-is-moving .leaflet-pane,
 .map-is-moving .leaflet-interactive { pointer-events: none !important; }
 

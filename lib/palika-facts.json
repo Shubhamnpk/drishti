@@ -1,0 +1,6026 @@
+[
+  {
+    "name": "Aadarsha",
+    "slug": "aadarsha",
+    "district": "Doti",
+    "areaSqKm": 128.2,
+    "lat": 29.3502,
+    "lon": 80.867
+  },
+  {
+    "name": "Aadarsha Kotwal",
+    "slug": "aadarsha-kotwal",
+    "district": "Bara",
+    "areaSqKm": 36.2,
+    "lat": 26.9462,
+    "lon": 85.1426
+  },
+  {
+    "name": "Aairawati",
+    "slug": "aairawati",
+    "district": "Pyuthan",
+    "areaSqKm": 156.7,
+    "lat": 27.9881,
+    "lon": 82.9124
+  },
+  {
+    "name": "Aalital",
+    "slug": "aalital",
+    "district": "Dadeldhura",
+    "areaSqKm": 292.1,
+    "lat": 29.1148,
+    "lon": 80.493
+  },
+  {
+    "name": "Aamachhodingmo",
+    "slug": "aamachhodingmo",
+    "district": "Rasuwa",
+    "areaSqKm": 246.6,
+    "lat": 28.2161,
+    "lon": 85.2533
+  },
+  {
+    "name": "Aamchowk",
+    "slug": "aamchowk",
+    "district": "Bhojpur",
+    "areaSqKm": 184.3,
+    "lat": 26.9721,
+    "lon": 87.0344
+  },
+  {
+    "name": "Aanbu Khaireni",
+    "slug": "aanbu-khaireni",
+    "district": "Tanahu",
+    "areaSqKm": 128,
+    "lat": 27.8795,
+    "lon": 84.4771
+  },
+  {
+    "name": "Aandhikhola",
+    "slug": "aandhikhola",
+    "district": "Syangja",
+    "areaSqKm": 69.6,
+    "lat": 28.167,
+    "lon": 83.799
+  },
+  {
+    "name": "Aarughat",
+    "slug": "aarughat",
+    "district": "Gorkha",
+    "areaSqKm": 160.8,
+    "lat": 28.1192,
+    "lon": 84.8144
+  },
+  {
+    "name": "Aathabisakot",
+    "slug": "aathabisakot",
+    "district": "Rukum West",
+    "areaSqKm": 560.2,
+    "lat": 28.846,
+    "lon": 82.5191
+  },
+  {
+    "name": "Aatharai",
+    "slug": "aatharai",
+    "district": "Terhathum",
+    "areaSqKm": 166.6,
+    "lat": 27.2082,
+    "lon": 87.6821
+  },
+  {
+    "name": "Aatharai Tribeni",
+    "slug": "aatharai-tribeni",
+    "district": "Taplejung",
+    "areaSqKm": 88.6,
+    "lat": 27.3196,
+    "lon": 87.615
+  },
+  {
+    "name": "Aathbis",
+    "slug": "aathbis",
+    "district": "Dailekh",
+    "areaSqKm": 167.8,
+    "lat": 29.0242,
+    "lon": 81.479
+  },
+  {
+    "name": "Adanchuli",
+    "slug": "adanchuli",
+    "district": "Humla",
+    "areaSqKm": 150.5,
+    "lat": 29.7006,
+    "lon": 81.8613
+  },
+  {
+    "name": "Agnisair Krishna Sabaran",
+    "slug": "agnisair-krishna-sabaran",
+    "district": "Saptari",
+    "areaSqKm": 102.9,
+    "lat": 26.6454,
+    "lon": 86.7984
+  },
+  {
+    "name": "Aiselukharka",
+    "slug": "aiselukharka",
+    "district": "Khotang",
+    "areaSqKm": 125.2,
+    "lat": 27.3739,
+    "lon": 86.7559
+  },
+  {
+    "name": "Ajayameru",
+    "slug": "ajayameru",
+    "district": "Dadeldhura",
+    "areaSqKm": 148.5,
+    "lat": 29.3639,
+    "lon": 80.5119
+  },
+  {
+    "name": "Ajirkot",
+    "slug": "ajirkot",
+    "district": "Gorkha",
+    "areaSqKm": 198.1,
+    "lat": 28.2348,
+    "lon": 84.6856
+  },
+  {
+    "name": "Amargadhi",
+    "slug": "amargadhi",
+    "district": "Dadeldhura",
+    "areaSqKm": 139,
+    "lat": 29.3061,
+    "lon": 80.6082
+  },
+  {
+    "name": "Annapurna",
+    "slug": "annapurna",
+    "district": "Kaski",
+    "areaSqKm": 417.8,
+    "lat": 28.4341,
+    "lon": 83.8035
+  },
+  {
+    "name": "Annapurna",
+    "slug": "annapurna",
+    "district": "Myagdi",
+    "areaSqKm": 556.5,
+    "lat": 28.5206,
+    "lon": 83.6964
+  },
+  {
+    "name": "Apihimal",
+    "slug": "apihimal",
+    "district": "Darchula",
+    "areaSqKm": 612.7,
+    "lat": 29.8668,
+    "lon": 80.883
+  },
+  {
+    "name": "Arjun Choupari",
+    "slug": "arjun-choupari",
+    "district": "Syangja",
+    "areaSqKm": 57.2,
+    "lat": 28.1041,
+    "lon": 83.773
+  },
+  {
+    "name": "Arjundhara",
+    "slug": "arjundhara",
+    "district": "Jhapa",
+    "areaSqKm": 109.5,
+    "lat": 26.7153,
+    "lon": 87.9608
+  },
+  {
+    "name": "Arnama",
+    "slug": "arnama",
+    "district": "Siraha",
+    "areaSqKm": 37.7,
+    "lat": 26.691,
+    "lon": 86.2839
+  },
+  {
+    "name": "Arun",
+    "slug": "arun",
+    "district": "Bhojpur",
+    "areaSqKm": 154.4,
+    "lat": 27.1861,
+    "lon": 87.2069
+  },
+  {
+    "name": "Aurahi",
+    "slug": "aurahi",
+    "district": "Siraha",
+    "areaSqKm": 35.8,
+    "lat": 26.649,
+    "lon": 86.308
+  },
+  {
+    "name": "Aurahi",
+    "slug": "aurahi",
+    "district": "Dhanusa",
+    "areaSqKm": 25.5,
+    "lat": 26.7084,
+    "lon": 86.0215
+  },
+  {
+    "name": "Aurahi",
+    "slug": "aurahi",
+    "district": "Mahottari",
+    "areaSqKm": 35.7,
+    "lat": 26.8645,
+    "lon": 85.7921
+  },
+  {
+    "name": "Babai",
+    "slug": "babai",
+    "district": "Dang",
+    "areaSqKm": 257.3,
+    "lat": 28.1801,
+    "lon": 82.066
+  },
+  {
+    "name": "Badhaiyatal",
+    "slug": "badhaiyatal",
+    "district": "Bardiya",
+    "areaSqKm": 115,
+    "lat": 28.1516,
+    "lon": 81.4775
+  },
+  {
+    "name": "Badi Kedar",
+    "slug": "badi-kedar",
+    "district": "Doti",
+    "areaSqKm": 331.9,
+    "lat": 29.0295,
+    "lon": 80.8652
+  },
+  {
+    "name": "Badigad",
+    "slug": "badigad",
+    "district": "Baglung",
+    "areaSqKm": 178.7,
+    "lat": 28.2682,
+    "lon": 83.2506
+  },
+  {
+    "name": "Badimalika",
+    "slug": "badimalika",
+    "district": "Bajura",
+    "areaSqKm": 275.7,
+    "lat": 29.44,
+    "lon": 81.4966
+  },
+  {
+    "name": "Bagachour",
+    "slug": "bagachour",
+    "district": "Salyan",
+    "areaSqKm": 163.1,
+    "lat": 28.4722,
+    "lon": 82.3182
+  },
+  {
+    "name": "Baganaskali",
+    "slug": "baganaskali",
+    "district": "Palpa",
+    "areaSqKm": 84.2,
+    "lat": 27.8817,
+    "lon": 83.6042
+  },
+  {
+    "name": "Baglung",
+    "slug": "baglung",
+    "district": "Baglung",
+    "areaSqKm": 98.9,
+    "lat": 28.2505,
+    "lon": 83.5793
+  },
+  {
+    "name": "Bagmati",
+    "slug": "bagmati",
+    "district": "Sarlahi",
+    "areaSqKm": 101.1,
+    "lat": 27.0811,
+    "lon": 85.4769
+  },
+  {
+    "name": "Bagmati",
+    "slug": "bagmati",
+    "district": "Lalitpur",
+    "areaSqKm": 111.5,
+    "lat": 27.4853,
+    "lon": 85.2924
+  },
+  {
+    "name": "Bagmati",
+    "slug": "bagmati",
+    "district": "Makwanpur",
+    "areaSqKm": 311.7,
+    "lat": 27.2953,
+    "lon": 85.3633
+  },
+  {
+    "name": "Bahrabise",
+    "slug": "bahrabise",
+    "district": "Sindhupalchok",
+    "areaSqKm": 134.7,
+    "lat": 27.8398,
+    "lon": 85.8734
+  },
+  {
+    "name": "Bahudarmai",
+    "slug": "bahudarmai",
+    "district": "Parsa",
+    "areaSqKm": 31.6,
+    "lat": 27.0794,
+    "lon": 84.8215
+  },
+  {
+    "name": "Baijanath",
+    "slug": "baijanath",
+    "district": "Banke",
+    "areaSqKm": 141.5,
+    "lat": 28.2408,
+    "lon": 81.6566
+  },
+  {
+    "name": "Baiteshwor",
+    "slug": "baiteshwor",
+    "district": "Dolakha",
+    "areaSqKm": 80.4,
+    "lat": 27.635,
+    "lon": 86.1323
+  },
+  {
+    "name": "Bakaiya",
+    "slug": "bakaiya",
+    "district": "Makwanpur",
+    "areaSqKm": 393.7,
+    "lat": 27.341,
+    "lon": 85.2091
+  },
+  {
+    "name": "Balan-Bihul",
+    "slug": "balan-bihul",
+    "district": "Saptari",
+    "areaSqKm": 33,
+    "lat": 26.575,
+    "lon": 86.517
+  },
+  {
+    "name": "Balara",
+    "slug": "balara",
+    "district": "Sarlahi",
+    "areaSqKm": 48.5,
+    "lat": 26.7874,
+    "lon": 85.3731
+  },
+  {
+    "name": "Balawa",
+    "slug": "balawa",
+    "district": "Mahottari",
+    "areaSqKm": 44,
+    "lat": 26.7722,
+    "lon": 85.8148
+  },
+  {
+    "name": "Balephi",
+    "slug": "balephi",
+    "district": "Sindhupalchok",
+    "areaSqKm": 61.6,
+    "lat": 27.7866,
+    "lon": 85.8024
+  },
+  {
+    "name": "Banagad Kupinde",
+    "slug": "banagad-kupinde",
+    "district": "Salyan",
+    "areaSqKm": 338,
+    "lat": 28.4928,
+    "lon": 82.0668
+  },
+  {
+    "name": "Bandipur",
+    "slug": "bandipur",
+    "district": "Tanahu",
+    "areaSqKm": 101.6,
+    "lat": 27.9184,
+    "lon": 84.394
+  },
+  {
+    "name": "Banepa",
+    "slug": "banepa",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 54.6,
+    "lat": 27.6476,
+    "lon": 85.518
+  },
+  {
+    "name": "Bangalachuli",
+    "slug": "bangalachuli",
+    "district": "Dang",
+    "areaSqKm": 245.1,
+    "lat": 27.9946,
+    "lon": 82.6686
+  },
+  {
+    "name": "Banganga",
+    "slug": "banganga",
+    "district": "Kapilbastu",
+    "areaSqKm": 233.7,
+    "lat": 27.6832,
+    "lon": 83.1532
+  },
+  {
+    "name": "Bannigadhi Jayagadh",
+    "slug": "bannigadhi-jayagadh",
+    "district": "Achham",
+    "areaSqKm": 58.2,
+    "lat": 29.1933,
+    "lon": 81.3003
+  },
+  {
+    "name": "Banphikot",
+    "slug": "banphikot",
+    "district": "Rukum West",
+    "areaSqKm": 190.3,
+    "lat": 28.7113,
+    "lon": 82.5092
+  },
+  {
+    "name": "Bansgadhi",
+    "slug": "bansgadhi",
+    "district": "Bardiya",
+    "areaSqKm": 205.8,
+    "lat": 28.2655,
+    "lon": 81.5401
+  },
+  {
+    "name": "Baragadhi",
+    "slug": "baragadhi",
+    "district": "Bara",
+    "areaSqKm": 39.3,
+    "lat": 26.99,
+    "lon": 85.1381
+  },
+  {
+    "name": "Baraha Pokhari",
+    "slug": "baraha-pokhari",
+    "district": "Khotang",
+    "areaSqKm": 141.4,
+    "lat": 26.9405,
+    "lon": 86.8203
+  },
+  {
+    "name": "Barahachhetra",
+    "slug": "barahachhetra",
+    "district": "Sunsari",
+    "areaSqKm": 221.6,
+    "lat": 26.7534,
+    "lon": 87.1557
+  },
+  {
+    "name": "Barahatal",
+    "slug": "barahatal",
+    "district": "Surkhet",
+    "areaSqKm": 454.5,
+    "lat": 28.654,
+    "lon": 81.4493
+  },
+  {
+    "name": "Barahathawa",
+    "slug": "barahathawa",
+    "district": "Sarlahi",
+    "areaSqKm": 107,
+    "lat": 26.9821,
+    "lon": 85.457
+  },
+  {
+    "name": "Barbardiya",
+    "slug": "barbardiya",
+    "district": "Bardiya",
+    "areaSqKm": 226.5,
+    "lat": 28.3226,
+    "lon": 81.3954
+  },
+  {
+    "name": "Bardaghat",
+    "slug": "bardaghat",
+    "district": "Nawalparasi West",
+    "areaSqKm": 178.5,
+    "lat": 27.5699,
+    "lon": 83.7933
+  },
+  {
+    "name": "Bardagoriya",
+    "slug": "bardagoriya",
+    "district": "Kailali",
+    "areaSqKm": 77.1,
+    "lat": 28.6876,
+    "lon": 81.042
+  },
+  {
+    "name": "Bardibas",
+    "slug": "bardibas",
+    "district": "Mahottari",
+    "areaSqKm": 315.4,
+    "lat": 27.0218,
+    "lon": 85.8333
+  },
+  {
+    "name": "Barekot",
+    "slug": "barekot",
+    "district": "Jajarkot",
+    "areaSqKm": 577.2,
+    "lat": 28.9858,
+    "lon": 82.2703
+  },
+  {
+    "name": "Bareng",
+    "slug": "bareng",
+    "district": "Baglung",
+    "areaSqKm": 75.3,
+    "lat": 28.1476,
+    "lon": 83.4697
+  },
+  {
+    "name": "Barhadashi",
+    "slug": "barhadashi",
+    "district": "Jhapa",
+    "areaSqKm": 80,
+    "lat": 26.5281,
+    "lon": 87.921
+  },
+  {
+    "name": "Bariyarpatti",
+    "slug": "bariyarpatti",
+    "district": "Siraha",
+    "areaSqKm": 37.7,
+    "lat": 26.6316,
+    "lon": 86.3632
+  },
+  {
+    "name": "Barju",
+    "slug": "barju",
+    "district": "Sunsari",
+    "areaSqKm": 69.3,
+    "lat": 26.4607,
+    "lon": 87.2093
+  },
+  {
+    "name": "Barpak Sulikot",
+    "slug": "barpak-sulikot",
+    "district": "Gorkha",
+    "areaSqKm": 200.6,
+    "lat": 28.2065,
+    "lon": 84.7506
+  },
+  {
+    "name": "Basbariya",
+    "slug": "basbariya",
+    "district": "Sarlahi",
+    "areaSqKm": 29.4,
+    "lat": 26.926,
+    "lon": 85.4197
+  },
+  {
+    "name": "Bateshwor",
+    "slug": "bateshwor",
+    "district": "Dhanusa",
+    "areaSqKm": 31.6,
+    "lat": 26.883,
+    "lon": 85.9212
+  },
+  {
+    "name": "Baudikali",
+    "slug": "baudikali",
+    "district": "Nawalparasi East",
+    "areaSqKm": 91.9,
+    "lat": 27.8169,
+    "lon": 84.0619
+  },
+  {
+    "name": "Bedkot",
+    "slug": "bedkot",
+    "district": "Kanchanpur",
+    "areaSqKm": 159.4,
+    "lat": 28.984,
+    "lon": 80.267
+  },
+  {
+    "name": "Belaka",
+    "slug": "belaka",
+    "district": "Udayapur",
+    "areaSqKm": 338.6,
+    "lat": 26.8183,
+    "lon": 87.0517
+  },
+  {
+    "name": "Belbari",
+    "slug": "belbari",
+    "district": "Morang",
+    "areaSqKm": 132.4,
+    "lat": 26.6303,
+    "lon": 87.4436
+  },
+  {
+    "name": "Beldandi",
+    "slug": "beldandi",
+    "district": "Kanchanpur",
+    "areaSqKm": 36.6,
+    "lat": 28.7736,
+    "lon": 80.2667
+  },
+  {
+    "name": "Belkotgadhi",
+    "slug": "belkotgadhi",
+    "district": "Nuwakot",
+    "areaSqKm": 155.6,
+    "lat": 27.8258,
+    "lon": 85.1091
+  },
+  {
+    "name": "Belouri",
+    "slug": "belouri",
+    "district": "Kanchanpur",
+    "areaSqKm": 123,
+    "lat": 28.7005,
+    "lon": 80.3584
+  },
+  {
+    "name": "Beni",
+    "slug": "beni",
+    "district": "Myagdi",
+    "areaSqKm": 76.6,
+    "lat": 28.3556,
+    "lon": 83.5241
+  },
+  {
+    "name": "Benighat Rorang",
+    "slug": "benighat-rorang",
+    "district": "Dhading",
+    "areaSqKm": 206.5,
+    "lat": 27.747,
+    "lon": 84.7577
+  },
+  {
+    "name": "Bensishahar",
+    "slug": "bensishahar",
+    "district": "Lamjung",
+    "areaSqKm": 127.7,
+    "lat": 28.2191,
+    "lon": 84.3506
+  },
+  {
+    "name": "Bethanchowk",
+    "slug": "bethanchowk",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 101,
+    "lat": 27.5054,
+    "lon": 85.5037
+  },
+  {
+    "name": "Bhadrapur",
+    "slug": "bhadrapur",
+    "district": "Jhapa",
+    "areaSqKm": 96,
+    "lat": 26.5257,
+    "lon": 88.0768
+  },
+  {
+    "name": "Bhagawanpur",
+    "slug": "bhagawanpur",
+    "district": "Siraha",
+    "areaSqKm": 33,
+    "lat": 26.5856,
+    "lon": 86.4679
+  },
+  {
+    "name": "Bhagawatimai",
+    "slug": "bhagawatimai",
+    "district": "Dailekh",
+    "areaSqKm": 151.4,
+    "lat": 28.8005,
+    "lon": 81.8151
+  },
+  {
+    "name": "Bhageshwor",
+    "slug": "bhageshwor",
+    "district": "Dadeldhura",
+    "areaSqKm": 232.7,
+    "lat": 29.2816,
+    "lon": 80.4108
+  },
+  {
+    "name": "Bhairabi",
+    "slug": "bhairabi",
+    "district": "Dailekh",
+    "areaSqKm": 110.3,
+    "lat": 28.9447,
+    "lon": 81.6349
+  },
+  {
+    "name": "Bhajani",
+    "slug": "bhajani",
+    "district": "Kailali",
+    "areaSqKm": 175.9,
+    "lat": 28.5202,
+    "lon": 80.9643
+  },
+  {
+    "name": "Bhaktapur",
+    "slug": "bhaktapur",
+    "district": "Bhaktapur",
+    "areaSqKm": 6.6,
+    "lat": 27.6777,
+    "lon": 85.431
+  },
+  {
+    "name": "Bhangaha",
+    "slug": "bhangaha",
+    "district": "Mahottari",
+    "areaSqKm": 77.2,
+    "lat": 26.8518,
+    "lon": 85.8688
+  },
+  {
+    "name": "Bhanu",
+    "slug": "bhanu",
+    "district": "Tanahu",
+    "areaSqKm": 184.3,
+    "lat": 28.0409,
+    "lon": 84.4051
+  },
+  {
+    "name": "Bharatpur",
+    "slug": "bharatpur",
+    "district": "Chitawan",
+    "areaSqKm": 433,
+    "lat": 27.6878,
+    "lon": 84.4334
+  },
+  {
+    "name": "Bheri Malika",
+    "slug": "bheri-malika",
+    "district": "Jajarkot",
+    "areaSqKm": 219.6,
+    "lat": 28.7094,
+    "lon": 82.1609
+  },
+  {
+    "name": "Bheriganga",
+    "slug": "bheriganga",
+    "district": "Surkhet",
+    "areaSqKm": 255.9,
+    "lat": 28.4695,
+    "lon": 81.6813
+  },
+  {
+    "name": "Bhimad",
+    "slug": "bhimad",
+    "district": "Tanahu",
+    "areaSqKm": 129.3,
+    "lat": 27.9631,
+    "lon": 84.064
+  },
+  {
+    "name": "Bhimdatta",
+    "slug": "bhimdatta",
+    "district": "Kanchanpur",
+    "areaSqKm": 171.3,
+    "lat": 29.0161,
+    "lon": 80.1705
+  },
+  {
+    "name": "Bhimeshwor",
+    "slug": "bhimeshwor",
+    "district": "Dolakha",
+    "areaSqKm": 132.4,
+    "lat": 27.6789,
+    "lon": 86.0215
+  },
+  {
+    "name": "Bhimphedi",
+    "slug": "bhimphedi",
+    "district": "Makwanpur",
+    "areaSqKm": 245.3,
+    "lat": 27.5327,
+    "lon": 85.1157
+  },
+  {
+    "name": "Bhimsenthapa",
+    "slug": "bhimsenthapa",
+    "district": "Gorkha",
+    "areaSqKm": 101.3,
+    "lat": 28.0016,
+    "lon": 84.7414
+  },
+  {
+    "name": "Bhirkot",
+    "slug": "bhirkot",
+    "district": "Syangja",
+    "areaSqKm": 78.2,
+    "lat": 28.0422,
+    "lon": 83.7599
+  },
+  {
+    "name": "Bhojpur",
+    "slug": "bhojpur",
+    "district": "Bhojpur",
+    "areaSqKm": 159.2,
+    "lat": 27.1882,
+    "lon": 87.0499
+  },
+  {
+    "name": "Bhokraha Narsingh",
+    "slug": "bhokraha-narsingh",
+    "district": "Sunsari",
+    "areaSqKm": 63.2,
+    "lat": 26.5922,
+    "lon": 87.1025
+  },
+  {
+    "name": "Bhoome",
+    "slug": "bhoome",
+    "district": "Rukum East",
+    "areaSqKm": 273.6,
+    "lat": 28.5665,
+    "lon": 82.6828
+  },
+  {
+    "name": "Bhotekoshi",
+    "slug": "bhotekoshi",
+    "district": "Sindhupalchok",
+    "areaSqKm": 278.1,
+    "lat": 27.9331,
+    "lon": 85.9064
+  },
+  {
+    "name": "Bhotkhola",
+    "slug": "bhotkhola",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 731.5,
+    "lat": 27.7489,
+    "lon": 87.4744
+  },
+  {
+    "name": "Bhumikasthan",
+    "slug": "bhumikasthan",
+    "district": "Arghakhanchi",
+    "areaSqKm": 159.1,
+    "lat": 27.9979,
+    "lon": 83.0058
+  },
+  {
+    "name": "Bhumlu",
+    "slug": "bhumlu",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 91.4,
+    "lat": 27.6267,
+    "lon": 85.74
+  },
+  {
+    "name": "Bideha",
+    "slug": "bideha",
+    "district": "Dhanusa",
+    "areaSqKm": 45.5,
+    "lat": 26.68,
+    "lon": 86.0588
+  },
+  {
+    "name": "Bidur",
+    "slug": "bidur",
+    "district": "Nuwakot",
+    "areaSqKm": 130,
+    "lat": 27.9194,
+    "lon": 85.1306
+  },
+  {
+    "name": "Bigu",
+    "slug": "bigu",
+    "district": "Dolakha",
+    "areaSqKm": 612.6,
+    "lat": 27.9548,
+    "lon": 86.2024
+  },
+  {
+    "name": "Bihadi",
+    "slug": "bihadi",
+    "district": "Parbat",
+    "areaSqKm": 44.8,
+    "lat": 28.0611,
+    "lon": 83.5972
+  },
+  {
+    "name": "Bijayanagar",
+    "slug": "bijayanagar",
+    "district": "Kapilbastu",
+    "areaSqKm": 173.1,
+    "lat": 27.662,
+    "lon": 82.7611
+  },
+  {
+    "name": "Binayi Tribeni",
+    "slug": "binayi-tribeni",
+    "district": "Nawalparasi East",
+    "areaSqKm": 288.1,
+    "lat": 27.6317,
+    "lon": 83.8605
+  },
+  {
+    "name": "Bindabasini",
+    "slug": "bindabasini",
+    "district": "Parsa",
+    "areaSqKm": 26,
+    "lat": 27.0366,
+    "lon": 84.787
+  },
+  {
+    "name": "Biratnagar",
+    "slug": "biratnagar",
+    "district": "Morang",
+    "areaSqKm": 76.8,
+    "lat": 26.4424,
+    "lon": 87.2741
+  },
+  {
+    "name": "Birendranagar",
+    "slug": "birendranagar",
+    "district": "Surkhet",
+    "areaSqKm": 244.7,
+    "lat": 28.5989,
+    "lon": 81.606
+  },
+  {
+    "name": "Birgunj",
+    "slug": "birgunj",
+    "district": "Parsa",
+    "areaSqKm": 132.1,
+    "lat": 27.1081,
+    "lon": 84.9117
+  },
+  {
+    "name": "Birtamod",
+    "slug": "birtamod",
+    "district": "Jhapa",
+    "areaSqKm": 78,
+    "lat": 26.6046,
+    "lon": 87.9931
+  },
+  {
+    "name": "Biruwa",
+    "slug": "biruwa",
+    "district": "Syangja",
+    "areaSqKm": 95.8,
+    "lat": 27.9932,
+    "lon": 83.8976
+  },
+  {
+    "name": "Bishnu",
+    "slug": "bishnu",
+    "district": "Sarlahi",
+    "areaSqKm": 28.1,
+    "lat": 26.8198,
+    "lon": 85.4809
+  },
+  {
+    "name": "Bishnupur",
+    "slug": "bishnupur",
+    "district": "Saptari",
+    "areaSqKm": 36.6,
+    "lat": 26.5213,
+    "lon": 86.7005
+  },
+  {
+    "name": "Bishnupur",
+    "slug": "bishnupur",
+    "district": "Siraha",
+    "areaSqKm": 26.3,
+    "lat": 26.7261,
+    "lon": 86.2471
+  },
+  {
+    "name": "Bishrampur",
+    "slug": "bishrampur",
+    "district": "Bara",
+    "areaSqKm": 19.8,
+    "lat": 26.9931,
+    "lon": 84.9008
+  },
+  {
+    "name": "Bitthadchir",
+    "slug": "bitthadchir",
+    "district": "Bajhang",
+    "areaSqKm": 86,
+    "lat": 29.5043,
+    "lon": 80.8542
+  },
+  {
+    "name": "Bode Barsain",
+    "slug": "bode-barsain",
+    "district": "Saptari",
+    "areaSqKm": 58.8,
+    "lat": 26.5546,
+    "lon": 86.5711
+  },
+  {
+    "name": "Bogatan Phudsil",
+    "slug": "bogatan-phudsil",
+    "district": "Doti",
+    "areaSqKm": 299.7,
+    "lat": 29.0503,
+    "lon": 81.0642
+  },
+  {
+    "name": "Boudhimai",
+    "slug": "boudhimai",
+    "district": "Rautahat",
+    "areaSqKm": 35.3,
+    "lat": 26.8925,
+    "lon": 85.2306
+  },
+  {
+    "name": "Brahmapuri",
+    "slug": "brahmapuri",
+    "district": "Sarlahi",
+    "areaSqKm": 33.9,
+    "lat": 26.8886,
+    "lon": 85.6027
+  },
+  {
+    "name": "Brindaban",
+    "slug": "brindaban",
+    "district": "Rautahat",
+    "areaSqKm": 95.4,
+    "lat": 27.0444,
+    "lon": 85.3957
+  },
+  {
+    "name": "Buddhabhumi",
+    "slug": "buddhabhumi",
+    "district": "Kapilbastu",
+    "areaSqKm": 366.7,
+    "lat": 27.6839,
+    "lon": 83.0006
+  },
+  {
+    "name": "Buddhashanti",
+    "slug": "buddhashanti",
+    "district": "Jhapa",
+    "areaSqKm": 79.5,
+    "lat": 26.7404,
+    "lon": 88.0685
+  },
+  {
+    "name": "Budhanilkhantha",
+    "slug": "budhanilkhantha",
+    "district": "Kathmandu",
+    "areaSqKm": 34.8,
+    "lat": 27.7679,
+    "lon": 85.3613
+  },
+  {
+    "name": "Budhiganga",
+    "slug": "budhiganga",
+    "district": "Morang",
+    "areaSqKm": 56.3,
+    "lat": 26.5623,
+    "lon": 87.3012
+  },
+  {
+    "name": "Budhiganga",
+    "slug": "budhiganga",
+    "district": "Bajura",
+    "areaSqKm": 59.1,
+    "lat": 29.3606,
+    "lon": 81.322
+  },
+  {
+    "name": "Budhinanda",
+    "slug": "budhinanda",
+    "district": "Bajura",
+    "areaSqKm": 232.2,
+    "lat": 29.5376,
+    "lon": 81.6174
+  },
+  {
+    "name": "Bulingtar",
+    "slug": "bulingtar",
+    "district": "Nawalparasi East",
+    "areaSqKm": 147.7,
+    "lat": 27.8065,
+    "lon": 84.2034
+  },
+  {
+    "name": "Bungal",
+    "slug": "bungal",
+    "district": "Bajhang",
+    "areaSqKm": 446.7,
+    "lat": 29.6893,
+    "lon": 80.947
+  },
+  {
+    "name": "Butwal",
+    "slug": "butwal",
+    "district": "Rupandehi",
+    "areaSqKm": 101.6,
+    "lat": 27.6822,
+    "lon": 83.4439
+  },
+  {
+    "name": "Byas",
+    "slug": "byas",
+    "district": "Tanahu",
+    "areaSqKm": 247.8,
+    "lat": 28.0006,
+    "lon": 84.2885
+  },
+  {
+    "name": "Byas",
+    "slug": "byas",
+    "district": "Darchula",
+    "areaSqKm": 837.7,
+    "lat": 30.0576,
+    "lon": 80.9371
+  },
+  {
+    "name": "Chainapur",
+    "slug": "chainapur",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 223.1,
+    "lat": 27.3085,
+    "lon": 87.3991
+  },
+  {
+    "name": "Chakraghatta",
+    "slug": "chakraghatta",
+    "district": "Sarlahi",
+    "areaSqKm": 25.1,
+    "lat": 26.9019,
+    "lon": 85.5127
+  },
+  {
+    "name": "Chame",
+    "slug": "chame",
+    "district": "Manang",
+    "areaSqKm": 78.9,
+    "lat": 28.5235,
+    "lon": 84.2595
+  },
+  {
+    "name": "Champadevi",
+    "slug": "champadevi",
+    "district": "Okhaldhunga",
+    "areaSqKm": 126.8,
+    "lat": 27.3085,
+    "lon": 86.3091
+  },
+  {
+    "name": "Chamunda Bindrasaini",
+    "slug": "chamunda-bindrasaini",
+    "district": "Dailekh",
+    "areaSqKm": 90.5,
+    "lat": 28.9352,
+    "lon": 81.5624
+  },
+  {
+    "name": "Chandannath",
+    "slug": "chandannath",
+    "district": "Jumla",
+    "areaSqKm": 102,
+    "lat": 29.3026,
+    "lon": 82.1499
+  },
+  {
+    "name": "Chandragiri",
+    "slug": "chandragiri",
+    "district": "Kathmandu",
+    "areaSqKm": 43.9,
+    "lat": 27.686,
+    "lon": 85.233
+  },
+  {
+    "name": "Chandrakot",
+    "slug": "chandrakot",
+    "district": "Gulmi",
+    "areaSqKm": 105.7,
+    "lat": 28.107,
+    "lon": 83.4226
+  },
+  {
+    "name": "Chandranagar",
+    "slug": "chandranagar",
+    "district": "Sarlahi",
+    "areaSqKm": 47.5,
+    "lat": 26.9355,
+    "lon": 85.601
+  },
+  {
+    "name": "Chandrapur",
+    "slug": "chandrapur",
+    "district": "Rautahat",
+    "areaSqKm": 249.9,
+    "lat": 27.1272,
+    "lon": 85.3803
+  },
+  {
+    "name": "Changunarayan",
+    "slug": "changunarayan",
+    "district": "Bhaktapur",
+    "areaSqKm": 63,
+    "lat": 27.6923,
+    "lon": 85.4523
+  },
+  {
+    "name": "Chankheli",
+    "slug": "chankheli",
+    "district": "Humla",
+    "areaSqKm": 1309.8,
+    "lat": 29.855,
+    "lon": 82.2347
+  },
+  {
+    "name": "Chapakot",
+    "slug": "chapakot",
+    "district": "Syangja",
+    "areaSqKm": 120.6,
+    "lat": 27.9237,
+    "lon": 83.791
+  },
+  {
+    "name": "Chaubise",
+    "slug": "chaubise",
+    "district": "Dhankuta",
+    "areaSqKm": 147.2,
+    "lat": 26.9213,
+    "lon": 87.4648
+  },
+  {
+    "name": "Chaudandigadhi",
+    "slug": "chaudandigadhi",
+    "district": "Udayapur",
+    "areaSqKm": 283.3,
+    "lat": 26.7992,
+    "lon": 86.8703
+  },
+  {
+    "name": "Chaukune",
+    "slug": "chaukune",
+    "district": "Surkhet",
+    "areaSqKm": 380.4,
+    "lat": 28.8594,
+    "lon": 81.2774
+  },
+  {
+    "name": "Chauri Deurali",
+    "slug": "chauri-deurali",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 97.8,
+    "lat": 27.5718,
+    "lon": 85.7793
+  },
+  {
+    "name": "Chaurjahari",
+    "slug": "chaurjahari",
+    "district": "Rukum West",
+    "areaSqKm": 107.3,
+    "lat": 28.6358,
+    "lon": 82.2509
+  },
+  {
+    "name": "Chaurpati",
+    "slug": "chaurpati",
+    "district": "Achham",
+    "areaSqKm": 181.9,
+    "lat": 29.2021,
+    "lon": 81.1275
+  },
+  {
+    "name": "Chhabis Pathibhara",
+    "slug": "chhabis-pathibhara",
+    "district": "Bajhang",
+    "areaSqKm": 116.1,
+    "lat": 29.56,
+    "lon": 81.06
+  },
+  {
+    "name": "Chharka Tangsong",
+    "slug": "chharka-tangsong",
+    "district": "Dolpa",
+    "areaSqKm": 1965.3,
+    "lat": 28.9797,
+    "lon": 83.3386
+  },
+  {
+    "name": "Chhathar",
+    "slug": "chhathar",
+    "district": "Terhathum",
+    "areaSqKm": 133.6,
+    "lat": 27.0346,
+    "lon": 87.4811
+  },
+  {
+    "name": "Chhathar Jorpati",
+    "slug": "chhathar-jorpati",
+    "district": "Dhankuta",
+    "areaSqKm": 102.6,
+    "lat": 27.0225,
+    "lon": 87.4031
+  },
+  {
+    "name": "Chhatradev",
+    "slug": "chhatradev",
+    "district": "Arghakhanchi",
+    "areaSqKm": 87.6,
+    "lat": 28.0099,
+    "lon": 83.205
+  },
+  {
+    "name": "Chhatrakot",
+    "slug": "chhatrakot",
+    "district": "Gulmi",
+    "areaSqKm": 87,
+    "lat": 27.9863,
+    "lon": 83.3485
+  },
+  {
+    "name": "Chhatreshwori",
+    "slug": "chhatreshwori",
+    "district": "Salyan",
+    "areaSqKm": 150.6,
+    "lat": 28.3579,
+    "lon": 82.3055
+  },
+  {
+    "name": "Chhayanath Rara",
+    "slug": "chhayanath-rara",
+    "district": "Mugu",
+    "areaSqKm": 480.4,
+    "lat": 29.5354,
+    "lon": 82.1519
+  },
+  {
+    "name": "Chhedagad",
+    "slug": "chhedagad",
+    "district": "Jajarkot",
+    "areaSqKm": 284,
+    "lat": 28.7516,
+    "lon": 82.0172
+  },
+  {
+    "name": "Chhinnamasta",
+    "slug": "chhinnamasta",
+    "district": "Saptari",
+    "areaSqKm": 38.6,
+    "lat": 26.4653,
+    "lon": 86.7288
+  },
+  {
+    "name": "Chhipaharmai",
+    "slug": "chhipaharmai",
+    "district": "Parsa",
+    "areaSqKm": 24.9,
+    "lat": 27.0637,
+    "lon": 84.6627
+  },
+  {
+    "name": "Chhireshwornath",
+    "slug": "chhireshwornath",
+    "district": "Dhanusa",
+    "areaSqKm": 50.8,
+    "lat": 26.8475,
+    "lon": 85.9709
+  },
+  {
+    "name": "Chichila",
+    "slug": "chichila",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 88.3,
+    "lat": 27.4829,
+    "lon": 87.2298
+  },
+  {
+    "name": "Chingad",
+    "slug": "chingad",
+    "district": "Surkhet",
+    "areaSqKm": 170,
+    "lat": 28.6275,
+    "lon": 81.8394
+  },
+  {
+    "name": "Chishankhu Gadhi",
+    "slug": "chishankhu-gadhi",
+    "district": "Okhaldhunga",
+    "areaSqKm": 111.8,
+    "lat": 27.3187,
+    "lon": 86.6177
+  },
+  {
+    "name": "Choutara Sangachowkgadhi",
+    "slug": "choutara-sangachowkgadhi",
+    "district": "Sindhupalchok",
+    "areaSqKm": 165.2,
+    "lat": 27.7514,
+    "lon": 85.7266
+  },
+  {
+    "name": "Chulachuli",
+    "slug": "chulachuli",
+    "district": "Ilam",
+    "areaSqKm": 108.1,
+    "lat": 26.7658,
+    "lon": 87.6826
+  },
+  {
+    "name": "Chumanubri",
+    "slug": "chumanubri",
+    "district": "Gorkha",
+    "areaSqKm": 1648.7,
+    "lat": 28.5412,
+    "lon": 84.8729
+  },
+  {
+    "name": "Chure",
+    "slug": "chure",
+    "district": "Kailali",
+    "areaSqKm": 492,
+    "lat": 28.9271,
+    "lon": 80.7449
+  },
+  {
+    "name": "Dakneshwori",
+    "slug": "dakneshwori",
+    "district": "Saptari",
+    "areaSqKm": 69,
+    "lat": 26.5308,
+    "lon": 86.6303
+  },
+  {
+    "name": "Dakshinkali",
+    "slug": "dakshinkali",
+    "district": "Kathmandu",
+    "areaSqKm": 42.7,
+    "lat": 27.614,
+    "lon": 85.2653
+  },
+  {
+    "name": "Damak",
+    "slug": "damak",
+    "district": "Jhapa",
+    "areaSqKm": 70.6,
+    "lat": 26.6697,
+    "lon": 87.6799
+  },
+  {
+    "name": "Dangisharan",
+    "slug": "dangisharan",
+    "district": "Dang",
+    "areaSqKm": 110.6,
+    "lat": 28.0861,
+    "lon": 82.1549
+  },
+  {
+    "name": "Darma",
+    "slug": "darma",
+    "district": "Salyan",
+    "areaSqKm": 81.4,
+    "lat": 28.55,
+    "lon": 82.3184
+  },
+  {
+    "name": "Dasharathchand",
+    "slug": "dasharathchand",
+    "district": "Baitadi",
+    "areaSqKm": 134.8,
+    "lat": 29.5437,
+    "lon": 80.4169
+  },
+  {
+    "name": "Deumai",
+    "slug": "deumai",
+    "district": "Ilam",
+    "areaSqKm": 191.1,
+    "lat": 26.9326,
+    "lon": 87.8438
+  },
+  {
+    "name": "Devchuli",
+    "slug": "devchuli",
+    "district": "Nawalparasi East",
+    "areaSqKm": 112.7,
+    "lat": 27.7138,
+    "lon": 84.1993
+  },
+  {
+    "name": "Devdaha",
+    "slug": "devdaha",
+    "district": "Rupandehi",
+    "areaSqKm": 137,
+    "lat": 27.6331,
+    "lon": 83.5694
+  },
+  {
+    "name": "Devghat",
+    "slug": "devghat",
+    "district": "Tanahu",
+    "areaSqKm": 159.5,
+    "lat": 27.8108,
+    "lon": 84.367
+  },
+  {
+    "name": "Devtal",
+    "slug": "devtal",
+    "district": "Bara",
+    "areaSqKm": 23.3,
+    "lat": 26.9476,
+    "lon": 85.0118
+  },
+  {
+    "name": "Dewahi Gonahi",
+    "slug": "dewahi-gonahi",
+    "district": "Rautahat",
+    "areaSqKm": 34,
+    "lat": 26.9239,
+    "lon": 85.2541
+  },
+  {
+    "name": "Dewangunj",
+    "slug": "dewangunj",
+    "district": "Sunsari",
+    "areaSqKm": 53.4,
+    "lat": 26.4612,
+    "lon": 87.151
+  },
+  {
+    "name": "Dhakari",
+    "slug": "dhakari",
+    "district": "Achham",
+    "areaSqKm": 227.5,
+    "lat": 28.9764,
+    "lon": 81.2241
+  },
+  {
+    "name": "Dhanakaul",
+    "slug": "dhanakaul",
+    "district": "Sarlahi",
+    "areaSqKm": 45.9,
+    "lat": 26.8826,
+    "lon": 85.4197
+  },
+  {
+    "name": "Dhanapalthan",
+    "slug": "dhanapalthan",
+    "district": "Morang",
+    "areaSqKm": 70.1,
+    "lat": 26.4623,
+    "lon": 87.4062
+  },
+  {
+    "name": "Dhanauji",
+    "slug": "dhanauji",
+    "district": "Dhanusa",
+    "areaSqKm": 22.1,
+    "lat": 26.6752,
+    "lon": 85.9788
+  },
+  {
+    "name": "Dhangadhi",
+    "slug": "dhangadhi",
+    "district": "Kailali",
+    "areaSqKm": 261.1,
+    "lat": 28.6752,
+    "lon": 80.6518
+  },
+  {
+    "name": "Dhangadhimai",
+    "slug": "dhangadhimai",
+    "district": "Siraha",
+    "areaSqKm": 159.3,
+    "lat": 26.8096,
+    "lon": 86.4248
+  },
+  {
+    "name": "Dhankuta",
+    "slug": "dhankuta",
+    "district": "Dhankuta",
+    "areaSqKm": 110.6,
+    "lat": 26.9833,
+    "lon": 87.3247
+  },
+  {
+    "name": "Dhanushadham",
+    "slug": "dhanushadham",
+    "district": "Dhanusa",
+    "areaSqKm": 91.6,
+    "lat": 26.8822,
+    "lon": 86.0364
+  },
+  {
+    "name": "Dharan",
+    "slug": "dharan",
+    "district": "Sunsari",
+    "areaSqKm": 192.1,
+    "lat": 26.7952,
+    "lon": 87.2767
+  },
+  {
+    "name": "Dharche",
+    "slug": "dharche",
+    "district": "Gorkha",
+    "areaSqKm": 651.5,
+    "lat": 28.3124,
+    "lon": 84.8956
+  },
+  {
+    "name": "Dharmadevi",
+    "slug": "dharmadevi",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 132.5,
+    "lat": 27.2015,
+    "lon": 87.3557
+  },
+  {
+    "name": "Dhawalagiri",
+    "slug": "dhawalagiri",
+    "district": "Myagdi",
+    "areaSqKm": 858.7,
+    "lat": 28.6135,
+    "lon": 83.2979
+  },
+  {
+    "name": "Dhobini",
+    "slug": "dhobini",
+    "district": "Parsa",
+    "areaSqKm": 24.4,
+    "lat": 27.0971,
+    "lon": 84.6937
+  },
+  {
+    "name": "Dhorpatan",
+    "slug": "dhorpatan",
+    "district": "Baglung",
+    "areaSqKm": 222.9,
+    "lat": 28.3903,
+    "lon": 83.1151
+  },
+  {
+    "name": "Dhulikhel",
+    "slug": "dhulikhel",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 54.6,
+    "lat": 27.6179,
+    "lon": 85.5635
+  },
+  {
+    "name": "Dhunibenshi",
+    "slug": "dhunibenshi",
+    "district": "Dhading",
+    "areaSqKm": 98.6,
+    "lat": 27.7229,
+    "lon": 85.1692
+  },
+  {
+    "name": "Dhurkot",
+    "slug": "dhurkot",
+    "district": "Gulmi",
+    "areaSqKm": 83.3,
+    "lat": 28.1183,
+    "lon": 83.1633
+  },
+  {
+    "name": "Diktel Rupakot Majhuwagadhi",
+    "slug": "diktel-rupakot-majhuwagadhi",
+    "district": "Khotang",
+    "areaSqKm": 246.1,
+    "lat": 27.2337,
+    "lon": 86.8007
+  },
+  {
+    "name": "Dilasaini",
+    "slug": "dilasaini",
+    "district": "Baitadi",
+    "areaSqKm": 125,
+    "lat": 29.6605,
+    "lon": 80.6054
+  },
+  {
+    "name": "Dipayal Silgadhi",
+    "slug": "dipayal-silgadhi",
+    "district": "Doti",
+    "areaSqKm": 126.4,
+    "lat": 29.2582,
+    "lon": 80.9722
+  },
+  {
+    "name": "Diprung Chuichumma",
+    "slug": "diprung-chuichumma",
+    "district": "Khotang",
+    "areaSqKm": 136.3,
+    "lat": 27.0993,
+    "lon": 86.7914
+  },
+  {
+    "name": "Dodhara Chandani",
+    "slug": "dodhara-chandani",
+    "district": "Kanchanpur",
+    "areaSqKm": 56.6,
+    "lat": 28.9052,
+    "lon": 80.0816
+  },
+  {
+    "name": "Dogada Kedar",
+    "slug": "dogada-kedar",
+    "district": "Baitadi",
+    "areaSqKm": 126.1,
+    "lat": 29.5917,
+    "lon": 80.5235
+  },
+  {
+    "name": "Dolpo Buddha",
+    "slug": "dolpo-buddha",
+    "district": "Dolpa",
+    "areaSqKm": 1179.9,
+    "lat": 29.2874,
+    "lon": 83.3162
+  },
+  {
+    "name": "Doramba",
+    "slug": "doramba",
+    "district": "Ramechhap",
+    "areaSqKm": 140.8,
+    "lat": 27.5464,
+    "lon": 85.9204
+  },
+  {
+    "name": "Dordi",
+    "slug": "dordi",
+    "district": "Lamjung",
+    "areaSqKm": 351,
+    "lat": 28.2926,
+    "lon": 84.5268
+  },
+  {
+    "name": "Dudhapokhari",
+    "slug": "dudhapokhari",
+    "district": "Lamjung",
+    "areaSqKm": 153.3,
+    "lat": 28.2232,
+    "lon": 84.5952
+  },
+  {
+    "name": "Dudhouli",
+    "slug": "dudhouli",
+    "district": "Sindhuli",
+    "areaSqKm": 390,
+    "lat": 27.0248,
+    "lon": 86.2145
+  },
+  {
+    "name": "Duduwa",
+    "slug": "duduwa",
+    "district": "Banke",
+    "areaSqKm": 91,
+    "lat": 28.0346,
+    "lon": 81.7085
+  },
+  {
+    "name": "Duhabi",
+    "slug": "duhabi",
+    "district": "Sunsari",
+    "areaSqKm": 67.6,
+    "lat": 26.5526,
+    "lon": 87.2425
+  },
+  {
+    "name": "Duhun",
+    "slug": "duhun",
+    "district": "Darchula",
+    "areaSqKm": 65.2,
+    "lat": 29.8915,
+    "lon": 80.6179
+  },
+  {
+    "name": "Dullu",
+    "slug": "dullu",
+    "district": "Dailekh",
+    "areaSqKm": 156.6,
+    "lat": 28.833,
+    "lon": 81.6084
+  },
+  {
+    "name": "Dungeshwor",
+    "slug": "dungeshwor",
+    "district": "Dailekh",
+    "areaSqKm": 105.1,
+    "lat": 28.7537,
+    "lon": 81.7157
+  },
+  {
+    "name": "Dupcheshwor",
+    "slug": "dupcheshwor",
+    "district": "Nuwakot",
+    "areaSqKm": 131.6,
+    "lat": 27.9476,
+    "lon": 85.4253
+  },
+  {
+    "name": "Durga Bhagawati",
+    "slug": "durga-bhagawati",
+    "district": "Rautahat",
+    "areaSqKm": 19.8,
+    "lat": 26.8335,
+    "lon": 85.3193
+  },
+  {
+    "name": "Durgathali",
+    "slug": "durgathali",
+    "district": "Bajhang",
+    "areaSqKm": 61.7,
+    "lat": 29.5363,
+    "lon": 81.0006
+  },
+  {
+    "name": "Ekadara",
+    "slug": "ekadara",
+    "district": "Mahottari",
+    "areaSqKm": 24,
+    "lat": 26.6838,
+    "lon": 85.7642
+  },
+  {
+    "name": "Fakfokathum",
+    "slug": "fakfokathum",
+    "district": "Ilam",
+    "areaSqKm": 108.4,
+    "lat": 26.9657,
+    "lon": 87.7511
+  },
+  {
+    "name": "Falelung",
+    "slug": "falelung",
+    "district": "Panchthar",
+    "areaSqKm": 206.4,
+    "lat": 27.169,
+    "lon": 87.9257
+  },
+  {
+    "name": "Falgunanda",
+    "slug": "falgunanda",
+    "district": "Panchthar",
+    "areaSqKm": 107.2,
+    "lat": 27.0484,
+    "lon": 87.7616
+  },
+  {
+    "name": "Gadhawa",
+    "slug": "gadhawa",
+    "district": "Dang",
+    "areaSqKm": 358.5,
+    "lat": 27.76,
+    "lon": 82.6087
+  },
+  {
+    "name": "Gadhi",
+    "slug": "gadhi",
+    "district": "Sunsari",
+    "areaSqKm": 66.9,
+    "lat": 26.5648,
+    "lon": 87.1811
+  },
+  {
+    "name": "Gadhimai",
+    "slug": "gadhimai",
+    "district": "Rautahat",
+    "areaSqKm": 49.4,
+    "lat": 26.9471,
+    "lon": 85.3684
+  },
+  {
+    "name": "Gaidahawa",
+    "slug": "gaidahawa",
+    "district": "Rupandehi",
+    "areaSqKm": 96.8,
+    "lat": 27.5872,
+    "lon": 83.2919
+  },
+  {
+    "name": "Gaidakot",
+    "slug": "gaidakot",
+    "district": "Nawalparasi East",
+    "areaSqKm": 160,
+    "lat": 27.7328,
+    "lon": 84.3395
+  },
+  {
+    "name": "Gajuri",
+    "slug": "gajuri",
+    "district": "Dhading",
+    "areaSqKm": 139.3,
+    "lat": 27.7503,
+    "lon": 84.897
+  },
+  {
+    "name": "Galchhi",
+    "slug": "galchhi",
+    "district": "Dhading",
+    "areaSqKm": 118.9,
+    "lat": 27.7791,
+    "lon": 84.9873
+  },
+  {
+    "name": "Galkot",
+    "slug": "galkot",
+    "district": "Baglung",
+    "areaSqKm": 194.4,
+    "lat": 28.2513,
+    "lon": 83.3813
+  },
+  {
+    "name": "Galyang",
+    "slug": "galyang",
+    "district": "Syangja",
+    "areaSqKm": 122.7,
+    "lat": 27.9584,
+    "lon": 83.6564
+  },
+  {
+    "name": "Gandaki",
+    "slug": "gandaki",
+    "district": "Gorkha",
+    "areaSqKm": 123.9,
+    "lat": 27.8619,
+    "lon": 84.6949
+  },
+  {
+    "name": "Ganeshman Charnath",
+    "slug": "ganeshman-charnath",
+    "district": "Dhanusa",
+    "areaSqKm": 244.1,
+    "lat": 26.9253,
+    "lon": 86.2085
+  },
+  {
+    "name": "Ganga Jamuna",
+    "slug": "ganga-jamuna",
+    "district": "Dhading",
+    "areaSqKm": 143.6,
+    "lat": 28.091,
+    "lon": 84.9211
+  },
+  {
+    "name": "Gangadev",
+    "slug": "gangadev",
+    "district": "Rolpa",
+    "areaSqKm": 124.3,
+    "lat": 28.4455,
+    "lon": 82.4199
+  },
+  {
+    "name": "Ganyapdhura",
+    "slug": "ganyapdhura",
+    "district": "Dadeldhura",
+    "areaSqKm": 135.3,
+    "lat": 29.2476,
+    "lon": 80.6776
+  },
+  {
+    "name": "Garuda",
+    "slug": "garuda",
+    "district": "Rautahat",
+    "areaSqKm": 44.5,
+    "lat": 26.9491,
+    "lon": 85.3116
+  },
+  {
+    "name": "Gaumukhi",
+    "slug": "gaumukhi",
+    "district": "Pyuthan",
+    "areaSqKm": 139,
+    "lat": 28.2523,
+    "lon": 83.0288
+  },
+  {
+    "name": "Gaumul",
+    "slug": "gaumul",
+    "district": "Bajura",
+    "areaSqKm": 314.3,
+    "lat": 29.5685,
+    "lon": 81.4817
+  },
+  {
+    "name": "Gaur",
+    "slug": "gaur",
+    "district": "Rautahat",
+    "areaSqKm": 21.5,
+    "lat": 26.7783,
+    "lon": 85.2787
+  },
+  {
+    "name": "Gauradaha",
+    "slug": "gauradaha",
+    "district": "Jhapa",
+    "areaSqKm": 149.4,
+    "lat": 26.5488,
+    "lon": 87.6939
+  },
+  {
+    "name": "Gauriganga",
+    "slug": "gauriganga",
+    "district": "Kailali",
+    "areaSqKm": 243.9,
+    "lat": 28.75,
+    "lon": 80.8084
+  },
+  {
+    "name": "Gauriganj",
+    "slug": "gauriganj",
+    "district": "Jhapa",
+    "areaSqKm": 101,
+    "lat": 26.4686,
+    "lon": 87.7234
+  },
+  {
+    "name": "Gaurishankar",
+    "slug": "gaurishankar",
+    "district": "Dolakha",
+    "areaSqKm": 680.6,
+    "lat": 27.81,
+    "lon": 86.3222
+  },
+  {
+    "name": "Gaushala",
+    "slug": "gaushala",
+    "district": "Mahottari",
+    "areaSqKm": 144.7,
+    "lat": 26.9401,
+    "lon": 85.7776
+  },
+  {
+    "name": "Geruwa",
+    "slug": "geruwa",
+    "district": "Bardiya",
+    "areaSqKm": 78.3,
+    "lat": 28.4993,
+    "lon": 81.1853
+  },
+  {
+    "name": "Gharpajhong",
+    "slug": "gharpajhong",
+    "district": "Mustang",
+    "areaSqKm": 316.9,
+    "lat": 28.7686,
+    "lon": 83.7469
+  },
+  {
+    "name": "Ghiring",
+    "slug": "ghiring",
+    "district": "Tanahu",
+    "areaSqKm": 126.4,
+    "lat": 27.8988,
+    "lon": 84.0445
+  },
+  {
+    "name": "Ghodaghodi",
+    "slug": "ghodaghodi",
+    "district": "Kailali",
+    "areaSqKm": 353.7,
+    "lat": 28.7114,
+    "lon": 80.9445
+  },
+  {
+    "name": "Ghorahi",
+    "slug": "ghorahi",
+    "district": "Dang",
+    "areaSqKm": 522,
+    "lat": 28.0253,
+    "lon": 82.4636
+  },
+  {
+    "name": "Ghyanglekha",
+    "slug": "ghyanglekha",
+    "district": "Sindhuli",
+    "areaSqKm": 166.7,
+    "lat": 27.3454,
+    "lon": 85.7917
+  },
+  {
+    "name": "Godaita",
+    "slug": "godaita",
+    "district": "Sarlahi",
+    "areaSqKm": 48.6,
+    "lat": 26.8464,
+    "lon": 85.4439
+  },
+  {
+    "name": "Godawari",
+    "slug": "godawari",
+    "district": "Lalitpur",
+    "areaSqKm": 96.1,
+    "lat": 27.5811,
+    "lon": 85.339
+  },
+  {
+    "name": "Godawari",
+    "slug": "godawari",
+    "district": "Kailali",
+    "areaSqKm": 307.8,
+    "lat": 28.8627,
+    "lon": 80.5823
+  },
+  {
+    "name": "Gokarneshwor",
+    "slug": "gokarneshwor",
+    "district": "Kathmandu",
+    "areaSqKm": 58.5,
+    "lat": 27.7643,
+    "lon": 85.4049
+  },
+  {
+    "name": "Gokulganga",
+    "slug": "gokulganga",
+    "district": "Ramechhap",
+    "areaSqKm": 198.2,
+    "lat": 27.5841,
+    "lon": 86.2776
+  },
+  {
+    "name": "Golanjor",
+    "slug": "golanjor",
+    "district": "Sindhuli",
+    "areaSqKm": 184,
+    "lat": 27.2615,
+    "lon": 86.0565
+  },
+  {
+    "name": "Golbazar",
+    "slug": "golbazar",
+    "district": "Siraha",
+    "areaSqKm": 111.8,
+    "lat": 26.8031,
+    "lon": 86.3322
+  },
+  {
+    "name": "Gorkha",
+    "slug": "gorkha",
+    "district": "Gorkha",
+    "areaSqKm": 131.9,
+    "lat": 27.9775,
+    "lon": 84.6049
+  },
+  {
+    "name": "Gosaikunda",
+    "slug": "gosaikunda",
+    "district": "Rasuwa",
+    "areaSqKm": 977,
+    "lat": 28.2117,
+    "lon": 85.5439
+  },
+  {
+    "name": "Gramthan",
+    "slug": "gramthan",
+    "district": "Morang",
+    "areaSqKm": 71.7,
+    "lat": 26.5553,
+    "lon": 87.3573
+  },
+  {
+    "name": "Gujara",
+    "slug": "gujara",
+    "district": "Rautahat",
+    "areaSqKm": 150.3,
+    "lat": 27.1148,
+    "lon": 85.2472
+  },
+  {
+    "name": "Gulariya",
+    "slug": "gulariya",
+    "district": "Bardiya",
+    "areaSqKm": 118,
+    "lat": 28.2099,
+    "lon": 81.3608
+  },
+  {
+    "name": "Gulmi Durbar",
+    "slug": "gulmi-durbar",
+    "district": "Gulmi",
+    "areaSqKm": 80,
+    "lat": 28.0399,
+    "lon": 83.3079
+  },
+  {
+    "name": "Gurans",
+    "slug": "gurans",
+    "district": "Dailekh",
+    "areaSqKm": 164.6,
+    "lat": 28.7098,
+    "lon": 81.6451
+  },
+  {
+    "name": "Gurbhakot",
+    "slug": "gurbhakot",
+    "district": "Surkhet",
+    "areaSqKm": 228.4,
+    "lat": 28.4371,
+    "lon": 81.9
+  },
+  {
+    "name": "Guthichaur",
+    "slug": "guthichaur",
+    "district": "Jumla",
+    "areaSqKm": 426.8,
+    "lat": 29.1973,
+    "lon": 82.3975
+  },
+  {
+    "name": "Haldibari",
+    "slug": "haldibari",
+    "district": "Jhapa",
+    "areaSqKm": 116.9,
+    "lat": 26.5163,
+    "lon": 87.9994
+  },
+  {
+    "name": "Halesi Tuwachung",
+    "slug": "halesi-tuwachung",
+    "district": "Khotang",
+    "areaSqKm": 279.8,
+    "lat": 27.1676,
+    "lon": 86.6006
+  },
+  {
+    "name": "Hansapur",
+    "slug": "hansapur",
+    "district": "Dhanusa",
+    "areaSqKm": 48.7,
+    "lat": 26.7635,
+    "lon": 86.0242
+  },
+  {
+    "name": "Hanumannagar Kankalini",
+    "slug": "hanumannagar-kankalini",
+    "district": "Saptari",
+    "areaSqKm": 118,
+    "lat": 26.512,
+    "lon": 86.8747
+  },
+  {
+    "name": "Hariharpurgaghi",
+    "slug": "hariharpurgaghi",
+    "district": "Sindhuli",
+    "areaSqKm": 343.8,
+    "lat": 27.257,
+    "lon": 85.5413
+  },
+  {
+    "name": "Harinagar",
+    "slug": "harinagar",
+    "district": "Sunsari",
+    "areaSqKm": 52.2,
+    "lat": 26.4927,
+    "lon": 87.1056
+  },
+  {
+    "name": "Harinas",
+    "slug": "harinas",
+    "district": "Syangja",
+    "areaSqKm": 87.5,
+    "lat": 27.9765,
+    "lon": 83.9509
+  },
+  {
+    "name": "Haripur",
+    "slug": "haripur",
+    "district": "Sarlahi",
+    "areaSqKm": 66.8,
+    "lat": 27.0143,
+    "lon": 85.5422
+  },
+  {
+    "name": "Haripurwa",
+    "slug": "haripurwa",
+    "district": "Sarlahi",
+    "areaSqKm": 30.5,
+    "lat": 26.9131,
+    "lon": 85.6849
+  },
+  {
+    "name": "Hariwan",
+    "slug": "hariwan",
+    "district": "Sarlahi",
+    "areaSqKm": 95.4,
+    "lat": 27.0929,
+    "lon": 85.5802
+  },
+  {
+    "name": "Hatuwagadhi",
+    "slug": "hatuwagadhi",
+    "district": "Bhojpur",
+    "areaSqKm": 142.3,
+    "lat": 26.9953,
+    "lon": 87.1383
+  },
+  {
+    "name": "Helambu",
+    "slug": "helambu",
+    "district": "Sindhupalchok",
+    "areaSqKm": 287.5,
+    "lat": 28.0061,
+    "lon": 85.5316
+  },
+  {
+    "name": "Hetauda",
+    "slug": "hetauda",
+    "district": "Makwanpur",
+    "areaSqKm": 261.6,
+    "lat": 27.4215,
+    "lon": 85.0087
+  },
+  {
+    "name": "Hilihan",
+    "slug": "hilihan",
+    "district": "Panchthar",
+    "areaSqKm": 122.6,
+    "lat": 27.2209,
+    "lon": 87.7915
+  },
+  {
+    "name": "Hima",
+    "slug": "hima",
+    "district": "Jumla",
+    "areaSqKm": 132.2,
+    "lat": 29.2711,
+    "lon": 81.9295
+  },
+  {
+    "name": "Himali",
+    "slug": "himali",
+    "district": "Bajura",
+    "areaSqKm": 829.5,
+    "lat": 29.7116,
+    "lon": 81.6175
+  },
+  {
+    "name": "Hupsekot",
+    "slug": "hupsekot",
+    "district": "Nawalparasi East",
+    "areaSqKm": 189.2,
+    "lat": 27.7012,
+    "lon": 84.0632
+  },
+  {
+    "name": "Ichchha Kamana",
+    "slug": "ichchha-kamana",
+    "district": "Chitawan",
+    "areaSqKm": 166.8,
+    "lat": 27.804,
+    "lon": 84.5771
+  },
+  {
+    "name": "Illam",
+    "slug": "illam",
+    "district": "Ilam",
+    "areaSqKm": 172.7,
+    "lat": 26.9395,
+    "lon": 87.9249
+  },
+  {
+    "name": "Inaruwa",
+    "slug": "inaruwa",
+    "district": "Sunsari",
+    "areaSqKm": 77.7,
+    "lat": 26.6,
+    "lon": 87.1681
+  },
+  {
+    "name": "Indrasarowar",
+    "slug": "indrasarowar",
+    "district": "Makwanpur",
+    "areaSqKm": 97.3,
+    "lat": 27.6016,
+    "lon": 85.1868
+  },
+  {
+    "name": "Indrawoti",
+    "slug": "indrawoti",
+    "district": "Sindhupalchok",
+    "areaSqKm": 105.1,
+    "lat": 27.7864,
+    "lon": 85.6248
+  },
+  {
+    "name": "Ishanath",
+    "slug": "ishanath",
+    "district": "Rautahat",
+    "areaSqKm": 35.2,
+    "lat": 26.7988,
+    "lon": 85.2058
+  },
+  {
+    "name": "Ishworpur",
+    "slug": "ishworpur",
+    "district": "Sarlahi",
+    "areaSqKm": 163.7,
+    "lat": 27.0405,
+    "lon": 85.7163
+  },
+  {
+    "name": "Isma",
+    "slug": "isma",
+    "district": "Gulmi",
+    "areaSqKm": 81.9,
+    "lat": 28.1644,
+    "lon": 83.2145
+  },
+  {
+    "name": "Itahari",
+    "slug": "itahari",
+    "district": "Sunsari",
+    "areaSqKm": 93.6,
+    "lat": 26.6737,
+    "lon": 87.258
+  },
+  {
+    "name": "Jagadulla",
+    "slug": "jagadulla",
+    "district": "Dolpa",
+    "areaSqKm": 777.4,
+    "lat": 29.2405,
+    "lon": 82.6624
+  },
+  {
+    "name": "Jagannath",
+    "slug": "jagannath",
+    "district": "Bajura",
+    "areaSqKm": 171.5,
+    "lat": 29.3994,
+    "lon": 81.6452
+  },
+  {
+    "name": "Jagarnathpur",
+    "slug": "jagarnathpur",
+    "district": "Parsa",
+    "areaSqKm": 45.3,
+    "lat": 27.1437,
+    "lon": 84.7156
+  },
+  {
+    "name": "Jahada",
+    "slug": "jahada",
+    "district": "Morang",
+    "areaSqKm": 62.2,
+    "lat": 26.4095,
+    "lon": 87.3326
+  },
+  {
+    "name": "Jaimuni",
+    "slug": "jaimuni",
+    "district": "Baglung",
+    "areaSqKm": 118.7,
+    "lat": 28.1491,
+    "lon": 83.5856
+  },
+  {
+    "name": "Jaleshwor",
+    "slug": "jaleshwor",
+    "district": "Mahottari",
+    "areaSqKm": 44.2,
+    "lat": 26.6423,
+    "lon": 85.789
+  },
+  {
+    "name": "Jaljala",
+    "slug": "jaljala",
+    "district": "Parbat",
+    "areaSqKm": 82.3,
+    "lat": 28.3292,
+    "lon": 83.6219
+  },
+  {
+    "name": "Janak Nandini",
+    "slug": "janak-nandini",
+    "district": "Dhanusa",
+    "areaSqKm": 27.6,
+    "lat": 26.6365,
+    "lon": 86.1263
+  },
+  {
+    "name": "Janaki",
+    "slug": "janaki",
+    "district": "Banke",
+    "areaSqKm": 63.3,
+    "lat": 28.0862,
+    "lon": 81.5988
+  },
+  {
+    "name": "Janaki",
+    "slug": "janaki",
+    "district": "Kailali",
+    "areaSqKm": 107.1,
+    "lat": 28.5681,
+    "lon": 81.1433
+  },
+  {
+    "name": "Janakpurdham",
+    "slug": "janakpurdham",
+    "district": "Dhanusa",
+    "areaSqKm": 91.9,
+    "lat": 26.7277,
+    "lon": 85.9362
+  },
+  {
+    "name": "Jante Dhunga",
+    "slug": "jante-dhunga",
+    "district": "Khotang",
+    "areaSqKm": 128.4,
+    "lat": 26.9704,
+    "lon": 86.9217
+  },
+  {
+    "name": "Jayaprithbi",
+    "slug": "jayaprithbi",
+    "district": "Bajhang",
+    "areaSqKm": 166.5,
+    "lat": 29.5517,
+    "lon": 81.16
+  },
+  {
+    "name": "Jhapa",
+    "slug": "jhapa",
+    "district": "Jhapa",
+    "areaSqKm": 93.8,
+    "lat": 26.5134,
+    "lon": 87.8666
+  },
+  {
+    "name": "Jhimaruk",
+    "slug": "jhimaruk",
+    "district": "Pyuthan",
+    "areaSqKm": 106.9,
+    "lat": 28.1486,
+    "lon": 82.9843
+  },
+  {
+    "name": "Jirabhawani",
+    "slug": "jirabhawani",
+    "district": "Parsa",
+    "areaSqKm": 55.4,
+    "lat": 27.2013,
+    "lon": 84.72
+  },
+  {
+    "name": "Jiri",
+    "slug": "jiri",
+    "district": "Dolakha",
+    "areaSqKm": 211,
+    "lat": 27.6677,
+    "lon": 86.2731
+  },
+  {
+    "name": "Jitpur Simara",
+    "slug": "jitpur-simara",
+    "district": "Bara",
+    "areaSqKm": 311.1,
+    "lat": 27.2143,
+    "lon": 85.0128
+  },
+  {
+    "name": "Jorayal",
+    "slug": "jorayal",
+    "district": "Doti",
+    "areaSqKm": 418.1,
+    "lat": 29.101,
+    "lon": 80.6737
+  },
+  {
+    "name": "Joshipur",
+    "slug": "joshipur",
+    "district": "Kailali",
+    "areaSqKm": 65.4,
+    "lat": 28.569,
+    "lon": 81.0295
+  },
+  {
+    "name": "Jugal",
+    "slug": "jugal",
+    "district": "Sindhupalchok",
+    "areaSqKm": 596.2,
+    "lat": 28.0032,
+    "lon": 85.806
+  },
+  {
+    "name": "Junichande",
+    "slug": "junichande",
+    "district": "Jajarkot",
+    "areaSqKm": 346,
+    "lat": 28.9023,
+    "lon": 81.9867
+  },
+  {
+    "name": "Jwalamukhi",
+    "slug": "jwalamukhi",
+    "district": "Dhading",
+    "areaSqKm": 112.9,
+    "lat": 27.9191,
+    "lon": 84.7929
+  },
+  {
+    "name": "K.I. Singh",
+    "slug": "k-i-singh",
+    "district": "Doti",
+    "areaSqKm": 126.8,
+    "lat": 29.1787,
+    "lon": 80.9789
+  },
+  {
+    "name": "Kabilashi",
+    "slug": "kabilashi",
+    "district": "Sarlahi",
+    "areaSqKm": 48.1,
+    "lat": 26.9402,
+    "lon": 85.5345
+  },
+  {
+    "name": "Kachanakawal",
+    "slug": "kachanakawal",
+    "district": "Jhapa",
+    "areaSqKm": 109.2,
+    "lat": 26.4153,
+    "lon": 88.0046
+  },
+  {
+    "name": "Kageshwori Manahara",
+    "slug": "kageshwori-manahara",
+    "district": "Kathmandu",
+    "areaSqKm": 27.4,
+    "lat": 27.7325,
+    "lon": 85.4148
+  },
+  {
+    "name": "Kaike",
+    "slug": "kaike",
+    "district": "Dolpa",
+    "areaSqKm": 466.6,
+    "lat": 28.9219,
+    "lon": 82.9899
+  },
+  {
+    "name": "Kailari",
+    "slug": "kailari",
+    "district": "Kailali",
+    "areaSqKm": 232.8,
+    "lat": 28.5984,
+    "lon": 80.794
+  },
+  {
+    "name": "Kailash",
+    "slug": "kailash",
+    "district": "Makwanpur",
+    "areaSqKm": 204.5,
+    "lat": 27.6091,
+    "lon": 84.9523
+  },
+  {
+    "name": "Kakani",
+    "slug": "kakani",
+    "district": "Nuwakot",
+    "areaSqKm": 88,
+    "lat": 27.8223,
+    "lon": 85.244
+  },
+  {
+    "name": "Kalaiya",
+    "slug": "kalaiya",
+    "district": "Bara",
+    "areaSqKm": 110,
+    "lat": 27.0263,
+    "lon": 84.9946
+  },
+  {
+    "name": "Kali Gandaki",
+    "slug": "kali-gandaki",
+    "district": "Gulmi",
+    "areaSqKm": 101,
+    "lat": 28.0503,
+    "lon": 83.5263
+  },
+  {
+    "name": "Kaligandaki",
+    "slug": "kaligandaki",
+    "district": "Syangja",
+    "areaSqKm": 73.5,
+    "lat": 27.9522,
+    "lon": 83.5355
+  },
+  {
+    "name": "Kalika",
+    "slug": "kalika",
+    "district": "Rasuwa",
+    "areaSqKm": 42.5,
+    "lat": 28.0293,
+    "lon": 85.2166
+  },
+  {
+    "name": "Kalika",
+    "slug": "kalika",
+    "district": "Chitawan",
+    "areaSqKm": 149.1,
+    "lat": 27.7146,
+    "lon": 84.5955
+  },
+  {
+    "name": "Kalikamai",
+    "slug": "kalikamai",
+    "district": "Parsa",
+    "areaSqKm": 24.3,
+    "lat": 27.0758,
+    "lon": 84.726
+  },
+  {
+    "name": "Kalimati",
+    "slug": "kalimati",
+    "district": "Salyan",
+    "areaSqKm": 444,
+    "lat": 28.2965,
+    "lon": 81.9621
+  },
+  {
+    "name": "Kalinchowk",
+    "slug": "kalinchowk",
+    "district": "Dolakha",
+    "areaSqKm": 132.4,
+    "lat": 27.7491,
+    "lon": 86.0939
+  },
+  {
+    "name": "Kalyanpur",
+    "slug": "kalyanpur",
+    "district": "Siraha",
+    "areaSqKm": 76.7,
+    "lat": 26.7545,
+    "lon": 86.2027
+  },
+  {
+    "name": "Kamal",
+    "slug": "kamal",
+    "district": "Jhapa",
+    "areaSqKm": 104.2,
+    "lat": 26.608,
+    "lon": 87.7453
+  },
+  {
+    "name": "Kamal bazar",
+    "slug": "kamal-bazar",
+    "district": "Achham",
+    "areaSqKm": 120.6,
+    "lat": 29.0653,
+    "lon": 81.3313
+  },
+  {
+    "name": "Kamala",
+    "slug": "kamala",
+    "district": "Dhanusa",
+    "areaSqKm": 65.8,
+    "lat": 26.7094,
+    "lon": 86.1671
+  },
+  {
+    "name": "Kamalamai",
+    "slug": "kamalamai",
+    "district": "Sindhuli",
+    "areaSqKm": 482.2,
+    "lat": 27.1735,
+    "lon": 85.9102
+  },
+  {
+    "name": "Kanaka Sundari",
+    "slug": "kanaka-sundari",
+    "district": "Jumla",
+    "areaSqKm": 225.2,
+    "lat": 29.4125,
+    "lon": 82.0503
+  },
+  {
+    "name": "Kanchan",
+    "slug": "kanchan",
+    "district": "Rupandehi",
+    "areaSqKm": 58.5,
+    "lat": 27.6387,
+    "lon": 83.2618
+  },
+  {
+    "name": "Kanchanrup",
+    "slug": "kanchanrup",
+    "district": "Saptari",
+    "areaSqKm": 117.1,
+    "lat": 26.6306,
+    "lon": 86.8914
+  },
+  {
+    "name": "Kanepokhari",
+    "slug": "kanepokhari",
+    "district": "Morang",
+    "areaSqKm": 82.1,
+    "lat": 26.6009,
+    "lon": 87.4971
+  },
+  {
+    "name": "Kankai",
+    "slug": "kankai",
+    "district": "Jhapa",
+    "areaSqKm": 78.8,
+    "lat": 26.6371,
+    "lon": 87.9114
+  },
+  {
+    "name": "Kapilbastu",
+    "slug": "kapilbastu",
+    "district": "Kapilbastu",
+    "areaSqKm": 136.9,
+    "lat": 27.5669,
+    "lon": 83.0661
+  },
+  {
+    "name": "Kapurkot",
+    "slug": "kapurkot",
+    "district": "Salyan",
+    "areaSqKm": 119.2,
+    "lat": 28.2494,
+    "lon": 82.3582
+  },
+  {
+    "name": "Karaiyamai",
+    "slug": "karaiyamai",
+    "district": "Bara",
+    "areaSqKm": 47.7,
+    "lat": 27.0242,
+    "lon": 85.0996
+  },
+  {
+    "name": "Karjanha",
+    "slug": "karjanha",
+    "district": "Siraha",
+    "areaSqKm": 76.8,
+    "lat": 26.8736,
+    "lon": 86.1872
+  },
+  {
+    "name": "Katahari",
+    "slug": "katahari",
+    "district": "Morang",
+    "areaSqKm": 51.5,
+    "lat": 26.4882,
+    "lon": 87.3478
+  },
+  {
+    "name": "Katahariya",
+    "slug": "katahariya",
+    "district": "Rautahat",
+    "areaSqKm": 40.7,
+    "lat": 26.9997,
+    "lon": 85.2475
+  },
+  {
+    "name": "Katari",
+    "slug": "katari",
+    "district": "Udayapur",
+    "areaSqKm": 424.4,
+    "lat": 27.0218,
+    "lon": 86.4205
+  },
+  {
+    "name": "Kathekhola",
+    "slug": "kathekhola",
+    "district": "Baglung",
+    "areaSqKm": 82.9,
+    "lat": 28.2634,
+    "lon": 83.5144
+  },
+  {
+    "name": "Kathmandu",
+    "slug": "kathmandu",
+    "district": "Kathmandu",
+    "areaSqKm": 49.4,
+    "lat": 27.7089,
+    "lon": 85.325
+  },
+  {
+    "name": "Kaudena",
+    "slug": "kaudena",
+    "district": "Sarlahi",
+    "areaSqKm": 25.3,
+    "lat": 26.8505,
+    "lon": 85.5031
+  },
+  {
+    "name": "Kawasoti",
+    "slug": "kawasoti",
+    "district": "Nawalparasi East",
+    "areaSqKm": 108.4,
+    "lat": 27.6513,
+    "lon": 84.1436
+  },
+  {
+    "name": "Kedarsyun",
+    "slug": "kedarsyun",
+    "district": "Bajhang",
+    "areaSqKm": 113.7,
+    "lat": 29.5116,
+    "lon": 80.9308
+  },
+  {
+    "name": "Kepilasgadhi",
+    "slug": "kepilasgadhi",
+    "district": "Khotang",
+    "areaSqKm": 191.2,
+    "lat": 27.3502,
+    "lon": 86.8856
+  },
+  {
+    "name": "Kerabari",
+    "slug": "kerabari",
+    "district": "Morang",
+    "areaSqKm": 219.3,
+    "lat": 26.7758,
+    "lon": 87.3839
+  },
+  {
+    "name": "Khadak",
+    "slug": "khadak",
+    "district": "Saptari",
+    "areaSqKm": 96.6,
+    "lat": 26.6314,
+    "lon": 86.5954
+  },
+  {
+    "name": "Khairahani",
+    "slug": "khairahani",
+    "district": "Chitawan",
+    "areaSqKm": 85.6,
+    "lat": 27.6162,
+    "lon": 84.5663
+  },
+  {
+    "name": "Khajura",
+    "slug": "khajura",
+    "district": "Banke",
+    "areaSqKm": 101.8,
+    "lat": 28.122,
+    "lon": 81.5508
+  },
+  {
+    "name": "Khandabari",
+    "slug": "khandabari",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 122.5,
+    "lat": 27.3667,
+    "lon": 87.2073
+  },
+  {
+    "name": "Khandachakra",
+    "slug": "khandachakra",
+    "district": "Kalikot",
+    "areaSqKm": 133.1,
+    "lat": 29.1576,
+    "lon": 81.6664
+  },
+  {
+    "name": "Khandadevi",
+    "slug": "khandadevi",
+    "district": "Ramechhap",
+    "areaSqKm": 150.4,
+    "lat": 27.4267,
+    "lon": 85.9149
+  },
+  {
+    "name": "Khanikhola",
+    "slug": "khanikhola",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 131.6,
+    "lat": 27.4283,
+    "lon": 85.4886
+  },
+  {
+    "name": "Khaniyabas",
+    "slug": "khaniyabas",
+    "district": "Dhading",
+    "areaSqKm": 105.2,
+    "lat": 28.0826,
+    "lon": 85.059
+  },
+  {
+    "name": "Khaptad Chhanna",
+    "slug": "khaptad-chhanna",
+    "district": "Bajhang",
+    "areaSqKm": 113.3,
+    "lat": 29.4581,
+    "lon": 81.2131
+  },
+  {
+    "name": "Khaptad Chhededaha",
+    "slug": "khaptad-chhededaha",
+    "district": "Bajura",
+    "areaSqKm": 127.3,
+    "lat": 29.3985,
+    "lon": 81.2806
+  },
+  {
+    "name": "Kharpunath",
+    "slug": "kharpunath",
+    "district": "Humla",
+    "areaSqKm": 879.4,
+    "lat": 30.0799,
+    "lon": 82.0988
+  },
+  {
+    "name": "Khatyad",
+    "slug": "khatyad",
+    "district": "Mugu",
+    "areaSqKm": 280.9,
+    "lat": 29.5298,
+    "lon": 81.8998
+  },
+  {
+    "name": "Khiji Demba",
+    "slug": "khiji-demba",
+    "district": "Okhaldhunga",
+    "areaSqKm": 179.6,
+    "lat": 27.4479,
+    "lon": 86.3544
+  },
+  {
+    "name": "Khotehang",
+    "slug": "khotehang",
+    "district": "Khotang",
+    "areaSqKm": 163.8,
+    "lat": 27.0446,
+    "lon": 86.8498
+  },
+  {
+    "name": "Khumbu Pasanglhamu",
+    "slug": "khumbu-pasanglhamu",
+    "district": "Solukhumbu",
+    "areaSqKm": 1536.7,
+    "lat": 27.8425,
+    "lon": 86.7183
+  },
+  {
+    "name": "Kirtipur",
+    "slug": "kirtipur",
+    "district": "Kathmandu",
+    "areaSqKm": 14.8,
+    "lat": 27.6678,
+    "lon": 85.2762
+  },
+  {
+    "name": "Kispang",
+    "slug": "kispang",
+    "district": "Nuwakot",
+    "areaSqKm": 82.6,
+    "lat": 28.0347,
+    "lon": 85.103
+  },
+  {
+    "name": "Kohalpur",
+    "slug": "kohalpur",
+    "district": "Banke",
+    "areaSqKm": 184.1,
+    "lat": 28.2178,
+    "lon": 81.729
+  },
+  {
+    "name": "Kolhabi",
+    "slug": "kolhabi",
+    "district": "Bara",
+    "areaSqKm": 157.4,
+    "lat": 27.0916,
+    "lon": 85.1436
+  },
+  {
+    "name": "Konjyosom",
+    "slug": "konjyosom",
+    "district": "Lalitpur",
+    "areaSqKm": 44.2,
+    "lat": 27.5202,
+    "lon": 85.3455
+  },
+  {
+    "name": "Koshi",
+    "slug": "koshi",
+    "district": "Sunsari",
+    "areaSqKm": 75.8,
+    "lat": 26.5621,
+    "lon": 87.0087
+  },
+  {
+    "name": "Kotahimai",
+    "slug": "kotahimai",
+    "district": "Rupandehi",
+    "areaSqKm": 58.3,
+    "lat": 27.4462,
+    "lon": 83.3423
+  },
+  {
+    "name": "Krishnanagar",
+    "slug": "krishnanagar",
+    "district": "Kapilbastu",
+    "areaSqKm": 96.6,
+    "lat": 27.5345,
+    "lon": 82.8184
+  },
+  {
+    "name": "Krishnapur",
+    "slug": "krishnapur",
+    "district": "Kanchanpur",
+    "areaSqKm": 252.1,
+    "lat": 28.8745,
+    "lon": 80.4488
+  },
+  {
+    "name": "Kumakh",
+    "slug": "kumakh",
+    "district": "Salyan",
+    "areaSqKm": 177.2,
+    "lat": 28.5539,
+    "lon": 82.192
+  },
+  {
+    "name": "Kummayak",
+    "slug": "kummayak",
+    "district": "Panchthar",
+    "areaSqKm": 128.9,
+    "lat": 27.0746,
+    "lon": 87.6209
+  },
+  {
+    "name": "Kuse",
+    "slug": "kuse",
+    "district": "Jajarkot",
+    "areaSqKm": 273.8,
+    "lat": 28.8807,
+    "lon": 82.1481
+  },
+  {
+    "name": "Kushma",
+    "slug": "kushma",
+    "district": "Parbat",
+    "areaSqKm": 93.2,
+    "lat": 28.2339,
+    "lon": 83.686
+  },
+  {
+    "name": "Kwhola Sothar",
+    "slug": "kwhola-sothar",
+    "district": "Lamjung",
+    "areaSqKm": 175.4,
+    "lat": 28.3109,
+    "lon": 84.2462
+  },
+  {
+    "name": "Lahan",
+    "slug": "lahan",
+    "district": "Siraha",
+    "areaSqKm": 167,
+    "lat": 26.7573,
+    "lon": 86.472
+  },
+  {
+    "name": "Lalbandi",
+    "slug": "lalbandi",
+    "district": "Sarlahi",
+    "areaSqKm": 238.4,
+    "lat": 27.0988,
+    "lon": 85.699
+  },
+  {
+    "name": "Laligurans",
+    "slug": "laligurans",
+    "district": "Terhathum",
+    "areaSqKm": 90,
+    "lat": 27.1301,
+    "lon": 87.4513
+  },
+  {
+    "name": "Lalitpur",
+    "slug": "lalitpur",
+    "district": "Lalitpur",
+    "areaSqKm": 36.1,
+    "lat": 27.6497,
+    "lon": 85.3117
+  },
+  {
+    "name": "Laljhadi",
+    "slug": "laljhadi",
+    "district": "Kanchanpur",
+    "areaSqKm": 154.2,
+    "lat": 28.7568,
+    "lon": 80.4036
+  },
+  {
+    "name": "Lamahi",
+    "slug": "lamahi",
+    "district": "Dang",
+    "areaSqKm": 326.5,
+    "lat": 27.9308,
+    "lon": 82.3406
+  },
+  {
+    "name": "Lamki Chuha",
+    "slug": "lamki-chuha",
+    "district": "Kailali",
+    "areaSqKm": 224.6,
+    "lat": 28.6576,
+    "lon": 81.1527
+  },
+  {
+    "name": "Laxminiya",
+    "slug": "laxminiya",
+    "district": "Dhanusa",
+    "areaSqKm": 30.6,
+    "lat": 26.7982,
+    "lon": 85.9347
+  },
+  {
+    "name": "Laxmipur Patari",
+    "slug": "laxmipur-patari",
+    "district": "Siraha",
+    "areaSqKm": 42.3,
+    "lat": 26.6694,
+    "lon": 86.4174
+  },
+  {
+    "name": "Lekabeshi",
+    "slug": "lekabeshi",
+    "district": "Surkhet",
+    "areaSqKm": 180.7,
+    "lat": 28.5357,
+    "lon": 81.7621
+  },
+  {
+    "name": "Lekam",
+    "slug": "lekam",
+    "district": "Darchula",
+    "areaSqKm": 83.8,
+    "lat": 29.6573,
+    "lon": 80.4628
+  },
+  {
+    "name": "Letang",
+    "slug": "letang",
+    "district": "Morang",
+    "areaSqKm": 218.6,
+    "lat": 26.7648,
+    "lon": 87.5015
+  },
+  {
+    "name": "Likhu",
+    "slug": "likhu",
+    "district": "Okhaldhunga",
+    "areaSqKm": 87.9,
+    "lat": 27.3728,
+    "lon": 86.2622
+  },
+  {
+    "name": "Likhu",
+    "slug": "likhu",
+    "district": "Nuwakot",
+    "areaSqKm": 47.9,
+    "lat": 27.8873,
+    "lon": 85.2163
+  },
+  {
+    "name": "Likhu Pike",
+    "slug": "likhu-pike",
+    "district": "Solukhumbu",
+    "areaSqKm": 124.2,
+    "lat": 27.5509,
+    "lon": 86.4339
+  },
+  {
+    "name": "Likhu Tamakoshi",
+    "slug": "likhu-tamakoshi",
+    "district": "Ramechhap",
+    "areaSqKm": 124.4,
+    "lat": 27.4492,
+    "lon": 86.1833
+  },
+  {
+    "name": "Limchunbung",
+    "slug": "limchunbung",
+    "district": "Udayapur",
+    "areaSqKm": 106.6,
+    "lat": 27.0893,
+    "lon": 86.6474
+  },
+  {
+    "name": "Lisankhu Pakhar",
+    "slug": "lisankhu-pakhar",
+    "district": "Sindhupalchok",
+    "areaSqKm": 98.6,
+    "lat": 27.6771,
+    "lon": 85.8784
+  },
+  {
+    "name": "Lo Ghekar Damodarkunda",
+    "slug": "lo-ghekar-damodarkunda",
+    "district": "Mustang",
+    "areaSqKm": 1347.5,
+    "lat": 29.0422,
+    "lon": 83.9334
+  },
+  {
+    "name": "Loharpatti",
+    "slug": "loharpatti",
+    "district": "Mahottari",
+    "areaSqKm": 50,
+    "lat": 26.7634,
+    "lon": 85.8672
+  },
+  {
+    "name": "Lomanthang",
+    "slug": "lomanthang",
+    "district": "Mustang",
+    "areaSqKm": 724.2,
+    "lat": 29.2018,
+    "lon": 83.9826
+  },
+  {
+    "name": "Lumbini Sanskritik",
+    "slug": "lumbini-sanskritik",
+    "district": "Rupandehi",
+    "areaSqKm": 112.2,
+    "lat": 27.4691,
+    "lon": 83.2474
+  },
+  {
+    "name": "Lungri",
+    "slug": "lungri",
+    "district": "Rolpa",
+    "areaSqKm": 135.2,
+    "lat": 28.2673,
+    "lon": 82.8095
+  },
+  {
+    "name": "Machhapuchchhre",
+    "slug": "machhapuchchhre",
+    "district": "Kaski",
+    "areaSqKm": 544.7,
+    "lat": 28.4453,
+    "lon": 83.9641
+  },
+  {
+    "name": "Madane",
+    "slug": "madane",
+    "district": "Gulmi",
+    "areaSqKm": 94.5,
+    "lat": 28.1751,
+    "lon": 83.0661
+  },
+  {
+    "name": "Madhav Narayan",
+    "slug": "madhav-narayan",
+    "district": "Rautahat",
+    "areaSqKm": 48.5,
+    "lat": 26.8894,
+    "lon": 85.3365
+  },
+  {
+    "name": "Madhuwan",
+    "slug": "madhuwan",
+    "district": "Bardiya",
+    "areaSqKm": 129.5,
+    "lat": 28.3361,
+    "lon": 81.2689
+  },
+  {
+    "name": "Madhya Bindu",
+    "slug": "madhya-bindu",
+    "district": "Nawalparasi East",
+    "areaSqKm": 233.4,
+    "lat": 27.635,
+    "lon": 83.9865
+  },
+  {
+    "name": "Madhya Nepal",
+    "slug": "madhya-nepal",
+    "district": "Lamjung",
+    "areaSqKm": 113.9,
+    "lat": 28.1473,
+    "lon": 84.2655
+  },
+  {
+    "name": "Madhyapur Thimi",
+    "slug": "madhyapur-thimi",
+    "district": "Bhaktapur",
+    "areaSqKm": 11.1,
+    "lat": 27.6854,
+    "lon": 85.3821
+  },
+  {
+    "name": "Madi",
+    "slug": "madi",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 109.8,
+    "lat": 27.2518,
+    "lon": 87.4104
+  },
+  {
+    "name": "Madi",
+    "slug": "madi",
+    "district": "Chitawan",
+    "areaSqKm": 218.3,
+    "lat": 27.4344,
+    "lon": 84.3525
+  },
+  {
+    "name": "Madi",
+    "slug": "madi",
+    "district": "Kaski",
+    "areaSqKm": 563.1,
+    "lat": 28.3644,
+    "lon": 84.1351
+  },
+  {
+    "name": "Madi",
+    "slug": "madi",
+    "district": "Rolpa",
+    "areaSqKm": 129,
+    "lat": 28.4018,
+    "lon": 82.5062
+  },
+  {
+    "name": "Mahabharat",
+    "slug": "mahabharat",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 185.9,
+    "lat": 27.3978,
+    "lon": 85.6285
+  },
+  {
+    "name": "Mahabu",
+    "slug": "mahabu",
+    "district": "Dailekh",
+    "areaSqKm": 110.7,
+    "lat": 28.9425,
+    "lon": 81.6981
+  },
+  {
+    "name": "Mahadewa",
+    "slug": "mahadewa",
+    "district": "Saptari",
+    "areaSqKm": 34.9,
+    "lat": 26.5527,
+    "lon": 86.819
+  },
+  {
+    "name": "Mahagadhimai",
+    "slug": "mahagadhimai",
+    "district": "Bara",
+    "areaSqKm": 55.3,
+    "lat": 26.9819,
+    "lon": 85.0506
+  },
+  {
+    "name": "Mahakali",
+    "slug": "mahakali",
+    "district": "Darchula",
+    "areaSqKm": 134.8,
+    "lat": 29.8076,
+    "lon": 80.564
+  },
+  {
+    "name": "Mahakulung",
+    "slug": "mahakulung",
+    "district": "Solukhumbu",
+    "areaSqKm": 646.9,
+    "lat": 27.6539,
+    "lon": 86.8988
+  },
+  {
+    "name": "Mahalaxmi",
+    "slug": "mahalaxmi",
+    "district": "Dhankuta",
+    "areaSqKm": 129.1,
+    "lat": 27.1344,
+    "lon": 87.3334
+  },
+  {
+    "name": "Mahalaxmi",
+    "slug": "mahalaxmi",
+    "district": "Lalitpur",
+    "areaSqKm": 26.5,
+    "lat": 27.6322,
+    "lon": 85.3795
+  },
+  {
+    "name": "Mahankal",
+    "slug": "mahankal",
+    "district": "Lalitpur",
+    "areaSqKm": 82.4,
+    "lat": 27.4757,
+    "lon": 85.4011
+  },
+  {
+    "name": "Maharajganj",
+    "slug": "maharajganj",
+    "district": "Kapilbastu",
+    "areaSqKm": 112.2,
+    "lat": 27.5364,
+    "lon": 82.9388
+  },
+  {
+    "name": "Mahashila",
+    "slug": "mahashila",
+    "district": "Parbat",
+    "areaSqKm": 49.4,
+    "lat": 28.0928,
+    "lon": 83.6706
+  },
+  {
+    "name": "Mahawai",
+    "slug": "mahawai",
+    "district": "Kalikot",
+    "areaSqKm": 321.8,
+    "lat": 29.0409,
+    "lon": 81.8561
+  },
+  {
+    "name": "Mahottari",
+    "slug": "mahottari",
+    "district": "Mahottari",
+    "areaSqKm": 28.1,
+    "lat": 26.7063,
+    "lon": 85.8159
+  },
+  {
+    "name": "Mai",
+    "slug": "mai",
+    "district": "Ilam",
+    "areaSqKm": 263.2,
+    "lat": 26.7682,
+    "lon": 87.8615
+  },
+  {
+    "name": "Mai Jogmai",
+    "slug": "mai-jogmai",
+    "district": "Ilam",
+    "areaSqKm": 135.3,
+    "lat": 26.9616,
+    "lon": 88.0033
+  },
+  {
+    "name": "Maiwakhola",
+    "slug": "maiwakhola",
+    "district": "Taplejung",
+    "areaSqKm": 137.4,
+    "lat": 27.386,
+    "lon": 87.502
+  },
+  {
+    "name": "Makalu",
+    "slug": "makalu",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 1191.7,
+    "lat": 27.729,
+    "lon": 87.1545
+  },
+  {
+    "name": "Makawanpurgadhi",
+    "slug": "makawanpurgadhi",
+    "district": "Makwanpur",
+    "areaSqKm": 148.7,
+    "lat": 27.4366,
+    "lon": 85.1152
+  },
+  {
+    "name": "Malangawa",
+    "slug": "malangawa",
+    "district": "Sarlahi",
+    "areaSqKm": 30.4,
+    "lat": 26.8555,
+    "lon": 85.551
+  },
+  {
+    "name": "Malarani",
+    "slug": "malarani",
+    "district": "Arghakhanchi",
+    "areaSqKm": 101.1,
+    "lat": 28.067,
+    "lon": 83.0707
+  },
+  {
+    "name": "Malika",
+    "slug": "malika",
+    "district": "Myagdi",
+    "areaSqKm": 147.2,
+    "lat": 28.4212,
+    "lon": 83.3596
+  },
+  {
+    "name": "Malika",
+    "slug": "malika",
+    "district": "Gulmi",
+    "areaSqKm": 92.5,
+    "lat": 28.2133,
+    "lon": 83.1471
+  },
+  {
+    "name": "Malikarjun",
+    "slug": "malikarjun",
+    "district": "Darchula",
+    "areaSqKm": 100.5,
+    "lat": 29.7296,
+    "lon": 80.4285
+  },
+  {
+    "name": "Mallarani",
+    "slug": "mallarani",
+    "district": "Pyuthan",
+    "areaSqKm": 80.1,
+    "lat": 28.0735,
+    "lon": 82.9179
+  },
+  {
+    "name": "Manahari",
+    "slug": "manahari",
+    "district": "Makwanpur",
+    "areaSqKm": 199.5,
+    "lat": 27.4847,
+    "lon": 84.8571
+  },
+  {
+    "name": "Manara Shisawa",
+    "slug": "manara-shisawa",
+    "district": "Mahottari",
+    "areaSqKm": 49.7,
+    "lat": 26.7053,
+    "lon": 85.733
+  },
+  {
+    "name": "Mandan Deupur",
+    "slug": "mandan-deupur",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 88.6,
+    "lat": 27.708,
+    "lon": 85.5958
+  },
+  {
+    "name": "Mandavi",
+    "slug": "mandavi",
+    "district": "Pyuthan",
+    "areaSqKm": 113.1,
+    "lat": 28.0471,
+    "lon": 82.7719
+  },
+  {
+    "name": "Manebhanjyang",
+    "slug": "manebhanjyang",
+    "district": "Okhaldhunga",
+    "areaSqKm": 146.4,
+    "lat": 27.2119,
+    "lon": 86.4658
+  },
+  {
+    "name": "Mangala",
+    "slug": "mangala",
+    "district": "Myagdi",
+    "areaSqKm": 88.9,
+    "lat": 28.3802,
+    "lon": 83.4441
+  },
+  {
+    "name": "Mangalsen",
+    "slug": "mangalsen",
+    "district": "Achham",
+    "areaSqKm": 219.8,
+    "lat": 29.0955,
+    "lon": 81.2036
+  },
+  {
+    "name": "Mangsebung",
+    "slug": "mangsebung",
+    "district": "Ilam",
+    "areaSqKm": 171.9,
+    "lat": 26.8277,
+    "lon": 87.733
+  },
+  {
+    "name": "Manthali",
+    "slug": "manthali",
+    "district": "Ramechhap",
+    "areaSqKm": 211.6,
+    "lat": 27.4092,
+    "lon": 86.0529
+  },
+  {
+    "name": "Mapya Dudhkoshi",
+    "slug": "mapya-dudhkoshi",
+    "district": "Solukhumbu",
+    "areaSqKm": 167.4,
+    "lat": 27.537,
+    "lon": 86.6931
+  },
+  {
+    "name": "Marchawari",
+    "slug": "marchawari",
+    "district": "Rupandehi",
+    "areaSqKm": 48.6,
+    "lat": 27.3764,
+    "lon": 83.3539
+  },
+  {
+    "name": "Marin",
+    "slug": "marin",
+    "district": "Sindhuli",
+    "areaSqKm": 297.1,
+    "lat": 27.2485,
+    "lon": 85.6973
+  },
+  {
+    "name": "Marma",
+    "slug": "marma",
+    "district": "Darchula",
+    "areaSqKm": 207.6,
+    "lat": 29.741,
+    "lon": 80.846
+  },
+  {
+    "name": "Marshyangdi",
+    "slug": "marshyangdi",
+    "district": "Lamjung",
+    "areaSqKm": 597.3,
+    "lat": 28.3806,
+    "lon": 84.4143
+  },
+  {
+    "name": "Masta",
+    "slug": "masta",
+    "district": "Bajhang",
+    "areaSqKm": 109.1,
+    "lat": 29.5434,
+    "lon": 81.2975
+  },
+  {
+    "name": "Mathagadhi",
+    "slug": "mathagadhi",
+    "district": "Palpa",
+    "areaSqKm": 215.5,
+    "lat": 27.767,
+    "lon": 83.655
+  },
+  {
+    "name": "Matihani",
+    "slug": "matihani",
+    "district": "Mahottari",
+    "areaSqKm": 29,
+    "lat": 26.6409,
+    "lon": 85.8533
+  },
+  {
+    "name": "Maulapur",
+    "slug": "maulapur",
+    "district": "Rautahat",
+    "areaSqKm": 34.7,
+    "lat": 26.9296,
+    "lon": 85.2046
+  },
+  {
+    "name": "Mayadevi",
+    "slug": "mayadevi",
+    "district": "Rupandehi",
+    "areaSqKm": 72.5,
+    "lat": 27.5147,
+    "lon": 83.366
+  },
+  {
+    "name": "Mayadevi",
+    "slug": "mayadevi",
+    "district": "Kapilbastu",
+    "areaSqKm": 88.5,
+    "lat": 27.5273,
+    "lon": 83.1413
+  },
+  {
+    "name": "Mechinagar",
+    "slug": "mechinagar",
+    "district": "Jhapa",
+    "areaSqKm": 191.9,
+    "lat": 26.6813,
+    "lon": 88.0776
+  },
+  {
+    "name": "Melamchi",
+    "slug": "melamchi",
+    "district": "Sindhupalchok",
+    "areaSqKm": 160.6,
+    "lat": 27.8204,
+    "lon": 85.5245
+  },
+  {
+    "name": "Melauli",
+    "slug": "melauli",
+    "district": "Baitadi",
+    "areaSqKm": 119.4,
+    "lat": 29.4196,
+    "lon": 80.4242
+  },
+  {
+    "name": "Mellekh",
+    "slug": "mellekh",
+    "district": "Achham",
+    "areaSqKm": 134.6,
+    "lat": 29.2669,
+    "lon": 81.3191
+  },
+  {
+    "name": "Melung",
+    "slug": "melung",
+    "district": "Dolakha",
+    "areaSqKm": 86.5,
+    "lat": 27.5528,
+    "lon": 86.0342
+  },
+  {
+    "name": "Menchhayayem",
+    "slug": "menchhayayem",
+    "district": "Terhathum",
+    "areaSqKm": 69.9,
+    "lat": 27.2418,
+    "lon": 87.5196
+  },
+  {
+    "name": "Meringden",
+    "slug": "meringden",
+    "district": "Taplejung",
+    "areaSqKm": 209.7,
+    "lat": 27.4811,
+    "lon": 87.5378
+  },
+  {
+    "name": "Miklajung",
+    "slug": "miklajung",
+    "district": "Panchthar",
+    "areaSqKm": 166.1,
+    "lat": 26.9382,
+    "lon": 87.6525
+  },
+  {
+    "name": "Miklajung",
+    "slug": "miklajung",
+    "district": "Morang",
+    "areaSqKm": 158.5,
+    "lat": 26.7816,
+    "lon": 87.6195
+  },
+  {
+    "name": "Mikwakhola",
+    "slug": "mikwakhola",
+    "district": "Taplejung",
+    "areaSqKm": 441.6,
+    "lat": 27.5572,
+    "lon": 87.6113
+  },
+  {
+    "name": "Mirchaiya",
+    "slug": "mirchaiya",
+    "district": "Siraha",
+    "areaSqKm": 91.9,
+    "lat": 26.8322,
+    "lon": 86.2446
+  },
+  {
+    "name": "Mithila",
+    "slug": "mithila",
+    "district": "Dhanusa",
+    "areaSqKm": 187.8,
+    "lat": 26.999,
+    "lon": 85.9708
+  },
+  {
+    "name": "Mithila Bihari",
+    "slug": "mithila-bihari",
+    "district": "Dhanusa",
+    "areaSqKm": 37.6,
+    "lat": 26.7967,
+    "lon": 86.0115
+  },
+  {
+    "name": "Modi",
+    "slug": "modi",
+    "district": "Parbat",
+    "areaSqKm": 143.6,
+    "lat": 28.3106,
+    "lon": 83.7161
+  },
+  {
+    "name": "Mohanyal",
+    "slug": "mohanyal",
+    "district": "Kailali",
+    "areaSqKm": 625.8,
+    "lat": 28.8133,
+    "lon": 81.1114
+  },
+  {
+    "name": "Molung",
+    "slug": "molung",
+    "district": "Okhaldhunga",
+    "areaSqKm": 112.4,
+    "lat": 27.3658,
+    "lon": 86.409
+  },
+  {
+    "name": "Mudkechula",
+    "slug": "mudkechula",
+    "district": "Dolpa",
+    "areaSqKm": 250,
+    "lat": 29.0572,
+    "lon": 82.5312
+  },
+  {
+    "name": "Mugumakarmarog",
+    "slug": "mugumakarmarog",
+    "district": "Mugu",
+    "areaSqKm": 2106.3,
+    "lat": 29.6784,
+    "lon": 82.5307
+  },
+  {
+    "name": "Mukhiyapatti Musaharmiya",
+    "slug": "mukhiyapatti-musaharmiya",
+    "district": "Dhanusa",
+    "areaSqKm": 26.8,
+    "lat": 26.6029,
+    "lon": 85.8794
+  },
+  {
+    "name": "Musikot",
+    "slug": "musikot",
+    "district": "Gulmi",
+    "areaSqKm": 114.8,
+    "lat": 28.1848,
+    "lon": 83.3046
+  },
+  {
+    "name": "Musikot",
+    "slug": "musikot",
+    "district": "Rukum West",
+    "areaSqKm": 136,
+    "lat": 28.6124,
+    "lon": 82.4702
+  },
+  {
+    "name": "Myagang",
+    "slug": "myagang",
+    "district": "Nuwakot",
+    "areaSqKm": 97.8,
+    "lat": 27.9957,
+    "lon": 85.0721
+  },
+  {
+    "name": "Myagde",
+    "slug": "myagde",
+    "district": "Tanahu",
+    "areaSqKm": 115.4,
+    "lat": 28.0074,
+    "lon": 84.1537
+  },
+  {
+    "name": "Myanglung",
+    "slug": "myanglung",
+    "district": "Terhathum",
+    "areaSqKm": 99.9,
+    "lat": 27.1415,
+    "lon": 87.5165
+  },
+  {
+    "name": "Nagarain",
+    "slug": "nagarain",
+    "district": "Dhanusa",
+    "areaSqKm": 39,
+    "lat": 26.6474,
+    "lon": 85.9255
+  },
+  {
+    "name": "Nagarjun",
+    "slug": "nagarjun",
+    "district": "Kathmandu",
+    "areaSqKm": 29.8,
+    "lat": 27.7241,
+    "lon": 85.2579
+  },
+  {
+    "name": "Nalgad",
+    "slug": "nalgad",
+    "district": "Jajarkot",
+    "areaSqKm": 387.3,
+    "lat": 28.8655,
+    "lon": 82.3911
+  },
+  {
+    "name": "Namkha",
+    "slug": "namkha",
+    "district": "Humla",
+    "areaSqKm": 2417,
+    "lat": 30.1672,
+    "lon": 81.6179
+  },
+  {
+    "name": "Namobuddha",
+    "slug": "namobuddha",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 102.3,
+    "lat": 27.5564,
+    "lon": 85.6344
+  },
+  {
+    "name": "Naraha",
+    "slug": "naraha",
+    "district": "Siraha",
+    "areaSqKm": 29.2,
+    "lat": 26.7793,
+    "lon": 86.2798
+  },
+  {
+    "name": "Naraharinath",
+    "slug": "naraharinath",
+    "district": "Kalikot",
+    "areaSqKm": 143.7,
+    "lat": 29.2207,
+    "lon": 81.5314
+  },
+  {
+    "name": "Narainapur",
+    "slug": "narainapur",
+    "district": "Banke",
+    "areaSqKm": 172.2,
+    "lat": 27.9256,
+    "lon": 81.8689
+  },
+  {
+    "name": "Narayan",
+    "slug": "narayan",
+    "district": "Dailekh",
+    "areaSqKm": 110.5,
+    "lat": 28.8775,
+    "lon": 81.7393
+  },
+  {
+    "name": "Narpa Bhumi",
+    "slug": "narpa-bhumi",
+    "district": "Manang",
+    "areaSqKm": 837.7,
+    "lat": 28.7338,
+    "lon": 84.2215
+  },
+  {
+    "name": "Nason",
+    "slug": "nason",
+    "district": "Manang",
+    "areaSqKm": 709.7,
+    "lat": 28.6079,
+    "lon": 84.3949
+  },
+  {
+    "name": "Naubahini",
+    "slug": "naubahini",
+    "district": "Pyuthan",
+    "areaSqKm": 213.4,
+    "lat": 28.2554,
+    "lon": 82.9091
+  },
+  {
+    "name": "Naugad",
+    "slug": "naugad",
+    "district": "Darchula",
+    "areaSqKm": 179.8,
+    "lat": 29.7982,
+    "lon": 80.6779
+  },
+  {
+    "name": "Naukunda",
+    "slug": "naukunda",
+    "district": "Rasuwa",
+    "areaSqKm": 116.3,
+    "lat": 28.019,
+    "lon": 85.301
+  },
+  {
+    "name": "Naumule",
+    "slug": "naumule",
+    "district": "Dailekh",
+    "areaSqKm": 228.4,
+    "lat": 28.9256,
+    "lon": 81.8427
+  },
+  {
+    "name": "Nawadurga",
+    "slug": "nawadurga",
+    "district": "Dadeldhura",
+    "areaSqKm": 141.6,
+    "lat": 29.3631,
+    "lon": 80.6951
+  },
+  {
+    "name": "Nawarajpur",
+    "slug": "nawarajpur",
+    "district": "Siraha",
+    "areaSqKm": 32.1,
+    "lat": 26.609,
+    "lon": 86.4268
+  },
+  {
+    "name": "Necha Salyan",
+    "slug": "necha-salyan",
+    "district": "Solukhumbu",
+    "areaSqKm": 67.4,
+    "lat": 27.3729,
+    "lon": 86.6047
+  },
+  {
+    "name": "Nepalganj",
+    "slug": "nepalganj",
+    "district": "Banke",
+    "areaSqKm": 85.8,
+    "lat": 28.0653,
+    "lon": 81.6496
+  },
+  {
+    "name": "Netrawati Dabjong",
+    "slug": "netrawati-dabjong",
+    "district": "Dhading",
+    "areaSqKm": 70.5,
+    "lat": 27.9887,
+    "lon": 84.9724
+  },
+  {
+    "name": "Ngisyang",
+    "slug": "ngisyang",
+    "district": "Manang",
+    "areaSqKm": 694.8,
+    "lat": 28.6689,
+    "lon": 83.9909
+  },
+  {
+    "name": "Nijagadh",
+    "slug": "nijagadh",
+    "district": "Bara",
+    "areaSqKm": 289.4,
+    "lat": 27.2411,
+    "lon": 85.1449
+  },
+  {
+    "name": "Nilkhantha",
+    "slug": "nilkhantha",
+    "district": "Dhading",
+    "areaSqKm": 199.9,
+    "lat": 27.9189,
+    "lon": 84.9297
+  },
+  {
+    "name": "Nisdi",
+    "slug": "nisdi",
+    "district": "Palpa",
+    "areaSqKm": 194.5,
+    "lat": 27.7855,
+    "lon": 83.9074
+  },
+  {
+    "name": "Nisikhola",
+    "slug": "nisikhola",
+    "district": "Baglung",
+    "areaSqKm": 244.4,
+    "lat": 28.3758,
+    "lon": 83.0203
+  },
+  {
+    "name": "Om Satiya",
+    "slug": "om-satiya",
+    "district": "Rupandehi",
+    "areaSqKm": 48.5,
+    "lat": 27.5316,
+    "lon": 83.5219
+  },
+  {
+    "name": "Pachal Jharana",
+    "slug": "pachal-jharana",
+    "district": "Kalikot",
+    "areaSqKm": 166.8,
+    "lat": 29.2599,
+    "lon": 81.7212
+  },
+  {
+    "name": "Pacharauta",
+    "slug": "pacharauta",
+    "district": "Bara",
+    "areaSqKm": 44,
+    "lat": 26.9093,
+    "lon": 85.0764
+  },
+  {
+    "name": "Paiyu",
+    "slug": "paiyu",
+    "district": "Parbat",
+    "areaSqKm": 42.7,
+    "lat": 28.0478,
+    "lon": 83.6621
+  },
+  {
+    "name": "Pakaha Mainpur",
+    "slug": "pakaha-mainpur",
+    "district": "Parsa",
+    "areaSqKm": 21.3,
+    "lat": 27.0256,
+    "lon": 84.7333
+  },
+  {
+    "name": "Pakhribas",
+    "slug": "pakhribas",
+    "district": "Dhankuta",
+    "areaSqKm": 144,
+    "lat": 27.0547,
+    "lon": 87.2509
+  },
+  {
+    "name": "Palata",
+    "slug": "palata",
+    "district": "Kalikot",
+    "areaSqKm": 318.6,
+    "lat": 29.3397,
+    "lon": 81.8402
+  },
+  {
+    "name": "Palhinandan",
+    "slug": "palhinandan",
+    "district": "Nawalparasi West",
+    "areaSqKm": 44.7,
+    "lat": 27.4642,
+    "lon": 83.6679
+  },
+  {
+    "name": "Palungtar",
+    "slug": "palungtar",
+    "district": "Gorkha",
+    "areaSqKm": 158.6,
+    "lat": 28.0128,
+    "lon": 84.5199
+  },
+  {
+    "name": "Panauti",
+    "slug": "panauti",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 118.1,
+    "lat": 27.5828,
+    "lon": 85.4793
+  },
+  {
+    "name": "Panchakanya",
+    "slug": "panchakanya",
+    "district": "Nuwakot",
+    "areaSqKm": 53.5,
+    "lat": 27.8913,
+    "lon": 85.3012
+  },
+  {
+    "name": "Panchakhapan",
+    "slug": "panchakhapan",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 147.7,
+    "lat": 27.3524,
+    "lon": 87.3016
+  },
+  {
+    "name": "Panchapuri",
+    "slug": "panchapuri",
+    "district": "Surkhet",
+    "areaSqKm": 329.4,
+    "lat": 28.7886,
+    "lon": 81.4022
+  },
+  {
+    "name": "Panchdebal Binayak",
+    "slug": "panchdebal-binayak",
+    "district": "Achham",
+    "areaSqKm": 147.6,
+    "lat": 29.0994,
+    "lon": 81.4443
+  },
+  {
+    "name": "Pancheshwor",
+    "slug": "pancheshwor",
+    "district": "Baitadi",
+    "areaSqKm": 120.1,
+    "lat": 29.4464,
+    "lon": 80.3028
+  },
+  {
+    "name": "Panchkhal",
+    "slug": "panchkhal",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 102.9,
+    "lat": 27.6418,
+    "lon": 85.6366
+  },
+  {
+    "name": "Panchpokhari Thangpal",
+    "slug": "panchpokhari-thangpal",
+    "district": "Sindhupalchok",
+    "areaSqKm": 436.3,
+    "lat": 28.0085,
+    "lon": 85.6488
+  },
+  {
+    "name": "Panini",
+    "slug": "panini",
+    "district": "Arghakhanchi",
+    "areaSqKm": 151.4,
+    "lat": 27.885,
+    "lon": 83.2504
+  },
+  {
+    "name": "Parashuram",
+    "slug": "parashuram",
+    "district": "Dadeldhura",
+    "areaSqKm": 412.9,
+    "lat": 29.1297,
+    "lon": 80.34
+  },
+  {
+    "name": "Parawanipur",
+    "slug": "parawanipur",
+    "district": "Bara",
+    "areaSqKm": 15.5,
+    "lat": 27.0554,
+    "lon": 84.9305
+  },
+  {
+    "name": "Pariwartan",
+    "slug": "pariwartan",
+    "district": "Rolpa",
+    "areaSqKm": 163,
+    "lat": 28.4809,
+    "lon": 82.5485
+  },
+  {
+    "name": "Paroha",
+    "slug": "paroha",
+    "district": "Rautahat",
+    "areaSqKm": 37.5,
+    "lat": 26.8503,
+    "lon": 85.2305
+  },
+  {
+    "name": "Parsa",
+    "slug": "parsa",
+    "district": "Sarlahi",
+    "areaSqKm": 23.1,
+    "lat": 26.873,
+    "lon": 85.6525
+  },
+  {
+    "name": "Parsagadhi",
+    "slug": "parsagadhi",
+    "district": "Parsa",
+    "areaSqKm": 99.7,
+    "lat": 27.1665,
+    "lon": 84.8907
+  },
+  {
+    "name": "Patan",
+    "slug": "patan",
+    "district": "Baitadi",
+    "areaSqKm": 218.7,
+    "lat": 29.4505,
+    "lon": 80.5823
+  },
+  {
+    "name": "Patarasi",
+    "slug": "patarasi",
+    "district": "Jumla",
+    "areaSqKm": 813.8,
+    "lat": 29.3679,
+    "lon": 82.3683
+  },
+  {
+    "name": "Paterwa Sugauli",
+    "slug": "paterwa-sugauli",
+    "district": "Parsa",
+    "areaSqKm": 64.3,
+    "lat": 27.1861,
+    "lon": 84.7897
+  },
+  {
+    "name": "Pathari Shanishchare",
+    "slug": "pathari-shanishchare",
+    "district": "Morang",
+    "areaSqKm": 79.4,
+    "lat": 26.6103,
+    "lon": 87.5617
+  },
+  {
+    "name": "Pathivara Yangwarak",
+    "slug": "pathivara-yangwarak",
+    "district": "Taplejung",
+    "areaSqKm": 92.5,
+    "lat": 27.3253,
+    "lon": 87.7455
+  },
+  {
+    "name": "Pauwa Dunma",
+    "slug": "pauwa-dunma",
+    "district": "Bhojpur",
+    "areaSqKm": 118.6,
+    "lat": 27.1231,
+    "lon": 87.1452
+  },
+  {
+    "name": "Phaktanlung",
+    "slug": "phaktanlung",
+    "district": "Taplejung",
+    "areaSqKm": 1852.1,
+    "lat": 27.6793,
+    "lon": 87.9132
+  },
+  {
+    "name": "Phalebas",
+    "slug": "phalebas",
+    "district": "Parbat",
+    "areaSqKm": 85.7,
+    "lat": 28.1511,
+    "lon": 83.6978
+  },
+  {
+    "name": "Phatuwa Bijayapur",
+    "slug": "phatuwa-bijayapur",
+    "district": "Rautahat",
+    "areaSqKm": 65.2,
+    "lat": 27.0312,
+    "lon": 85.2128
+  },
+  {
+    "name": "Phedap",
+    "slug": "phedap",
+    "district": "Terhathum",
+    "areaSqKm": 110.5,
+    "lat": 27.1983,
+    "lon": 87.5761
+  },
+  {
+    "name": "Phedikhola",
+    "slug": "phedikhola",
+    "district": "Syangja",
+    "areaSqKm": 56.7,
+    "lat": 28.1747,
+    "lon": 83.869
+  },
+  {
+    "name": "Pheta",
+    "slug": "pheta",
+    "district": "Bara",
+    "areaSqKm": 23.6,
+    "lat": 27.0022,
+    "lon": 84.9399
+  },
+  {
+    "name": "Phidim",
+    "slug": "phidim",
+    "district": "Panchthar",
+    "areaSqKm": 191.9,
+    "lat": 27.1199,
+    "lon": 87.7951
+  },
+  {
+    "name": "Phikkal",
+    "slug": "phikkal",
+    "district": "Sindhuli",
+    "areaSqKm": 185.9,
+    "lat": 27.1849,
+    "lon": 86.2978
+  },
+  {
+    "name": "Phungling",
+    "slug": "phungling",
+    "district": "Taplejung",
+    "areaSqKm": 125.2,
+    "lat": 27.3835,
+    "lon": 87.7156
+  },
+  {
+    "name": "Pipara",
+    "slug": "pipara",
+    "district": "Mahottari",
+    "areaSqKm": 40,
+    "lat": 26.7027,
+    "lon": 85.8641
+  },
+  {
+    "name": "Pokhara",
+    "slug": "pokhara",
+    "district": "Kaski",
+    "areaSqKm": 464.3,
+    "lat": 28.2094,
+    "lon": 83.9817
+  },
+  {
+    "name": "Pokhariya",
+    "slug": "pokhariya",
+    "district": "Parsa",
+    "areaSqKm": 32.5,
+    "lat": 27.078,
+    "lon": 84.7696
+  },
+  {
+    "name": "Prasauni",
+    "slug": "prasauni",
+    "district": "Bara",
+    "areaSqKm": 20.2,
+    "lat": 27.0478,
+    "lon": 84.9659
+  },
+  {
+    "name": "Pratapapur",
+    "slug": "pratapapur",
+    "district": "Nawalparasi West",
+    "areaSqKm": 71.1,
+    "lat": 27.4359,
+    "lon": 83.7935
+  },
+  {
+    "name": "Puchaundi",
+    "slug": "puchaundi",
+    "district": "Baitadi",
+    "areaSqKm": 198.1,
+    "lat": 29.6046,
+    "lon": 80.6993
+  },
+  {
+    "name": "Punarbas",
+    "slug": "punarbas",
+    "district": "Kanchanpur",
+    "areaSqKm": 103.4,
+    "lat": 28.6393,
+    "lon": 80.4672
+  },
+  {
+    "name": "Purbakhola",
+    "slug": "purbakhola",
+    "district": "Palpa",
+    "areaSqKm": 138.1,
+    "lat": 27.8239,
+    "lon": 83.7725
+  },
+  {
+    "name": "Purbichouki",
+    "slug": "purbichouki",
+    "district": "Doti",
+    "areaSqKm": 117.4,
+    "lat": 29.2692,
+    "lon": 81.0592
+  },
+  {
+    "name": "Putalibazar",
+    "slug": "putalibazar",
+    "district": "Syangja",
+    "areaSqKm": 147.2,
+    "lat": 28.0914,
+    "lon": 83.8846
+  },
+  {
+    "name": "Putha Uttanganga",
+    "slug": "putha-uttanganga",
+    "district": "Rukum East",
+    "areaSqKm": 560.3,
+    "lat": 28.6593,
+    "lon": 82.8078
+  },
+  {
+    "name": "Pyuthan",
+    "slug": "pyuthan",
+    "district": "Pyuthan",
+    "areaSqKm": 128.9,
+    "lat": 28.1275,
+    "lon": 82.8495
+  },
+  {
+    "name": "Raghuganga",
+    "slug": "raghuganga",
+    "district": "Myagdi",
+    "areaSqKm": 379.2,
+    "lat": 28.5359,
+    "lon": 83.5084
+  },
+  {
+    "name": "Rainadevi Chhahara",
+    "slug": "rainadevi-chhahara",
+    "district": "Palpa",
+    "areaSqKm": 175.9,
+    "lat": 27.8575,
+    "lon": 83.3483
+  },
+  {
+    "name": "Rainas",
+    "slug": "rainas",
+    "district": "Lamjung",
+    "areaSqKm": 72,
+    "lat": 28.1083,
+    "lon": 84.4919
+  },
+  {
+    "name": "Rajapur",
+    "slug": "rajapur",
+    "district": "Bardiya",
+    "areaSqKm": 126.9,
+    "lat": 28.431,
+    "lon": 81.1249
+  },
+  {
+    "name": "Rajbiraj",
+    "slug": "rajbiraj",
+    "district": "Saptari",
+    "areaSqKm": 55.2,
+    "lat": 26.5354,
+    "lon": 86.758
+  },
+  {
+    "name": "Rajdevi",
+    "slug": "rajdevi",
+    "district": "Rautahat",
+    "areaSqKm": 28.2,
+    "lat": 26.7812,
+    "lon": 85.3238
+  },
+  {
+    "name": "Rajgadh",
+    "slug": "rajgadh",
+    "district": "Saptari",
+    "areaSqKm": 47.8,
+    "lat": 26.5066,
+    "lon": 86.6733
+  },
+  {
+    "name": "Rajpur",
+    "slug": "rajpur",
+    "district": "Rautahat",
+    "areaSqKm": 31.4,
+    "lat": 26.8124,
+    "lon": 85.2581
+  },
+  {
+    "name": "Rajpur",
+    "slug": "rajpur",
+    "district": "Dang",
+    "areaSqKm": 577.1,
+    "lat": 27.8264,
+    "lon": 82.3554
+  },
+  {
+    "name": "Raksirang",
+    "slug": "raksirang",
+    "district": "Makwanpur",
+    "areaSqKm": 226.7,
+    "lat": 27.5907,
+    "lon": 84.8323
+  },
+  {
+    "name": "Ram Gopalpur",
+    "slug": "ram-gopalpur",
+    "district": "Mahottari",
+    "areaSqKm": 39.5,
+    "lat": 26.8107,
+    "lon": 85.7824
+  },
+  {
+    "name": "Ramaroshan",
+    "slug": "ramaroshan",
+    "district": "Achham",
+    "areaSqKm": 173.1,
+    "lat": 29.202,
+    "lon": 81.4142
+  },
+  {
+    "name": "Rambha",
+    "slug": "rambha",
+    "district": "Palpa",
+    "areaSqKm": 94.1,
+    "lat": 27.8683,
+    "lon": 83.6864
+  },
+  {
+    "name": "Ramdhuni",
+    "slug": "ramdhuni",
+    "district": "Sunsari",
+    "areaSqKm": 91.5,
+    "lat": 26.6925,
+    "lon": 87.1718
+  },
+  {
+    "name": "Ramechhap",
+    "slug": "ramechhap",
+    "district": "Ramechhap",
+    "areaSqKm": 202.3,
+    "lat": 27.3223,
+    "lon": 86.1261
+  },
+  {
+    "name": "Ramgram",
+    "slug": "ramgram",
+    "district": "Nawalparasi West",
+    "areaSqKm": 93.9,
+    "lat": 27.5271,
+    "lon": 83.648
+  },
+  {
+    "name": "Ramnagar",
+    "slug": "ramnagar",
+    "district": "Sarlahi",
+    "areaSqKm": 26.4,
+    "lat": 26.8389,
+    "lon": 85.3836
+  },
+  {
+    "name": "Ramprasad Rai",
+    "slug": "ramprasad-rai",
+    "district": "Bhojpur",
+    "areaSqKm": 158.1,
+    "lat": 27.0813,
+    "lon": 87.0305
+  },
+  {
+    "name": "Rampur",
+    "slug": "rampur",
+    "district": "Palpa",
+    "areaSqKm": 123.4,
+    "lat": 27.8564,
+    "lon": 83.8944
+  },
+  {
+    "name": "Rangeli",
+    "slug": "rangeli",
+    "district": "Morang",
+    "areaSqKm": 111.5,
+    "lat": 26.4891,
+    "lon": 87.4616
+  },
+  {
+    "name": "Rapti",
+    "slug": "rapti",
+    "district": "Chitawan",
+    "areaSqKm": 212.3,
+    "lat": 27.6497,
+    "lon": 84.6613
+  },
+  {
+    "name": "Rapti",
+    "slug": "rapti",
+    "district": "Dang",
+    "areaSqKm": 161,
+    "lat": 27.8695,
+    "lon": 82.7169
+  },
+  {
+    "name": "Rapti Sonari",
+    "slug": "rapti-sonari",
+    "district": "Banke",
+    "areaSqKm": 1040.9,
+    "lat": 28.0986,
+    "lon": 81.8745
+  },
+  {
+    "name": "Raskot",
+    "slug": "raskot",
+    "district": "Kalikot",
+    "areaSqKm": 59.7,
+    "lat": 29.2747,
+    "lon": 81.6442
+  },
+  {
+    "name": "Ratnanagar",
+    "slug": "ratnanagar",
+    "district": "Chitawan",
+    "areaSqKm": 68.7,
+    "lat": 27.6151,
+    "lon": 84.5105
+  },
+  {
+    "name": "Ratuwamai",
+    "slug": "ratuwamai",
+    "district": "Morang",
+    "areaSqKm": 141.7,
+    "lat": 26.4854,
+    "lon": 87.6121
+  },
+  {
+    "name": "Rautamai",
+    "slug": "rautamai",
+    "district": "Udayapur",
+    "areaSqKm": 203.8,
+    "lat": 26.975,
+    "lon": 86.6791
+  },
+  {
+    "name": "Rawa Besi",
+    "slug": "rawa-besi",
+    "district": "Khotang",
+    "areaSqKm": 97.3,
+    "lat": 27.2855,
+    "lon": 86.7269
+  },
+  {
+    "name": "Resunga",
+    "slug": "resunga",
+    "district": "Gulmi",
+    "areaSqKm": 83.8,
+    "lat": 28.0532,
+    "lon": 83.2538
+  },
+  {
+    "name": "Rhishing",
+    "slug": "rhishing",
+    "district": "Tanahu",
+    "areaSqKm": 215.1,
+    "lat": 27.9007,
+    "lon": 84.2258
+  },
+  {
+    "name": "Ribdikot",
+    "slug": "ribdikot",
+    "district": "Palpa",
+    "areaSqKm": 124.6,
+    "lat": 27.867,
+    "lon": 83.4526
+  },
+  {
+    "name": "Rohini",
+    "slug": "rohini",
+    "district": "Rupandehi",
+    "areaSqKm": 64.6,
+    "lat": 27.5013,
+    "lon": 83.5495
+  },
+  {
+    "name": "Rolpa",
+    "slug": "rolpa",
+    "district": "Rolpa",
+    "areaSqKm": 270.4,
+    "lat": 28.3295,
+    "lon": 82.6047
+  },
+  {
+    "name": "Rong",
+    "slug": "rong",
+    "district": "Ilam",
+    "areaSqKm": 154.5,
+    "lat": 26.8052,
+    "lon": 88.0632
+  },
+  {
+    "name": "Roshi",
+    "slug": "roshi",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 176.2,
+    "lat": 27.4684,
+    "lon": 85.6553
+  },
+  {
+    "name": "Rubi Valley",
+    "slug": "rubi-valley",
+    "district": "Dhading",
+    "areaSqKm": 424.5,
+    "lat": 28.2262,
+    "lon": 85.0824
+  },
+  {
+    "name": "Runtigadhi",
+    "slug": "runtigadhi",
+    "district": "Rolpa",
+    "areaSqKm": 232.6,
+    "lat": 28.1772,
+    "lon": 82.5129
+  },
+  {
+    "name": "Rupa",
+    "slug": "rupa",
+    "district": "Kaski",
+    "areaSqKm": 94.8,
+    "lat": 28.1447,
+    "lon": 84.1677
+  },
+  {
+    "name": "Rupani",
+    "slug": "rupani",
+    "district": "Saptari",
+    "areaSqKm": 56,
+    "lat": 26.6347,
+    "lon": 86.7423
+  },
+  {
+    "name": "Ruruchhetra",
+    "slug": "ruruchhetra",
+    "district": "Gulmi",
+    "areaSqKm": 67.4,
+    "lat": 27.9822,
+    "lon": 83.4237
+  },
+  {
+    "name": "Sabaila",
+    "slug": "sabaila",
+    "district": "Dhanusa",
+    "areaSqKm": 64.4,
+    "lat": 26.7937,
+    "lon": 86.0988
+  },
+  {
+    "name": "Sabhapokhari",
+    "slug": "sabhapokhari",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 221.5,
+    "lat": 27.4375,
+    "lon": 87.3558
+  },
+  {
+    "name": "Sainamaina",
+    "slug": "sainamaina",
+    "district": "Rupandehi",
+    "areaSqKm": 161.2,
+    "lat": 27.7064,
+    "lon": 83.3022
+  },
+  {
+    "name": "Saipal",
+    "slug": "saipal",
+    "district": "Bajhang",
+    "areaSqKm": 1465.1,
+    "lat": 29.8566,
+    "lon": 81.298
+  },
+  {
+    "name": "Sakela",
+    "slug": "sakela",
+    "district": "Khotang",
+    "areaSqKm": 79.8,
+    "lat": 27.1803,
+    "lon": 86.8731
+  },
+  {
+    "name": "Sakhuwa Nankarkatti",
+    "slug": "sakhuwa-nankarkatti",
+    "district": "Siraha",
+    "areaSqKm": 32.8,
+    "lat": 26.6281,
+    "lon": 86.4933
+  },
+  {
+    "name": "Sakhuwa Prasauni",
+    "slug": "sakhuwa-prasauni",
+    "district": "Parsa",
+    "areaSqKm": 74.3,
+    "lat": 27.1629,
+    "lon": 84.8172
+  },
+  {
+    "name": "Salpa Silichho",
+    "slug": "salpa-silichho",
+    "district": "Bhojpur",
+    "areaSqKm": 193,
+    "lat": 27.3846,
+    "lon": 86.9789
+  },
+  {
+    "name": "Sammarimai",
+    "slug": "sammarimai",
+    "district": "Rupandehi",
+    "areaSqKm": 50.8,
+    "lat": 27.384,
+    "lon": 83.309
+  },
+  {
+    "name": "Samsi",
+    "slug": "samsi",
+    "district": "Mahottari",
+    "areaSqKm": 21.6,
+    "lat": 26.8127,
+    "lon": 85.7352
+  },
+  {
+    "name": "Sandakpur",
+    "slug": "sandakpur",
+    "district": "Ilam",
+    "areaSqKm": 155.4,
+    "lat": 27.0472,
+    "lon": 87.9515
+  },
+  {
+    "name": "Sandhikharka",
+    "slug": "sandhikharka",
+    "district": "Arghakhanchi",
+    "areaSqKm": 129.4,
+    "lat": 27.9653,
+    "lon": 83.1524
+  },
+  {
+    "name": "Sangurigadhi",
+    "slug": "sangurigadhi",
+    "district": "Dhankuta",
+    "areaSqKm": 166,
+    "lat": 26.9008,
+    "lon": 87.2874
+  },
+  {
+    "name": "Sanibheri",
+    "slug": "sanibheri",
+    "district": "Rukum West",
+    "areaSqKm": 133.7,
+    "lat": 28.6695,
+    "lon": 82.3426
+  },
+  {
+    "name": "Sanni Tribeni",
+    "slug": "sanni-tribeni",
+    "district": "Kalikot",
+    "areaSqKm": 136.5,
+    "lat": 29.2645,
+    "lon": 81.5842
+  },
+  {
+    "name": "Sanphebagar",
+    "slug": "sanphebagar",
+    "district": "Achham",
+    "areaSqKm": 166.4,
+    "lat": 29.2591,
+    "lon": 81.1798
+  },
+  {
+    "name": "Saptakoshi",
+    "slug": "saptakoshi",
+    "district": "Saptari",
+    "areaSqKm": 60.1,
+    "lat": 26.7175,
+    "lon": 86.9336
+  },
+  {
+    "name": "Sarawal",
+    "slug": "sarawal",
+    "district": "Nawalparasi West",
+    "areaSqKm": 73.2,
+    "lat": 27.5091,
+    "lon": 83.7264
+  },
+  {
+    "name": "Sarkegad",
+    "slug": "sarkegad",
+    "district": "Humla",
+    "areaSqKm": 306.5,
+    "lat": 29.7899,
+    "lon": 81.8918
+  },
+  {
+    "name": "Sarumarani",
+    "slug": "sarumarani",
+    "district": "Pyuthan",
+    "areaSqKm": 158,
+    "lat": 27.9443,
+    "lon": 82.8388
+  },
+  {
+    "name": "Satyawoti",
+    "slug": "satyawoti",
+    "district": "Gulmi",
+    "areaSqKm": 115.9,
+    "lat": 28.0301,
+    "lon": 83.4703
+  },
+  {
+    "name": "Sayal",
+    "slug": "sayal",
+    "district": "Doti",
+    "areaSqKm": 122.5,
+    "lat": 29.3684,
+    "lon": 80.9712
+  },
+  {
+    "name": "Shadananda",
+    "slug": "shadananda",
+    "district": "Bhojpur",
+    "areaSqKm": 240.6,
+    "lat": 27.3372,
+    "lon": 87.1035
+  },
+  {
+    "name": "Shahid Lakhan",
+    "slug": "shahid-lakhan",
+    "district": "Gorkha",
+    "areaSqKm": 149,
+    "lat": 27.9279,
+    "lon": 84.639
+  },
+  {
+    "name": "Shahidbhumi",
+    "slug": "shahidbhumi",
+    "district": "Dhankuta",
+    "areaSqKm": 99.3,
+    "lat": 26.9595,
+    "lon": 87.2179
+  },
+  {
+    "name": "Shahidnagar",
+    "slug": "shahidnagar",
+    "district": "Dhanusa",
+    "areaSqKm": 57.3,
+    "lat": 26.7339,
+    "lon": 86.096
+  },
+  {
+    "name": "Shailung",
+    "slug": "shailung",
+    "district": "Dolakha",
+    "areaSqKm": 128.6,
+    "lat": 27.6146,
+    "lon": 85.9772
+  },
+  {
+    "name": "Shailyashikhar",
+    "slug": "shailyashikhar",
+    "district": "Darchula",
+    "areaSqKm": 117.5,
+    "lat": 29.7062,
+    "lon": 80.5745
+  },
+  {
+    "name": "Shambhunath",
+    "slug": "shambhunath",
+    "district": "Saptari",
+    "areaSqKm": 108.5,
+    "lat": 26.627,
+    "lon": 86.6728
+  },
+  {
+    "name": "Shankharapur",
+    "slug": "shankharapur",
+    "district": "Kathmandu",
+    "areaSqKm": 60.2,
+    "lat": 27.7539,
+    "lon": 85.5019
+  },
+  {
+    "name": "Shantinagar",
+    "slug": "shantinagar",
+    "district": "Dang",
+    "areaSqKm": 116,
+    "lat": 28.1779,
+    "lon": 82.1992
+  },
+  {
+    "name": "Sharada",
+    "slug": "sharada",
+    "district": "Salyan",
+    "areaSqKm": 198.2,
+    "lat": 28.388,
+    "lon": 82.1666
+  },
+  {
+    "name": "Shey Phoksundo",
+    "slug": "shey-phoksundo",
+    "district": "Dolpa",
+    "areaSqKm": 2453.7,
+    "lat": 29.373,
+    "lon": 83.0134
+  },
+  {
+    "name": "Shikhar",
+    "slug": "shikhar",
+    "district": "Doti",
+    "areaSqKm": 284.8,
+    "lat": 29.2445,
+    "lon": 80.8217
+  },
+  {
+    "name": "Shitaganga",
+    "slug": "shitaganga",
+    "district": "Arghakhanchi",
+    "areaSqKm": 610.4,
+    "lat": 27.8414,
+    "lon": 82.9877
+  },
+  {
+    "name": "Shivalaya",
+    "slug": "shivalaya",
+    "district": "Jajarkot",
+    "areaSqKm": 134.2,
+    "lat": 28.6914,
+    "lon": 81.9314
+  },
+  {
+    "name": "Shivanath",
+    "slug": "shivanath",
+    "district": "Baitadi",
+    "areaSqKm": 81.4,
+    "lat": 29.384,
+    "lon": 80.3489
+  },
+  {
+    "name": "Shivapuri",
+    "slug": "shivapuri",
+    "district": "Nuwakot",
+    "areaSqKm": 101.5,
+    "lat": 27.854,
+    "lon": 85.3677
+  },
+  {
+    "name": "Shivaraj",
+    "slug": "shivaraj",
+    "district": "Kapilbastu",
+    "areaSqKm": 284,
+    "lat": 27.6818,
+    "lon": 82.8538
+  },
+  {
+    "name": "Shivasatakshi",
+    "slug": "shivasatakshi",
+    "district": "Jhapa",
+    "areaSqKm": 145,
+    "lat": 26.6085,
+    "lon": 87.8117
+  },
+  {
+    "name": "Shuddhodhan",
+    "slug": "shuddhodhan",
+    "district": "Kapilbastu",
+    "areaSqKm": 91.7,
+    "lat": 27.5083,
+    "lon": 83.193
+  },
+  {
+    "name": "Shuklagandaki",
+    "slug": "shuklagandaki",
+    "district": "Tanahu",
+    "areaSqKm": 164.8,
+    "lat": 28.0612,
+    "lon": 84.0449
+  },
+  {
+    "name": "Shuklaphanta",
+    "slug": "shuklaphanta",
+    "district": "Kanchanpur",
+    "areaSqKm": 162.1,
+    "lat": 28.9256,
+    "lon": 80.3723
+  },
+  {
+    "name": "Shuva Kalika",
+    "slug": "shuva-kalika",
+    "district": "Kalikot",
+    "areaSqKm": 97.2,
+    "lat": 29.0802,
+    "lon": 81.6287
+  },
+  {
+    "name": "Siddha Kumakh",
+    "slug": "siddha-kumakh",
+    "district": "Salyan",
+    "areaSqKm": 89.3,
+    "lat": 28.4729,
+    "lon": 82.1742
+  },
+  {
+    "name": "Siddhalek",
+    "slug": "siddhalek",
+    "district": "Dhading",
+    "areaSqKm": 106.4,
+    "lat": 27.8467,
+    "lon": 84.8366
+  },
+  {
+    "name": "Siddharthanagar",
+    "slug": "siddharthanagar",
+    "district": "Rupandehi",
+    "areaSqKm": 36,
+    "lat": 27.507,
+    "lon": 83.4365
+  },
+  {
+    "name": "Siddhicharan",
+    "slug": "siddhicharan",
+    "district": "Okhaldhunga",
+    "areaSqKm": 167.7,
+    "lat": 27.3388,
+    "lon": 86.5288
+  },
+  {
+    "name": "Sidingba",
+    "slug": "sidingba",
+    "district": "Taplejung",
+    "areaSqKm": 205.3,
+    "lat": 27.3609,
+    "lon": 87.94
+  },
+  {
+    "name": "Sigas",
+    "slug": "sigas",
+    "district": "Baitadi",
+    "areaSqKm": 244.9,
+    "lat": 29.4498,
+    "lon": 80.7768
+  },
+  {
+    "name": "Silichong",
+    "slug": "silichong",
+    "district": "Sankhuwasabha",
+    "areaSqKm": 500.9,
+    "lat": 27.5823,
+    "lon": 87.0561
+  },
+  {
+    "name": "Simkot",
+    "slug": "simkot",
+    "district": "Humla",
+    "areaSqKm": 785.3,
+    "lat": 30.1361,
+    "lon": 81.9715
+  },
+  {
+    "name": "Simroungadh",
+    "slug": "simroungadh",
+    "district": "Bara",
+    "areaSqKm": 41.4,
+    "lat": 26.9001,
+    "lon": 85.1308
+  },
+  {
+    "name": "Simta",
+    "slug": "simta",
+    "district": "Surkhet",
+    "areaSqKm": 241.4,
+    "lat": 28.545,
+    "lon": 81.9435
+  },
+  {
+    "name": "Sinja",
+    "slug": "sinja",
+    "district": "Jumla",
+    "areaSqKm": 153.2,
+    "lat": 29.3419,
+    "lon": 82.0293
+  },
+  {
+    "name": "Siraha",
+    "slug": "siraha",
+    "district": "Siraha",
+    "areaSqKm": 94.1,
+    "lat": 26.6518,
+    "lon": 86.2156
+  },
+  {
+    "name": "Siranchowk",
+    "slug": "siranchowk",
+    "district": "Gorkha",
+    "areaSqKm": 121.7,
+    "lat": 28.0857,
+    "lon": 84.5857
+  },
+  {
+    "name": "Sirijanga",
+    "slug": "sirijanga",
+    "district": "Taplejung",
+    "areaSqKm": 479.4,
+    "lat": 27.4972,
+    "lon": 87.9661
+  },
+  {
+    "name": "Sisne",
+    "slug": "sisne",
+    "district": "Rukum East",
+    "areaSqKm": 327,
+    "lat": 28.7145,
+    "lon": 82.6481
+  },
+  {
+    "name": "Siyari",
+    "slug": "siyari",
+    "district": "Rupandehi",
+    "areaSqKm": 66.4,
+    "lat": 27.5702,
+    "lon": 83.3753
+  },
+  {
+    "name": "Solu Dhudhakunda",
+    "slug": "solu-dhudhakunda",
+    "district": "Solukhumbu",
+    "areaSqKm": 564.3,
+    "lat": 27.5728,
+    "lon": 86.5853
+  },
+  {
+    "name": "Sonama",
+    "slug": "sonama",
+    "district": "Mahottari",
+    "areaSqKm": 57.7,
+    "lat": 26.8664,
+    "lon": 85.7223
+  },
+  {
+    "name": "Soru",
+    "slug": "soru",
+    "district": "Mugu",
+    "areaSqKm": 365.5,
+    "lat": 29.6369,
+    "lon": 81.9686
+  },
+  {
+    "name": "Sotang",
+    "slug": "sotang",
+    "district": "Solukhumbu",
+    "areaSqKm": 102.8,
+    "lat": 27.5168,
+    "lon": 86.7752
+  },
+  {
+    "name": "Subarna",
+    "slug": "subarna",
+    "district": "Bara",
+    "areaSqKm": 36.8,
+    "lat": 26.9265,
+    "lon": 85.0599
+  },
+  {
+    "name": "Suddhodhan",
+    "slug": "suddhodhan",
+    "district": "Rupandehi",
+    "areaSqKm": 57.6,
+    "lat": 27.6142,
+    "lon": 83.3642
+  },
+  {
+    "name": "Sukhipur",
+    "slug": "sukhipur",
+    "district": "Siraha",
+    "areaSqKm": 54.7,
+    "lat": 26.6973,
+    "lon": 86.3569
+  },
+  {
+    "name": "Sunapati",
+    "slug": "sunapati",
+    "district": "Ramechhap",
+    "areaSqKm": 85,
+    "lat": 27.5071,
+    "lon": 85.8596
+  },
+  {
+    "name": "Sunawal",
+    "slug": "sunawal",
+    "district": "Nawalparasi West",
+    "areaSqKm": 173.6,
+    "lat": 27.6168,
+    "lon": 83.6642
+  },
+  {
+    "name": "Sunchhahari",
+    "slug": "sunchhahari",
+    "district": "Rolpa",
+    "areaSqKm": 277.6,
+    "lat": 28.3815,
+    "lon": 82.8286
+  },
+  {
+    "name": "Sundarbazar",
+    "slug": "sundarbazar",
+    "district": "Lamjung",
+    "areaSqKm": 72.1,
+    "lat": 28.1554,
+    "lon": 84.362
+  },
+  {
+    "name": "Sundarharaicha",
+    "slug": "sundarharaicha",
+    "district": "Morang",
+    "areaSqKm": 109.9,
+    "lat": 26.6591,
+    "lon": 87.3424
+  },
+  {
+    "name": "Sunil Smriti",
+    "slug": "sunil-smriti",
+    "district": "Rolpa",
+    "areaSqKm": 156.5,
+    "lat": 28.2773,
+    "lon": 82.7382
+  },
+  {
+    "name": "Sunkoshi",
+    "slug": "sunkoshi",
+    "district": "Okhaldhunga",
+    "areaSqKm": 143.6,
+    "lat": 27.2744,
+    "lon": 86.3665
+  },
+  {
+    "name": "Sunkoshi",
+    "slug": "sunkoshi",
+    "district": "Sindhuli",
+    "areaSqKm": 154.6,
+    "lat": 27.3803,
+    "lon": 85.8757
+  },
+  {
+    "name": "Sunkoshi",
+    "slug": "sunkoshi",
+    "district": "Sindhupalchok",
+    "areaSqKm": 72.8,
+    "lat": 27.7106,
+    "lon": 85.8095
+  },
+  {
+    "name": "Sunwarshi",
+    "slug": "sunwarshi",
+    "district": "Morang",
+    "areaSqKm": 106.1,
+    "lat": 26.4848,
+    "lon": 87.5374
+  },
+  {
+    "name": "Surma",
+    "slug": "surma",
+    "district": "Bajhang",
+    "areaSqKm": 270.3,
+    "lat": 29.6944,
+    "lon": 81.1471
+  },
+  {
+    "name": "Surnaya",
+    "slug": "surnaya",
+    "district": "Baitadi",
+    "areaSqKm": 124.2,
+    "lat": 29.5293,
+    "lon": 80.6136
+  },
+  {
+    "name": "Surunga",
+    "slug": "surunga",
+    "district": "Saptari",
+    "areaSqKm": 106.9,
+    "lat": 26.693,
+    "lon": 86.5476
+  },
+  {
+    "name": "Suryabinayak",
+    "slug": "suryabinayak",
+    "district": "Bhaktapur",
+    "areaSqKm": 42.4,
+    "lat": 27.647,
+    "lon": 85.4349
+  },
+  {
+    "name": "Suryagadhi",
+    "slug": "suryagadhi",
+    "district": "Nuwakot",
+    "areaSqKm": 49.1,
+    "lat": 27.9464,
+    "lon": 85.2356
+  },
+  {
+    "name": "Suryodaya",
+    "slug": "suryodaya",
+    "district": "Ilam",
+    "areaSqKm": 224.7,
+    "lat": 26.8982,
+    "lon": 88.0664
+  },
+  {
+    "name": "Susta",
+    "slug": "susta",
+    "district": "Nawalparasi West",
+    "areaSqKm": 91.2,
+    "lat": 27.4283,
+    "lon": 83.8432
+  },
+  {
+    "name": "Swamikartik Khapar",
+    "slug": "swamikartik-khapar",
+    "district": "Bajura",
+    "areaSqKm": 110.4,
+    "lat": 29.4238,
+    "lon": 81.7571
+  },
+  {
+    "name": "Sworgadwari",
+    "slug": "sworgadwari",
+    "district": "Pyuthan",
+    "areaSqKm": 224.7,
+    "lat": 28.1318,
+    "lon": 82.6947
+  },
+  {
+    "name": "Tadi",
+    "slug": "tadi",
+    "district": "Nuwakot",
+    "areaSqKm": 69.8,
+    "lat": 27.9657,
+    "lon": 85.3382
+  },
+  {
+    "name": "Talkot",
+    "slug": "talkot",
+    "district": "Bajhang",
+    "areaSqKm": 334.8,
+    "lat": 29.6846,
+    "lon": 81.2789
+  },
+  {
+    "name": "Tamakoshi",
+    "slug": "tamakoshi",
+    "district": "Dolakha",
+    "areaSqKm": 82.1,
+    "lat": 27.5435,
+    "lon": 86.1215
+  },
+  {
+    "name": "Tamankhola",
+    "slug": "tamankhola",
+    "district": "Baglung",
+    "areaSqKm": 178,
+    "lat": 28.4387,
+    "lon": 83.2148
+  },
+  {
+    "name": "Tanjakot",
+    "slug": "tanjakot",
+    "district": "Humla",
+    "areaSqKm": 159,
+    "lat": 29.7034,
+    "lon": 81.7494
+  },
+  {
+    "name": "Tansen",
+    "slug": "tansen",
+    "district": "Palpa",
+    "areaSqKm": 109.8,
+    "lat": 27.8672,
+    "lon": 83.5291
+  },
+  {
+    "name": "Tapli",
+    "slug": "tapli",
+    "district": "Udayapur",
+    "areaSqKm": 118.9,
+    "lat": 27.0849,
+    "lon": 86.5352
+  },
+  {
+    "name": "Tarakeshwor",
+    "slug": "tarakeshwor",
+    "district": "Kathmandu",
+    "areaSqKm": 34.9,
+    "lat": 27.7766,
+    "lon": 85.2879
+  },
+  {
+    "name": "Tarakeshwor",
+    "slug": "tarakeshwor",
+    "district": "Nuwakot",
+    "areaSqKm": 72.6,
+    "lat": 27.8825,
+    "lon": 85.0369
+  },
+  {
+    "name": "Tarakhola",
+    "slug": "tarakhola",
+    "district": "Baglung",
+    "areaSqKm": 129.5,
+    "lat": 28.3077,
+    "lon": 83.4134
+  },
+  {
+    "name": "Tatopani",
+    "slug": "tatopani",
+    "district": "Jumla",
+    "areaSqKm": 525.2,
+    "lat": 29.1326,
+    "lon": 82.1497
+  },
+  {
+    "name": "Temal",
+    "slug": "temal",
+    "district": "Kavrepalanchok",
+    "areaSqKm": 88.8,
+    "lat": 27.5114,
+    "lon": 85.7532
+  },
+  {
+    "name": "Temkemaiyum",
+    "slug": "temkemaiyum",
+    "district": "Bhojpur",
+    "areaSqKm": 173.1,
+    "lat": 27.2053,
+    "lon": 86.9606
+  },
+  {
+    "name": "Thaha",
+    "slug": "thaha",
+    "district": "Makwanpur",
+    "areaSqKm": 191.1,
+    "lat": 27.6455,
+    "lon": 85.0962
+  },
+  {
+    "name": "Thakre",
+    "slug": "thakre",
+    "district": "Dhading",
+    "areaSqKm": 96,
+    "lat": 27.7371,
+    "lon": 85.0635
+  },
+  {
+    "name": "Thakurbaba",
+    "slug": "thakurbaba",
+    "district": "Bardiya",
+    "areaSqKm": 104.4,
+    "lat": 28.4432,
+    "lon": 81.2872
+  },
+  {
+    "name": "Thalara",
+    "slug": "thalara",
+    "district": "Bajhang",
+    "areaSqKm": 105.3,
+    "lat": 29.451,
+    "lon": 80.9968
+  },
+  {
+    "name": "Thantikandh",
+    "slug": "thantikandh",
+    "district": "Dailekh",
+    "areaSqKm": 88.1,
+    "lat": 28.9929,
+    "lon": 81.5386
+  },
+  {
+    "name": "Thasang",
+    "slug": "thasang",
+    "district": "Mustang",
+    "areaSqKm": 289.6,
+    "lat": 28.6893,
+    "lon": 83.587
+  },
+  {
+    "name": "Thawang",
+    "slug": "thawang",
+    "district": "Rolpa",
+    "areaSqKm": 191.1,
+    "lat": 28.4596,
+    "lon": 82.7399
+  },
+  {
+    "name": "Thori",
+    "slug": "thori",
+    "district": "Parsa",
+    "areaSqKm": 128.7,
+    "lat": 27.3,
+    "lon": 84.6659
+  },
+  {
+    "name": "Thulibheri",
+    "slug": "thulibheri",
+    "district": "Dolpa",
+    "areaSqKm": 458.2,
+    "lat": 28.9563,
+    "lon": 82.8544
+  },
+  {
+    "name": "Thulung Dudhkoshi",
+    "slug": "thulung-dudhkoshi",
+    "district": "Solukhumbu",
+    "areaSqKm": 144.4,
+    "lat": 27.4276,
+    "lon": 86.7139
+  },
+  {
+    "name": "Tikapur",
+    "slug": "tikapur",
+    "district": "Kailali",
+    "areaSqKm": 118.1,
+    "lat": 28.4742,
+    "lon": 81.0821
+  },
+  {
+    "name": "Tila",
+    "slug": "tila",
+    "district": "Jumla",
+    "areaSqKm": 175.4,
+    "lat": 29.1863,
+    "lon": 81.9837
+  },
+  {
+    "name": "Tilagupha",
+    "slug": "tilagupha",
+    "district": "Kalikot",
+    "areaSqKm": 262.3,
+    "lat": 29.1474,
+    "lon": 81.8519
+  },
+  {
+    "name": "Tilathi Koiladi",
+    "slug": "tilathi-koiladi",
+    "district": "Saptari",
+    "areaSqKm": 32.9,
+    "lat": 26.491,
+    "lon": 86.8285
+  },
+  {
+    "name": "Tilottama",
+    "slug": "tilottama",
+    "district": "Rupandehi",
+    "areaSqKm": 126.2,
+    "lat": 27.6116,
+    "lon": 83.4887
+  },
+  {
+    "name": "Tinau",
+    "slug": "tinau",
+    "district": "Palpa",
+    "areaSqKm": 202,
+    "lat": 27.7671,
+    "lon": 83.4684
+  },
+  {
+    "name": "Tinpatan",
+    "slug": "tinpatan",
+    "district": "Sindhuli",
+    "areaSqKm": 280,
+    "lat": 27.1324,
+    "lon": 86.1331
+  },
+  {
+    "name": "Tirahut",
+    "slug": "tirahut",
+    "district": "Saptari",
+    "areaSqKm": 37.7,
+    "lat": 26.5924,
+    "lon": 86.8589
+  },
+  {
+    "name": "Tokha",
+    "slug": "tokha",
+    "district": "Kathmandu",
+    "areaSqKm": 17.1,
+    "lat": 27.7746,
+    "lon": 85.3327
+  },
+  {
+    "name": "Tribeni",
+    "slug": "tribeni",
+    "district": "Rolpa",
+    "areaSqKm": 205.3,
+    "lat": 28.2921,
+    "lon": 82.4828
+  },
+  {
+    "name": "Tribeni",
+    "slug": "tribeni",
+    "district": "Rukum West",
+    "areaSqKm": 85.5,
+    "lat": 28.5678,
+    "lon": 82.4274
+  },
+  {
+    "name": "Tribeni",
+    "slug": "tribeni",
+    "district": "Salyan",
+    "areaSqKm": 119,
+    "lat": 28.2862,
+    "lon": 82.1922
+  },
+  {
+    "name": "Tribeni",
+    "slug": "tribeni",
+    "district": "Bajura",
+    "areaSqKm": 170.1,
+    "lat": 29.3352,
+    "lon": 81.4286
+  },
+  {
+    "name": "Tripurasundari",
+    "slug": "tripurasundari",
+    "district": "Sindhupalchok",
+    "areaSqKm": 94.2,
+    "lat": 27.7484,
+    "lon": 85.9492
+  },
+  {
+    "name": "Tripurasundari",
+    "slug": "tripurasundari",
+    "district": "Dhading",
+    "areaSqKm": 84.4,
+    "lat": 28.0185,
+    "lon": 84.8683
+  },
+  {
+    "name": "Tripurasundari",
+    "slug": "tripurasundari",
+    "district": "Dolpa",
+    "areaSqKm": 393.5,
+    "lat": 29.0174,
+    "lon": 82.7616
+  },
+  {
+    "name": "Triyuga",
+    "slug": "triyuga",
+    "district": "Udayapur",
+    "areaSqKm": 546.6,
+    "lat": 26.8156,
+    "lon": 86.6656
+  },
+  {
+    "name": "Tulsipur",
+    "slug": "tulsipur",
+    "district": "Dang",
+    "areaSqKm": 384.5,
+    "lat": 28.1063,
+    "lon": 82.3186
+  },
+  {
+    "name": "Tumbewa",
+    "slug": "tumbewa",
+    "district": "Panchthar",
+    "areaSqKm": 117,
+    "lat": 26.9837,
+    "lon": 87.5677
+  },
+  {
+    "name": "Turmakhand",
+    "slug": "turmakhand",
+    "district": "Achham",
+    "areaSqKm": 231.8,
+    "lat": 28.8865,
+    "lon": 81.488
+  },
+  {
+    "name": "Udayapurgadhi",
+    "slug": "udayapurgadhi",
+    "district": "Udayapur",
+    "areaSqKm": 269.1,
+    "lat": 26.9146,
+    "lon": 86.5486
+  },
+  {
+    "name": "Umakunda",
+    "slug": "umakunda",
+    "district": "Ramechhap",
+    "areaSqKm": 451.4,
+    "lat": 27.6437,
+    "lon": 86.4458
+  },
+  {
+    "name": "Urlabari",
+    "slug": "urlabari",
+    "district": "Morang",
+    "areaSqKm": 74.4,
+    "lat": 26.6401,
+    "lon": 87.6273
+  },
+  {
+    "name": "Uttargaya",
+    "slug": "uttargaya",
+    "district": "Rasuwa",
+    "areaSqKm": 118.4,
+    "lat": 28.0709,
+    "lon": 85.1828
+  },
+  {
+    "name": "Varagung Muktichhetra",
+    "slug": "varagung-muktichhetra",
+    "district": "Mustang",
+    "areaSqKm": 886,
+    "lat": 28.8977,
+    "lon": 83.7477
+  },
+  {
+    "name": "Walling",
+    "slug": "walling",
+    "district": "Syangja",
+    "areaSqKm": 128.4,
+    "lat": 27.985,
+    "lon": 83.7682
+  },
+  {
+    "name": "Yamunamai",
+    "slug": "yamunamai",
+    "district": "Rautahat",
+    "areaSqKm": 16.7,
+    "lat": 26.8425,
+    "lon": 85.2874
+  },
+  {
+    "name": "Yangbarak",
+    "slug": "yangbarak",
+    "district": "Panchthar",
+    "areaSqKm": 207.6,
+    "lat": 27.3271,
+    "lon": 88.0289
+  },
+  {
+    "name": "Yasodhara",
+    "slug": "yasodhara",
+    "district": "Kapilbastu",
+    "areaSqKm": 67.6,
+    "lat": 27.4846,
+    "lon": 83.0557
+  }
+]
