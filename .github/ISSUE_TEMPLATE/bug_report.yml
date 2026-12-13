@@ -1,0 +1,68 @@
+name: Bug report
+description: Something on the site is broken, stale, missing or hard to understand.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please give the page link below. If a figure looks wrong and you have the official
+        document, use the Data correction form instead, it reaches verification fastest.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem is this?
+      options:
+        - Something is broken or will not load
+        - A figure looks wrong
+        - A report or page is missing or stale
+        - Something is hard to understand
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area of the site
+      options:
+        - Companies and financials
+        - Market and NEPSE
+        - Projects and procurement
+        - Leadership and parties
+        - Places, districts and palikas
+        - National map
+        - Economy
+        - Environment, weather and disasters
+        - News and calendar
+        - Something else / site-wide
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page where it happens
+      placeholder: https://drishti.bitnepal.net/
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to see?
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce (if it happens every time)
+      placeholder: "1. Open ... 2. Click ... 3. See ..."
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or links (optional)
+      description: You can also paste or upload images directly in the comment box after opening the issue.

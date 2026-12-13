@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest a page, dataset or improvement for Drishti.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area of the site
+      options:
+        - Companies and financials
+        - Market and NEPSE
+        - Projects and procurement
+        - Leadership and parties
+        - Places, districts and palikas
+        - National map
+        - Economy
+        - Environment, weather and disasters
+        - News and calendar
+        - Something else / site-wide
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Say which record or question you cannot answer today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should Drishti show or do?
+      placeholder: e.g. A page per district listing its national pride projects and their progress.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Example source or dataset (optional)
+      description: A publisher page or dataset Drishti could build this from.
+      placeholder: https://

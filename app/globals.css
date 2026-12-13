@@ -1065,6 +1065,24 @@ html::-webkit-scrollbar-thumb:hover {
   line-height: 1.6;
   color: var(--text-secondary);
 }
+.footer-report {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-top: .9rem;
+  border-radius: 4px;
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.footer-report:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-report:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .footer-links {
   display: flex;
   gap: 3rem;

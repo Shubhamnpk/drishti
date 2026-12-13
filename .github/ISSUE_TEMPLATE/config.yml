@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How Drishti sources its data
+    url: https://drishti.bitnepal.net/about#methodology
+    about: Read the methodology and coverage notes first. Your answer may already be there.
+  - name: Source registry
+    url: https://drishti.bitnepal.net/sources
+    about: Every publisher and endpoint Drishti uses, in one list.

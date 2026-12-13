@@ -1,0 +1,75 @@
+name: Data correction
+description: A figure on Drishti disagrees with its source document, or a published record is missing.
+title: "[Data correction] "
+labels: [data-correction]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A correction is fastest to verify when it comes with the official document.
+        If you do not have the document, say so in the last field and we will check with the publisher ourselves.
+  - type: input
+    id: page
+    attributes:
+      label: Page where the figure appears
+      description: Copy the Drishti URL so the exact page is never in doubt.
+      placeholder: https://drishti.bitnepal.net/companies/
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area of the site
+      options:
+        - Companies and financials
+        - Market and NEPSE
+        - Projects and procurement
+        - Leadership and parties
+        - Places, districts and palikas
+        - National map
+        - Economy
+        - Environment, weather and disasters
+        - News and calendar
+        - Something else / site-wide
+    validations:
+      required: true
+  - type: input
+    id: figure-shown
+    attributes:
+      label: Figure as shown on Drishti
+      placeholder: e.g. Net result 6.44 Crore (FY 2081/82)
+    validations:
+      required: true
+  - type: input
+    id: figure-correct
+    attributes:
+      label: Correct figure, if you know it
+      description: Leave blank if you are only flagging the figure for checking.
+      placeholder: e.g. Net result 6.44 Arba (FY 2081/82, audited annual report)
+  - type: input
+    id: period
+    attributes:
+      label: Reporting period
+      placeholder: e.g. FY 2082/83, Q2
+    validations:
+      required: true
+  - type: input
+    id: source-link
+    attributes:
+      label: Source document or publisher page
+      description: Link to the official report, filing or publisher page that shows the correct figure. Drishti credits the publisher, not the reporter.
+      placeholder: https://
+    validations:
+      required: true
+  - type: textarea
+    id: verified
+    attributes:
+      label: How did you check this?
+      description: One or two lines is enough, which document and which page or table.
+      placeholder: e.g. Annual report 2081/82, page 42, statement of profit or loss.
+  - type: input
+    id: reporter-name
+    attributes:
+      label: Your name for the correction note (optional)
+      description: Shown next to the correction on the page, if you want credit.
+      placeholder: e.g. Your name

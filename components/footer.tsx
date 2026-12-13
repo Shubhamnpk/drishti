@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowUp, ArrowUpRight, Tag } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, Bug, Tag } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { companies, projects, sources } from '@/lib/data'
 import { APP_VERSION } from '@/lib/site'
@@ -74,6 +74,17 @@ export function Footer() {
                 </span>
               ))}
             </div>
+            <a
+              className="footer-report"
+              href="https://github.com/Shubhamnpk/drishti/issues/new/choose"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Bug size={13} aria-hidden="true" />
+              Report a problem or a wrong figure
+              <ArrowUpRight size={11} aria-hidden="true" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
           </div>
 
           <div className="footer-links">
