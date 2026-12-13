@@ -176,6 +176,6 @@ async function fetchFuel(): Promise<CommodityPrices['fuel']> {
 
 export async function fetchCommodityPrices(): Promise<CommodityPrices> {
   const [metals, fuel] = await Promise.all([fetchMetals(), fetchFuel()])
-  if (!metals.gold.length && !metals.silver.length) return { ...emptyPrices(), fuel }
+  if (!metals.gold.length && !metals.silver.length) return { metals: emptyPrices().metals, fuel }
   return { metals, fuel }
 }

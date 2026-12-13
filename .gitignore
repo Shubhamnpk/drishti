@@ -33,3 +33,4 @@ docs/apis.md
 AGENTS.md
 build.log
 server.log
+components/document-preview-modal.tsx

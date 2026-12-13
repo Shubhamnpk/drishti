@@ -476,10 +476,12 @@ export function DocumentPreviewModal({
             </div>
           )}
 
-          {/* PDF Viewer */}
+          {/* PDF Viewer. sandbox="" keeps proxied upstream bytes in an opaque
+              origin with no script, navigation, or same-origin access. */}
           {!isImg && (
             <iframe
               src={proxyUrl}
+              sandbox=""
               title={title}
               onLoad={() => setLoading(false)}
               onError={() => {
