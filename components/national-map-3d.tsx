@@ -205,6 +205,9 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         pitchWithRotate: true,
         attributionControl: false,
         renderWorldCopies: false,
+        // Tiles are immutable content served with a day of Cache-Control. Skip
+        // the revalidation request on reload and let the cached copy stand.
+        refreshExpiredTiles: false,
         canvasContextAttributes: { antialias: true },
         fadeDuration: 0,
       })
@@ -231,7 +234,10 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         if (!map.getSource('atlas-dem')) {
           // 2D/3D merged: DEM exists but terrain casts no relief until the user tilts.
           // No terrain set and no DEM tiles while flat — cheaper and Google-Maps-like.
-          map.addSource('atlas-dem', { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: 15, attribution: 'Terrain tiles by Mapzen, hosted by AWS Open Data' })
+          // maxzoom 13: relief past that is sub-pixel at any usable pitch, and each
+          // deeper level quadruples the tiles fetched on a city zoom. Overzoom
+          // above 13 still carries the shape.
+          map.addSource('atlas-dem', { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: 13, attribution: 'Terrain tiles by Mapzen, hosted by AWS Open Data' })
           map.addLayer({ id: 'atlas-hillshade', type: 'hillshade', source: 'atlas-dem', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': 0.28, 'hillshade-shadow-color': '#263447', 'hillshade-highlight-color': '#fff8e8', 'hillshade-illumination-direction': 320 } })
         }
         const raster = rasterTiles(basemapRef.current, historyReleaseRef.current)
@@ -438,54 +444,102 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       // a dropped one, and it costs one canvas resize per gesture. Desktop at
       // DPR 1 never enters this path.
       const fullPixelRatio = Math.min(window.devicePixelRatio || 1, 2)
-      const dropPixelRatio = () => map.setPixelRatio(1)
-      const restorePixelRatio = () => map.setPixelRatio(fullPixelRatio)
+      // `setPixelRatio` resizes the canvas, which moves the camera and fires
+      // movestart/moveend synchronously. Calling it from those handlers without
+      // a guard re-enters until the stack dies, so ignore any move events our
+      // own ratio write causes.
+      let activePixelRatio = fullPixelRatio
+      let ratioWrite = false
+      const applyPixelRatio = (ratio: number) => {
+        if (ratioWrite || activePixelRatio === ratio) return
+        activePixelRatio = ratio
+        ratioWrite = true
+        map.setPixelRatio(ratio)
+        ratioWrite = false
+      }
+      const dropPixelRatio = () => {
+        if (ratioWrite) return
+        applyPixelRatio(1)
+      }
+      const restorePixelRatio = () => {
+        if (ratioWrite) return
+        applyPixelRatio(fullPixelRatio)
+      }
       if (fullPixelRatio >= 2) {
         map.on('movestart', dropPixelRatio)
         map.on('moveend', restorePixelRatio)
       }
-      // Predict the next zoom for whatever raster basemap is showing and warm a
-      // 4x4 block of imagery around the view centre into the HTTP cache once
-      // the map has settled, so zooming in finds most tiles already local. This
-      // is the "never wait at the new zoom" half of the Google Earth feel that
-      // MapLibre has no built-in option for. Bounded to 16 images per burst and
-      // 160 per session, deduped, and skipped on save-data connections.
+      // Predict where the view is going and warm those tiles into the HTTP cache
+      // once the map has settled, so zooming in finds most tiles already local.
+      // This is the "never wait at the new zoom" half of the Google Earth feel
+      // that MapLibre has no built-in option for.
+      //   - next zoom level over the visible viewport, not just the centre
+      //   - the ring of current-zoom tiles around the viewport, for pans
+      // Both hosts already send 24h Cache-Control, so the browser's own HTTP
+      // cache persists these across visits; a second CacheStorage copy would
+      // just double the bytes. Budget: 24 images per burst, 240 per session,
+      // deduped per session, cancelled on any gesture, skipped on save-data or
+      // 2G connections, and never past the raster source's real maxzoom.
       const imagePrefetched = new Set<string>()
       let imageTimer: number | null = null
+      const PREFETCH_PER_BURST = 24
+      const PREFETCH_PER_SESSION = 240
       const prefetchImageryTiles = () => {
         if (!alive) return
-        if (imagePrefetched.size > 160) return
-        const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+        if (imagePrefetched.size >= PREFETCH_PER_SESSION) return
+        const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
         if (connection?.saveData) return
+        if (connection?.effectiveType && /(^|-)2g$/.test(connection.effectiveType)) return
         const raster = rasterTiles(basemapRef.current, historyReleaseRef.current)
         const template = raster.tiles[0]
         if (raster.tiles.length !== 1) return
-        const z = Math.min(raster.maxzoom, Math.floor(map.getZoom()) + 1)
-        if (z < 1) return
-        const center = map.getCenter()
-        const [cx, cy] = mercTileXY(center.lng, center.lat, z)
-        const n = 2 ** z
-        let fetched = 0
-        for (let x = cx - 1; x <= cx + 2 && fetched < 16; x++) {
-          if (x < 0 || x >= n) continue
-          for (let y = cy - 1; y <= cy + 2 && fetched < 16; y++) {
-            if (y < 0 || y >= n) continue
-            const key = `${template}|${z}/${x}/${y}`
-            if (imagePrefetched.has(key)) continue
-            imagePrefetched.add(key)
-            fetched++
-            const img = new Image()
-            img.decoding = 'async'
-            img.onerror = () => { imagePrefetched.delete(key) }
-            img.src = template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))
+        const maxZ = raster.maxzoom
+        const bounds = map.getBounds()
+        const currentZ = Math.floor(map.getZoom())
+        let burst = 0
+        const warm = (z: number, west: number, south: number, east: number, north: number, cap: number) => {
+          if (z < 1 || z > maxZ || burst >= PREFETCH_PER_BURST) return
+          const limited = Math.min(cap, PREFETCH_PER_BURST - burst, PREFETCH_PER_SESSION - imagePrefetched.size)
+          if (limited <= 0) return
+          const [x0, y0] = mercTileXY(west, north, z)
+          const [x1, y1] = mercTileXY(east, south, z)
+          const n = 2 ** z
+          let fetched = 0
+          for (let x = x0; x <= x1 && fetched < limited; x++) {
+            if (x < 0 || x >= n) continue
+            for (let y = y0; y <= y1 && fetched < limited; y++) {
+              if (y < 0 || y >= n) continue
+              const key = `${template}|${z}/${x}/${y}`
+              if (imagePrefetched.has(key)) continue
+              imagePrefetched.add(key)
+              fetched++
+              burst++
+              const img = new Image()
+              img.decoding = 'async'
+              img.onerror = () => { imagePrefetched.delete(key) }
+              img.src = template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))
+            }
           }
         }
+        const w = bounds.getWest(), e = bounds.getEast(), s = bounds.getSouth(), n = bounds.getNorth()
+        // Next zoom level: the viewport shrinks by half, so two thirds of it is
+        // covered by the child tiles of the current view's central band.
+        warm(Math.min(maxZ, currentZ + 1), w, s, e, n, 16)
+        // Pan ring: the current viewport padded by a quarter on each side.
+        const padX = (e - w) * 0.25
+        const padY = (n - s) * 0.25
+        warm(Math.min(maxZ, currentZ), w - padX, s - padY, e + padX, n + padY, 8)
       }
       const scheduleImageryPrefetch = () => {
         if (imageTimer !== null) window.clearTimeout(imageTimer)
         imageTimer = window.setTimeout(() => { imageTimer = null; prefetchImageryTiles() }, 700)
       }
+      const cancelImageryPrefetch = () => {
+        if (imageTimer !== null) { window.clearTimeout(imageTimer); imageTimer = null }
+      }
       map.on('idle', scheduleImageryPrefetch)
+      map.on('movestart', cancelImageryPrefetch)
+      map.on('zoomstart', cancelImageryPrefetch)
       map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
       map.scrollZoom.setWheelZoomRate(1 / 420)
       map.on('error', (event: ErrorEvent) => {
@@ -511,6 +565,8 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         map.off('pitch', syncCameraLive)
         map.off('pitch', applyTiltedTerrain)
         map.off('idle', scheduleImageryPrefetch)
+        map.off('movestart', cancelImageryPrefetch)
+        map.off('zoomstart', cancelImageryPrefetch)
         if (fullPixelRatio >= 2) {
           map.off('movestart', dropPixelRatio)
           map.off('moveend', restorePixelRatio)
