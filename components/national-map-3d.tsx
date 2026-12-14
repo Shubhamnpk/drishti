@@ -85,6 +85,16 @@ function rasterTiles(basemap: Props['basemap'], historyRelease?: number | null):
   }
 }
 
+/** Web Mercator tile coordinates for a lng/lat at a whole zoom. */
+function mercTileXY(lng: number, lat: number, z: number): [number, number] {
+  const n = 2 ** z
+  const latRad = Math.max(-85.05, Math.min(85.05, lat)) * Math.PI / 180
+  return [
+    Math.floor((lng + 180) / 360 * n),
+    Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n),
+  ]
+}
+
 function offsetLngLat(lng: number, lat: number, bearing: number, distanceMeters: number): [number, number] {
   const angle = bearing * Math.PI / 180
   const latOffset = Math.cos(angle) * distanceMeters / 111_320
@@ -174,6 +184,9 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
     void import('maplibre-gl').then(maplibregl => {
       if (!alive || !containerRef.current) return
       maplibregl.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString())
+      // Spin the tile worker pool up now instead of paying worker startup on the
+      // first tile that arrives. Cheapest part of the 2026-12-14 research pass.
+      maplibregl.prewarm()
       const map = new maplibregl.Map({
         container: containerRef.current,
         style: { version: 8, sources: {}, layers: [] },
@@ -210,6 +223,11 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
           'fog-ground-blend': 0.28,
           'atmosphere-blend': 1,
         })
+        // Level of detail budget: at pitch the horizon tiles are a few pixels
+        // tall, so cap how many distinct zoom levels are drawn at once and how
+        // far the tile count can balloon over the flat-view count. Fewer tiles
+        // to fetch and build on the first tilt, and the horizon still reads.
+        map.setSourceTileLodParams(7, 3)
         if (!map.getSource('atlas-dem')) {
           // 2D/3D merged: DEM exists but terrain casts no relief until the user tilts.
           // No terrain set and no DEM tiles while flat — cheaper and Google-Maps-like.
@@ -232,7 +250,10 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         if (!map.getSource('atlas-pm25-heat')) map.addSource('atlas-pm25-heat', { type: 'geojson', data: { type: 'FeatureCollection', features: splitPoints('pm25') as never[] } })
         if (!map.getLayer('atlas-region-fill')) map.addLayer({ id: 'atlas-region-fill', type: 'fill', source: 'atlas-boundaries', filter: ['==', ['get', 'kind'], 'province'], paint: { 'fill-color': ['coalesce', ['get', 'color'], '#1c9b78'], 'fill-opacity': 0.09 } })
         if (!map.getLayer('atlas-region-line')) map.addLayer({ id: 'atlas-region-line', type: 'line', source: 'atlas-boundaries', paint: { 'line-color': ['coalesce', ['get', 'color'], '#0f766e'], 'line-width': ['case', ['==', ['get', 'selected'], true], 3, ['==', ['get', 'kind'], 'district'], 0.9, 1.1], 'line-opacity': ['case', ['==', ['get', 'kind'], 'district'], 0.72, 0.9] } })
-        if (!map.getSource('atlas-road-tiles')) map.addSource('atlas-road-tiles', { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: 'OpenFreeMap · © OpenStreetMap contributors' })
+        // `sparse` (experimental, MapLibre 6.17+) slices the nearest existing
+        // ancestor when a tile 404s, so a missing tile never leaves a hole at
+        // the edge of the pyramid.
+        if (!map.getSource('atlas-road-tiles')) map.addSource('atlas-road-tiles', { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: 'OpenFreeMap · © OpenStreetMap contributors', sparse: true })
         if (!map.getLayer('atlas-road-casing')) map.addLayer({ id: 'atlas-road-casing', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation', minzoom: 5, layout: { visibility: roadsRef.current ? 'visible' : 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1, 8, 2.2, 12, 4, 16, 7], 'line-opacity': 0.88 } })
         if (!map.getLayer('atlas-road-lines')) map.addLayer({ id: 'atlas-road-lines', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation', minzoom: 5, layout: { visibility: roadsRef.current ? 'visible' : 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'class'], ['motorway', 'trunk'], '#dc2626', 'primary', '#ea580c', ['secondary', 'tertiary'], '#ca8a04', '#475569'], 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.8, 8, 1.5, 12, 2.8, 16, 5], 'line-opacity': 0.98 } })
         if (!map.getLayer('atlas-rain-heat-layer')) map.addLayer({ id: 'atlas-rain-heat-layer', type: 'heatmap', source: 'atlas-rain-heat', maxzoom: 14, paint: { 'heatmap-weight': ['coalesce', ['get', 'intensity'], 0.1], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.65, 10, 1.4], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 18, 8, 32, 12, 46], 'heatmap-opacity': 0.72, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(56,189,248,0)', 0.2, '#38bdf8', 0.4, '#22c55e', 0.58, '#facc15', 0.75, '#f97316', 1, '#dc2626'] } })
@@ -412,6 +433,59 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       }
       map.on('rotate', syncCameraLive)
       map.on('pitch', syncCameraLive)
+      // Retina only: draw the moving frame at 1x and restore the full backing
+      // store the moment the gesture ends. A slightly soft frame mid-drag beats
+      // a dropped one, and it costs one canvas resize per gesture. Desktop at
+      // DPR 1 never enters this path.
+      const fullPixelRatio = Math.min(window.devicePixelRatio || 1, 2)
+      const dropPixelRatio = () => map.setPixelRatio(1)
+      const restorePixelRatio = () => map.setPixelRatio(fullPixelRatio)
+      if (fullPixelRatio >= 2) {
+        map.on('movestart', dropPixelRatio)
+        map.on('moveend', restorePixelRatio)
+      }
+      // Predict the next zoom for whatever raster basemap is showing and warm a
+      // 4x4 block of imagery around the view centre into the HTTP cache once
+      // the map has settled, so zooming in finds most tiles already local. This
+      // is the "never wait at the new zoom" half of the Google Earth feel that
+      // MapLibre has no built-in option for. Bounded to 16 images per burst and
+      // 160 per session, deduped, and skipped on save-data connections.
+      const imagePrefetched = new Set<string>()
+      let imageTimer: number | null = null
+      const prefetchImageryTiles = () => {
+        if (!alive) return
+        if (imagePrefetched.size > 160) return
+        const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+        if (connection?.saveData) return
+        const raster = rasterTiles(basemapRef.current, historyReleaseRef.current)
+        const template = raster.tiles[0]
+        if (raster.tiles.length !== 1) return
+        const z = Math.min(raster.maxzoom, Math.floor(map.getZoom()) + 1)
+        if (z < 1) return
+        const center = map.getCenter()
+        const [cx, cy] = mercTileXY(center.lng, center.lat, z)
+        const n = 2 ** z
+        let fetched = 0
+        for (let x = cx - 1; x <= cx + 2 && fetched < 16; x++) {
+          if (x < 0 || x >= n) continue
+          for (let y = cy - 1; y <= cy + 2 && fetched < 16; y++) {
+            if (y < 0 || y >= n) continue
+            const key = `${template}|${z}/${x}/${y}`
+            if (imagePrefetched.has(key)) continue
+            imagePrefetched.add(key)
+            fetched++
+            const img = new Image()
+            img.decoding = 'async'
+            img.onerror = () => { imagePrefetched.delete(key) }
+            img.src = template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))
+          }
+        }
+      }
+      const scheduleImageryPrefetch = () => {
+        if (imageTimer !== null) window.clearTimeout(imageTimer)
+        imageTimer = window.setTimeout(() => { imageTimer = null; prefetchImageryTiles() }, 700)
+      }
+      map.on('idle', scheduleImageryPrefetch)
       map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
       map.scrollZoom.setWheelZoomRate(1 / 420)
       map.on('error', (event: ErrorEvent) => {
@@ -423,6 +497,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       cleanup = () => {
         window.clearTimeout(loadingTimeout)
         window.clearTimeout(hintTimer)
+        if (imageTimer !== null) window.clearTimeout(imageTimer)
         if (cameraFrame !== null) window.cancelAnimationFrame(cameraFrame)
         anchorMarkerRef.current?.remove(); anchorMarkerRef.current = null
         containerRef.current?.removeEventListener('mousedown', onGestureDown, true)
@@ -435,6 +510,11 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         map.off('rotate', syncCameraLive)
         map.off('pitch', syncCameraLive)
         map.off('pitch', applyTiltedTerrain)
+        map.off('idle', scheduleImageryPrefetch)
+        if (fullPixelRatio >= 2) {
+          map.off('movestart', dropPixelRatio)
+          map.off('moveend', restorePixelRatio)
+        }
         map.remove()
       }
     }).catch(error => {
