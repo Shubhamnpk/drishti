@@ -208,6 +208,9 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         // Tiles are immutable content served with a day of Cache-Control. Skip
         // the revalidation request on reload and let the cached copy stand.
         refreshExpiredTiles: false,
+        // Keep more zoom levels in the in-memory tile cache, so zooming back out
+        // and then in again to where you were costs nothing instead of refetching.
+        maxTileCacheZoomLevels: 8,
         canvasContextAttributes: { antialias: true },
         fadeDuration: 0,
       })
@@ -450,15 +453,19 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       // own ratio write causes.
       let activePixelRatio = fullPixelRatio
       let ratioWrite = false
+      let lastRatioWrite = 0
       const applyPixelRatio = (ratio: number) => {
         if (ratioWrite || activePixelRatio === ratio) return
         activePixelRatio = ratio
+        lastRatioWrite = performance.now()
         ratioWrite = true
         map.setPixelRatio(ratio)
         ratioWrite = false
       }
       const dropPixelRatio = () => {
-        if (ratioWrite) return
+        // A move event we caused by resizing must not start the cycle again.
+        if (ratioWrite || activePixelRatio === 1) return
+        if (performance.now() - lastRatioWrite < 400) return
         applyPixelRatio(1)
       }
       const restorePixelRatio = () => {
@@ -540,6 +547,88 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       map.on('idle', scheduleImageryPrefetch)
       map.on('movestart', cancelImageryPrefetch)
       map.on('zoomstart', cancelImageryPrefetch)
+      // Terrain cold-starts: the terrarium host answers in roughly a second per
+      // tile from Nepal, and a tilt builds meshes from whatever has arrived, so
+      // the first tilt shows flat ground while it waits. Warm a 3x3 block at the
+      // current zoom once the map has been settled for a few seconds, so the
+      // first tilt renders relief from cache. Nine tiles is about 450 KB; skip
+      // it on save-data and 2G, and cap the session at 60.
+      const demPrefetched = new Set<string>()
+      let demTimer: number | null = null
+      const prefetchDemTiles = () => {
+        if (!alive) return
+        if (demPrefetched.size >= 60) return
+        const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+        if (connection?.saveData) return
+        if (connection?.effectiveType && /(^|-)2g$/.test(connection.effectiveType)) return
+        const z = Math.min(13, Math.max(1, Math.floor(map.getZoom()) + 1))
+        const center = map.getCenter()
+        const [cx, cy] = mercTileXY(center.lng, center.lat, z)
+        const n = 2 ** z
+        let fetched = 0
+        for (let x = cx - 1; x <= cx + 1 && fetched < 9; x++) {
+          if (x < 0 || x >= n) continue
+          for (let y = cy - 1; y <= cy + 1 && fetched < 9; y++) {
+            if (y < 0 || y >= n) continue
+            const key = `${DEM}|${z}/${x}/${y}`
+            if (demPrefetched.has(key)) continue
+            demPrefetched.add(key)
+            fetched++
+            const img = new Image()
+            img.onerror = () => { demPrefetched.delete(key) }
+            img.src = DEM
+              .replace('{z}', String(z))
+              .replace('{x}', String(x))
+              .replace('{y}', String(y))
+          }
+        }
+      }
+      const scheduleDemPrefetch = () => {
+        if (demTimer !== null) window.clearTimeout(demTimer)
+        demTimer = window.setTimeout(() => { demTimer = null; prefetchDemTiles() }, 3000)
+      }
+      map.on('idle', scheduleDemPrefetch)
+      map.on('pitchstart', prefetchDemTiles)
+      // Dev-only measurement: one console line per zoom with how long the painted
+      // frame took, how many tiles the gesture pulled and how many were served
+      // from cache. "Feels fast" is not data. Silent in production builds.
+      const TILE_HOST = /(arcgisonline|openfreemap|elevation-tiles-prod|opentopomap|tile\.openstreetmap)\./
+      const isTileRequest = (entry: PerformanceResourceTiming) =>
+        TILE_HOST.test(entry.name) && /\.(png|jpe?g|webp|pbf)(\?|$)/.test(entry.name)
+      let zoomStartAt = 0
+      let zoomFrom = 0
+      const markZoomStart = () => {
+        zoomStartAt = performance.now()
+        zoomFrom = map.getZoom()
+      }
+      const reportZoom = () => {
+        if (!zoomStartAt) return
+        const started = zoomStartAt
+        const from = zoomFrom
+        zoomStartAt = 0
+        const elapsed = Math.round(performance.now() - started)
+        const tiles = (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+          .filter(entry => entry.startTime >= started && isTileRequest(entry))
+        const bytes = tiles.reduce((sum, entry) => sum + (entry.transferSize || 0), 0)
+        const cached = tiles.filter(entry => entry.transferSize === 0 && entry.decodedBodySize > 0).length
+        console.info(`[atlas] z${from.toFixed(1)} -> z${map.getZoom().toFixed(1)} painted in ${elapsed} ms | ${tiles.length} tiles | ${Math.round(bytes / 1024)} KB | ${cached} from cache`)
+      }
+      if (process.env.NODE_ENV !== 'production') {
+        map.on('zoomstart', markZoomStart)
+        map.on('idle', reportZoom)
+        ;(window as unknown as Record<string, unknown>).__atlasPerf = () => {
+          const entries = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter(isTileRequest)
+          const bytes = entries.reduce((sum, entry) => sum + (entry.transferSize || 0), 0)
+          const cached = entries.filter(entry => entry.transferSize === 0 && entry.decodedBodySize > 0).length
+          return {
+            tileRequests: entries.length,
+            fromCache: cached,
+            networkBytes: bytes,
+            kilobytes: Math.round(bytes / 1024),
+            prefetchedThisSession: imagePrefetched.size,
+          }
+        }
+      }
       map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
       map.scrollZoom.setWheelZoomRate(1 / 420)
       map.on('error', (event: ErrorEvent) => {
@@ -552,6 +641,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         window.clearTimeout(loadingTimeout)
         window.clearTimeout(hintTimer)
         if (imageTimer !== null) window.clearTimeout(imageTimer)
+        if (demTimer !== null) window.clearTimeout(demTimer)
         if (cameraFrame !== null) window.cancelAnimationFrame(cameraFrame)
         anchorMarkerRef.current?.remove(); anchorMarkerRef.current = null
         containerRef.current?.removeEventListener('mousedown', onGestureDown, true)
@@ -567,6 +657,11 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         map.off('idle', scheduleImageryPrefetch)
         map.off('movestart', cancelImageryPrefetch)
         map.off('zoomstart', cancelImageryPrefetch)
+        map.off('idle', scheduleDemPrefetch)
+        map.off('pitchstart', prefetchDemTiles)
+        map.off('zoomstart', markZoomStart)
+        map.off('idle', reportZoom)
+        delete (window as unknown as Record<string, unknown>).__atlasPerf
         if (fullPixelRatio >= 2) {
           map.off('movestart', dropPixelRatio)
           map.off('moveend', restorePixelRatio)
