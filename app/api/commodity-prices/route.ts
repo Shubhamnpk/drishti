@@ -14,7 +14,7 @@ export async function GET() {
     return NextResponse.json(prices, { headers: cdnCache(1800) })
   } catch {
     return NextResponse.json(
-      { metals: { updatedAt: null, gold: [], silver: [], goldLatest: null, silverLatest: null, goldPrevious: null, silverPrevious: null }, fuel: { updatedAt: null, petrol: [], diesel: [], kerosene: [], lpg: [] } },
+      { metals: { updatedAt: null, gold: [], silver: [], acidGold: [], goldLatest: null, silverLatest: null, acidGoldLatest: null, goldPrevious: null, silverPrevious: null, acidGoldPrevious: null }, fuel: { updatedAt: null, petrol: [], diesel: [], kerosene: [], lpg: [] } },
       { status: 200, headers: cdnCache(300) },
     )
   }

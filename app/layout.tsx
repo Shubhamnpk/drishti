@@ -6,7 +6,6 @@ import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
 import { WebsiteStructuredData } from '@/components/website-structured-data'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
-import { PwaInstallPrompt } from '@/components/pwa-install-prompt'
 import { OG_IMAGE } from '@/lib/seo'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import './globals.css'
@@ -85,7 +84,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="antialiased">
         <WebsiteStructuredData />
         <ServiceWorkerRegister />
-        <PwaInstallPrompt />
         <ThemeProvider>
           <DocumentViewerProvider>
             <div className="app-shell">

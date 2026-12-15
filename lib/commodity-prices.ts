@@ -1,5 +1,5 @@
 /**
- * Everyday prices: gold and silver (FENEGOSIDA) plus fuel (Nepal Oil Corporation).
+ * Everyday prices: gold, acid gold and silver (FENEGOSIDA) plus fuel (Nepal Oil Corporation).
  *
  * Both are server-side only. The FENEGOSIDA site is a Vite SPA that calls
  * `api.fenegosida.org`; the office publishes one record per metal/weight per
@@ -21,6 +21,10 @@ const METAL_MONTHS = 12
 const GOLD = '\u0938\u0941\u0928'
 const SILVER = '\u091A\u093E\u0901\u0926\u0940'
 const TOLA = '\u0924\u094B\u0932\u093E'
+/** Acid-processed gold has its own rows, and since Dec 2026 they carry
+ *  placeholder rates (0, then 1). They must never overwrite the hallmarked
+ *  headline gold rate for the same date. */
+const ACID_GOLD = '\u0924\u0947\u091C\u093E\u092C\u0940'
 
 export type PricePoint = { date: string; value: number }
 
@@ -29,10 +33,13 @@ export type CommodityPrices = {
     updatedAt: string | null
     gold: PricePoint[]
     silver: PricePoint[]
+    acidGold: PricePoint[]
     goldLatest: number | null
     silverLatest: number | null
+    acidGoldLatest: number | null
     goldPrevious: number | null
     silverPrevious: number | null
+    acidGoldPrevious: number | null
   }
   fuel: {
     updatedAt: string | null
@@ -59,7 +66,7 @@ type FuelRow = {
 
 function emptyPrices(): CommodityPrices {
   return {
-    metals: { updatedAt: null, gold: [], silver: [], goldLatest: null, silverLatest: null, goldPrevious: null, silverPrevious: null },
+    metals: { updatedAt: null, gold: [], silver: [], acidGold: [], goldLatest: null, silverLatest: null, acidGoldLatest: null, goldPrevious: null, silverPrevious: null, acidGoldPrevious: null },
     fuel: { updatedAt: null, petrol: [], diesel: [], kerosene: [], lpg: [] },
   }
 }
@@ -98,13 +105,18 @@ async function getJson<T>(url: string, revalidate: number): Promise<T | null> {
   }
 }
 
-/** One dated series out of the flat FENEGOSIDA rows. */
-function metalSeries(rows: MetalRow[], metal: string): PricePoint[] {
+/** One dated series out of the flat FENEGOSIDA rows. The acid gold variant
+ *  gets its own series, kept apart from the hallmarked headline rate. */
+function metalSeries(rows: MetalRow[], metal: string, acidGold = false): PricePoint[] {
   const byDate = new Map<string, number>()
   for (const row of rows) {
     if (!row.rateType?.includes(metal) || !row.rateType.includes(TOLA)) continue
+    if (acidGold !== row.rateType.includes(ACID_GOLD)) continue
     const value = Number(row.baseRatePerGram)
     if (!Number.isFinite(value) || value <= 0) continue
+    // Acid rows carried placeholder rates (0, then 1) from Dec 2026. A real
+    // per-tola rate is six figures, so anything under 1000 is unpublished.
+    if (acidGold && value < 1000) continue
     byDate.set(String(row.todayDate).slice(0, 10), value)
   }
   return [...byDate.entries()]
@@ -122,20 +134,27 @@ async function fetchMetals(): Promise<CommodityPrices['metals']> {
 
   // The daily snapshot also carries yesterday's rate, which is a clean
   // "change since last revision" figure for the headline cards.
-  const todayGold = today?.find(row => row.rateType?.includes(GOLD) && row.rateType.includes(TOLA))
-  const todaySilver = today?.find(row => row.rateType?.includes(SILVER) && row.rateType.includes(TOLA))
+  const todayGold = today?.find(row => row.rateType?.includes(GOLD) && row.rateType.includes(TOLA) && !row.rateType.includes(ACID_GOLD))
+  const todaySilver = today?.find(row => row.rateType?.includes(SILVER) && row.rateType.includes(TOLA) && !row.rateType.includes(ACID_GOLD))
+  const todayAcidGold = today?.find(row => row.rateType?.includes(GOLD) && row.rateType.includes(TOLA) && row.rateType.includes(ACID_GOLD))
 
   const gold = metalSeries(rows, GOLD)
   const silver = metalSeries(rows, SILVER)
+  const acidGold = metalSeries(rows, GOLD, true)
+  const acidToday = todayAcidGold ? Number(todayAcidGold.todayBaseRatePerGram) : null
+  const acidYesterday = todayAcidGold ? Number(todayAcidGold.yestardayBaseRatePerGram) : null
 
   return {
     updatedAt: today?.length ? String(today[0].todayDate).slice(0, 10) : gold.at(-1)?.date ?? null,
     gold,
     silver,
+    acidGold,
     goldLatest: gold.at(-1)?.value ?? (todayGold ? Number(todayGold.todayBaseRatePerGram) : null),
     silverLatest: silver.at(-1)?.value ?? (todaySilver ? Number(todaySilver.todayBaseRatePerGram) : null),
+    acidGoldLatest: acidGold.at(-1)?.value ?? (acidToday != null && acidToday >= 1000 ? acidToday : null),
     goldPrevious: todayGold ? Number(todayGold.yestardayBaseRatePerGram) : null,
     silverPrevious: todaySilver ? Number(todaySilver.yestardayBaseRatePerGram) : null,
+    acidGoldPrevious: acidYesterday != null && acidYesterday >= 1000 ? acidYesterday : null,
   }
 }
 

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowUp, ArrowUpRight, Bug, Tag } from 'lucide-react'
 import { Logo } from '@/components/logo'
+import { AppDownloadButton } from '@/components/app-download-button'
 import { companies, projects, sources } from '@/lib/data'
 import { APP_VERSION } from '@/lib/site'
 
@@ -85,6 +86,7 @@ export function Footer() {
               <ArrowUpRight size={11} aria-hidden="true" />
               <span className="sr-only">(opens in a new tab)</span>
             </a>
+            <AppDownloadButton />
           </div>
 
           <div className="footer-links">
