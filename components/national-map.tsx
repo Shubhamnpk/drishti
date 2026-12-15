@@ -1053,8 +1053,9 @@ function FitHelper({ bbox, skipNextFit }: { bbox: [[number, number], [number, nu
   return null
 }
 
-/** Drill into a picked blockage: at national zoom the tiles carry no named alignment,
- *  so the road it sits on only becomes visible (and highlights) from z8 up. */
+/** Travel to a picked blockage: at national zoom the tiles carry no named alignment,
+ *  so the road it sits on only becomes visible (and highlights) from z8 up, and a
+ *  blockage picked from the highway card list may be anywhere in the country. */
 function RoadFocus({ road }: { road: BipadRoadBlock | null }) {
   const map = useMap()
   const last = useRef<number | null>(null)
@@ -1063,7 +1064,8 @@ function RoadFocus({ road }: { road: BipadRoadBlock | null }) {
     if (last.current === road.id) return
     last.current = road.id
     const [lon, lat] = road.point.coordinates
-    if (map.getZoom() < 8) map.flyTo([lat, lon], 9, { duration: 0.9 })
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) return
+    map.flyTo([lat, lon], Math.max(map.getZoom(), 11), { duration: 0.9 })
   }, [map, road])
   return null
 }
@@ -1138,6 +1140,27 @@ function pathDistanceM(pts: Pt[]): number {
   let total = 0
   for (let i = 1; i < pts.length; i++) total += haversineM(pts[i - 1], pts[i])
   return total
+}
+
+/** Published highway lengths live in the Wikipedia lead ("a 174-kilometre-long
+ *  highway"); the DoR log's chainage is too erratic to total a length from. */
+const hwLengthCache = new Map<string, string | null>()
+async function fetchHighwayLengthKm(name: string): Promise<string | null> {
+  const key = name.trim().toLowerCase()
+  if (!key) return null
+  if (hwLengthCache.has(key)) return hwLengthCache.get(key) ?? null
+  let found: string | null = null
+  try {
+    const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name)}`)
+    if (r.ok) {
+      const j = await r.json()
+      const text = String(j?.extract ?? '').slice(0, 900)
+      const m = text.match(/([\d,]+(?:\.\d+)?)\s*(?:-|–|—)?\s*kilometres?-long/i) ?? text.match(/([\d,]+(?:\.\d+)?)\s*km\s+long/i)
+      if (m) found = `${m[1]} km`
+    }
+  } catch { /* offline or no article: the card says not published */ }
+  hwLengthCache.set(key, found)
+  return found
 }
 
 /** Geodesic polygon area, m² (Chamberlain & Duquette spherical excess). */
@@ -1383,6 +1406,19 @@ export function NationalMap() {
   const [roadBlocks, setRoadBlocks] = useState<BipadRoadBlock[]>([])
   const [roadSel, setRoadSel] = useState<BipadRoadBlock | null>(null)
   const [highwaySel, setHighwaySel] = useState<{ ref: string; name?: string } | null>(null)
+  const [hwLength, setHwLength] = useState<{ key: string; text: string | null } | null>(null)
+  useEffect(() => {
+    const name = highwaySel?.name?.trim()
+    const ref = highwaySel?.ref?.trim()
+    if (!name && !ref) { setHwLength(null); return }
+    // Wikipedia titles are the road name ("Prithvi Highway"); a code-only
+    // pick has no name to look up until the card falls back to a log title.
+    if (!name) { setHwLength({ key: roadRefKey(ref), text: null }); return }
+    let dead = false
+    setHwLength({ key: roadRefKey(ref) || name.toLowerCase(), text: null })
+    void fetchHighwayLengthKm(name).then(text => { if (!dead) setHwLength({ key: roadRefKey(ref) || name.toLowerCase(), text }) })
+    return () => { dead = true }
+  }, [highwaySel?.ref, highwaySel?.name])
   const [incidents, setIncidents] = useState<BipadIncident[]>([])
   const [incidentSel, setIncidentSel] = useState<BipadIncident | null>(null)
   const [incidentExtra, setIncidentExtra] = useState<{ id: number; detail: BipadIncidentDetail | null; loss: BipadLoss | null; place: BipadIncidentPlace | null; loading: boolean } | null>(null)
@@ -1539,6 +1575,18 @@ export function NationalMap() {
   // round-trips exactly (2D is always flat, so there is nothing to carry over
   // in that direction beyond centre and zoom).
   const view3dRef = useRef({ pitch: 0, bearing: 0 })
+
+  // A picked blockage also travels: in 3D there is no RoadFocus (Leaflet-only),
+  // so fly the MapLibre camera to the blockage point, zoomed in enough for the
+  // highlighted alignment to read. Pitch and bearing stay as they are.
+  useEffect(() => {
+    if (mapMode !== '3d' || !roadSel?.point) return
+    const [lon, lat] = roadSel.point.coordinates
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) return
+    const m = map3dRef.current
+    if (!m) return
+    m.flyTo({ center: [lon, lat], zoom: Math.max(m.getZoom(), 11), duration: 1100 })
+  }, [roadSel?.id, mapMode])
 
   // 2D/3D switch keeps the same spot, same zoom, same position: read the live
   // camera off whichever map is on screen (settled React state can lag a
@@ -1848,11 +1896,18 @@ export function NationalMap() {
   const activeMunis = useMemo(() => (activeKey ? munis.filter(m => m.district === activeKey) : []), [munis, activeKey])
 
   // Resolve a palika picked from search once its geometry has loaded for the
-  // district (MuniFocus then flies to it).
+  // district (MuniFocus then flies to it in 2D; the 3D map gets the same
+  // bounds flight here, since MuniFocus only exists in the Leaflet tree).
   useEffect(() => {
     if (!pendingPalika) return
     const hit = activeMunis.find(m => normName(m.name) === normName(pendingPalika))
-    if (hit) { setMuniSel(hit); setPendingPalika(null) }
+    if (hit) {
+      setMuniSel(hit); setPendingPalika(null)
+      try {
+        const b = L.geoJSON(hit.feature as never).getBounds()
+        if (b.isValid()) map3dRef.current?.fitBounds([[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], { padding: 45, maxZoom: 13, pitch: 0, bearing: 0, duration: 800 })
+      } catch { /* geometry unusable: the search fly-to already framed it */ }
+    }
   }, [pendingPalika, activeMunis])
   const activeParks = useMemo(() => (activeKey ? parks.filter(m => m.district === activeKey) : []), [parks, activeKey])
   const displayParks = useMemo(() => {
@@ -2397,8 +2452,10 @@ export function NationalMap() {
   // Rain and PM2.5 are both whole-country washes, so only one can be on at a time:
   // switching either on switches the other off rather than stacking two quantities.
   const toggle = (k: keyof Layers) => {
-    // Indicator layers are temporarily supported only by the 2D renderer.
-    switchMapMode('2d')
+    // Roads are the one indicator the 3D renderer fully supports (lines,
+    // blockage dots, name/ref labels), so it stays put. Every other
+    // indicator (heat washes, quakes, hydro, projects...) still opens in 2D.
+    if (k !== 'roads') switchMapMode('2d')
     setLayers(l => {
       if (k === 'rain') return { ...l, rain: !l.rain, pm25: l.rain ? l.pm25 : false }
       if (k === 'pm25') return { ...l, pm25: !l.pm25, rain: l.pm25 ? l.rain : false }
@@ -2593,6 +2650,14 @@ export function NationalMap() {
       }
       return
     }
+    // Roads work in both renderers: a blockage dot or a highway label opens
+    // its card right here, no mode switch. Everything else below is 2D-only.
+    if (kind === 'highway') {
+      const [ref, name] = id.split('|')
+      if (ref || name) { setHighwaySel({ ref: ref || '', name: name || undefined }); setRoadSel(null) }
+      return
+    }
+    if (kind === 'road') { const r = roadBlocks.find(x => String(x.id) === id); if (r) { setRoadSel(r); setHighwaySel(null) } return }
     // The 3D indicator interactions are still being tuned; open their details
     // in the fully supported 2D view for now.
     switchMapMode('2d')
@@ -2602,7 +2667,6 @@ export function NationalMap() {
     if (kind === 'quake') { const q = [...quakes, ...yearQuakes, ...pastQuakes].find(x => String(x.id) === id); if (q) setQuakeSel(q); return }
     if (kind === 'weather') { const s = stations.find(x => String(x.id) === id); if (s) setStationSel(s); return }
     if (kind === 'incident') { const i = incidents.find(x => String(x.id) === id); if (i) setIncidentSel(i); return }
-    if (kind === 'road') { const r = roadBlocks.find(x => String(x.id) === id); if (r) { setRoadSel(r); setHighwaySel(null) }; return }
     if (kind === 'rain') { const g = rainStations.find(x => String(x.id) === id); if (g) setRainSel(g); return }
     if (kind === 'river') { const s = riverStations.find(x => String(x.id) === id); if (s) setRiverSel(s); return }
     if (kind === 'capital' && id.startsWith('district-')) {
@@ -2628,7 +2692,7 @@ export function NationalMap() {
   return (
     <>
       <div className="atlas-map">
-        {mapMode === '3d' && <NationalMap3D basemap={basemap} historyRelease={basemap === 'satellite' ? historyRelease : null} center={centerCoord} zoom={zoomLevel} initialPitch={view3dRef.current.pitch} initialBearing={view3dRef.current.bearing} bounds={fit} boundaries={atlasBoundaries} adminLabels={atlasAdminLabels} points={atlasPoints} roadsVisible={layers.roads} onSelect={selectAtlasFeature} onMove={(lat, lng, zoom) => { setCenterCoord({ lat, lng }); setZoomLevel(zoom) }} onReady={map => { map3dRef.current = map }} onFallback={() => switchMapMode('2d')} />}
+        {mapMode === '3d' && <NationalMap3D basemap={basemap} historyRelease={basemap === 'satellite' ? historyRelease : null} center={centerCoord} zoom={zoomLevel} initialPitch={view3dRef.current.pitch} initialBearing={view3dRef.current.bearing} bounds={fit} skipNextFit={skipNextRegionFit} boundaries={atlasBoundaries} adminLabels={atlasAdminLabels} points={atlasPoints} roadsVisible={layers.roads} selectedRoadRef={highwaySel?.ref || roadSel?.roadRefno || null} selectedRoadName={highwaySel?.name ?? null} onSelect={selectAtlasFeature} onMove={(lat, lng, zoom) => { setCenterCoord({ lat, lng }); setZoomLevel(zoom) }} onReady={map => { map3dRef.current = map }} onFallback={() => switchMapMode('2d')} />}
         {mapMode === '2d' && <MapContainer
           center={[centerCoord.lat, centerCoord.lng] as [number, number]}
           zoom={zoomLevel}
@@ -4044,15 +4108,22 @@ export function NationalMap() {
       {highwaySel && layers.roads && !roadSel && (() => {
         const hw = highwaySel.ref
         const key = roadRefKey(hw)
-        const rows = roadBlocks.filter(r => roadRefKey(r.roadRefno) === key)
+        const rows = key ? roadBlocks.filter(r => roadRefKey(r.roadRefno) === key) : []
         const active = rows.filter(roadBlocked)
         const closed = active.filter(roadClosed).length
         const partial = active.length - closed
         const names = new Map<string, number>()
         for (const r of active) if (r.title) names.set(r.title, (names.get(r.title) ?? 0) + 1)
-        const name = highwaySel.name ?? [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? `Highway ${hw}`
-        const hit = [...new Set(active.map(r => r.district).filter((x): x is number => typeof x === 'number'))]
-          .map(id => districts.find(d => d.id === id)?.name ?? `District ${id}`)
+        const name = highwaySel.name ?? [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? (hw ? `Highway ${hw}` : 'Road')
+        // Where it runs: the log's own route title ("Naubise-Mugling-Pokhara")
+        // plus every district the log has ever filed this highway under.
+        const routeNames = new Map<string, number>()
+        for (const r of rows) if (r.title) routeNames.set(r.title, (routeNames.get(r.title) ?? 0) + 1)
+        const routeTitle = [...routeNames.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+        const routeText = routeTitle ? routeTitle.replace(/\s*\([^)]*\)\s*$/, '').split('-').map(s => s.trim()).filter(Boolean).join(' → ') : null
+        const hit = [...new Set(rows.map(r => r.district).filter((x): x is number => typeof x === 'number'))]
+          .map(id => districts.find(d => d.id === id)?.name).filter((x): x is string => Boolean(x))
+        const lengthText = hwLength && hwLength.key === (key || (highwaySel.name ?? '').toLowerCase()) ? (hwLength.text ?? 'not published') : '…'
         const causes = new Map<string, number>()
         for (const r of active) if (r.closureReason) causes.set(r.closureReason, (causes.get(r.closureReason) ?? 0) + 1)
         const cause = [...causes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
@@ -4063,7 +4134,7 @@ export function NationalMap() {
           <div className="atlas-float atlas-station">
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
               <div>
-                <p className="eyebrow" style={{ margin: 0 }}>HIGHWAY · {hw}</p>
+                <p className="eyebrow" style={{ margin: 0 }}>HIGHWAY{hw ? ` · ${hw}` : ''}</p>
                 <strong style={{ fontSize: '.95rem', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{name}</strong>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: '.35rem', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.15rem .45rem', borderRadius: 99, background: `${closed ? '#dc2626' : partial ? '#f59e0b' : '#16a34a'}1f`, color: closed ? '#dc2626' : partial ? '#f59e0b' : '#16a34a' }}>
                   <span style={{ width: 6, height: 6, borderRadius: 99, background: closed ? '#dc2626' : partial ? '#f59e0b' : '#16a34a' }} />
@@ -4074,12 +4145,13 @@ export function NationalMap() {
             </div>
             <div style={{ marginTop: '.55rem', display: 'flex', flexDirection: 'column', gap: '.28rem', fontSize: '.66rem' }}>
               {([
+                ...(routeText ? [['Route', routeText] as [string, string]] : []),
+                ['Length', lengthText],
                 ['Live blocks', String(active.length)],
-                ['Events in log', `${rows.length} (last ~6 months)`],
-                ['Districts', hit.length ? `${hit.slice(0, 4).join(', ')}${hit.length > 4 ? ` +${hit.length - 4}` : ''}` : 'not given'],
+                ['Events in log', key ? `${rows.length} (last ~6 months)` : 'no log entry for this road'],
+                ['Runs through', hit.length ? `${hit.slice(0, 4).join(', ')}${hit.length > 4 ? ` +${hit.length - 4}` : ''}` : 'not given'],
                 ['Latest block', latest ?? 'not given'],
                 ['Main cause', cause ?? 'not recorded'],
-                ['Length', 'not published in this log'],
               ] as [string, string][]).map(([k, v]) => (
                 <div key={k} style={{ display: 'flex', gap: '.5rem', alignItems: 'baseline' }}>
                   <span style={{ width: 84, flexShrink: 0 }} className="text-tertiary">{k}</span>
@@ -4110,7 +4182,7 @@ export function NationalMap() {
               ━ {hw} alignment highlighted on the map
             </p>
             <p className="muted" style={{ fontSize: '.56rem', margin: '.35rem 0 0' }}>
-              DoR blockage log via BIPAD; alignment from OpenStreetMap. Blockage history covers roughly six months, so “live blocks” is a snapshot, not a road condition.
+              DoR blockage log via BIPAD; alignment from OpenStreetMap; length from Wikipedia where published. Blockage history covers roughly six months, so “live blocks” is a snapshot, not a road condition.
             </p>
           </div>
         )

@@ -25,10 +25,18 @@ type Props = {
   initialPitch?: number
   initialBearing?: number
   bounds: [[number, number], [number, number]] | null
+  /** Shared with the 2D FitHelper: when set, the next bounds change must not
+   *  move the camera (a pick handler is already flying it somewhere). */
+  skipNextFit?: { current: boolean }
   boundaries: Atlas3DFeature[]
   adminLabels: Atlas3DFeature[]
   points: Atlas3DFeature[]
   roadsVisible: boolean
+  /** Highway currently open in the card (label click or blockage dot): its
+   *  segments highlight and the rest of the roads dim. Ref wins, name is the
+   *  fallback for ref-less named roads. */
+  selectedRoadRef?: string | null
+  selectedRoadName?: string | null
   onSelect: (kind: string, id: string) => void
   onMove: (lat: number, lng: number, zoom: number) => void
   onReady: (map: MapLibreMap | null) => void
@@ -45,6 +53,46 @@ function labelInk(basemap: Props['basemap']) {
     return { text: '#ffffff', halo: 'rgba(9, 20, 33, .78)', haloWidth: 1.7, haloBlur: 0.4, selected: '#8df2cd' }
   }
   return { text: '#3c4a57', halo: 'rgba(255, 255, 255, .92)', haloWidth: 1.8, haloBlur: 0.25, selected: '#0a6b52' }
+}
+
+/** Ref spellings OSM tiles and the DoR log disagree on: "NH03", "NH3", "NH 3". */
+function roadRefVariants(ref: string): string[] {
+  const out = new Set<string>()
+  for (const part of ref.split(';')) {
+    const raw = part.trim()
+    if (!raw) continue
+    out.add(raw)
+    out.add(raw.replace(/\s+/g, ''))
+    const m = raw.replace(/\s+/g, '').match(/^NH0*(\d+)$/i)
+    if (m) { out.add(`NH${m[1]}`); out.add(`NH${m[1].padStart(2, '0')}`) }
+  }
+  return [...out]
+}
+
+/** Highlight the selected highway and dim every other road. The bright layer
+ *  rides on transportation_name (where ref lives, same trick as the 2D
+ *  OsmRoads highlight); the base casing/lines dim by opacity case. */
+function applyRoadSelection(map: MapLibreMap, ref: string | null | undefined, name: string | null | undefined, roadsVisible: boolean) {
+  const parts: unknown[] = []
+  for (const v of roadRefVariants(ref ?? '')) {
+    parts.push(['>=', ['index-of', v, ['coalesce', ['get', 'ref'], '']], 0])
+  }
+  if (name) {
+    parts.push(['==', ['coalesce', ['get', 'name'], ''], name])
+    parts.push(['==', ['coalesce', ['get', 'name_en'], ''], name])
+  }
+  const match = parts.length ? ['any', ...parts] : null
+  const clone = () => JSON.parse(JSON.stringify(match)) as unknown
+  try {
+    for (const id of ['atlas-road-selected', 'atlas-road-selected-glow']) {
+      if (!map.getLayer(id)) continue
+      map.setFilter(id, (match ?? ['==', ['get', 'class'], '__none__']) as never)
+      map.setLayoutProperty(id, 'visibility', roadsVisible && match ? 'visible' : 'none')
+    }
+    if (map.getLayer('atlas-road-lines')) map.setPaintProperty('atlas-road-lines', 'line-opacity', match ? ['case', clone() as never, 0.98, 0.15] : 0.98)
+    if (map.getLayer('atlas-road-casing')) map.setPaintProperty('atlas-road-casing', 'line-opacity', match ? ['case', clone() as never, 0.9, 0.28] : 0.88)
+    if (map.getLayer('atlas-road-labels')) map.setPaintProperty('atlas-road-labels', 'text-opacity', match ? ['case', clone() as never, 1, 0.35] : 1)
+  } catch { /* style mid-swap: the effect re-runs on the next selection change */ }
 }
 
 // MapLibre v6 needs a real WebGL2 context — test one offscreen canvas first so a
@@ -131,7 +179,7 @@ function CompassDial({ size, bearing }: { size: number; bearing: number }) {
   )
 }
 
-export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPitch = 0, initialBearing = 0, bounds, boundaries, adminLabels, points, roadsVisible, onSelect, onMove, onReady, onFallback }: Props) {
+export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPitch = 0, initialBearing = 0, bounds, skipNextFit, boundaries, adminLabels, points, roadsVisible, selectedRoadRef, selectedRoadName, onSelect, onMove, onReady, onFallback }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const [initError, setInitError] = useState<'webgl2' | 'load' | null>(null)
@@ -165,6 +213,10 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
   const basemapRef = useRef(basemap)
   const historyReleaseRef = useRef(historyRelease)
   const roadsRef = useRef(roadsVisible)
+  const selRoadRef = useRef(selectedRoadRef)
+  const selRoadNameRef = useRef(selectedRoadName)
+  selRoadRef.current = selectedRoadRef
+  selRoadNameRef.current = selectedRoadName
   boundariesRef.current = boundaries
   adminLabelsRef.current = adminLabels
   pointsRef.current = points
@@ -189,7 +241,9 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       maplibregl.prewarm()
       const map = new maplibregl.Map({
         container: containerRef.current,
-        style: { version: 8, sources: {}, layers: [] },
+        // Glyphs were missing entirely, so no text layer could ever draw.
+        // OpenFreeMap hosts Noto Sans under this URL pattern.
+        style: { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: {}, layers: [] },
         center: [center.lng, center.lat],
         zoom,
         pitch: initialPitch,
@@ -265,20 +319,38 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         if (!map.getSource('atlas-road-tiles')) map.addSource('atlas-road-tiles', { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: 'OpenFreeMap · © OpenStreetMap contributors', sparse: true })
         if (!map.getLayer('atlas-road-casing')) map.addLayer({ id: 'atlas-road-casing', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation', minzoom: 5, layout: { visibility: roadsRef.current ? 'visible' : 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1, 8, 2.2, 12, 4, 16, 7], 'line-opacity': 0.88 } })
         if (!map.getLayer('atlas-road-lines')) map.addLayer({ id: 'atlas-road-lines', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation', minzoom: 5, layout: { visibility: roadsRef.current ? 'visible' : 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'class'], ['motorway', 'trunk'], '#dc2626', 'primary', '#ea580c', ['secondary', 'tertiary'], '#ca8a04', '#475569'], 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.8, 8, 1.5, 12, 2.8, 16, 5], 'line-opacity': 0.98 } })
+        // Road names ride along the line, like the 2D ref chips: the
+        // transportation_name layer carries name/ref, so labels cost no extra
+        // data. Major classes only; minor streets would drown the view.
+        if (!map.getLayer('atlas-road-labels')) {
+          const roadInk = labelInk(basemapRef.current)
+          map.addLayer({ id: 'atlas-road-labels', type: 'symbol', source: 'atlas-road-tiles', 'source-layer': 'transportation_name', minzoom: 11, filter: ['any', ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'], true, false], ['has', 'ref']], layout: { visibility: roadsRef.current ? 'visible' : 'none', 'symbol-placement': 'line-center', 'text-rotation-alignment': 'map', 'text-field': ['coalesce', ['get', 'name_en'], ['get', 'name'], ['get', 'ref'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10, 14, 12] }, paint: { 'text-color': roadInk.text, 'text-halo-color': roadInk.halo, 'text-halo-width': 1.4, 'text-halo-blur': 0.3 } })
+        }
+        // Selected-highway highlight, painted over the base roads when a
+        // highway card is open (see applyRoadSelection): a soft wide glow
+        // under a solid amber core reads at a glance, even on satellite.
+        if (!map.getLayer('atlas-road-selected-glow')) map.addLayer({ id: 'atlas-road-selected-glow', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation_name', layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f59e0b', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 7, 8, 10, 12, 15, 16, 22], 'line-opacity': 0.32, 'line-blur': 2 } })
+        if (!map.getLayer('atlas-road-selected')) map.addLayer({ id: 'atlas-road-selected', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation_name', layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f59e0b', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 2.5, 8, 4, 12, 6.5, 16, 10], 'line-opacity': 1 } })
         if (!map.getLayer('atlas-rain-heat-layer')) map.addLayer({ id: 'atlas-rain-heat-layer', type: 'heatmap', source: 'atlas-rain-heat', maxzoom: 14, paint: { 'heatmap-weight': ['coalesce', ['get', 'intensity'], 0.1], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.65, 10, 1.4], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 18, 8, 32, 12, 46], 'heatmap-opacity': 0.72, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(56,189,248,0)', 0.2, '#38bdf8', 0.4, '#22c55e', 0.58, '#facc15', 0.75, '#f97316', 1, '#dc2626'] } })
         if (!map.getLayer('atlas-pm25-heat-layer')) map.addLayer({ id: 'atlas-pm25-heat-layer', type: 'heatmap', source: 'atlas-pm25-heat', maxzoom: 14, paint: { 'heatmap-weight': ['coalesce', ['get', 'intensity'], 0.1], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.7, 10, 1.5], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 20, 8, 34, 12, 48], 'heatmap-opacity': 0.76, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(34,197,94,0)', 0.2, '#22c55e', 0.4, '#facc15', 0.58, '#f97316', 0.75, '#ef4444', 1, '#7e22ce'] } })
         if (!map.getLayer('atlas-rain-point-markers')) map.addLayer({ id: 'atlas-rain-point-markers', type: 'circle', source: 'atlas-rain-heat', paint: { 'circle-color': ['coalesce', ['get', 'color'], '#38bdf8'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 4.5, 14, 6], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': 0.94 } })
         if (!map.getLayer('atlas-pm25-point-markers')) map.addLayer({ id: 'atlas-pm25-point-markers', type: 'circle', source: 'atlas-pm25-heat', paint: { 'circle-color': ['coalesce', ['get', 'color'], '#22c55e'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 4.5, 14, 6], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': 0.94 } })
         if (!map.getLayer('atlas-clusters')) map.addLayer({ id: 'atlas-clusters', type: 'circle', source: 'atlas-points', filter: ['has', 'point_count'], paint: { 'circle-color': '#0d7c5f', 'circle-opacity': 0.9, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 15, 20, 19, 100, 23, 500, 28] } })
-        if (!map.getLayer('atlas-cluster-count')) map.addLayer({ id: 'atlas-cluster-count', type: 'symbol', source: 'atlas-points', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 11, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } })
+        if (!map.getLayer('atlas-cluster-count')) map.addLayer({ id: 'atlas-cluster-count', type: 'symbol', source: 'atlas-points', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } })
         if (!map.getLayer('atlas-points-layer')) map.addLayer({ id: 'atlas-points-layer', type: 'circle', source: 'atlas-points', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['coalesce', ['get', 'color'], '#2563eb'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['coalesce', ['get', 'size'], 4], 12, ['+', ['coalesce', ['get', 'size'], 4], 2]], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-opacity': 0.94 } })
         // Keep roads legible above translucent heat layers, with station dots and
         // the rest of the selectable feature markers rendered over the roads.
         if (map.getLayer('atlas-road-casing') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-casing', 'atlas-rain-point-markers')
         if (map.getLayer('atlas-road-lines') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-lines', 'atlas-rain-point-markers')
         const ink = labelInk(basemapRef.current)
-        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 10, 13, 11.5], 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-allow-overlap': false, 'text-padding': 8, 'text-letter-spacing': 0.01 }, paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
-        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, layout: { 'text-field': ['get', 'itemId'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9.5, 9, 11, 13, 12.5], 'text-font': ['Arial'], 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 9, 'text-letter-spacing': 0.04, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], ink.selected, ink.text], 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
+        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 10, 13, 11.5], 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-allow-overlap': false, 'text-padding': 8, 'text-letter-spacing': 0.01 }, paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
+        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, layout: { 'text-field': ['get', 'itemId'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9.5, 9, 11, 13, 12.5], 'text-font': ['Noto Sans Regular'], 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 9, 'text-letter-spacing': 0.04, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], ink.selected, ink.text], 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
+        // The casing/lines were moved up over the heat markers earlier, which
+        // left them painting over the road labels. Labels go back on top.
+        if (map.getLayer('atlas-road-labels') && map.getLayer('atlas-labels')) map.moveLayer('atlas-road-labels', 'atlas-labels')
+        if (map.getLayer('atlas-road-selected-glow') && map.getLayer('atlas-road-labels')) map.moveLayer('atlas-road-selected-glow', 'atlas-road-labels')
+        if (map.getLayer('atlas-road-selected') && map.getLayer('atlas-road-labels')) map.moveLayer('atlas-road-selected', 'atlas-road-labels')
+        applyRoadSelection(map, selRoadRef.current, selRoadNameRef.current, roadsRef.current)
         map.on('click', 'atlas-clusters', event => {
           const cluster = event.features?.[0]
           const clusterId = Number(cluster?.properties?.cluster_id)
@@ -327,6 +399,18 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         })
         map.on('mouseenter', 'atlas-admin-labels', () => { map.getCanvas().style.cursor = 'pointer' })
         map.on('mouseleave', 'atlas-admin-labels', () => { map.getCanvas().style.cursor = '' })
+        // Any road label opens the highway card: ref when the road carries a
+        // code (NH03), name-only otherwise. The parent highlights the picked
+        // road and dims the rest.
+        map.on('click', 'atlas-road-labels', (event: MapLayerMouseEvent) => {
+          event.preventDefault()
+          const f = event.features?.[0]
+          const ref = String(f?.properties?.ref ?? '')
+          const name = String(f?.properties?.name_en ?? f?.properties?.name ?? '')
+          if (ref || name) onSelectRef.current('highway', `${ref}|${name}`)
+        })
+        map.on('mouseenter', 'atlas-road-labels', () => { map.getCanvas().style.cursor = 'pointer' })
+        map.on('mouseleave', 'atlas-road-labels', () => { map.getCanvas().style.cursor = '' })
         map.on('mouseenter', 'atlas-points-layer', () => { map.getCanvas().style.cursor = 'pointer' })
         map.on('mouseleave', 'atlas-points-layer', () => { map.getCanvas().style.cursor = '' })
         for (const layerId of ['atlas-rain-point-markers', 'atlas-pm25-point-markers']) {
@@ -694,7 +778,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
     }
     // Labels flip ink with the basemap so they never sink into the tiles.
     const ink = labelInk(basemap)
-    for (const id of ['atlas-labels', 'atlas-admin-labels']) {
+    for (const id of ['atlas-labels', 'atlas-admin-labels', 'atlas-road-labels']) {
       if (!map.getLayer(id)) continue
       map.setPaintProperty(id, 'text-halo-color', ink.halo)
       map.setPaintProperty(id, 'text-halo-width', ink.haloWidth)
@@ -707,10 +791,15 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
 
   useEffect(() => {
     const map = mapRef.current
-    for (const id of ['atlas-road-casing', 'atlas-road-lines']) {
+    for (const id of ['atlas-road-casing', 'atlas-road-lines', 'atlas-road-labels']) {
       if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', roadsVisible ? 'visible' : 'none')
     }
   }, [roadsVisible])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (map) applyRoadSelection(map, selectedRoadRef, selectedRoadName, roadsVisible)
+  }, [selectedRoadRef, selectedRoadName, roadsVisible])
 
   useEffect(() => {
     const source = mapRef.current?.getSource('atlas-boundaries') as GeoJSONSource | undefined
@@ -736,11 +825,15 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
     const key = `${bounds[0][0]},${bounds[0][1]},${bounds[1][0]},${bounds[1][1]}`
     if (lastBoundsKeyRef.current === key) return
     lastBoundsKeyRef.current = key
+    // A pick handler already owns the camera (search fly-to, a district or
+    // palika fit of its own, zoom drill-down): stay put. Same contract the
+    // 2D FitHelper honors through this shared flag.
+    if (skipNextFit?.current) { skipNextFit.current = false; return }
     // Mount (or a mode switch remount): the camera already sits at the carried
     // over centre/zoom, so framing the bounds would yank the view.
     if (!mapRef.current) return
     mapRef.current.fitBounds([[bounds[0][1], bounds[0][0]], [bounds[1][1], bounds[1][0]]], { padding: 70, maxZoom: 12, duration: 900 })
-  }, [bounds])
+  }, [bounds, skipNextFit])
 
   // jumpTo keeps the slider in exact sync with the camera; easing per tick
   // rubber-bands. With an anchor, the camera centers on it: tilt pivots there.
