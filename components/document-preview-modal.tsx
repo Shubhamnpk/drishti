@@ -476,12 +476,17 @@ export function DocumentPreviewModal({
             </div>
           )}
 
-          {/* PDF Viewer. sandbox="" keeps proxied upstream bytes in an opaque
-              origin with no script, navigation, or same-origin access. */}
+          {/* PDF Viewer. Deliberately no sandbox attribute: browsers block
+              their built-in PDF viewers (Chrome/Edge plugin, Firefox pdf.js)
+              inside a fully sandboxed frame, which rendered every document
+              blank with a blocked-plugin icon. Safety instead comes from the
+              /api/pdf proxy: https-only *.gov.np and NEPSE host allowlist,
+              per-hop redirect revalidation, a PDF/raster content-type
+              allowlist with the type forced on the response, and nosniff,
+              so upstream bytes cannot execute as HTML in this origin. */}
           {!isImg && (
             <iframe
               src={proxyUrl}
-              sandbox=""
               title={title}
               onLoad={() => setLoading(false)}
               onError={() => {
