@@ -430,19 +430,41 @@ const OKF_PROVINCE_NUM_TO_SLUG: Record<number, string> = {
   1: 'koshi', 2: 'madhesh', 3: 'bagmati', 4: 'gandaki', 5: 'lumbini', 6: 'karnali', 7: 'sudurpashchim',
 }
 
-// Old-shard spelling (normName'd) → okfnepal spelling (normName'd), for the HQ join.
-const OLD_TO_OKF_DISTRICT: Record<string, string> = {
-  chitwan: 'chitawan',
-  kavrepalanchowk: 'kabhrepalanchok',
-  makwanpur: 'makawanpur',
+/** District HQ locality by canonical district key, extracted from the legacy
+ *  bundled shards (`/geo/districts/<n>`, the only source that carried HQ).
+ *  Baking the 77 names in here means the map no longer downloads that whole
+ *  shard (about 226 KB per province) on every load just for HQ tooltips. */
+const DISTRICT_HQ: Record<string, string> = {
+  jhapa: 'Bhadrapur', ilam: 'Ilam', panchthar: 'Phidim', taplejung: 'Taplejung',
+  morang: 'Biratnagar', sunsari: 'Inaruwa', bhojpur: 'Bhojpur', dhankuta: 'Dhankuta',
+  terhathum: 'Myanglung', sankhuwasabha: 'Khandbari', udayapur: 'Triyuga', khotang: 'Diktel',
+  okhaldhunga: 'Siddhicharan', solukhumbu: 'Dudhkunda', saptari: 'Rajbiraj', siraha: 'Siraha',
+  dhanusa: 'Janakpur', mahottari: 'Jaleshwar', sarlahi: 'Malangwa', bara: 'Kalaiya',
+  parsa: 'Birganj', rautahat: 'Gaur', sindhuli: 'Kamalamai', ramechhap: 'Manthali',
+  dolakha: 'Bhimeshwar', bhaktapur: 'Bhaktapur', dhading: 'Nilkantha', kathmandu: 'Kathmandu',
+  kavrepalanchok: 'Dhulikhel', lalitpur: 'Lalitpur', nuwakot: 'Bidur', rasuwa: 'Dhunche',
+  sindhupalchok: 'Chautara', chitawan: 'Bharatpur', makwanpur: 'Hetauda', gorkha: 'Gorkha',
+  kaski: 'Pokhara', lamjung: 'Besisahar', syangja: 'Putalibazar', tanahu: 'Byas',
+  manang: 'Chame', nawalpur: 'Kawasoti', baglung: 'Baglung', myagdi: 'Beni',
+  parbat: 'Kusma', mustang: 'Jomsom', kapilbastu: 'Kapilvastu', nawalparasiwest: 'Parasi',
+  rupandehi: 'Siddharthanagar', arghakhanchi: 'Sandhikharka', gulmi: 'Resunga', palpa: 'Tansen',
+  dang: 'Tribhuwannagar', pyuthan: 'Pyuthan', rolpa: 'Liwang', rukumeast: 'Rukumkot',
+  rukumwest: 'Musikot',
+  banke: 'Nepalganj', bardiya: 'Gulariya', westernrukum: 'Musikot', salyan: 'Salyan',
+  dolpa: 'Dunai', humla: 'Simikot', jumla: 'Chandannath', kalikot: 'Manma',
+  mugu: 'Gamghadi', surkhet: 'Birendranagar', dailekh: 'Narayan', jajarkot: 'Khalanga',
+  kailali: 'Dhangadhi', achham: 'Mangalsen', doti: 'Dipayal Silgadhi', bajhang: 'Jayaprithvi',
+  bajura: 'Martadi', kanchanpur: 'Bhimdatta', dadeldhura: 'Amargadhi', baitadi: 'Dasharathchand',
+  darchula: 'Darchula',
 }
 
 /** Districts of ONE province. Shapes come from the okfnepal district shard
  *  (`/public/geo/districts-okf/<slug>.geojson`) — dissolved from the SAME
  *  municipality boundaries, so district outlines always match palika fills.
- *  HQ names are joined from the legacy bundled shard (`/geo/districts/<n>`,
- *  the only source that carries HQ). Fetched only when the province is
- *  opened, cached per province. */
+ *  HQ names come from `DISTRICT_HQ` above. The legacy bundled shard
+ *  (`/geo/districts/<n>`) is fetched ONLY as a fallback when the okf shard
+ *  cannot be loaded. Fetched only when the province is opened, cached per
+ *  province. */
 export function fetchLocalDistricts(provinceNum: number): Promise<LocalDistrict[]> {
   if (!localCache) localCache = new Map()
   const hit = localCache.get(provinceNum)
@@ -450,38 +472,43 @@ export function fetchLocalDistricts(provinceNum: number): Promise<LocalDistrict[
   const p = (async () => {
     try {
       const slug = OKF_PROVINCE_NUM_TO_SLUG[provinceNum]
-      const [okfRes, oldRes] = await Promise.all([
-        fetch(`/geo/districts-okf/${slug}.geojson`, { next: { revalidate: 86400 } }),
-        fetch(`/geo/districts/${provinceNum}.geojson`, { next: { revalidate: 86400 } }),
-      ])
-      // HQ lookup from the legacy shard (okfnepal files carry no HQ field).
-      const hqByNorm: Record<string, string> = {}
-      try {
-        if (oldRes.ok) {
-          const oldJson = await oldRes.json()
-          const oldFeats: { properties?: { DISTRICT?: string; HQ?: string } }[] = oldJson?.features ?? []
-          for (const f of oldFeats) {
-            if (!f?.properties?.DISTRICT) continue
-            const key = OLD_TO_OKF_DISTRICT[normName(String(f.properties.DISTRICT))] ?? normName(String(f.properties.DISTRICT))
-            hqByNorm[key] = titleCase(String(f.properties.HQ ?? ''))
-          }
-        }
-      } catch {
-        // HQ tooltips degrade to blank — shapes still render
+      const okfRes = await fetch(`/geo/districts-okf/${slug}.geojson`, { next: { revalidate: 86400 } })
+      if (okfRes.ok) {
+        const json = await okfRes.json()
+        const feats: { properties?: { DISTRICT?: string; STATE_CODE?: number }; geometry?: { type?: string; coordinates?: unknown } }[] =
+          json?.features ?? []
+        const districts = feats
+          .filter(f => f?.properties?.DISTRICT && (f.geometry?.type === 'Polygon' || f.geometry?.type === 'MultiPolygon'))
+          .map(f => {
+            const districtName = String(f.properties!.DISTRICT)
+            return {
+              name: titleCase(districtName),
+              hq: DISTRICT_HQ[canonDistrictKey(districtName)] ?? '',
+              province: PROVINCE_NUM_TO_NAME[Number(f.properties!.STATE_CODE)] ?? PROVINCE_NUM_TO_NAME[provinceNum] ?? '',
+              feature: { type: 'Feature', properties: { name: titleCase(districtName) }, geometry: shiftGeometry(f.geometry) },
+            }
+          })
+          .filter(d => d.name && d.province)
+        if (districts.length) return districts
       }
-      if (!okfRes.ok) return []
-      const json = await okfRes.json()
-      const feats: { properties?: { DISTRICT?: string; STATE_CODE?: number }; geometry?: { type?: string; coordinates?: unknown } }[] =
-        json?.features ?? []
-      return feats
+    } catch {
+      // okf shard unavailable: fall through to the legacy bundled shard
+    }
+    try {
+      const oldRes = await fetch(`/geo/districts/${provinceNum}.geojson`, { next: { revalidate: 86400 } })
+      if (!oldRes.ok) return []
+      const oldJson = await oldRes.json()
+      const oldFeats: { properties?: { DISTRICT?: string; HQ?: string }; geometry?: { type?: string; coordinates?: unknown } }[] =
+        oldJson?.features ?? []
+      return oldFeats
         .filter(f => f?.properties?.DISTRICT && (f.geometry?.type === 'Polygon' || f.geometry?.type === 'MultiPolygon'))
         .map(f => {
-          const key = normName(String(f.properties!.DISTRICT))
+          const districtName = String(f.properties!.DISTRICT)
           return {
-            name: titleCase(String(f.properties!.DISTRICT)),
-            hq: hqByNorm[key] ?? '',
-            province: PROVINCE_NUM_TO_NAME[Number(f.properties!.STATE_CODE)] ?? PROVINCE_NUM_TO_NAME[provinceNum] ?? '',
-            feature: { type: 'Feature', properties: { name: titleCase(String(f.properties!.DISTRICT)) }, geometry: shiftGeometry(f.geometry) },
+            name: titleCase(districtName),
+            hq: DISTRICT_HQ[canonDistrictKey(districtName)] ?? titleCase(String(f.properties?.HQ ?? '')),
+            province: PROVINCE_NUM_TO_NAME[provinceNum] ?? '',
+            feature: { type: 'Feature', properties: { name: titleCase(districtName) }, geometry: shiftGeometry(f.geometry) },
           }
         })
         .filter(d => d.name && d.province)

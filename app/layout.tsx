@@ -5,6 +5,8 @@ import { DocumentViewerProvider } from '@/components/document-viewer-provider'
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
 import { WebsiteStructuredData } from '@/components/website-structured-data'
+import { ServiceWorkerRegister } from '@/components/service-worker-register'
+import { PwaInstallPrompt } from '@/components/pwa-install-prompt'
 import { OG_IMAGE } from '@/lib/seo'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import './globals.css'
@@ -19,6 +21,17 @@ export const metadata: Metadata = {
   },
   description: 'Explore Nepal public data in one place: government company finances, infrastructure progress, NEPSE, procurement, weather, disasters and official source records.',
   applicationName: SITE_NAME,
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: 'black-translucent',
+  },
+  other: {
+    // Next emits the standard mobile-web-app-capable meta; older Safari only
+    // honours the Apple-prefixed one, so send both.
+    'apple-mobile-web-app-capable': 'yes',
+  },
   category: 'public data',
   verification: {
     google: 'EFpFXOWm0uDbsHZn9Zx68YEIj2kVVUUNQ_idK3tzPr0',
@@ -71,6 +84,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className="antialiased">
         <WebsiteStructuredData />
+        <ServiceWorkerRegister />
+        <PwaInstallPrompt />
         <ThemeProvider>
           <DocumentViewerProvider>
             <div className="app-shell">

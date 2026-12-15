@@ -1,0 +1,31 @@
+{
+  "name": "Drishti · Nepal Public Data & Accountability",
+  "short_name": "Drishti",
+  "description": "Nepal public data in one place: infrastructure, hydropower, hazards, NEPSE, provinces, districts and official source records.",
+  "lang": "en-NP",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0f14",
+  "theme_color": "#0d7c5f",
+  "categories": ["government", "news", "finance", "travel"],
+  "icons": [
+    { "src": "/icon-48.png", "sizes": "48x48", "type": "image/png" },
+    { "src": "/icon-96.png", "sizes": "96x96", "type": "image/png" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/dr-map.jpg",
+      "sizes": "1140x897",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "National map of Nepal with live layers"
+    }
+  ]
+}
