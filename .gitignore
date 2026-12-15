@@ -17,6 +17,7 @@ CONTEXT.md
 # Environment variables & local secrets
 .env
 .env.*
+local.env
 !.env.example
 .playwright-mcp/
 
