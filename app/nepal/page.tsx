@@ -627,9 +627,9 @@ export default async function NepalPage() {
         the Office of the Prime Minister and Council of Ministers ({cabinet.asOf}) · elected leaders via the Election
         Commission of Nepal result feed (federal 2082 BS; provincial and local 2079 BS), with proportional members
         from the Federal Parliament member registry (House) and the published assembly member lists (provinces) ·
-        hierarchy (7 / 77 / 753) via DataNepal places snapshot in lib/geo-constants · map province outlines via
-        COD-AB / OCHA geometry in public/geo/provinces, district centres via DataNepal and popular places via
-        Wikidata and Wikipedia.
+        hierarchy (7 / 77 / 753) via DataNepal places snapshot in lib/geo-constants · map province and district
+        outlines dissolved from the same municipality boundaries in public/geo (so province, district and palika lines
+        share vertices), district centres via DataNepal and popular places via Wikidata and Wikipedia.
       </p>
     </main>
   )

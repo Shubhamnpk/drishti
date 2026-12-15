@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup, GeoJSON, useMap, type GeoJSONProps } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
+import { shiftCollection } from '@/lib/district-geo'
 import { PlacePinMarkers, type MapPlacePin } from '@/components/place-pin-markers'
 
 export type ProvinceMapDistrict = {
@@ -38,7 +39,7 @@ export function ProvinceMap({ geoSlug, capital, districts, attractions = [] }: {
     let cancelled = false
     fetch(`/geo/provinces/${geoSlug}.geojson`)
       .then(res => res.ok ? res.json() : null)
-      .then(json => { if (!cancelled && json) setShape(json as GeoJSONProps['data']) })
+      .then(json => { if (!cancelled && json) setShape(shiftCollection(json) as GeoJSONProps['data']) })
       .catch(() => {})
     return () => { cancelled = true }
   }, [geoSlug])

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup, GeoJSON, useMap, type GeoJSONProps } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
+import { shiftCollection } from '@/lib/district-geo'
 import { PlacePinMarkers, type MapPlacePin } from '@/components/place-pin-markers'
 
 export type NepalMapDistrict = {
@@ -40,7 +41,7 @@ export function NepalMap({ geoSlugs, capital, districts, attractions = [] }: {
           .catch(() => null),
       ),
     ).then(results => {
-      if (!cancelled) setShapes(results.filter(Boolean) as GeoJSONProps['data'][])
+      if (!cancelled) setShapes(results.filter(Boolean).map(shiftCollection) as GeoJSONProps['data'][])
     })
     return () => {
       cancelled = true

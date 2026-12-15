@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup, GeoJSON, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { canonDistrictKey } from '@/lib/district-geo'
+import { canonDistrictKey, shiftCollection } from '@/lib/district-geo'
 import { PlacePinMarkers, type MapPlacePin } from '@/components/place-pin-markers'
 
 export type DistrictMapPalika = {
@@ -103,13 +103,14 @@ export function DistrictMap({
     let cancelled = false
     setDistrictShapes(null)
     setMunicipalityShapes(null)
-    const districtRequest = fetch(`/geo/districts-okf/${geoSlug}.geojson`)
-      .then(res => res.ok ? res.json() as Promise<DistrictShapes> : null)
-      .catch(() => null)
+    const load = (url: string) =>
+      fetch(url)
+        .then(res => (res.ok ? (res.json() as Promise<DistrictShapes>) : null))
+        .catch(() => null)
+        .then(json => shiftCollection(json))
+    const districtRequest = load(`/geo/districts-okf/${geoSlug}.geojson`)
     const municipalityRequest = focus === 'palika'
-      ? fetch(`/geo/municipalities/${geoSlug}.geojson`)
-          .then(res => res.ok ? res.json() as Promise<DistrictShapes> : null)
-          .catch(() => null)
+      ? load(`/geo/municipalities/${geoSlug}.geojson`)
       : Promise.resolve(null)
     Promise.all([districtRequest, municipalityRequest]).then(([districts, municipalities]) => {
       if (cancelled) return

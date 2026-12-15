@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:districts": "bun scripts/build-district-outlines.ts",
+    "build:provinces": "bun scripts/build-province-outlines.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

@@ -1,7 +1,9 @@
 ﻿// District geography for the national atlas.
 // - Centroids + bboxes: BIPAD DRR API (tiny, keyless, verified live).
-// - Polygons: DataNepal place_boundaries.json (859 rows, ~1.5MB, keyless) —
-//   geometry_geojson is a STRING per row; parsed client-side once and cached.
+// - Polygons: `public/geo/districts-dissolved.geojson` first (palika-dissolved,
+//   53k vertices, built by scripts/build-district-outlines.ts), then the
+//   DataNepal place_boundaries payload as a fallback (5.5k vertices, visibly
+//   faceted). geometry_geojson there is a STRING per row, parsed once, cached.
 // Joined by normalized district name; districts without a matched polygon
 // still work via centroid markers (never drop a district for geometry reasons).
 
@@ -26,6 +28,15 @@ function shiftGeometry(geom: { coordinates?: unknown } | undefined) {
   }
   walk(geom?.coordinates)
   return geom
+}
+
+/** Same nudge, for a whole raw FeatureCollection. Client maps that fetch a
+ *  `/geo/*.geojson` shard directly (district, province and Nepal locators) must
+ *  run their payload through this or their outlines sit ~250 m east of the
+ *  OSM basemap and of every marker on it. Mutates in place. */
+export function shiftCollection<T extends { features?: { geometry?: { coordinates?: unknown } }[] }>(json: T | null): T | null {
+  for (const feature of json?.features ?? []) shiftGeometry(feature.geometry)
+  return json
 }
 
 /** fetch that gives up instead of hanging forever (stalled hosts = blank map). */
@@ -127,11 +138,40 @@ export type DistrictPolygons = {
 }
 
 let polyCache: Promise<DistrictPolygons> | null = null
-/** All district polygons, keyed for name-joining. One 1.5MB download, cached. */
+/** All district polygons, keyed for name-joining. Prefers the palika-dissolved
+ *  outlines (`/geo/districts-dissolved.geojson`, built by
+ *  `scripts/build-district-outlines.ts`): 53,388 vertices across the 77
+ *  districts against 5,520 in the third-party payload, so district edges follow
+ *  every palika edge instead of reading as faceted polygons. The API payload
+ *  stays as the fallback. One request either way, cached. */
 export function fetchDistrictPolygons(): Promise<DistrictPolygons> {
   if (!polyCache) {
     polyCache = (async () => {
       const empty: DistrictPolygons = { geojson: { type: 'FeatureCollection', features: [] }, matched: [], unmatched: [], byName: {} }
+      try {
+        const local = await fetch('/geo/districts-dissolved.geojson', { next: { revalidate: 86400 } })
+        if (local.ok) {
+          const json = (await local.json()) as { features?: Record<string, unknown>[] }
+          const features = (json.features ?? []).filter(f => {
+            const geom = (f as { geometry?: { type?: string } }).geometry
+            return geom?.type === 'Polygon' || geom?.type === 'MultiPolygon'
+          })
+          if (features.length >= 70) {
+            const byName: Record<string, Record<string, unknown>> = {}
+            for (const f of features) {
+              // Same nudge as every other layer (palikas, okf districts,
+              // provinces). Without it the dissolved rings render ~250 m east
+              // of the palika edges they were built from.
+              shiftGeometry((f as { geometry?: { coordinates?: unknown } }).geometry)
+              const name = (f as { properties?: { name?: string } }).properties?.name
+              if (name) byName[normName(name)] = f
+            }
+            return { geojson: { type: 'FeatureCollection', features }, matched: Object.keys(byName), unmatched: [], byName }
+          }
+        }
+      } catch {
+        // fall through to the third-party payload
+      }
       try {
         const res = await fetch('https://datanepal.org/data/place_boundaries.json', {
           headers: HEADERS,
@@ -218,8 +258,10 @@ function titleCase(s: string): string {
 let provinceCache: Promise<{ type: string; features: Record<string, unknown>[] }> | null = null
 
 /** All 7 province outlines from the okfnepal shards
- *  (`/public/geo/provinces/<slug>.geojson`, ~300-575KB each) — same source as
- *  districts + municipalities, so every layer aligns. Properties normalized to
+ *  (`/public/geo/provinces/<slug>.geojson`, 46-73KB each after dissolving) —
+ *  dissolved from the same districts, which are dissolved from the same
+ *  municipality boundaries, so province, district and palika edges share
+ *  vertices (sub-metre, measured). Properties normalized to
  *  `{ id: <1-7>, name: <app name> }` to match existing numeric-id consumers.
  *  Fetched once in parallel, cached. */
 export function fetchProvinceShapes(): Promise<{ type: string; features: Record<string, unknown>[] }> {

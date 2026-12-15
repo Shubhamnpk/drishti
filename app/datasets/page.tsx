@@ -15,7 +15,7 @@ const SITE_DATASETS: { name: string; source: string; refresh: string; href: stri
   { name: 'NEPSE prices, indices, sector map and history', source: 'yonepse mirror of NEPSE data', refresh: 'Live, 5 min to hourly cache', href: '/market', usedOn: 'Market and company pages' },
   { name: 'Development projects', source: 'World Bank Projects API and Project Nepal dataset', refresh: 'Live, daily cache', href: '/projects', usedOn: 'Projects and Nepal pages' },
   { name: 'Disasters, incidents, weather, rivers and earthquakes', source: 'BIPAD, DHM, Open-Meteo and USGS', refresh: 'Live, hourly to twice daily', href: '/environment', usedOn: 'Environment, disasters and place pages' },
-  { name: 'Province and district boundaries (GeoJSON)', source: 'COD-AB boundaries via OCHA HDX', refresh: 'Static snapshot in public/geo', href: '/nepal', usedOn: 'Maps on the Nepal, province and national map pages' },
+  { name: 'Province, district and palika boundaries (GeoJSON)', source: 'okfnepal municipality boundaries, dissolved to districts and provinces', refresh: 'Static snapshot in public/geo (bun run build:districts, build:provinces)', href: '/nepal', usedOn: 'Maps on the Nepal, province and national map pages' },
   { name: 'Bills before the federal parliament', source: 'Federal Parliament digital portal', refresh: 'Live, hourly cache', href: '/bills', usedOn: 'Bills tracker' },
 ]
 
