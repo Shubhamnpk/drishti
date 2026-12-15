@@ -106,6 +106,7 @@ Zero keys, server side caching, and fail-soft clients: a dead upstream renders "
 - **Charts:** [Recharts](https://recharts.org/) with theme-aware colours resolved after hydration
 - **Icons:** [Lucide](https://lucide.dev/)
 - **Nepali dates:** `nepali-date-converter` and `@lacspace/nepal-holidays` for BS/AD conversion and gazetted holidays
+- **Installable app:** a web app manifest with a maskable icon and screenshots, an offline page, and a versioned service worker (`public/sw.js`) with tiered runtime caches. Boundaries, static assets, map tiles and datasets are served stale-while-revalidate or cache-first, while live feeds (weather, disasters, forex, prices) stay network-first with a cache fallback. There is no automatic install popup: the footer Download button triggers the browser install prompt on click, or shows manual steps where the browser cannot offer one.
 - **Package manager:** [Bun](https://bun.sh/) (`bun.lock` is the only lockfile)
 
 ## Run it locally
