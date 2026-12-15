@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation'
 import {
   Waves, CalendarDays, MapPin, ArrowLeft, Zap, Building2, Activity, History,
   AlertTriangle, CloudRain, SunMedium, Navigation, Landmark, TreePine,
-  Plus, Minus, RotateCcw, SlidersHorizontal, ChevronDown, ChevronUp, X, Sun, Moon,
-  Maximize, Minimize, Search, Layers as LayersIcon, Check, Ruler, Eraser, Clock3, Undo2,
+  Plus, Minus, RotateCcw, SlidersHorizontal, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, X, Sun, Moon,
+  Maximize, Minimize, Expand, Search, Layers as LayersIcon, Check, Ruler, Eraser, Clock3, Undo2,
 } from 'lucide-react'
 import { MapContainer, TileLayer, GeoJSON, CircleMarker, Marker, Popup, Tooltip, Pane, Polyline, Polygon, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -1142,24 +1142,39 @@ function pathDistanceM(pts: Pt[]): number {
   return total
 }
 
-/** Published highway lengths live in the Wikipedia lead ("a 174-kilometre-long
- *  highway"); the DoR log's chainage is too erratic to total a length from. */
-const hwLengthCache = new Map<string, string | null>()
-async function fetchHighwayLengthKm(name: string): Promise<string | null> {
+/** Published highway lengths and descriptions live in the Wikipedia lead
+ *  ("a 174-kilometre-long highway connecting ..."); the DoR log's chainage is
+ *  too erratic to total a length from. One summary fetch fills both. */
+type HwWiki = { length: string | null; title: string; extract: string }
+const hwWikiCache = new Map<string, HwWiki | null>()
+async function wikiSummary(title: string): Promise<HwWiki | null> {
+  const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`)
+  if (!r.ok) return null
+  const j = await r.json()
+  const text = String(j?.extract ?? '')
+  if (!text) return null
+  const m = text.slice(0, 900).match(/([\d,]+(?:\.\d+)?)\s*[-–]?\s*kilometres?(?:\s+long|-\s*long)/i) ?? text.slice(0, 900).match(/([\d,]+(?:\.\d+)?)\s*km\s+long/i)
+  return { length: m ? `${m[1]} km` : null, title: String(j?.title ?? title), extract: text }
+}
+async function fetchHighwayWiki(name: string): Promise<HwWiki | null> {
   const key = name.trim().toLowerCase()
   if (!key) return null
-  if (hwLengthCache.has(key)) return hwLengthCache.get(key) ?? null
-  let found: string | null = null
+  if (hwWikiCache.has(key)) return hwWikiCache.get(key) ?? null
+  let found: HwWiki | null = null
   try {
-    const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name)}`)
-    if (r.ok) {
-      const j = await r.json()
-      const text = String(j?.extract ?? '').slice(0, 900)
-      const m = text.match(/([\d,]+(?:\.\d+)?)\s*(?:-|–|—)?\s*kilometres?-long/i) ?? text.match(/([\d,]+(?:\.\d+)?)\s*km\s+long/i)
-      if (m) found = `${m[1]} km`
+    found = await wikiSummary(name.trim())
+    if (!found) {
+      // OSM and log names drift from article titles ("Pushpalal Mid Hill
+      // Highway" vs "Pushpalal Highway"): one search hit bridges the gap.
+      const s = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(name.trim())}&srlimit=1&format=json&origin=*`)
+      if (s.ok) {
+        const sj = await s.json()
+        const hit = String(sj?.query?.search?.[0]?.title ?? '')
+        if (hit) found = await wikiSummary(hit)
+      }
     }
   } catch { /* offline or no article: the card says not published */ }
-  hwLengthCache.set(key, found)
+  hwWikiCache.set(key, found)
   return found
 }
 
@@ -1406,19 +1421,51 @@ export function NationalMap() {
   const [roadBlocks, setRoadBlocks] = useState<BipadRoadBlock[]>([])
   const [roadSel, setRoadSel] = useState<BipadRoadBlock | null>(null)
   const [highwaySel, setHighwaySel] = useState<{ ref: string; name?: string } | null>(null)
-  const [hwLength, setHwLength] = useState<{ key: string; text: string | null } | null>(null)
+  const [hwWiki, setHwWiki] = useState<{ key: string; data: HwWiki | null; loaded: boolean } | null>(null)
   useEffect(() => {
     const name = highwaySel?.name?.trim()
     const ref = highwaySel?.ref?.trim()
-    if (!name && !ref) { setHwLength(null); return }
-    // Wikipedia titles are the road name ("Prithvi Highway"); a code-only
-    // pick has no name to look up until the card falls back to a log title.
-    if (!name) { setHwLength({ key: roadRefKey(ref), text: null }); return }
+    if (!name && !ref) { setHwWiki(null); return }
+    // Wikipedia titles are the road name ("Prithvi Highway"). A code-only
+    // pick (dot click, overview row) has no OSM name, so borrow the log's own
+    // most common route title for the ref and let the search fallback close
+    // the gap. Keyed on ref, so the card finds it either way.
+    let lookup = name
+    if (!lookup && ref) {
+      const k = roadRefKey(ref)
+      const rows = roadBlocks.filter(r => roadRefKey(r.roadRefno) === k)
+      const activeRows = rows.filter(roadBlocked)
+      const src = activeRows.length ? activeRows : rows
+      const titles = new Map<string, number>()
+      for (const r of src) if (r.title) titles.set(r.title, (titles.get(r.title) ?? 0) + 1)
+      lookup = [...titles.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]?.replace(/\s*\([^)]*\)\s*$/, '').trim()
+    }
+    const key = roadRefKey(ref) || (highwaySel?.name ?? lookup ?? '').trim().toLowerCase()
+    if (!lookup) { setHwWiki({ key, data: null, loaded: true }); return }
     let dead = false
-    setHwLength({ key: roadRefKey(ref) || name.toLowerCase(), text: null })
-    void fetchHighwayLengthKm(name).then(text => { if (!dead) setHwLength({ key: roadRefKey(ref) || name.toLowerCase(), text }) })
+    setHwWiki({ key, data: null, loaded: false })
+    void fetchHighwayWiki(lookup).then(data => { if (!dead) setHwWiki({ key, data, loaded: true }) })
     return () => { dead = true }
-  }, [highwaySel?.ref, highwaySel?.name])
+  }, [highwaySel?.ref, highwaySel?.name, roadBlocks])
+  // Roads browser chain: blockage card, its highway card, all highways.
+  const [roadsOverview, setRoadsOverview] = useState(false)
+  const [roadsOverviewQuery, setRoadsOverviewQuery] = useState('')
+  /** Site-photo lightbox over one blockage's DoR uploads. */
+  const [sitePhoto, setSitePhoto] = useState<{ images: string[]; index: number; title: string; sub: string } | null>(null)
+  useEffect(() => {
+    if (!sitePhoto) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') setSitePhoto(cur => cur && cur.images.length > 1 ? { ...cur, index: (cur.index + 1) % cur.images.length } : cur)
+      if (event.key === 'ArrowLeft') setSitePhoto(cur => cur && cur.images.length > 1 ? { ...cur, index: (cur.index - 1 + cur.images.length) % cur.images.length } : cur)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [sitePhoto !== null])
   const [incidents, setIncidents] = useState<BipadIncident[]>([])
   const [incidentSel, setIncidentSel] = useState<BipadIncident | null>(null)
   const [incidentExtra, setIncidentExtra] = useState<{ id: number; detail: BipadIncidentDetail | null; loss: BipadLoss | null; place: BipadIncidentPlace | null; loading: boolean } | null>(null)
@@ -1701,7 +1748,8 @@ export function NationalMap() {
         return
       }
       if (e.key === 'Escape') {
-        if (searchFocused) { setSearchQuery(''); searchRef.current?.blur(); setSearchFocused(false) }
+        if (sitePhoto) setSitePhoto(null)
+        else if (searchFocused) { setSearchQuery(''); searchRef.current?.blur(); setSearchFocused(false) }
         else if (measureMode !== 'off') { setMeasureMode('off'); setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false) }
         else if (historyOpen) { setHistoryOpen(false); setHistoryYear(null); historyTouchedRef.current = false }
         else if (placePin) setPlacePin(null)
@@ -1714,8 +1762,9 @@ export function NationalMap() {
         else if (riverSel) setRiverSel(null)
         else if (rainSel) setRainSel(null)
         else if (incidentSel) setIncidentSel(null)
-        else if (highwaySel) setHighwaySel(null)
         else if (roadSel) setRoadSel(null)
+        else if (highwaySel) setHighwaySel(null)
+        else if (roadsOverview) setRoadsOverview(false)
         else if (quakeSel) setQuakeSel(null)
         else if (parkSel) setParkSel(null)
         else if (muniSel) setMuniSel(null)
@@ -1725,7 +1774,7 @@ export function NationalMap() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [searchFocused, measureMode, historyOpen, placePin, isRegionMenuOpen, isInspectorOpen, isLegendOpen, isLayersOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, incidentSel, quakeSel, parkSel, muniSel, district, province])
+  }, [searchFocused, measureMode, historyOpen, placePin, isRegionMenuOpen, isInspectorOpen, isLegendOpen, isLayersOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, roadsOverview, sitePhoto, incidentSel, quakeSel, parkSel, muniSel, district, province])
 
   /** The pin only knows the slim list row; the card joins the full record, the
    *  linked loss row (casualties/damage) and the ward → palika → district names. */
@@ -2621,6 +2670,15 @@ export function NationalMap() {
   return atlasPoints
   }, [layers, projectPoints, inScope, hydro, hydroKindFilter, quakes, stations, incidents, hazards, roadBlocks, rainHeat, pm25Heat, riverStations, province, districtHeadquarters])
 
+  /** Open a blockage without losing its highway: the highway card stays
+   *  underneath (synthesised from the ref when the pick came from a dot), so
+   *  Back and Escape return to it instead of a bare map. */
+  const openRoadBlock = (r: BipadRoadBlock) => {
+    setRoadSel(r)
+    setRoadsOverview(false)
+    if (r.roadRefno && roadRefKey(r.roadRefno) !== roadRefKey(highwaySel?.ref)) setHighwaySel({ ref: r.roadRefno })
+  }
+
   const selectAtlasFeature = (kind: string, id: string) => {
     if (kind === 'province') {
       handleSelectProvince(id)
@@ -2654,10 +2712,10 @@ export function NationalMap() {
     // its card right here, no mode switch. Everything else below is 2D-only.
     if (kind === 'highway') {
       const [ref, name] = id.split('|')
-      if (ref || name) { setHighwaySel({ ref: ref || '', name: name || undefined }); setRoadSel(null) }
+      if (ref || name) { setHighwaySel({ ref: ref || '', name: name || undefined }); setRoadSel(null); setRoadsOverview(false) }
       return
     }
-    if (kind === 'road') { const r = roadBlocks.find(x => String(x.id) === id); if (r) { setRoadSel(r); setHighwaySel(null) } return }
+    if (kind === 'road') { const r = roadBlocks.find(x => String(x.id) === id); if (r) openRoadBlock(r); return }
     // The 3D indicator interactions are still being tuned; open their details
     // in the fully supported 2D view for now.
     switchMapMode('2d')
@@ -2769,7 +2827,7 @@ export function NationalMap() {
               selectedRef={highwaySel?.ref ?? roadSel?.roadRefno ?? null}
               color={highwaySel ? '#b45309' : ROAD_STATUS[roadSel?.status ?? '']?.color ?? '#dc2626'}
               outline={provinceGeo}
-              onSelectRef={(ref, name) => { setHighwaySel({ ref, name }); setRoadSel(null) }}
+              onSelectRef={(ref, name) => { setHighwaySel({ ref, name }); setRoadSel(null); setRoadsOverview(false) }}
             />
           )}
           {provinceGeo && (
@@ -2979,7 +3037,7 @@ export function NationalMap() {
                 center={[r.point!.coordinates[1], r.point!.coordinates[0]]}
                 radius={shut ? 7 : 5}
                 pathOptions={{ color: '#ffffff', weight: 1, fillColor: st.color, fillOpacity: shut ? 0.95 : 0.8 }}
-                eventHandlers={{ click: () => { setRoadSel(cur => (cur?.id === r.id ? null : r)); setHighwaySel(null) } }}
+                eventHandlers={{ click: () => { if (roadSel?.id === r.id) setRoadSel(null); else openRoadBlock(r) } }}
               >
                 <Tooltip direction="top" offset={[0, -6]} permanent={shut}>
                   {shut
@@ -3860,7 +3918,7 @@ export function NationalMap() {
         </div>
       )}
 
-      {muniSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && !parkSel && (
+      {muniSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && !parkSel && !roadSel && !highwaySel && !roadsOverview && (
         <div className="atlas-float atlas-station">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
             <div>
@@ -4123,7 +4181,11 @@ export function NationalMap() {
         const routeText = routeTitle ? routeTitle.replace(/\s*\([^)]*\)\s*$/, '').split('-').map(s => s.trim()).filter(Boolean).join(' → ') : null
         const hit = [...new Set(rows.map(r => r.district).filter((x): x is number => typeof x === 'number'))]
           .map(id => districts.find(d => d.id === id)?.name).filter((x): x is string => Boolean(x))
-        const lengthText = hwLength && hwLength.key === (key || (highwaySel.name ?? '').toLowerCase()) ? (hwLength.text ?? 'not published') : '…'
+        const wikiKey = key || (highwaySel.name ?? '').toLowerCase()
+        const wiki = hwWiki && hwWiki.key === wikiKey ? hwWiki : null
+        const lengthText = !wiki ? '…' : wiki.loaded ? (wiki.data?.length ?? 'not published') : '…'
+        const wikiExtract = wiki?.data?.extract ? wiki.data.extract.replace(/\s+/g, ' ').trim() : null
+        const wikiBlurb = wikiExtract ? (wikiExtract.length > 420 ? `${wikiExtract.slice(0, wikiExtract.lastIndexOf(' ', 420))}…` : wikiExtract) : null
         const causes = new Map<string, number>()
         for (const r of active) if (r.closureReason) causes.set(r.closureReason, (causes.get(r.closureReason) ?? 0) + 1)
         const cause = [...causes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
@@ -4132,6 +4194,10 @@ export function NationalMap() {
         const list = [...active].sort((a, b) => (b.dateRoadblockStart ?? '').localeCompare(a.dateRoadblockStart ?? '')).slice(0, 5)
         return (
           <div className="atlas-float atlas-station">
+            <button onClick={() => { setHighwaySel(null); setRoadsOverview(true) }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: 0, marginBottom: '.45rem', background: 'none', border: 'none', cursor: 'pointer', fontSize: '.62rem', fontWeight: 700, color: 'var(--accent)' }}>
+              <ArrowLeft size={12} /> All highways
+            </button>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
               <div>
                 <p className="eyebrow" style={{ margin: 0 }}>HIGHWAY{hw ? ` · ${hw}` : ''}</p>
@@ -4159,6 +4225,16 @@ export function NationalMap() {
                 </div>
               ))}
             </div>
+            {wikiBlurb && wiki?.data && (
+              <div style={{ marginTop: '.6rem', borderTop: '1px solid var(--border-light, #e7e5e4)', paddingTop: '.45rem' }}>
+                <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: '.52rem' }}>HIGHWAY DETAILS · WIKIPEDIA</p>
+                <p style={{ margin: 0, fontSize: '.63rem', lineHeight: 1.45 }} className="text-secondary">{wikiBlurb}</p>
+                <a href={`https://en.wikipedia.org/wiki/${encodeURIComponent(wiki.data.title)}`} target="_blank" rel="noreferrer"
+                  style={{ display: 'inline-block', marginTop: '.3rem', fontSize: '.6rem', fontWeight: 700, color: 'var(--accent)' }}>
+                  Read more on Wikipedia ↗
+                </a>
+              </div>
+            )}
             {list.length > 0 && (
               <div style={{ marginTop: '.6rem', borderTop: '1px solid var(--border-light, #e7e5e4)', paddingTop: '.45rem' }}>
                 <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: '.52rem' }}>BLOCKAGES ON THIS HIGHWAY</p>
@@ -4166,7 +4242,7 @@ export function NationalMap() {
                   {list.map(r => {
                     const st = ROAD_STATUS[r.status ?? ''] ?? ROAD_STATUS.CLOSED
                     return (
-                      <button key={r.id} onClick={() => { setRoadSel(r); setHighwaySel(null) }}
+                      <button key={r.id} onClick={() => openRoadBlock(r)}
                         title={`Open ${r.location ?? r.title}`}
                         style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '2px 0', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '.63rem', color: 'var(--text)' }}>
                         <span style={{ width: 6, height: 6, borderRadius: 99, background: st.color, flexShrink: 0 }} />
@@ -4182,7 +4258,7 @@ export function NationalMap() {
               ━ {hw} alignment highlighted on the map
             </p>
             <p className="muted" style={{ fontSize: '.56rem', margin: '.35rem 0 0' }}>
-              DoR blockage log via BIPAD; alignment from OpenStreetMap; length from Wikipedia where published. Blockage history covers roughly six months, so “live blocks” is a snapshot, not a road condition.
+              DoR blockage log via BIPAD; alignment from OpenStreetMap; length and highway details from Wikipedia where published. Blockage history covers roughly six months, so “live blocks” is a snapshot, not a road condition.
             </p>
           </div>
         )
@@ -4208,6 +4284,18 @@ export function NationalMap() {
         if (r.contactPerson) rows.push(['Roads contact', r.contactPerson])
         return (
           <div className="atlas-float atlas-station">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '.9rem', marginBottom: '.45rem' }}>
+              {highwaySel && (
+                <button onClick={() => setRoadSel(null)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: '.62rem', fontWeight: 700, color: 'var(--accent)' }}>
+                  <ArrowLeft size={12} /> {r.roadRefno ?? 'Highway'} details
+                </button>
+              )}
+              <button onClick={() => { setRoadSel(null); setHighwaySel(null); setRoadsOverview(true) }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: '.62rem', fontWeight: 700, color: 'var(--accent)' }}>
+                <ArrowLeft size={12} /> All highways
+              </button>
+            </div>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
               <div>
                 <p className="eyebrow" style={{ margin: 0 }}>ROAD BLOCK · {r.roadRefno ?? 'NEPAL'}</p>
@@ -4244,20 +4332,23 @@ export function NationalMap() {
               <div style={{ marginTop: '.65rem', borderTop: '1px solid var(--border-light, #e7e5e4)', paddingTop: '.55rem' }}>
                 <p className="eyebrow" style={{ margin: '0 0 .35rem', fontSize: '.52rem' }}>SITE PHOTOS · {r.images.length}</p>
                 <div style={{ display: 'grid', gridTemplateColumns: r.images.length === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 4 }}>
-                  {r.images.slice(0, 3).map((u, i) => (
-                    <a key={`${u}-${i}`} href={u} target="_blank" rel="noreferrer" title={`Open site photo ${i + 1}`}
+                  {r.images.map((u, i) => (
+                    <button key={`${u}-${i}`} type="button"
+                      onClick={() => setSitePhoto({ images: r.images!, index: i, title: r.title, sub: `${r.roadRefno ?? 'Road block'} · ${r.location ?? ''}` })}
+                      title={`View site photo ${i + 1} of ${r.images!.length}`}
+                      aria-label={`View site photo ${i + 1} of ${r.images!.length}`}
                       className="bg-sunken"
-                      style={{ display: 'block', aspectRatio: r.images!.length === 1 ? '16 / 9' : '4 / 3', overflow: 'hidden', borderRadius: 6 }}>
+                      style={{ display: 'block', width: '100%', padding: 0, border: 'none', cursor: 'zoom-in', aspectRatio: r.images!.length === 1 ? '16 / 9' : '4 / 3', overflow: 'hidden', borderRadius: 6 }}>
                       <img src={u} alt={`${r.title} site photo ${i + 1}`} loading="lazy" referrerPolicy="no-referrer"
                         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    </a>
+                    </button>
                   ))}
                 </div>
-                {r.images.length > 3 && (
-                  <a href={r.images[0]} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: '.35rem', fontSize: '.6rem', fontWeight: 700, color: 'var(--accent)' }}>
-                    View all {r.images.length} photos ↗
-                  </a>
-                )}
+                <button type="button"
+                  onClick={() => setSitePhoto({ images: r.images!, index: 0, title: r.title, sub: `${r.roadRefno ?? 'Road block'} · ${r.location ?? ''}` })}
+                  style={{ display: 'inline-block', marginTop: '.35rem', padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: '.6rem', fontWeight: 700, color: 'var(--accent)' }}>
+                  View {r.images.length} site photo{r.images.length === 1 ? '' : 's'}
+                </button>
               </div>
             )}
             {r.roadRefno && (
@@ -4272,7 +4363,104 @@ export function NationalMap() {
         )
       })()}
 
-      {district && !districtQuiet && !muniSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && (() => {
+      {/* All highways overview: every ref in the DoR log with its live block
+          count. Reached from a highway or blockage card; a row opens that
+          highway's card. */}
+      {roadsOverview && layers.roads && !roadSel && !highwaySel && (() => {
+        const groups = new Map<string, { ref: string; rows: BipadRoadBlock[] }>()
+        for (const r of roadBlocks) {
+          if (!r.roadRefno) continue
+          const k = roadRefKey(r.roadRefno)
+          const g = groups.get(k) ?? { ref: r.roadRefno, rows: [] }
+          g.rows.push(r)
+          groups.set(k, g)
+        }
+        const q = roadsOverviewQuery.trim().toLowerCase()
+        const entries = [...groups.values()].map(g => {
+          const titles = new Map<string, number>()
+          for (const r of g.rows) if (r.title) titles.set(r.title, (titles.get(r.title) ?? 0) + 1)
+          const title = [...titles.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? g.ref
+          const live = g.rows.filter(roadBlocked)
+          return { ref: g.ref, title, live: live.length, closed: live.filter(roadClosed).length, photos: g.rows.filter(r => r.images?.length).length }
+        }).filter(e => !q || e.ref.toLowerCase().includes(q) || e.title.toLowerCase().includes(q))
+          .sort((a, b) => b.live - a.live || b.closed - a.closed || a.ref.localeCompare(b.ref))
+        const totalLive = roadBlocks.filter(roadBlocked).length
+        return (
+          <div className="atlas-float atlas-station">
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
+              <div>
+                <p className="eyebrow" style={{ margin: 0 }}>ALL HIGHWAYS</p>
+                <strong style={{ fontSize: '.95rem', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{groups.size} highways · {totalLive} live blocks</strong>
+                <span className="muted" style={{ fontSize: '.58rem' }}>DoR log via BIPAD, last ~6 months. Pick one for its details and blockages.</span>
+              </div>
+              <button onClick={() => setRoadsOverview(false)} aria-label="Close all highways" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+            </div>
+            <input value={roadsOverviewQuery} onChange={e => setRoadsOverviewQuery(e.target.value)} placeholder="Filter by code or name, e.g. NH17"
+              aria-label="Filter highways"
+              style={{ width: '100%', boxSizing: 'border-box', marginTop: '.55rem', padding: '.4rem .5rem', fontSize: '.68rem', fontWeight: 600, color: 'var(--text)', background: 'var(--bg-sunken, #f5f5f4)', border: '1px solid var(--border-light, #e7e5e4)', borderRadius: 8, outline: 'none' }} />
+            <div style={{ marginTop: '.5rem', display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '46vh', overflowY: 'auto', paddingRight: 2 }}>
+              {!roadBlocks.length && <p className="muted" style={{ fontSize: '.66rem' }}>Loading blockage log…</p>}
+              {roadBlocks.length > 0 && entries.length === 0 && <p className="muted" style={{ fontSize: '.66rem' }}>No highway matches “{roadsOverviewQuery}”.</p>}
+              {entries.map(e => {
+                const dot = e.closed ? '#dc2626' : e.live ? '#f59e0b' : '#16a34a'
+                return (
+                  <button key={e.ref} onClick={() => { setHighwaySel({ ref: e.ref }); setRoadsOverview(false) }}
+                    title={`Open ${e.ref} details`}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '4px 2px', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '.63rem', color: 'var(--text)' }}>
+                    <span style={{ width: 6, height: 6, borderRadius: 99, background: dot, flexShrink: 0 }} />
+                    <span style={{ fontWeight: 800, flexShrink: 0 }}>{e.ref}</span>
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} className="text-secondary">{e.title}</span>
+                    <span style={{ fontSize: '.55rem', color: dot, fontWeight: 800, flexShrink: 0 }}>{e.live ? `${e.live} live${e.closed ? ` · ${e.closed} closed` : ''}` : 'clear'}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="muted" style={{ fontSize: '.56rem', margin: '.45rem 0 0' }}>
+              “Clear” means no live closure in the log right now, not a guarantee the road is open.
+            </p>
+          </div>
+        )
+      })()}
+
+      {/* Site photo modal: DoR uploads for the picked blockage, big and browsable. */}
+      {sitePhoto && (
+        <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={`Site photos for ${sitePhoto.title}`} onClick={() => setSitePhoto(null)}>
+          <div className="gallery-lightbox-shell" onClick={event => event.stopPropagation()}>
+            <header className="gallery-lightbox-header">
+              <div>
+                <span className="gallery-lightbox-kicker">SITE PHOTOS · {sitePhoto.sub}</span>
+                <strong>{sitePhoto.title}</strong>
+              </div>
+              <div className="gallery-lightbox-controls">
+                <span className="gallery-lightbox-count">{sitePhoto.index + 1} <span>/</span> {sitePhoto.images.length}</span>
+                <button type="button" className="gallery-control" onClick={() => setSitePhoto(null)} aria-label="Close site photos"><X size={19} /></button>
+              </div>
+            </header>
+            <div className="gallery-stage">
+              <img src={sitePhoto.images[sitePhoto.index]} alt={`${sitePhoto.title} site photo ${sitePhoto.index + 1}`} referrerPolicy="no-referrer" />
+              {sitePhoto.images.length > 1 && <>
+                <button type="button" className="gallery-arrow previous" aria-label="Previous photo"
+                  onClick={() => setSitePhoto(cur => cur ? { ...cur, index: (cur.index - 1 + cur.images.length) % cur.images.length } : cur)}><ChevronLeft size={22} /></button>
+                <button type="button" className="gallery-arrow next" aria-label="Next photo"
+                  onClick={() => setSitePhoto(cur => cur ? { ...cur, index: (cur.index + 1) % cur.images.length } : cur)}><ChevronRight size={22} /></button>
+              </>}
+            </div>
+            <div className="gallery-photo-meta">
+              <p>{sitePhoto.title}</p>
+              <span>{sitePhoto.sub} · DoR site photo via BIPAD</span>
+              <a href={sitePhoto.images[sitePhoto.index]} target="_blank" rel="noreferrer">Open original <Expand size={11} /></a>
+            </div>
+            {sitePhoto.images.length > 1 && <div className="gallery-filmstrip" aria-label="Choose a photo">
+              {sitePhoto.images.map((u, i) => <button type="button" key={`${u}-${i}`} onClick={() => setSitePhoto(cur => cur ? { ...cur, index: i } : cur)} aria-label={`Show photo ${i + 1}`} aria-current={i === sitePhoto.index}>
+                <img src={u} alt="" referrerPolicy="no-referrer" />
+              </button>)}
+            </div>}
+            <footer className="gallery-lightbox-footer"><span>Use arrow keys to browse · Esc to close</span><span>{sitePhoto.index + 1} of {sitePhoto.images.length} photos</span></footer>
+          </div>
+        </div>
+      )}
+
+      {district && !districtQuiet && !muniSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && !roadSel && !highwaySel && !roadsOverview && (() => {
         const d = districts.find(x => x.name === district)
         if (!d) return null
         // Land area + census basics come from the bundled snapshot: they never

@@ -703,7 +703,7 @@ html::-webkit-scrollbar-thumb:hover {
 .project-gallery-tile:hover img { transform: scale(1.045); }
 .project-gallery-expand { position: absolute; right: .55rem; bottom: .55rem; display: inline-flex; align-items: center; gap: .3rem; padding: .34rem .5rem; border: 1px solid rgba(255,255,255,.28); border-radius: 7px; background: rgba(15,20,19,.58); color: white; font-size: .65rem; font-weight: 650; opacity: 0; transform: translateY(3px); transition: opacity .2s, transform .2s; backdrop-filter: blur(8px); }
 .project-gallery-tile:hover .project-gallery-expand, .project-gallery-tile:focus-visible .project-gallery-expand { opacity: 1; transform: translateY(0); }
-.gallery-lightbox { position: fixed; z-index: 200; inset: 0; display: grid; place-items: center; padding: clamp(.5rem, 3vw, 2rem); background: rgba(8,11,10,.88); backdrop-filter: blur(14px); animation: fadeIn .18s ease; }
+.gallery-lightbox { position: fixed; z-index: 2000; inset: 0; display: grid; place-items: center; padding: clamp(.5rem, 3vw, 2rem); background: rgba(8,11,10,.88); backdrop-filter: blur(14px); animation: fadeIn .18s ease; }
 .gallery-lightbox-shell { display: flex; flex-direction: column; width: min(1100px, 100%); max-height: min(900px, 100%); overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; background: #111513; color: #f5f7f6; box-shadow: 0 28px 100px rgba(0,0,0,.48); }
 .gallery-lightbox-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1.1rem; }
 .gallery-lightbox-header > div:first-child { display: grid; gap: .2rem; min-width: 0; }
