@@ -1,0 +1,1542 @@
+'use client'
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Crown,
+  ExternalLink,
+  Gavel,
+  Globe,
+  ListTree,
+  MapPin,
+  Maximize2,
+  Minus,
+  Network,
+  Plus,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Users,
+  Vote,
+  X,
+} from 'lucide-react'
+import {
+  BRANCH_LABEL,
+  BRANCH_ORDER,
+  DEFAULT_EXPANDED,
+  ORG_NODES,
+  ORG_VIEWS,
+  TIER_LABEL,
+  type OrgBranch,
+  type OrgNode,
+  type OrgTree,
+} from '@/lib/organogram'
+import { NEPAL_CABINET, NEPAL_LEADERSHIP, type NepalCabinetMember, type NepalTally } from '@/lib/nepal-snapshot'
+import { partyBranding } from '@/lib/party-branding'
+import {
+  allocateCounts,
+  MAX_HEMICYCLE_DOTS,
+  ParliamentHemicycle,
+  type DotGroup,
+} from '@/components/parliament-hemicycle'
+
+type ViewKey = keyof typeof ORG_VIEWS
+type DisplayMode = 'chart' | 'outline'
+
+const BRANCH_ICON: Record<OrgBranch, typeof Crown> = {
+  executive: Crown,
+  legislature: Vote,
+  judiciary: Gavel,
+  constitutional: ShieldCheck,
+  state: Users,
+}
+
+function collectIds(nodes: OrgTree[]): string[] {
+  const out: string[] = []
+  const walk = (list: OrgTree[]) => {
+    for (const node of list) {
+      out.push(node.id)
+      if (node.children) walk(node.children)
+    }
+  }
+  walk(nodes)
+  return out
+}
+
+function collectExpandable(nodes: OrgTree[]): string[] {
+  const out: string[] = []
+  const walk = (list: OrgTree[]) => {
+    for (const node of list) {
+      if (node.children?.length) {
+        out.push(node.id)
+        walk(node.children)
+      }
+    }
+  }
+  walk(nodes)
+  return out
+}
+
+function buildDirectChildCounts(nodes: OrgTree[]): Record<string, number> {
+  const counts: Record<string, number> = {}
+  const walk = (list: OrgTree[]) => {
+    for (const node of list) {
+      if (node.children?.length) {
+        counts[node.id] = node.children.length
+        walk(node.children)
+      }
+    }
+  }
+  walk(nodes)
+  return counts
+}
+
+function findAncestorPath(nodes: OrgTree[], targetId: string, acc: string[] = []): string[] | null {
+  for (const node of nodes) {
+    const next = [...acc, node.id]
+    if (node.id === targetId) return next
+    if (node.children) {
+      const hit = findAncestorPath(node.children, targetId, next)
+      if (hit) return hit
+    }
+  }
+  return null
+}
+
+function findTreeNode(nodes: OrgTree[], targetId: string): OrgTree | null {
+  for (const node of nodes) {
+    if (node.id === targetId) return node
+    if (node.children) {
+      const hit = findTreeNode(node.children, targetId)
+      if (hit) return hit
+    }
+  }
+  return null
+}
+
+/** Auto-expand any visible single-child nodes while keeping nodes with 2+ children collapsed. */
+function autoExpandSingles(nodes: OrgTree[], base: Set<string>): Set<string> {
+  const next = new Set(base)
+  const walk = (list: OrgTree[]) => {
+    for (const node of list) {
+      if (!node.children?.length) continue
+      if (node.children.length === 1) next.add(node.id)
+      if (next.has(node.id)) walk(node.children)
+    }
+  }
+  walk(nodes)
+  return next
+}
+
+function expandSetForLevel(nodes: OrgTree[], level: number, depth = 0): Set<string> {
+  const out = new Set<string>()
+  const walk = (list: OrgTree[], currentDepth: number) => {
+    for (const node of list) {
+      if (node.children?.length) {
+        if (currentDepth < level) out.add(node.id)
+        walk(node.children, currentDepth + 1)
+      }
+    }
+  }
+  walk(nodes, depth)
+  return autoExpandSingles(nodes, out)
+}
+
+function sameSet(a: Set<string>, b: Set<string>): boolean {
+  if (a.size !== b.size) return false
+  for (const value of a) if (!b.has(value)) return false
+  return true
+}
+
+function pruneTree(nodes: OrgTree[], matches: Set<string>): OrgTree[] {
+  const out: OrgTree[] = []
+  for (const node of nodes) {
+    const kids = node.children ? pruneTree(node.children, matches) : []
+    if (matches.has(node.id) || kids.length) {
+      out.push({ id: node.id, children: kids.length ? kids : undefined })
+    }
+  }
+  return out
+}
+
+function searchableText(node: OrgNode): string {
+  return [
+    node.title,
+    node.titleNe ?? '',
+    node.summary,
+    node.article ?? '',
+    node.kind ?? '',
+    node.tagline ?? '',
+    node.address ?? '',
+    ...(node.services ?? []),
+    BRANCH_LABEL[node.branch],
+    TIER_LABEL[node.tier],
+    ...(node.holders ?? []).flatMap(holder => [holder.name, holder.role ?? '']),
+    ...(node.duties ?? []),
+  ]
+    .join(' ')
+    .toLowerCase()
+}
+
+function primaryProfile(node: OrgNode): string | null {
+  if (node.holders?.length === 1 && node.holders[0].href) return node.holders[0].href
+  return null
+}
+
+function holderLine(node: OrgNode): string | null {
+  if (node.id === 'local-executive') return '753 mayors, chairs & deputies'
+  if (node.id === 'dao') return '77 Chief District Officers'
+  if (node.id === 'ward-committee') return 'Ward chair & 4 members'
+  const holders = node.holders
+  if (!holders?.length) return node.tagline ?? null
+  if (holders.length === 1) return holders[0].name
+  return `${holders[0].name} + ${holders.length - 1} more`
+}
+
+type SeatSnap = {
+  title: string
+  subtitle: string
+  totalLabel: string
+  tally: readonly NepalTally[]
+}
+
+const SNAPSHOT_BY_NODE: Record<string, SeatSnap[]> = {
+  parliament: [
+    {
+      title: 'House of Representatives',
+      subtitle: `${NEPAL_LEADERSHIP.counts.federalFptp} FPTP · ${NEPAL_LEADERSHIP.counts.federalPr} PR`,
+      totalLabel: `${NEPAL_LEADERSHIP.counts.federal} seats`,
+      tally: NEPAL_LEADERSHIP.federal,
+    },
+    {
+      title: 'National Assembly',
+      subtitle: `${NEPAL_LEADERSHIP.counts.nationalAssembly - NEPAL_LEADERSHIP.nationalNominated} elected · ${NEPAL_LEADERSHIP.nationalNominated} nominated`,
+      totalLabel: `${NEPAL_LEADERSHIP.counts.nationalAssembly}/${NEPAL_LEADERSHIP.counts.nationalAssemblySeats} seats`,
+      tally: NEPAL_LEADERSHIP.national,
+    },
+  ],
+  hor: [
+    {
+      title: 'Party seat composition · 2082 BS',
+      subtitle: `${NEPAL_LEADERSHIP.counts.federalFptp} constituency · ${NEPAL_LEADERSHIP.counts.federalPr} proportional`,
+      totalLabel: `${NEPAL_LEADERSHIP.counts.federal} seats`,
+      tally: NEPAL_LEADERSHIP.federal,
+    },
+  ],
+  na: [
+    {
+      title: 'Party seat composition · Upper house',
+      subtitle: `${NEPAL_LEADERSHIP.counts.nationalAssembly - NEPAL_LEADERSHIP.nationalNominated} elected · ${NEPAL_LEADERSHIP.nationalNominated} nominated`,
+      totalLabel: `${NEPAL_LEADERSHIP.counts.nationalAssembly} of ${NEPAL_LEADERSHIP.counts.nationalAssemblySeats}`,
+      tally: NEPAL_LEADERSHIP.national,
+    },
+  ],
+  'provincial-assembly': [
+    {
+      title: 'All 7 Provincial Assemblies · 2079 BS',
+      subtitle: `${NEPAL_LEADERSHIP.counts.provincialFptp} FPTP · ${NEPAL_LEADERSHIP.counts.provincialPr} PR · ${NEPAL_LEADERSHIP.counts.provincialVacant} vacant`,
+      totalLabel: `${NEPAL_LEADERSHIP.counts.provincial} seats`,
+      tally: NEPAL_LEADERSHIP.provincial,
+    },
+  ],
+  'provincial-government': [
+    {
+      title: 'Provincial Assemblies seat mix',
+      subtitle: `${NEPAL_LEADERSHIP.counts.provincialFptp} FPTP · ${NEPAL_LEADERSHIP.counts.provincialPr} PR`,
+      totalLabel: `${NEPAL_LEADERSHIP.counts.provincial} seats`,
+      tally: NEPAL_LEADERSHIP.provincial,
+    },
+  ],
+  'local-assembly': [
+    {
+      title: 'Local elected representatives · 2079 BS',
+      subtitle: `Across 753 local units · ${NEPAL_LEADERSHIP.counts.vacant} vacant`,
+      totalLabel: new Intl.NumberFormat('en-IN').format(NEPAL_LEADERSHIP.counts.local),
+      tally: NEPAL_LEADERSHIP.local,
+    },
+  ],
+  'local-government': [
+    {
+      title: 'Local elected representatives · 2079 BS',
+      subtitle: `Across 753 local units · ${NEPAL_LEADERSHIP.counts.vacant} vacant`,
+      totalLabel: new Intl.NumberFormat('en-IN').format(NEPAL_LEADERSHIP.counts.local),
+      tally: NEPAL_LEADERSHIP.local,
+    },
+  ],
+}
+
+const CABINET_BY_NODE: Record<string, NepalCabinetMember> = {
+  pm: NEPAL_CABINET.pm,
+  'ministry-opmcm': NEPAL_CABINET.pm,
+  'ministry-defence': NEPAL_CABINET.pm,
+  ...Object.fromEntries(NEPAL_CABINET.ministers.map(member => [`ministry-${member.leaderId}`, member])),
+}
+
+function SeatSnapshot({ snap }: { snap: SeatSnap }) {
+  const totalSeats = snap.tally.reduce((sum, item) => sum + item.seats, 0)
+  const scaled =
+    totalSeats > MAX_HEMICYCLE_DOTS
+      ? allocateCounts(
+          MAX_HEMICYCLE_DOTS,
+          snap.tally.map(item => item.seats),
+        )
+      : null
+  const groups: DotGroup[] = snap.tally.map((item, i) => ({
+    label: item.label,
+    slug: item.slug,
+    count: item.seats,
+    dots: scaled ? scaled[i] : item.seats,
+    color: partyBranding(item.slug).color,
+  }))
+  return (
+    <div className="org-snap-card">
+      <div className="org-snap-head">
+        <div>
+          <strong>{snap.title}</strong>
+          <small>{snap.subtitle}</small>
+        </div>
+        <span className="org-snap-total">{snap.totalLabel}</span>
+      </div>
+      <ParliamentHemicycle
+        groups={groups}
+        totalCount={totalSeats}
+        title="Seats by party"
+        unit="seats"
+        compact
+      />
+    </div>
+  )
+}
+
+const STACK_GAP = 10
+const STACK_BUS_OFFSET = 12
+const STACK_MIN_ITEMS = 3
+const STACK_MAX_ROWS = 4
+const TREE_GAP = 14
+const STAGE_PAD = 28
+
+type OrgPos = { x: number; y: number }
+type OrgMetrics = { w: number; h: number; link: number; gap: number }
+type VisibleStructure = {
+  order: string[]
+  kids: Record<string, string[]>
+  parent: Record<string, string | null>
+  rootIds: string[]
+  depth: Record<string, number>
+}
+type PlacedBox = { id: string; x: number; y: number; hasRightBus: boolean }
+type SubUnit = { rootHasRightBus: boolean; nodes: PlacedBox[] }
+type ChildSlot =
+  | { kind: 'branch'; id: string }
+  | { kind: 'stack'; ids: string[]; hasBus: boolean }
+type OrgLayout = {
+  positions: Map<string, OrgPos>
+  shiftX: number
+  shiftY: number
+  stageWidth: number
+  stageHeight: number
+}
+
+function buildVisible(nodes: OrgTree[], expanded: Set<string>, searching: boolean): VisibleStructure {
+  const order: string[] = []
+  const kids: Record<string, string[]> = {}
+  const parent: Record<string, string | null> = {}
+  const depth: Record<string, number> = {}
+  const walk = (list: OrgTree[], p: string | null, d: number): string[] => {
+    const ids: string[] = []
+    for (const treeNode of list) {
+      const id = treeNode.id
+      parent[id] = p
+      depth[id] = d
+      order.push(id)
+      ids.push(id)
+      if (treeNode.children?.length && (searching || expanded.has(id))) {
+        kids[id] = walk(treeNode.children, id, d + 1)
+      } else {
+        kids[id] = []
+      }
+    }
+    return ids
+  }
+  const rootIds = walk(nodes, null, 0)
+  return { order, kids, parent, rootIds, depth }
+}
+
+/** Partition children into branched subtrees and unbranched vertical columns (max 4 per column when 3+ unbranched). */
+function partitionChildren(childIds: string[], expandable: Set<string>): ChildSlot[] {
+  if (!childIds.length) return []
+  const branched: string[] = []
+  const unbranched: string[] = []
+  for (const cid of childIds) {
+    if (expandable.has(cid)) branched.push(cid)
+    else unbranched.push(cid)
+  }
+  if (unbranched.length < STACK_MIN_ITEMS) {
+    return childIds.map(cid =>
+      expandable.has(cid) ? { kind: 'branch', id: cid } : { kind: 'stack', ids: [cid], hasBus: false },
+    )
+  }
+  const stackSlots: ChildSlot[] = []
+  for (let i = 0; i < unbranched.length; i += STACK_MAX_ROWS) {
+    stackSlots.push({
+      kind: 'stack',
+      ids: unbranched.slice(i, i + STACK_MAX_ROWS),
+      hasBus: true,
+    })
+  }
+  const branchSlots: ChildSlot[] = branched.map(id => ({ kind: 'branch', id }))
+  return expandable.has(childIds[0]) ? [...branchSlots, ...stackSlots] : [...stackSlots, ...branchSlots]
+}
+
+function getStackNodeIds(structure: VisibleStructure, expandable: Set<string>): Set<string> {
+  const ids = new Set<string>()
+  for (const id of structure.order) {
+    const childIds = structure.kids[id] ?? []
+    for (const slot of partitionChildren(childIds, expandable)) {
+      if (slot.kind === 'stack' && slot.hasBus) {
+        for (const cid of slot.ids) ids.add(cid)
+      }
+    }
+  }
+  return ids
+}
+
+/** Place sibling units left-to-right using 2D Y-overlap contour checks so deep subtrees never bloat upper levels. */
+function packUnits(units: SubUnit[], m: OrgMetrics, gap: number): { placed: PlacedBox[]; rootXs: number[] } {
+  const placed: PlacedBox[] = []
+  const rootXs: number[] = []
+  let prevRootX = 0
+  let prevRootHasRightBus = false
+
+  units.forEach((unit, index) => {
+    let offset = index === 0 ? 0 : prevRootX + m.w + (prevRootHasRightBus ? STACK_BUS_OFFSET + 4 : 0) + gap
+    if (index > 0) {
+      for (const a of unit.nodes) {
+        const aLeft = a.x - m.w / 2
+        for (const b of placed) {
+          if (a.y < b.y + m.h + 2 && a.y + m.h + 2 > b.y) {
+            const bRight = b.x + m.w / 2 + (b.hasRightBus ? STACK_BUS_OFFSET + 4 : 0)
+            offset = Math.max(offset, bRight + gap - aLeft)
+          }
+        }
+      }
+    }
+    for (const item of unit.nodes) {
+      placed.push({ id: item.id, x: offset + item.x, y: item.y, hasRightBus: item.hasRightBus })
+    }
+    rootXs.push(offset)
+    prevRootX = offset
+    prevRootHasRightBus = unit.rootHasRightBus
+  })
+
+  return { placed, rootXs }
+}
+
+function layoutSubtree(id: string, kids: Record<string, string[]>, expandable: Set<string>, m: OrgMetrics): SubUnit {
+  const childIds = kids[id] ?? []
+  if (!childIds.length) {
+    return { rootHasRightBus: false, nodes: [{ id, x: 0, y: 0, hasRightBus: false }] }
+  }
+
+  const slots = partitionChildren(childIds, expandable)
+  const units: SubUnit[] = slots.map(slot => {
+    if (slot.kind === 'branch') {
+      return layoutSubtree(slot.id, kids, expandable, m)
+    }
+    return {
+      rootHasRightBus: slot.hasBus,
+      nodes: slot.ids.map((cid, index) => ({
+        id: cid,
+        x: 0,
+        y: index * (m.h + STACK_GAP),
+        hasRightBus: slot.hasBus,
+      })),
+    }
+  })
+
+  const { placed, rootXs } = packUnits(units, m, m.gap)
+  const centerX = (rootXs[0] + rootXs[rootXs.length - 1]) / 2
+  const nodes: PlacedBox[] = [{ id, x: 0, y: 0, hasRightBus: false }]
+  for (const item of placed) {
+    nodes.push({
+      id: item.id,
+      x: item.x - centerX,
+      y: item.y + m.h + m.link,
+      hasRightBus: item.hasRightBus,
+    })
+  }
+  return { rootHasRightBus: false, nodes }
+}
+
+function computeTreePositions(
+  structure: VisibleStructure,
+  expandable: Set<string>,
+  m: OrgMetrics,
+): Map<string, OrgPos> {
+  const out = new Map<string, OrgPos>()
+  if (!structure.rootIds.length) return out
+  const units = structure.rootIds.map(rootId => layoutSubtree(rootId, structure.kids, expandable, m))
+  const { placed } = packUnits(units, m, TREE_GAP)
+  for (const item of placed) out.set(item.id, { x: item.x, y: item.y })
+  return out
+}
+
+export function Organogram() {
+  const [view, setView] = useState<ViewKey>('branch')
+  const [displayMode, setDisplayMode] = useState<DisplayMode>('chart')
+  const [expanded, setExpanded] = useState<Set<string>>(() =>
+    autoExpandSingles(ORG_VIEWS.branch.tree, new Set(DEFAULT_EXPANDED.branch)),
+  )
+  const [selectedId, setSelectedId] = useState('president')
+  const [query, setQuery] = useState('')
+  const [branchFilter, setBranchFilter] = useState<OrgBranch | null>(null)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [zoom, setZoom] = useState(1)
+  const [isPanning, setIsPanning] = useState(false)
+
+  const rootRef = useRef<HTMLElement | null>(null)
+  const canvasRef = useRef<HTMLDivElement | null>(null)
+  const modalScrollRef = useRef<HTMLDivElement | null>(null)
+  const panStateRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null)
+  const didDragRef = useRef(false)
+
+  const [env, setEnv] = useState({ w: 160, h: 66, link: 20, gap: 12, canvasW: 964 })
+  const [layout, setLayout] = useState<OrgLayout | null>(null)
+  const layoutRef = useRef<OrgLayout | null>(null)
+  const renderedZoomRef = useRef(1)
+  const scrollAnchorRef = useRef<{ dx: number; dy: number } | null>(null)
+  const scrollTargetRef = useRef<{ x: number; y: number } | null>(null)
+  const resetScrollRef = useRef(true)
+  const actionRef = useRef<
+    { type: 'toggle'; id: string; willExpand: boolean } | { type: 'focus'; id: string } | { type: 'reset' } | null
+  >(null)
+  const modeRef = useRef('')
+  const envKeyRef = useRef('')
+
+  const { tree } = ORG_VIEWS[view]
+  const rawQuery = query.trim().toLowerCase()
+  const searching = rawQuery.length > 0
+
+  const directChildCounts = useMemo(() => buildDirectChildCounts(tree), [tree])
+
+  const matches = useMemo(() => {
+    if (!searching) return new Set<string>()
+    const ids = collectIds(tree)
+    const found = new Set<string>()
+    for (const id of ids) {
+      const node = ORG_NODES[id]
+      if (node && searchableText(node).includes(rawQuery)) found.add(id)
+    }
+    return found
+  }, [rawQuery, searching, tree])
+
+  const displayTree = useMemo(() => (searching ? pruneTree(tree, matches) : tree), [matches, searching, tree])
+
+  const expandableIds = useMemo(() => new Set(collectExpandable(tree)), [tree])
+  const visible = useMemo(() => buildVisible(displayTree, expanded, searching), [displayTree, expanded, searching])
+
+  const selected = ORG_NODES[selectedId] ?? ORG_NODES['president']
+  const selectedSnapshots = SNAPSHOT_BY_NODE[selected.id] ?? null
+  const selectedCabinet = CABINET_BY_NODE[selected.id] ?? null
+  const selectedPath = useMemo(() => {
+    const pathIds = findAncestorPath(tree, selected.id) ?? []
+    return pathIds.map(id => ORG_NODES[id]).filter(Boolean)
+  }, [selected.id, tree])
+
+  const selectedChildren = useMemo(() => {
+    const hit = findTreeNode(tree, selectedId)
+    return (hit?.children ?? []).map(child => ORG_NODES[child.id]).filter(Boolean)
+  }, [selectedId, tree])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setModalOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  useEffect(() => {
+    if (!modalOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [modalOpen])
+
+  useEffect(() => {
+    if (modalOpen && modalScrollRef.current) {
+      modalScrollRef.current.scrollTop = 0
+    }
+  }, [modalOpen, selectedId])
+
+  const switchView = (next: ViewKey) => {
+    if (next === view) return
+    actionRef.current = { type: 'reset' }
+    setView(next)
+    setExpanded(autoExpandSingles(ORG_VIEWS[next].tree, new Set(DEFAULT_EXPANDED[next])))
+    setQuery('')
+    setBranchFilter(null)
+    setZoom(1)
+    setModalOpen(false)
+  }
+
+  const selectNode = (id: string) => {
+    if (didDragRef.current) return
+    setSelectedId(id)
+    setModalOpen(true)
+  }
+
+  const scrollToNodeOnCanvas = useCallback(
+    (id: string) => {
+      const canvas = canvasRef.current
+      const curLayout = layoutRef.current
+      if (!canvas || !curLayout) return
+      const pos = curLayout.positions.get(id)
+      if (!pos) return
+      const targetX = (pos.x + curLayout.shiftX) * zoom - canvas.clientWidth / 2
+      const targetY = (pos.y + curLayout.shiftY + env.h / 2) * zoom - canvas.clientHeight / 2
+      canvas.scrollTo({
+        left: Math.max(0, targetX),
+        top: Math.max(0, targetY),
+        behavior: 'smooth',
+      })
+    },
+    [env.h, zoom],
+  )
+
+  const revealAndFocusNode = useCallback(
+    (id: string, closeModal = false) => {
+      const path = findAncestorPath(tree, id)
+      const ancestorsToAdd = path ? path.slice(0, -1) : []
+      const needsExpand = ancestorsToAdd.some(ancestorId => !expanded.has(ancestorId))
+      if (needsExpand) {
+        actionRef.current = { type: 'focus', id }
+        setExpanded(prev => {
+          const next = new Set(prev)
+          for (const ancestorId of ancestorsToAdd) next.add(ancestorId)
+          return autoExpandSingles(tree, next)
+        })
+      } else if (displayMode === 'chart') {
+        scrollToNodeOnCanvas(id)
+      }
+      setSelectedId(id)
+      setDisplayMode('chart')
+      if (closeModal) setModalOpen(false)
+    },
+    [displayMode, expanded, scrollToNodeOnCanvas, tree],
+  )
+
+  const toggleNode = (id: string) => {
+    const willExpand = !expanded.has(id)
+    actionRef.current = { type: 'toggle', id, willExpand }
+    setExpanded(previous => {
+      const next = new Set(previous)
+      if (!willExpand) {
+        next.delete(id)
+        return next
+      }
+      next.add(id)
+      const target = findTreeNode(tree, id)
+      return target?.children ? autoExpandSingles(target.children, next) : next
+    })
+  }
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const root = rootRef.current
+      const canvas = canvasRef.current
+      if (!root || !canvas) return
+      const styles = getComputedStyle(root)
+      const read = (name: string, fallback: number) => {
+        const value = parseFloat(styles.getPropertyValue(name))
+        return Number.isFinite(value) ? value : fallback
+      }
+      const next = {
+        w: read('--org-node-w', 160),
+        h: read('--org-node-h', 66),
+        link: read('--org-link', 20),
+        gap: read('--org-child-gap', 12),
+        canvasW: canvas.clientWidth,
+      }
+      setEnv(previous =>
+        Math.abs(previous.w - next.w) < 0.1 &&
+        Math.abs(previous.h - next.h) < 0.1 &&
+        Math.abs(previous.link - next.link) < 0.1 &&
+        Math.abs(previous.gap - next.gap) < 0.1 &&
+        Math.abs(previous.canvasW - next.canvasW) < 1
+          ? previous
+          : next,
+      )
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [displayMode])
+
+  useLayoutEffect(() => {
+    if (searching && matches.size === 0) {
+      layoutRef.current = null
+      setLayout(null)
+      return
+    }
+    const m: OrgMetrics = { w: env.w, h: env.h, link: env.link, gap: env.gap }
+    const stackIds = getStackNodeIds(visible, expandableIds)
+    const action = actionRef.current
+    actionRef.current = null
+    const mode = `${view}|${rawQuery}`
+    const envKey = `${env.w}|${env.h}|${env.link}|${env.gap}|${env.canvasW}`
+    const prevLayout = layoutRef.current
+    const prevAnchorPos =
+      action?.type === 'toggle' && prevLayout ? prevLayout.positions.get(action.id) : undefined
+
+    const positions = computeTreePositions(visible, expandableIds, m)
+    const shouldAnchor =
+      action?.type === 'toggle' &&
+      Boolean(prevLayout) &&
+      Boolean(prevAnchorPos) &&
+      mode === modeRef.current &&
+      envKey === envKeyRef.current
+
+    modeRef.current = mode
+    envKeyRef.current = envKey
+
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    for (const id of visible.order) {
+      const pos = positions.get(id)
+      if (!pos) continue
+      minX = Math.min(minX, pos.x - m.w / 2)
+      maxX = Math.max(maxX, pos.x + m.w / 2 + (stackIds.has(id) ? STACK_BUS_OFFSET + 4 : 0))
+      minY = Math.min(minY, pos.y)
+      maxY = Math.max(maxY, pos.y + m.h)
+    }
+    if (!Number.isFinite(minX)) {
+      minX = 0
+      maxX = 0
+      minY = 0
+      maxY = 0
+    }
+    const contentW = maxX - minX
+    const contentH = maxY - minY
+    const canvasW = canvasRef.current?.clientWidth || env.canvasW
+    const stageWidth = Math.max(canvasW, contentW + STAGE_PAD * 2)
+    const stageHeight = contentH + STAGE_PAD * 2
+    const shiftX = (stageWidth - contentW) / 2 - minX
+    const shiftY = STAGE_PAD - minY
+    const nextLayout: OrgLayout = { positions, shiftX, shiftY, stageWidth, stageHeight }
+
+    const nextAnchorPos = action?.type === 'toggle' ? positions.get(action.id) : undefined
+    const focusPos = action?.type === 'focus' ? positions.get(action.id) : undefined
+    if (shouldAnchor && prevLayout && prevAnchorPos && nextAnchorPos) {
+      scrollAnchorRef.current = {
+        dx: nextAnchorPos.x + shiftX - (prevAnchorPos.x + prevLayout.shiftX),
+        dy: nextAnchorPos.y + shiftY - (prevAnchorPos.y + prevLayout.shiftY),
+      }
+      scrollTargetRef.current = null
+      resetScrollRef.current = false
+    } else if (focusPos) {
+      scrollTargetRef.current = {
+        x: focusPos.x + shiftX,
+        y: focusPos.y + shiftY + m.h / 2,
+      }
+      scrollAnchorRef.current = null
+      resetScrollRef.current = false
+    } else {
+      scrollTargetRef.current = null
+      scrollAnchorRef.current = null
+      resetScrollRef.current = true
+    }
+
+    layoutRef.current = nextLayout
+    setLayout(nextLayout)
+  }, [view, rawQuery, searching, matches, visible, expandableIds, env])
+
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    if (layout && canvas && displayMode === 'chart') {
+      if (resetScrollRef.current) {
+        canvas.scrollLeft = Math.max(0, (layout.stageWidth * zoom - canvas.clientWidth) / 2)
+        canvas.scrollTop = 0
+      } else if (scrollTargetRef.current) {
+        canvas.scrollLeft = Math.max(0, scrollTargetRef.current.x * zoom - canvas.clientWidth / 2)
+        canvas.scrollTop = Math.max(0, scrollTargetRef.current.y * zoom - canvas.clientHeight / 2)
+      } else if (scrollAnchorRef.current) {
+        canvas.scrollLeft += scrollAnchorRef.current.dx * zoom
+        canvas.scrollTop += scrollAnchorRef.current.dy * zoom
+      } else if (zoom !== renderedZoomRef.current) {
+        const prevZoom = renderedZoomRef.current
+        const centerX = (canvas.scrollLeft + canvas.clientWidth / 2) / prevZoom
+        const centerY = (canvas.scrollTop + canvas.clientHeight / 2) / prevZoom
+        canvas.scrollLeft = Math.max(0, centerX * zoom - canvas.clientWidth / 2)
+        canvas.scrollTop = Math.max(0, centerY * zoom - canvas.clientHeight / 2)
+      }
+      renderedZoomRef.current = zoom
+    }
+    scrollTargetRef.current = null
+    scrollAnchorRef.current = null
+    resetScrollRef.current = false
+  }, [layout, zoom, displayMode])
+
+  const fitToScreen = () => {
+    const canvas = canvasRef.current
+    if (!canvas || !layout) return
+    const next = Math.min(1, Math.max(0.4, (canvas.clientWidth - 12) / layout.stageWidth))
+    setZoom(Math.round(next * 100) / 100)
+  }
+
+  const handleCanvasPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input')) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+    didDragRef.current = false
+    panStateRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      left: canvas.scrollLeft,
+      top: canvas.scrollTop,
+    }
+    setIsPanning(true)
+  }
+
+  const handleCanvasPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const pan = panStateRef.current
+    const canvas = canvasRef.current
+    if (!pan || !canvas) return
+    const dx = event.clientX - pan.x
+    const dy = event.clientY - pan.y
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) didDragRef.current = true
+    canvas.scrollLeft = pan.left - dx
+    canvas.scrollTop = pan.top - dy
+  }
+
+  const handleCanvasPointerUp = () => {
+    panStateRef.current = null
+    setIsPanning(false)
+    window.setTimeout(() => {
+      didDragRef.current = false
+    }, 0)
+  }
+
+  const allExpanded = useMemo(() => new Set(collectExpandable(tree)), [tree])
+  const levelSets = useMemo(() => [1, 2, 3].map(level => ({ level, set: expandSetForLevel(tree, level) })), [tree])
+
+  const totalInView = useMemo(() => collectIds(tree).length, [tree])
+  const SelectedIcon = BRANCH_ICON[selected.branch]
+
+  const renderNode = (id: string) => {
+    const node = ORG_NODES[id]
+    const pos = layout?.positions.get(id)
+    if (!node || !layout || !pos) return null
+    const isRoot = visible.parent[id] === null
+    const expandable = expandableIds.has(id)
+    const childCount = visible.kids[id]?.length ?? 0
+    const totalKids = directChildCounts[id] ?? 0
+    const isExpanded = searching ? childCount > 0 : expanded.has(id)
+    const isSelected = node.id === selectedId
+    const isMatch = searching && matches.has(node.id)
+    const isDimmed = Boolean(branchFilter && node.branch !== branchFilter && !isRoot)
+    const line = holderLine(node)
+    const profileHref = primaryProfile(node)
+    const Icon = BRANCH_ICON[node.branch]
+
+    return (
+      <div
+        key={id}
+        className="org-node-row"
+        style={{
+          left: pos.x + layout.shiftX - env.w / 2,
+          top: pos.y + layout.shiftY,
+        }}
+      >
+        <button
+          type="button"
+          className={`org-node${isSelected ? ' is-selected' : ''}${isMatch ? ' is-match' : ''}${isRoot ? ' is-root' : ''}${isDimmed ? ' is-dim' : ''}`}
+          data-branch={node.branch}
+          data-node-id={node.id}
+          aria-pressed={isSelected}
+          title={node.title}
+          onClick={() => selectNode(node.id)}
+        >
+          <span className="org-node-icon">
+            <Icon size={15} />
+          </span>
+          <span className="org-node-text">
+            <span className="org-node-kind">
+              {node.rank !== undefined && <span className="org-node-rank">{node.rank}</span>}
+              <span>
+                {node.id === 'state-people'
+                  ? 'Sovereign authority'
+                  : node.kind ?? `${TIER_LABEL[node.tier]} tier`}
+              </span>
+            </span>
+            <strong>{node.title}</strong>
+            {line && <span className="org-node-sub">{line}</span>}
+          </span>
+          {isMatch && <span className="org-node-hit">Match</span>}
+        </button>
+        {profileHref && (
+          <Link
+            href={profileHref}
+            className="org-node-profile"
+            aria-label={`Open profile for ${node.title}`}
+            title="Open profile"
+          >
+            <ArrowUpRight size={12} />
+          </Link>
+        )}
+        {expandable && (
+          <button
+            type="button"
+            className={`org-node-toggle${!isExpanded && totalKids > 0 ? ' org-node-toggle-count' : ''}`}
+            aria-expanded={isExpanded}
+            aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${node.title}`}
+            title={`${isExpanded ? 'Collapse' : 'Expand'} (${totalKids})`}
+            onClick={() => toggleNode(node.id)}
+            disabled={searching}
+          >
+            {!isExpanded && totalKids > 0 && <span>{totalKids}</span>}
+            <ChevronDown size={11} className={isExpanded ? 'is-open' : ''} />
+          </button>
+        )}
+      </div>
+    )
+  }
+
+  const renderOutlineBranch = (treeNode: OrgTree, depth = 0) => {
+    const node = ORG_NODES[treeNode.id]
+    if (!node) return null
+    const hasKids = Boolean(treeNode.children?.length)
+    const isExpanded = searching || expanded.has(node.id)
+    const isSelected = node.id === selectedId
+    const isDimmed = Boolean(branchFilter && node.branch !== branchFilter && depth > 0)
+    const line = holderLine(node)
+
+    return (
+      <div key={node.id} className="org-outline-branch" style={isDimmed ? { opacity: 0.42 } : undefined}>
+        <div
+          className={`org-outline-row${isSelected ? ' is-selected' : ''}`}
+          data-branch={node.branch}
+        >
+          {hasKids ? (
+            <button
+              type="button"
+              className="org-outline-toggle"
+              aria-expanded={isExpanded}
+              aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${node.title}`}
+              onClick={() => toggleNode(node.id)}
+              disabled={searching}
+            >
+              <ChevronRight size={14} className={isExpanded ? 'is-open' : ''} />
+            </button>
+          ) : (
+            <span className="org-outline-spacer" />
+          )}
+
+          <span className="org-outline-dot" />
+
+          <button type="button" className="org-outline-btn" onClick={() => selectNode(node.id)}>
+            <span className="org-outline-title">
+              {node.rank !== undefined && <span className="org-outline-rank">{node.rank}</span>}
+              {node.title}
+              {node.titleNe ? (
+                <span style={{ fontWeight: 400, color: 'var(--text-tertiary)', marginLeft: '.45rem', fontSize: '.72rem' }}>
+                  {node.titleNe}
+                </span>
+              ) : null}
+            </span>
+            <span className="org-outline-sub">
+              {line ?? node.kind ?? BRANCH_LABEL[node.branch]}
+              {hasKids ? ` · ${treeNode.children!.length}` : ''}
+            </span>
+          </button>
+        </div>
+
+        {hasKids && isExpanded && (
+          <div className="org-outline-children">
+            {treeNode.children!.map(child => renderOutlineBranch(child, depth + 1))}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const connectorPaths: string[] = []
+  if (layout && displayMode === 'chart') {
+    for (const id of visible.order) {
+      const childIds = visible.kids[id] ?? []
+      if (!childIds.length) continue
+      const parentPos = layout.positions.get(id)
+      if (!parentPos) continue
+      const px = parentPos.x + layout.shiftX
+      const parentBottom = parentPos.y + layout.shiftY + env.h
+      const busY = parentBottom + env.link / 2
+      const slots = partitionChildren(childIds, expandableIds)
+      const dropXs: number[] = []
+
+      for (const slot of slots) {
+        if (slot.kind === 'stack' && slot.hasBus) {
+          const firstPos = layout.positions.get(slot.ids[0])
+          const lastPos = layout.positions.get(slot.ids[slot.ids.length - 1])
+          if (!firstPos) continue
+          const colRight = firstPos.x + layout.shiftX + env.w / 2
+          const busX = colRight + STACK_BUS_OFFSET
+          const lastChildY = (lastPos ?? firstPos).y + layout.shiftY + env.h / 2
+          connectorPaths.push(`M ${busX} ${busY} L ${busX} ${lastChildY}`)
+          for (const childId of slot.ids) {
+            const childPos = layout.positions.get(childId)
+            if (!childPos) continue
+            const childY = childPos.y + layout.shiftY + env.h / 2
+            connectorPaths.push(`M ${busX} ${childY} L ${colRight} ${childY}`)
+          }
+          dropXs.push(busX)
+        } else {
+          const targetId = slot.kind === 'branch' ? slot.id : slot.ids[0]
+          const childPos = layout.positions.get(targetId)
+          if (!childPos) continue
+          const cx = childPos.x + layout.shiftX
+          const childTop = childPos.y + layout.shiftY
+          connectorPaths.push(`M ${cx} ${busY} L ${cx} ${childTop}`)
+          dropXs.push(cx)
+        }
+      }
+
+      if (dropXs.length) {
+        const minDropX = Math.min(px, ...dropXs)
+        const maxDropX = Math.max(px, ...dropXs)
+        connectorPaths.push(`M ${px} ${parentBottom} L ${px} ${busY}`)
+        if (maxDropX > minDropX) {
+          connectorPaths.push(`M ${minDropX} ${busY} L ${maxDropX} ${busY}`)
+        }
+      }
+    }
+  }
+
+  return (
+    <section className="org-root" data-view={view} ref={rootRef} aria-label="Interactive organogram of Nepal's government">
+      <div className="org-toolbar">
+        <div className="org-view-switch" role="group" aria-label="Organogram view">
+          {(Object.keys(ORG_VIEWS) as ViewKey[]).map(key => (
+            <button
+              key={key}
+              type="button"
+              className={view === key ? 'is-active' : ''}
+              aria-pressed={view === key}
+              onClick={() => switchView(key)}
+            >
+              {ORG_VIEWS[key].label}
+            </button>
+          ))}
+        </div>
+
+        <div className="org-view-switch" role="group" aria-label="Display mode">
+          <button
+            type="button"
+            className={displayMode === 'chart' ? 'is-active' : ''}
+            aria-pressed={displayMode === 'chart'}
+            onClick={() => setDisplayMode('chart')}
+          >
+            <Network size={13} /> Chart
+          </button>
+          <button
+            type="button"
+            className={displayMode === 'outline' ? 'is-active' : ''}
+            aria-pressed={displayMode === 'outline'}
+            onClick={() => setDisplayMode('outline')}
+          >
+            <ListTree size={13} /> Outline
+          </button>
+        </div>
+
+        <label className="org-search">
+          <Search size={15} />
+          <input
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="Find ministry, agency, court, province, or holder…"
+            aria-label="Search offices and holders"
+          />
+          {query && (
+            <button type="button" className="org-search-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+              <X size={14} />
+            </button>
+          )}
+        </label>
+
+        <div className="org-toolbar-actions" role="group" aria-label="Expand chart to level">
+          <span className="org-toolbar-label">Depth</span>
+          {levelSets.map(({ level, set }) => (
+            <button
+              key={level}
+              type="button"
+              className={sameSet(expanded, set) ? 'is-active' : ''}
+              aria-pressed={sameSet(expanded, set)}
+              disabled={searching}
+              onClick={() => {
+                actionRef.current = { type: 'reset' }
+                setExpanded(new Set(set))
+              }}
+            >
+              L{level}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={sameSet(expanded, allExpanded) ? 'is-active' : ''}
+            aria-pressed={sameSet(expanded, allExpanded)}
+            disabled={searching}
+            onClick={() => {
+              actionRef.current = { type: 'reset' }
+              setExpanded(new Set(allExpanded))
+            }}
+          >
+            All
+          </button>
+        </div>
+      </div>
+
+      <div className="org-legend" aria-label="Filter by branch">
+        {BRANCH_ORDER.map(branch => {
+          const active = branchFilter === branch
+          return (
+            <button
+              key={branch}
+              type="button"
+              className={`org-legend-btn${active ? ' is-active' : ''}`}
+              data-branch={branch}
+              aria-pressed={active}
+              onClick={() => setBranchFilter(current => (current === branch ? null : branch))}
+            >
+              <i />
+              {BRANCH_LABEL[branch]}
+            </button>
+          )
+        })}
+        <span className="org-legend-hint">
+          {searching
+            ? `${matches.size} ${matches.size === 1 ? 'match' : 'matches'} in ${ORG_VIEWS[view].label.toLowerCase()}`
+            : `${totalInView} bodies · Click a box to inspect or drag to pan`}
+        </span>
+      </div>
+
+      {displayMode === 'chart' ? (
+        <div className="org-canvas-wrap">
+          <div
+            className={`org-canvas${isPanning ? ' is-panning' : ''}`}
+            ref={canvasRef}
+            onPointerDown={handleCanvasPointerDown}
+            onPointerMove={handleCanvasPointerMove}
+            onPointerUp={handleCanvasPointerUp}
+            onPointerCancel={handleCanvasPointerUp}
+          >
+            {searching && matches.size === 0 ? (
+              <div className="org-empty">
+                <Search size={20} />
+                <strong>No office or holder matches &ldquo;{query.trim()}&rdquo;</strong>
+                <p>Try a ministry, court, province, commission, or a name such as Paudel, Shah or Sharma.</p>
+                <button type="button" className="org-empty-clear" onClick={() => setQuery('')}>
+                  Clear search
+                </button>
+              </div>
+            ) : layout ? (
+              <div
+                style={{
+                  width: layout.stageWidth * zoom,
+                  height: layout.stageHeight * zoom,
+                  position: 'relative',
+                }}
+              >
+                <div
+                  className="org-stage"
+                  style={{
+                    width: layout.stageWidth,
+                    height: layout.stageHeight,
+                    transform: `scale(${zoom})`,
+                    transformOrigin: '0 0',
+                  }}
+                >
+                  <svg
+                    className="org-connectors"
+                    width={layout.stageWidth}
+                    height={layout.stageHeight}
+                    aria-hidden="true"
+                  >
+                    {connectorPaths.map((d, index) => (
+                      <path key={index} d={d} />
+                    ))}
+                  </svg>
+                  {visible.order.map(id => renderNode(id))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {layout && !(searching && matches.size === 0) && (
+            <div className="org-zoom-dock" role="group" aria-label="Chart zoom controls">
+              <button
+                type="button"
+                aria-label="Zoom out"
+                title="Zoom out"
+                disabled={zoom <= 0.4}
+                onClick={() => setZoom(z => Math.max(0.4, Math.round((z - 0.15) * 100) / 100))}
+              >
+                <Minus size={13} />
+              </button>
+              <button type="button" onClick={() => setZoom(1)} title="Reset zoom to 100%">
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                title="Zoom in"
+                disabled={zoom >= 1.3}
+                onClick={() => setZoom(z => Math.min(1.3, Math.round((z + 0.15) * 100) / 100))}
+              >
+                <Plus size={13} />
+              </button>
+              <span className="org-zoom-sep" />
+              <button type="button" onClick={fitToScreen} title="Fit chart to width" aria-label="Fit chart to width">
+                <Maximize2 size={13} />
+              </button>
+              {zoom !== 1 && (
+                <button type="button" onClick={() => setZoom(1)} title="Reset zoom" aria-label="Reset zoom">
+                  <RotateCcw size={12} />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="org-outline">
+          {searching && matches.size === 0 ? (
+            <div className="org-empty">
+              <Search size={20} />
+              <strong>No office or holder matches &ldquo;{query.trim()}&rdquo;</strong>
+              <p>Try a ministry, court, province, commission, or a name such as Paudel, Shah or Sharma.</p>
+              <button type="button" className="org-empty-clear" onClick={() => setQuery('')}>
+                Clear search
+              </button>
+            </div>
+          ) : (
+            displayTree.map(rootNode => renderOutlineBranch(rootNode, 0))
+          )}
+        </div>
+      )}
+
+      <div
+        className={`org-modal-backdrop${modalOpen ? ' is-open' : ''}`}
+        aria-hidden="true"
+        onClick={() => setModalOpen(false)}
+      />
+
+      <div
+        className={`org-modal${modalOpen ? ' is-open' : ''}`}
+        data-branch={selected.branch}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Details for ${selected.title}`}
+        aria-hidden={!modalOpen}
+      >
+        <button type="button" className="org-modal-close" aria-label="Close details" onClick={() => setModalOpen(false)}>
+          <X size={17} />
+        </button>
+
+        <div className="org-modal-head">
+          {selectedPath.length > 1 && (
+            <nav className="org-modal-crumbs" aria-label="Chain of command">
+              {selectedPath.slice(0, -1).map((ancestor, idx) => (
+                <span key={ancestor.id} className="org-modal-crumb-item">
+                  {idx > 0 && <ChevronRight size={11} className="org-modal-crumb-sep" />}
+                  <button type="button" onClick={() => revealAndFocusNode(ancestor.id)}>
+                    {ancestor.title}
+                  </button>
+                </span>
+              ))}
+            </nav>
+          )}
+
+          <div className="org-panel-kicker">
+            <span className="org-chip" data-branch={selected.branch}>
+              <SelectedIcon size={12} />
+              {BRANCH_LABEL[selected.branch]}
+            </span>
+            {selected.rank !== undefined && (
+              <span className="org-chip" data-branch={selected.branch}>
+                Level {selected.rank}
+              </span>
+            )}
+            <span className="org-chip org-chip-tier">
+              {selected.kind ?? `${TIER_LABEL[selected.tier]} tier`}
+            </span>
+          </div>
+
+          <h2>{selected.title}</h2>
+          {selected.titleNe && <p className="org-panel-ne">{selected.titleNe}</p>}
+
+          <div className="org-modal-actions">
+            <button
+              type="button"
+              className="org-modal-action-btn"
+              onClick={() => revealAndFocusNode(selected.id, true)}
+            >
+              <Network size={12} />
+              Locate on chart
+            </button>
+            {expandableIds.has(selected.id) && !searching && (
+              <button
+                type="button"
+                className="org-modal-action-btn"
+                onClick={() => toggleNode(selected.id)}
+              >
+                <ChevronDown size={12} className={expanded.has(selected.id) ? 'is-open' : ''} />
+                {expanded.has(selected.id)
+                  ? 'Collapse branch'
+                  : `Expand (${directChildCounts[selected.id] ?? 0})`}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="org-modal-scroll" ref={modalScrollRef}>
+          <p className="org-panel-summary">{selected.summary}</p>
+
+          {selected.article && (
+            <p className="org-panel-article">
+              <BookOpen size={14} />
+              <span>{selected.article}</span>
+            </p>
+          )}
+
+          {(selected.address || selected.website) && (
+            <div className="org-panel-meta">
+              {selected.address && (
+                <span>
+                  <MapPin size={13} />
+                  {selected.address}
+                </span>
+              )}
+              {selected.website && (
+                <a href={selected.website} target="_blank" rel="noreferrer">
+                  <Globe size={13} />
+                  {selected.website.replace(/^https?:\/\//, '')}
+                </a>
+              )}
+            </div>
+          )}
+
+          {selected.stats && selected.stats.length > 0 && (
+            <div className="org-panel-stats">
+              {selected.stats.map(stat => (
+                <div key={stat.label}>
+                  <small>{stat.label}</small>
+                  <strong>{stat.value}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {selectedSnapshots && (
+            <div className="org-panel-block">
+              <h3>
+                Composition snapshot<span>As of {NEPAL_LEADERSHIP.snapshotDate}</span>
+              </h3>
+              <div className="org-snap-stack">
+                {selectedSnapshots.map(snap => (
+                  <SeatSnapshot key={snap.title} snap={snap} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {selectedCabinet && (
+            <div className="org-panel-block">
+              <h3>
+                {selected.id === 'pm' ? 'Prime Minister' : 'Cabinet head'}
+                <span>OPMCM · {NEPAL_CABINET.asOf}</span>
+              </h3>
+              <Link href={`/leadership/${selectedCabinet.leaderId}`} className="org-cabinet-card">
+                {selectedCabinet.photo && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={selectedCabinet.photo} alt={selectedCabinet.name} className="org-cabinet-photo" />
+                )}
+                <div className="org-cabinet-copy">
+                  <strong>{selectedCabinet.name}</strong>
+                  <span>
+                    {selected.id === 'ministry-defence'
+                      ? 'Minister of Defence (held by PM)'
+                      : selectedCabinet.portfolio}
+                  </span>
+                  <small>
+                    {[
+                      selectedCabinet.seatType && selectedCabinet.area
+                        ? `${selectedCabinet.seatType} · ${selectedCabinet.area}`
+                        : null,
+                      selectedCabinet.party,
+                      `Since ${selectedCabinet.tookOffice}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                </div>
+                <ArrowRight size={14} className="org-holder-arrow" />
+              </Link>
+              {selected.id === 'pm' && (
+                <div className="org-cabinet-roster">
+                  {NEPAL_CABINET.ministers.map(minister => (
+                    <button
+                      key={minister.leaderId}
+                      type="button"
+                      className="org-cabinet-mini"
+                      onClick={() => revealAndFocusNode(`ministry-${minister.leaderId}`)}
+                      title={`${minister.name} — ${minister.portfolio}`}
+                    >
+                      {minister.photo && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={minister.photo} alt="" />
+                      )}
+                      <span>
+                        <b>{minister.name}</b>
+                        <small>{minister.portfolio.replace(/^Minister of /, '')}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {!selectedCabinet && selected.holders && selected.holders.length > 0 && (
+            <div className="org-panel-block">
+              <h3>
+                {selected.id === 'provincial-government'
+                  ? 'Current office holders'
+                  : selected.holders.length === 1
+                    ? 'Current holder'
+                    : 'Current holders'}
+                <span>{selected.holders.length}</span>
+              </h3>
+              <div className={`org-holder-list${selected.holders.length > 6 ? ' is-long' : ''}`}>
+                {selected.holders.map((holder, index) => {
+                  const content = (
+                    <>
+                      <span className="org-holder-index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="org-holder-text">
+                        <strong>{holder.name}</strong>
+                        {holder.role && <small>{holder.role}</small>}
+                      </span>
+                      {holder.href && <ArrowRight size={13} className="org-holder-arrow" />}
+                    </>
+                  )
+                  return holder.href ? (
+                    <Link key={`${holder.name}-${index}`} href={holder.href} className="org-holder-row">
+                      {content}
+                    </Link>
+                  ) : (
+                    <div key={`${holder.name}-${index}`} className="org-holder-row">
+                      {content}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {selected.services && selected.services.length > 0 && (
+            <div className="org-panel-block">
+              <h3>
+                Services and functions<span>{selected.services.length}</span>
+              </h3>
+              <div className="org-service-tags">
+                {selected.services.map(service => (
+                  <span key={service}>{service}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {selected.duties && selected.duties.length > 0 && (
+            <div className="org-panel-block">
+              <h3>What this office does</h3>
+              <ul className="org-duty-list">
+                {selected.duties.map(duty => (
+                  <li key={duty}>
+                    <Check size={13} />
+                    <span>{duty}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {selectedChildren.length > 0 && (
+            <div className="org-panel-block">
+              <h3>
+                Directly below<span>{selectedChildren.length}</span>
+              </h3>
+              <div className={`org-child-list${selectedChildren.length >= 4 ? ' is-grid' : ''}`}>
+                {selectedChildren.map(child => {
+                  const subCount = directChildCounts[child.id] ?? 0
+                  return (
+                    <button
+                      key={child.id}
+                      type="button"
+                      onClick={() => revealAndFocusNode(child.id)}
+                      data-branch={child.branch}
+                    >
+                      <i />
+                      <span className="org-child-copy">
+                        <strong>{child.title}</strong>
+                        {(child.kind || subCount > 0) && (
+                          <small>
+                            {child.rank !== undefined ? `${child.rank} · ` : ''}
+                            {child.kind ?? TIER_LABEL[child.tier]}
+                            {subCount > 0 ? ` · ${subCount}` : ''}
+                          </small>
+                        )}
+                      </span>
+                      <ArrowRight size={13} />
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {selected.links && selected.links.length > 0 && (
+            <div className="org-panel-block">
+              <h3>Explore on Drishti</h3>
+              <div className="org-panel-links">
+                {selected.links.map(link => {
+                  const external = link.href.startsWith('http')
+                  return external ? (
+                    <a key={link.href} href={link.href} target="_blank" rel="noreferrer">
+                      {link.label}
+                      <ExternalLink size={13} />
+                    </a>
+                  ) : (
+                    <Link key={link.href} href={link.href}>
+                      {link.label}
+                      <ArrowRight size={13} />
+                    </Link>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

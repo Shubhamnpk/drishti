@@ -1,18 +1,24 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import {
   ArrowRight,
   Building2,
   ChevronRight,
+  LayoutGrid,
+  List,
   MapPin,
+  Network,
+  Phone,
   RotateCcw,
   Search,
   X,
 } from 'lucide-react'
 import {
   CATEGORY_LABELS,
+  CATEGORY_ORDER,
   FEDERAL_AGENCIES,
   generateDistrictAgencies,
   generatePalikaAgencies,
@@ -22,104 +28,152 @@ import {
   type GovernmentAgency,
 } from '@/lib/government-agencies'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
-import {
-  AgencyDetailModal,
-  CATEGORY_ICONS,
-  getCategoryAccent,
-} from './agency-detail-modal'
+import { AgencyDetailModal, CATEGORY_ICONS, LEVEL_LABELS } from './agency-detail-modal'
 
-const QUICK_SEARCHES = [
-  { label: 'Citizenship & Passport (DAO)', query: 'dao' },
+const QUICK_HINTS = [
+  { label: 'DAO', query: 'dao' },
   { label: 'Police 100', query: 'police' },
-  { label: 'Courts & Justice', query: 'court' },
-  { label: 'Land Revenue (Malpot)', query: 'malpot' },
-  { label: 'Survey (Napi)', query: 'napi' },
-  { label: 'Chief Minister', query: 'chief minister' },
-  { label: 'Metropolitan Cities', query: 'metropolitan' },
-  { label: 'Health & Hospitals', query: 'hospital' },
+  { label: 'Malpot', query: 'malpot' },
+  { label: 'Courts', query: 'court' },
+  { label: 'Passport', query: 'passport' },
+  { label: 'Tax & PAN', query: 'tax' },
+  { label: 'Hospitals', query: 'hospital' },
 ]
 
-export function AgenciesDirectory() {
-  const [query, setQuery] = useState('')
-  const [selectedLevel, setSelectedLevel] = useState<AgencyLevel | 'all'>('all')
-  const [selectedProvince, setSelectedProvince] = useState<string>('all')
-  const [selectedDistrict, setSelectedDistrict] = useState<string>('all')
-  const [selectedCategory, setSelectedCategory] = useState<string>('all')
-  const [visibleCount, setVisibleCount] = useState<number>(48)
-  const [activeAgency, setActiveAgency] = useState<GovernmentAgency | null>(null)
+const PAGE_SIZE = 48
 
+export function AgenciesDirectory() {
+  const searchParams = useSearchParams()
   const stats = useMemo(() => getAgencyStats(), [])
 
-  // Filter available districts by chosen province
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '')
+  const [selectedLevel, setSelectedLevel] = useState<AgencyLevel | 'all'>(() => {
+    const lvl = searchParams.get('level')
+    return lvl === 'federal' || lvl === 'provincial' || lvl === 'district' || lvl === 'palika' ? lvl : 'all'
+  })
+  const [selectedProvince, setSelectedProvince] = useState<string>(() => {
+    const prov = searchParams.get('province')
+    if (!prov) return 'all'
+    const match = PROVINCES.find(p => p.name.toLowerCase() === prov.toLowerCase() || p.slug === prov.toLowerCase())
+    return match ? match.name : 'all'
+  })
+  const [selectedDistrict, setSelectedDistrict] = useState<string>(() => {
+    const dist = searchParams.get('district')
+    if (!dist) return 'all'
+    const match = DISTRICTS.find(d => d.name.toLowerCase() === dist.toLowerCase() || d.slug === dist.toLowerCase())
+    return match ? match.name : 'all'
+  })
+  const [selectedPalika, setSelectedPalika] = useState<string>(() => searchParams.get('palika') ?? 'all')
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => searchParams.get('category') ?? 'all')
+  const [viewMode, setViewMode] = useState<'cards' | 'compact'>('cards')
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE)
+  const [activeAgency, setActiveAgency] = useState<GovernmentAgency | null>(null)
+
+  useEffect(() => {
+    const q = searchParams.get('q')
+    const lvl = searchParams.get('level')
+    const prov = searchParams.get('province')
+    const dist = searchParams.get('district')
+    const cat = searchParams.get('category')
+
+    if (q !== null) setQuery(q)
+    if (lvl === 'federal' || lvl === 'provincial' || lvl === 'district' || lvl === 'palika' || lvl === 'all') {
+      setSelectedLevel(lvl)
+    }
+    if (prov) {
+      const match = PROVINCES.find(p => p.name.toLowerCase() === prov.toLowerCase() || p.slug === prov.toLowerCase())
+      if (match) setSelectedProvince(match.name)
+    }
+    if (dist) {
+      const match = DISTRICTS.find(d => d.name.toLowerCase() === dist.toLowerCase() || d.slug === dist.toLowerCase())
+      if (match) setSelectedDistrict(match.name)
+    }
+    if (cat) setSelectedCategory(cat)
+  }, [searchParams])
+
   const availableDistricts = useMemo(() => {
     if (selectedProvince === 'all') return DISTRICTS
     return DISTRICTS.filter(d => d.province === selectedProvince)
   }, [selectedProvince])
 
-  // Compile pool based on high-level filters
-  const allAgencies = useMemo(() => {
-    const list: GovernmentAgency[] = []
+  const availablePalikas = useMemo(() => {
+    if (selectedDistrict === 'all') return []
+    return LOCAL_UNITS.filter(u => u.district === selectedDistrict)
+  }, [selectedDistrict])
 
-    // 1. Federal
-    if (selectedLevel === 'all' || selectedLevel === 'federal') {
-      list.push(...FEDERAL_AGENCIES)
+  const geoPool = useMemo(() => {
+    const federal: GovernmentAgency[] = []
+    const provincial: GovernmentAgency[] = []
+    const district: GovernmentAgency[] = []
+    const palika: GovernmentAgency[] = []
+
+    for (const ag of FEDERAL_AGENCIES) {
+      if (selectedProvince !== 'all' && ag.province !== selectedProvince) continue
+      if (selectedDistrict !== 'all' && ag.district !== selectedDistrict) continue
+      if (selectedPalika !== 'all' && ag.palika !== selectedPalika) continue
+      federal.push(ag)
     }
 
-    // 2. Provincial
-    if (selectedLevel === 'all' || selectedLevel === 'provincial') {
-      const provinces =
-        selectedProvince === 'all'
+    const provinces =
+      selectedDistrict !== 'all'
+        ? PROVINCES.filter(p => {
+            const dist = DISTRICTS.find(d => d.name === selectedDistrict)
+            return dist ? p.name === dist.province : false
+          })
+        : selectedProvince === 'all'
           ? PROVINCES
           : PROVINCES.filter(p => p.name === selectedProvince)
-      for (const prov of provinces) {
-        list.push(...generateProvincialAgencies(prov.name))
+
+    for (const prov of provinces) {
+      for (const ag of generateProvincialAgencies(prov.name)) {
+        if (selectedDistrict !== 'all' && ag.district !== selectedDistrict) continue
+        if (selectedPalika !== 'all' && ag.palika !== selectedPalika) continue
+        provincial.push(ag)
       }
     }
 
-    // 3. District
-    if (selectedLevel === 'all' || selectedLevel === 'district') {
-      let districts = DISTRICTS
-      if (selectedDistrict !== 'all') {
-        districts = DISTRICTS.filter(d => d.name === selectedDistrict)
-      } else if (selectedProvince !== 'all') {
-        districts = DISTRICTS.filter(d => d.province === selectedProvince)
-      }
-      for (const dist of districts) {
-        list.push(...generateDistrictAgencies(dist))
+    let districts = DISTRICTS
+    if (selectedDistrict !== 'all') {
+      districts = DISTRICTS.filter(d => d.name === selectedDistrict)
+    } else if (selectedProvince !== 'all') {
+      districts = DISTRICTS.filter(d => d.province === selectedProvince)
+    }
+    for (const dist of districts) {
+      if (selectedPalika === 'all') {
+        district.push(...generateDistrictAgencies(dist))
       }
     }
 
-    // 4. Local Governments / Palikas
-    if (selectedLevel === 'all' || selectedLevel === 'palika') {
-      let palikas = LOCAL_UNITS
-      if (selectedDistrict !== 'all') {
-        palikas = LOCAL_UNITS.filter(u => u.district === selectedDistrict)
-      } else if (selectedProvince !== 'all') {
-        palikas = LOCAL_UNITS.filter(u => u.province === selectedProvince)
-      }
-      for (const unit of palikas) {
-        list.push(...generatePalikaAgencies(unit))
-      }
+    let palikas = LOCAL_UNITS
+    if (selectedPalika !== 'all' && selectedDistrict !== 'all') {
+      palikas = LOCAL_UNITS.filter(u => u.district === selectedDistrict && u.name === selectedPalika)
+    } else if (selectedDistrict !== 'all') {
+      palikas = LOCAL_UNITS.filter(u => u.district === selectedDistrict)
+    } else if (selectedProvince !== 'all') {
+      palikas = LOCAL_UNITS.filter(u => u.province === selectedProvince)
+    }
+    for (const unit of palikas) {
+      palika.push(...generatePalikaAgencies(unit))
     }
 
-    return list
-  }, [selectedLevel, selectedProvince, selectedDistrict])
+    return { federal, provincial, district, palika }
+  }, [selectedProvince, selectedDistrict, selectedPalika])
 
-  // Apply search query and category filtering
+  const levelPool = useMemo(() => {
+    if (selectedLevel === 'federal') return geoPool.federal
+    if (selectedLevel === 'provincial') return geoPool.provincial
+    if (selectedLevel === 'district') return geoPool.district
+    if (selectedLevel === 'palika') return geoPool.palika
+    return [...geoPool.federal, ...geoPool.provincial, ...geoPool.district, ...geoPool.palika]
+  }, [geoPool, selectedLevel])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return allAgencies.filter(agency => {
-      if (selectedCategory !== 'all' && agency.category !== selectedCategory) {
-        return false
-      }
-      if (selectedProvince !== 'all' && agency.province && agency.province !== selectedProvince) {
-        return false
-      }
-      if (selectedDistrict !== 'all' && agency.district && agency.district !== selectedDistrict) {
-        return false
-      }
+    const terms = q ? q.split(/\s+/).filter(Boolean) : []
 
-      if (!q) return true
+    return levelPool.filter(agency => {
+      if (selectedCategory !== 'all' && agency.category !== selectedCategory) return false
+      if (terms.length === 0) return true
 
       const haystack = [
         agency.name,
@@ -132,27 +186,27 @@ export function AgenciesDirectory() {
         agency.district ?? '',
         agency.palika ?? '',
         agency.address,
+        agency.phone ?? '',
         ...(agency.services ?? []),
         agency.description,
       ]
         .join(' ')
         .toLowerCase()
 
-      return haystack.includes(q)
+      return terms.every(term => haystack.includes(term))
     })
-  }, [allAgencies, query, selectedCategory, selectedProvince, selectedDistrict])
+  }, [levelPool, query, selectedCategory])
 
-  const displayed = useMemo(() => {
-    return filtered.slice(0, visibleCount)
-  }, [filtered, visibleCount])
+  const displayed = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount])
 
   const resetFilters = () => {
     setQuery('')
     setSelectedLevel('all')
     setSelectedProvince('all')
     setSelectedDistrict('all')
+    setSelectedPalika('all')
     setSelectedCategory('all')
-    setVisibleCount(48)
+    setVisibleCount(PAGE_SIZE)
   }
 
   const hasActiveFilters =
@@ -160,186 +214,167 @@ export function AgenciesDirectory() {
     selectedLevel !== 'all' ||
     selectedProvince !== 'all' ||
     selectedDistrict !== 'all' ||
+    selectedPalika !== 'all' ||
     selectedCategory !== 'all'
+
+  const totalGeo =
+    geoPool.federal.length + geoPool.provincial.length + geoPool.district.length + geoPool.palika.length
+
+  const tiers: Array<{ key: AgencyLevel | 'all'; label: string; count: number }> = [
+    { key: 'all', label: 'All', count: totalGeo },
+    { key: 'federal', label: 'Federal', count: geoPool.federal.length },
+    { key: 'provincial', label: 'Provincial', count: geoPool.provincial.length },
+    { key: 'district', label: 'District', count: geoPool.district.length },
+    { key: 'palika', label: 'Local', count: geoPool.palika.length },
+  ]
 
   return (
     <>
-      <div className="content-wrap" style={{ paddingBottom: '3.5rem' }}>
-        {/* Breadcrumbs */}
-        <nav className="place-crumbs" aria-label="Breadcrumb" style={{ marginBottom: '.8rem' }}>
-          <Link href="/"><Building2 size={13} /> Home</Link>
+      <div className="content-wrap agencies-page">
+        {/* Minimal Breadcrumbs */}
+        <nav className="place-crumbs" aria-label="Breadcrumb" style={{ marginBottom: '.65rem' }}>
+          <Link href="/">Home</Link>
           <span>/</span>
-          <Link href="/places">Places</Link>
+          <Link href="/leadership">Government</Link>
           <span>/</span>
-          <strong>Government Agencies</strong>
+          <strong>Agencies</strong>
         </nav>
 
-        {/* Hero Header */}
-        <section className="place-hero" style={{ marginBottom: '1.2rem' }}>
-          <div className="place-hero-copy">
-            <p className="eyebrow">
-              <Building2 size={13} style={{ display: 'inline', verticalAlign: '-1px' }} /> REPUBLIC OF NEPAL · STATUTORY DIRECTORY
-            </p>
-            <h1 style={{ fontSize: 'clamp(1.7rem, 3.5vw, 2.5rem)', lineHeight: 1.15 }}>
-              Government Agencies Directory
-            </h1>
-            <p className="place-ne" style={{ fontSize: '1rem', color: 'var(--text-secondary)' }}>
+        {/* Clean Editorial Header */}
+        <header className="agencies-hero">
+          <div className="agencies-hero-copy">
+            <p className="eyebrow">PUBLIC OFFICES · NEPAL</p>
+            <h1>Government Agencies</h1>
+            <p className="agencies-hero-sub">
               नेपाल सरकारका मन्त्रालय, विभाग, संवैधानिक निकाय, जिल्ला प्रशासन तथा स्थानीय सरकारहरू
             </p>
-            <div className="place-hero-tags" style={{ marginTop: '.75rem' }}>
-              <span className="place-tag">{stats.totalFederal} Federal Ministries &amp; Central Bodies</span>
-              <span className="place-tag">{stats.totalProvinces} Provincial Assemblies</span>
-              <span className="place-tag">{stats.totalDistricts} District Administrations</span>
-              <span className="place-tag">{stats.totalPalikas.toLocaleString()} Municipal Governments</span>
+            <div className="agencies-hero-stats">
+              <span><strong>{stats.totalFederal}</strong> federal bodies</span>
+              <span>·</span>
+              <span><strong>{stats.totalProvinces}</strong> provinces</span>
+              <span>·</span>
+              <span><strong>{stats.totalDistricts}</strong> districts</span>
+              <span>·</span>
+              <span><strong>{stats.totalPalikas.toLocaleString()}</strong> local units</span>
             </div>
           </div>
-        </section>
 
-        {/* Filter & Search Bar */}
-        <section className="panel" style={{ padding: '1rem', marginBottom: '1.2rem' }}>
-          {/* Main Search Input */}
-          <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center', marginBottom: '.75rem' }}>
-            <label className="gov-agency-search" style={{ margin: 0, width: '100%', maxWidth: 'none', flex: 1 }}>
-              <Search size={16} aria-hidden="true" />
-              <span className="sr-only">Search government agencies</span>
-              <input
-                value={query}
-                onChange={e => {
-                  setQuery(e.target.value)
-                  setVisibleCount(48)
-                }}
-                placeholder="Search by office name (English or नेपाली), acronym (DAO, DPO, MoF, NRB), citizen services or place…"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  style={{ background: 'transparent', border: 0, color: 'var(--text-tertiary)', cursor: 'pointer', padding: '.2rem' }}
-                  title="Clear search"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </label>
-          </div>
+          <Link href="/leadership/organogram" className="agencies-hero-link">
+            <Network size={14} /> State organogram <ArrowRight size={12} />
+          </Link>
+        </header>
 
-          {/* Quick Search Chips */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.3rem', alignItems: 'center', marginBottom: '.85rem' }}>
-            <span style={{ fontSize: '.65rem', color: 'var(--text-tertiary)', fontWeight: 650, marginRight: '.2rem' }}>
-              Quick searches:
-            </span>
-            {QUICK_SEARCHES.map(item => {
-              const active = query.toLowerCase() === item.query
+        {/* Segmented Level Tabs + View Switch */}
+        <div className="agencies-topbar">
+          <div className="agencies-segmented" role="tablist" aria-label="Government tier">
+            {tiers.map(tier => {
+              const active = selectedLevel === tier.key
               return (
                 <button
-                  key={item.label}
+                  key={tier.key}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`agencies-seg-btn${active ? ' is-active' : ''}`}
                   onClick={() => {
-                    setQuery(item.query)
-                    setVisibleCount(48)
-                  }}
-                  style={{
-                    fontSize: '.64rem',
-                    padding: '.2rem .5rem',
-                    borderRadius: 7,
-                    border: '1px solid',
-                    borderColor: active ? 'var(--accent)' : 'var(--border-light)',
-                    background: active ? 'var(--accent-light)' : 'var(--bg-sunken)',
-                    color: active ? 'var(--accent)' : 'var(--text-secondary)',
-                    cursor: 'pointer',
+                    setSelectedLevel(tier.key)
+                    setVisibleCount(PAGE_SIZE)
                   }}
                 >
-                  {item.label}
+                  {tier.label} <span>{tier.count.toLocaleString()}</span>
                 </button>
               )
             })}
           </div>
 
-          {/* Secondary Dropdown Filters */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 175px), 1fr))', gap: '.55rem', alignItems: 'center' }}>
-            {/* Level Filter */}
-            <div>
-              <label style={{ display: 'block', fontSize: '.6rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', marginBottom: '.2rem' }}>
-                Level
-              </label>
-              <select
-                value={selectedLevel}
-                onChange={e => {
-                  setSelectedLevel(e.target.value as AgencyLevel | 'all')
-                  setVisibleCount(48)
-                }}
-                style={{
-                  width: '100%',
-                  padding: '.38rem .55rem',
-                  borderRadius: 8,
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-sunken)',
-                  color: 'var(--text)',
-                  fontSize: '.72rem',
-                }}
-              >
-                <option value="all">All Levels</option>
-                <option value="federal">Federal Executive &amp; Central</option>
-                <option value="provincial">Provincial Government</option>
-                <option value="district">District Administration</option>
-                <option value="palika">Local Governments (Palikas)</option>
-              </select>
-            </div>
+          <div className="agencies-view-toggle" role="group" aria-label="View mode">
+            <button
+              type="button"
+              className={viewMode === 'cards' ? 'is-active' : ''}
+              onClick={() => setViewMode('cards')}
+              title="Card view"
+            >
+              <LayoutGrid size={13} /> Cards
+            </button>
+            <button
+              type="button"
+              className={viewMode === 'compact' ? 'is-active' : ''}
+              onClick={() => setViewMode('compact')}
+              title="List view"
+            >
+              <List size={13} /> List
+            </button>
+          </div>
+        </div>
 
-            {/* Province Filter */}
-            <div>
-              <label style={{ display: 'block', fontSize: '.6rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', marginBottom: '.2rem' }}>
-                Province
-              </label>
+        {/* Unified Search & Inline Filters */}
+        <section className="agencies-filter-shell" aria-label="Search and filter">
+          <label className="agencies-search-bar">
+            <Search size={17} aria-hidden="true" />
+            <span className="sr-only">Search government agencies</span>
+            <input
+              value={query}
+              onChange={e => {
+                setQuery(e.target.value)
+                setVisibleCount(PAGE_SIZE)
+              }}
+              placeholder="Search office, acronym (DAO, NRB, MoF), citizen service, or place…"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('')
+                  setVisibleCount(PAGE_SIZE)
+                }}
+                className="agencies-search-clear"
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </label>
+
+          <div className="agencies-filter-bar">
+            <div className="agencies-inline-select">
+              <label htmlFor="agency-province-select">Province</label>
               <select
+                id="agency-province-select"
                 value={selectedProvince}
                 onChange={e => {
                   setSelectedProvince(e.target.value)
                   setSelectedDistrict('all')
-                  setVisibleCount(48)
-                }}
-                style={{
-                  width: '100%',
-                  padding: '.38rem .55rem',
-                  borderRadius: 8,
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-sunken)',
-                  color: 'var(--text)',
-                  fontSize: '.72rem',
+                  setSelectedPalika('all')
+                  setVisibleCount(PAGE_SIZE)
                 }}
               >
-                <option value="all">All 7 Provinces</option>
+                <option value="all">All 7</option>
                 {PROVINCES.map(p => (
                   <option key={p.slug} value={p.name}>
-                    {p.name} Province
+                    {p.name}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* District Filter */}
-            <div>
-              <label style={{ display: 'block', fontSize: '.6rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', marginBottom: '.2rem' }}>
-                District
-              </label>
+            <div className="agencies-inline-select">
+              <label htmlFor="agency-district-select">District</label>
               <select
+                id="agency-district-select"
                 value={selectedDistrict}
                 onChange={e => {
-                  setSelectedDistrict(e.target.value)
-                  setVisibleCount(48)
-                }}
-                style={{
-                  width: '100%',
-                  padding: '.38rem .55rem',
-                  borderRadius: 8,
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-sunken)',
-                  color: 'var(--text)',
-                  fontSize: '.72rem',
+                  const next = e.target.value
+                  setSelectedDistrict(next)
+                  setSelectedPalika('all')
+                  if (next !== 'all') {
+                    const match = DISTRICTS.find(d => d.name === next)
+                    if (match) setSelectedProvince(match.province)
+                  }
+                  setVisibleCount(PAGE_SIZE)
                 }}
               >
                 <option value="all">
-                  {selectedProvince === 'all' ? 'All 77 Districts' : `All in ${selectedProvince}`}
+                  {selectedProvince === 'all' ? 'All 77' : `All in ${selectedProvince}`}
                 </option>
                 {availableDistricts.map(d => (
                   <option key={d.slug} value={d.name}>
@@ -349,265 +384,199 @@ export function AgenciesDirectory() {
               </select>
             </div>
 
-            {/* Category Filter */}
-            <div>
-              <label style={{ display: 'block', fontSize: '.6rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', marginBottom: '.2rem' }}>
-                Sector
-              </label>
+            {selectedDistrict !== 'all' && (
+              <div className="agencies-inline-select">
+                <label htmlFor="agency-palika-select">Local unit</label>
+                <select
+                  id="agency-palika-select"
+                  value={selectedPalika}
+                  onChange={e => {
+                    setSelectedPalika(e.target.value)
+                    setVisibleCount(PAGE_SIZE)
+                  }}
+                >
+                  <option value="all">All ({availablePalikas.length})</option>
+                  {availablePalikas.map(u => (
+                    <option key={u.slug} value={u.name}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="agencies-inline-select">
+              <label htmlFor="agency-sector-select">Sector</label>
               <select
+                id="agency-sector-select"
                 value={selectedCategory}
                 onChange={e => {
                   setSelectedCategory(e.target.value)
-                  setVisibleCount(48)
-                }}
-                style={{
-                  width: '100%',
-                  padding: '.38rem .55rem',
-                  borderRadius: 8,
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-sunken)',
-                  color: 'var(--text)',
-                  fontSize: '.72rem',
+                  setVisibleCount(PAGE_SIZE)
                 }}
               >
-                <option value="all">All Sectors</option>
-                {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
+                <option value="all">All sectors</option>
+                {CATEGORY_ORDER.map(cat => (
+                  <option key={cat} value={cat}>
+                    {CATEGORY_LABELS[cat]}
                   </option>
                 ))}
               </select>
             </div>
           </div>
-
-          {/* Results Summary & Reset */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '.85rem', paddingTop: '.55rem', borderTop: '1px solid var(--border-light)', flexWrap: 'wrap', gap: '.4rem' }}>
-            <span style={{ fontSize: '.7rem', color: 'var(--text-secondary)' }}>
-              Showing <strong>{displayed.length.toLocaleString()}</strong> of <strong>{filtered.length.toLocaleString()}</strong> agencies · Click any card for details
-            </span>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '.3rem',
-                  fontSize: '.66rem',
-                  padding: '.22rem .5rem',
-                  borderRadius: 6,
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-sunken)',
-                  color: 'var(--text-secondary)',
-                  cursor: 'pointer',
-                }}
-              >
-                <RotateCcw size={11} /> Reset
-              </button>
-            )}
-          </div>
         </section>
 
-        {/* Sweet, Simple, Elegant Cards Grid */}
+        {/* Quiet Quick Hints */}
+        <div className="agencies-hints">
+          <span>Quick:</span>
+          {QUICK_HINTS.map((item, idx) => {
+            const active = query.trim().toLowerCase() === item.query
+            return (
+              <span key={item.label} style={{ display: 'inline-flex', alignItems: 'center', gap: '.65rem' }}>
+                {idx > 0 && <span style={{ opacity: 0.35 }}>·</span>}
+                <button
+                  type="button"
+                  className={`agencies-hint-btn${active ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setQuery(active ? '' : item.query)
+                    setVisibleCount(PAGE_SIZE)
+                  }}
+                >
+                  {item.label}
+                </button>
+              </span>
+            )
+          })}
+        </div>
+
+        {/* Quiet Results Line */}
+        <div className="agencies-results-bar">
+          <span>
+            Showing <strong>{displayed.length.toLocaleString()}</strong> of{' '}
+            <strong>{filtered.length.toLocaleString()}</strong>{' '}
+            {filtered.length === 1 ? 'office' : 'offices'}
+          </span>
+
+          {hasActiveFilters && (
+            <button type="button" onClick={resetFilters} className="agencies-reset-link">
+              <RotateCcw size={12} /> Reset filters
+            </button>
+          )}
+        </div>
+
+        {/* Results */}
         {displayed.length > 0 ? (
           <>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
-                gap: '.65rem',
-              }}
-            >
-              {displayed.map(agency => {
-                const accent = getCategoryAccent(agency.category)
+            {viewMode === 'cards' ? (
+              <div className="agencies-grid">
+                {displayed.map(agency => {
+                  const isHotline = Boolean(agency.phone && /^\d{3,4}$/.test(agency.phone.trim()))
 
-                return (
-                  <button
-                    key={agency.id}
-                    type="button"
-                    onClick={() => setActiveAgency(agency)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '.8rem',
-                      padding: '.85rem .95rem',
-                      borderRadius: 14,
-                      border: '1px solid var(--border-light)',
-                      background: 'var(--bg-elevated)',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      transition: 'all .16s ease',
-                      boxShadow: 'var(--shadow-sm)',
-                    }}
-                    onMouseEnter={e => {
-                      e.currentTarget.style.transform = 'translateY(-2px)'
-                      e.currentTarget.style.borderColor = accent.border
-                      e.currentTarget.style.boxShadow = 'var(--shadow-md)'
-                    }}
-                    onMouseLeave={e => {
-                      e.currentTarget.style.transform = 'none'
-                      e.currentTarget.style.borderColor = 'var(--border-light)'
-                      e.currentTarget.style.boxShadow = 'var(--shadow-sm)'
-                    }}
-                  >
-                    {/* Cute Icon as Main Anchor */}
-                    <div
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 12,
-                        display: 'grid',
-                        placeItems: 'center',
-                        background: accent.bg,
-                        color: accent.color,
-                        flexShrink: 0,
-                      }}
+                  return (
+                    <button
+                      key={agency.id}
+                      type="button"
+                      className="agency-card"
+                      data-ag-cat={agency.category}
+                      onClick={() => setActiveAgency(agency)}
                     >
-                      {CATEGORY_ICONS[agency.category] ?? <Building2 size={21} />}
-                    </div>
-
-                    {/* Agency Info Summary */}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '.35rem', marginBottom: '.2rem' }}>
-                        <span
-                          style={{
-                            fontSize: '.54rem',
-                            fontWeight: 750,
-                            textTransform: 'uppercase',
-                            padding: '.12rem .4rem',
-                            borderRadius: 999,
-                            background: accent.bg,
-                            color: accent.color,
-                          }}
-                        >
-                          {agency.level}
-                        </span>
+                      <div className="agency-card-top">
+                        <div className="agency-card-icon">
+                          {CATEGORY_ICONS[agency.category] ?? <Building2 size={18} />}
+                        </div>
+                        <div className="agency-card-kicker">
+                          <span>{LEVEL_LABELS[agency.level] ?? agency.level}</span>
+                        </div>
                         {agency.acronym && (
-                          <span
-                            style={{
-                              fontSize: '.55rem',
-                              fontWeight: 800,
-                              padding: '.06rem .32rem',
-                              borderRadius: 4,
-                              background: 'var(--bg-sunken)',
-                              color: 'var(--accent)',
-                            }}
-                          >
-                            {agency.acronym}
-                          </span>
+                          <span className="agency-card-acronym">{agency.acronym}</span>
                         )}
                       </div>
 
-                      <h3
-                        style={{
-                          margin: 0,
-                          fontSize: '.82rem',
-                          fontWeight: 700,
-                          lineHeight: 1.3,
-                          color: 'var(--text)',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {agency.name}
-                      </h3>
+                      <div>
+                        <h3 className="agency-card-title">{agency.name}</h3>
+                        {agency.nameNe && agency.nameNe !== agency.name && (
+                          <p className="agency-card-ne">{agency.nameNe}</p>
+                        )}
+                      </div>
 
-                      {agency.nameNe && agency.nameNe !== agency.name ? (
-                        <p
-                          style={{
-                            margin: '.12rem 0 0',
-                            fontSize: '.68rem',
-                            color: 'var(--text-tertiary)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {agency.nameNe}
-                        </p>
-                      ) : (
-                        <p
-                          style={{
-                            margin: '.12rem 0 0',
-                            fontSize: '.66rem',
-                            color: 'var(--text-tertiary)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '.25rem',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          <MapPin size={11} /> {agency.address}
-                        </p>
-                      )}
+                      <div className="agency-card-foot">
+                        <span className="agency-card-loc">
+                          <MapPin size={12} style={{ flexShrink: 0 }} />
+                          <span>{agency.address}</span>
+                        </span>
+                        {isHotline ? (
+                          <span className="agency-card-hotline">
+                            <Phone size={10} /> {agency.phone}
+                          </span>
+                        ) : (
+                          <ChevronRight size={14} className="agency-card-arrow" />
+                        )}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="agencies-compact-list">
+                {displayed.map(agency => (
+                  <button
+                    key={agency.id}
+                    type="button"
+                    className="agency-compact-row"
+                    data-ag-cat={agency.category}
+                    onClick={() => setActiveAgency(agency)}
+                  >
+                    <div className="gov-agency-row-icon">
+                      {CATEGORY_ICONS[agency.category] ?? <Building2 size={15} />}
                     </div>
 
-                    <ChevronRight size={16} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
-                  </button>
-                )
-              })}
-            </div>
+                    <div className="agency-compact-main">
+                      <strong>{agency.name}</strong>
+                      {agency.nameNe && agency.nameNe !== agency.name && <small>{agency.nameNe}</small>}
+                    </div>
 
-            {/* Load More Button */}
+                    <span className="agency-compact-loc">{agency.address}</span>
+
+                    <span className="agency-compact-meta">
+                      {agency.acronym ? `${LEVEL_LABELS[agency.level]} · ${agency.acronym}` : LEVEL_LABELS[agency.level]}
+                    </span>
+
+                    <ChevronRight size={15} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
+                  </button>
+                ))}
+              </div>
+            )}
+
             {visibleCount < filtered.length && (
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1.6rem' }}>
+              <div className="agencies-load-more">
                 <button
                   type="button"
-                  onClick={() => setVisibleCount(c => c + 48)}
-                  style={{
-                    padding: '.55rem 1.4rem',
-                    borderRadius: 10,
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text)',
-                    fontSize: '.75rem',
-                    fontWeight: 650,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '.4rem',
-                    boxShadow: 'var(--shadow-sm)',
-                  }}
+                  onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
+                  className="agencies-load-btn"
                 >
-                  Load more offices ({filtered.length - visibleCount} remaining)
+                  Show more ({(filtered.length - visibleCount).toLocaleString()} remaining)
                 </button>
               </div>
             )}
           </>
         ) : (
-          <div className="gov-agency-state" style={{ padding: '2.5rem 1rem' }}>
-            <Building2 size={32} style={{ margin: '0 auto .6rem', color: 'var(--text-tertiary)', display: 'block' }} />
-            <h3 style={{ fontSize: '.95rem', margin: '0 0 .3rem' }}>No government agencies match your search</h3>
-            <p style={{ margin: '0 0 .8rem', color: 'var(--text-secondary)' }}>
-              Try searching for &ldquo;DAO&rdquo;, &ldquo;Police&rdquo;, &ldquo;Court&rdquo;, &ldquo;Citizenship&rdquo;, or resetting your filters.
+          <div className="panel" style={{ padding: '3rem 1.25rem', textAlign: 'center' }}>
+            <Building2
+              size={30}
+              style={{ margin: '0 auto .65rem', color: 'var(--text-tertiary)', display: 'block' }}
+            />
+            <h3 style={{ fontSize: '1rem', margin: '0 0 .3rem' }}>No matching offices</h3>
+            <p className="muted" style={{ margin: '0 0 1rem', fontSize: '.78rem' }}>
+              Try another keyword or clear your active filters.
             </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              style={{
-                padding: '.45rem .9rem',
-                borderRadius: 8,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-sunken)',
-                color: 'var(--text)',
-                fontSize: '.72rem',
-                cursor: 'pointer',
-              }}
-            >
+            <button type="button" onClick={resetFilters} className="agencies-load-btn">
               Clear filters
             </button>
           </div>
         )}
       </div>
 
-      {/* Side Panel / Modal Drawer */}
-      <AgencyDetailModal
-        agency={activeAgency}
-        onClose={() => setActiveAgency(null)}
-      />
+      <AgencyDetailModal agency={activeAgency} onClose={() => setActiveAgency(null)} />
     </>
   )
 }

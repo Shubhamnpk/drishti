@@ -229,6 +229,7 @@ export default async function LeadershipPage({ searchParams }: { searchParams: S
             down to ward members. Pick a level of government below, then search by name, party, symbol or place.
           </p>
           <div className="place-hero-tags">
+            <Link href="/leadership/organogram" className="place-tag">Organogram: from the President to ward offices</Link>
             <Link href="/leadership?tier=federal&chamber=all" className="place-tag">{counts.federal + counts.nationalAssembly} federal leaders in both houses</Link>
             <Link href="/leadership?tier=federal&chamber=hor" className="place-tag">{counts.federal} MPs in the House</Link>
             <Link href="/leadership?tier=federal&chamber=na" className="place-tag">{counts.nationalAssembly} National Assembly members</Link>

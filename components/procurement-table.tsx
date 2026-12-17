@@ -25,9 +25,9 @@ export function ProcurementTable({ tenders }: { tenders: OcdsTender[] }) {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center', flexWrap: 'wrap', marginTop: '.75rem' }}>
-        <label className="search" style={{ maxWidth: '320px' }}>
-          <Search size={16} />
+      <div className="flex gap-3 items-center flex-wrap mt-3">
+        <label className="flex items-center gap-2 min-h-[40px] px-3 py-1.5 rounded-[10px] bg-card border border-line text-tertiary shadow-sm max-w-[320px] w-full focus-within:border-accent">
+          <Search size={16} className="shrink-0" />
           <input
             aria-label="Search tenders"
             placeholder="Search by work, office, or OCID…"
@@ -36,57 +36,60 @@ export function ProcurementTable({ tenders }: { tenders: OcdsTender[] }) {
               setQuery(e.target.value)
               setVisible(PAGE_SIZE)
             }}
+            className="min-w-0 w-full border-0 outline-none bg-transparent text-ink text-[0.78rem] placeholder:text-tertiary"
           />
         </label>
         {query && (
           <button
             onClick={() => setQuery('')}
-            style={{ fontSize: '.72rem', fontWeight: 600, padding: '.3rem .55rem' }}
-            className="text-primary bg-primary-50 rounded-[6px]"
+            className="text-[0.72rem] font-semibold px-[0.55rem] py-[0.3rem] text-primary bg-primary-50 rounded-[6px] cursor-pointer"
           >
             Clear
           </button>
         )}
-        <span className="muted" style={{ marginLeft: 'auto', fontSize: '.68rem' }}>
+        <span className="ml-auto text-[0.68rem] leading-[1.55] text-secondary">
           {filtered.length.toLocaleString()} of {tenders.length.toLocaleString()} shown
         </span>
       </div>
 
       {filtered.length === 0 ? (
-        <div style={{ marginTop: '1.25rem', padding: '2.5rem 1.5rem', textAlign: 'center' }} className="bg-sunken rounded-lg border border-dashed border-line">
-          <p style={{ margin: 0, fontWeight: 600, fontSize: '.85rem' }}>No tenders match this search.</p>
-          <p className="muted" style={{ margin: '.3rem 0 0' }}>Try a road office, work type, or shorter keyword.</p>
+        <div className="mt-5 px-6 py-10 text-center bg-sunken rounded-lg border border-dashed border-line">
+          <p className="m-0 font-semibold text-[0.85rem]">No tenders match this search.</p>
+          <p className="mt-[0.3rem] mb-0 text-[0.76rem] leading-[1.55] text-secondary">Try a road office, work type, or shorter keyword.</p>
         </div>
       ) : (
         <>
-          <div className="data-table" style={{ marginTop: '.9rem' }}>
+          <div className="mt-[0.9rem]">
             {shown.map(t => (
-              <div className="data-row" key={t.ocid} style={{ alignItems: 'start', gridTemplateColumns: '2.4fr 1fr 1.3fr .8fr' }}>
-                <div className="entity">
-                  <div className="entity-icon text-primary" style={{ backgroundColor: 'rgba(13,124,95,.1)' }}>
+              <div
+                className="w-full border-0 border-b border-line-light bg-transparent grid grid-cols-[1.8fr_1fr_auto] min-[901px]:grid-cols-[2.4fr_1fr_1.3fr_0.8fr] items-start gap-3 text-left px-2 py-[0.85rem] rounded-md text-ink transition-colors hover:bg-sunken"
+                key={t.ocid}
+              >
+                <div className="flex items-center gap-[0.6rem] min-w-0">
+                  <div className="w-[34px] h-[34px] grid place-items-center shrink-0 rounded-md text-primary bg-primary/10">
                     <FileText size={18} />
                   </div>
-                  <div style={{ minWidth: 0 }}>
-                    <strong style={{ display: 'block', fontSize: '.78rem', lineHeight: 1.35 }}>{t.title}</strong>
-                    <span className="text-tertiary" style={{ display: 'flex', alignItems: 'center', gap: '.25rem', fontSize: '.64rem', marginTop: '.2rem' }}>
-                      <Building2 size={11} /> {t.buyer}
+                  <div className="min-w-0">
+                    <strong className="block text-[0.78rem] leading-[1.35]">{t.title}</strong>
+                    <span className="text-tertiary flex items-center gap-1 text-[0.64rem] mt-[0.2rem]">
+                      <Building2 size={11} className="shrink-0" /> {t.buyer}
                     </span>
                   </div>
                 </div>
                 <div>
-                  <small>Estimate</small>
-                  <strong>{t.amount != null ? formatNpr(t.amount) : 'Not disclosed'}</strong>
+                  <small className="block text-[0.64rem] text-tertiary mt-[0.15rem]">Estimate</small>
+                  <strong className="block text-[0.8rem]">{t.amount != null ? formatNpr(t.amount) : 'Not disclosed'}</strong>
                 </div>
-                <div>
-                  <small>Bid window</small>
-                  <strong style={{ display: 'flex', alignItems: 'center', gap: '.25rem' }}>
-                    <CalendarDays size={12} className="text-tertiary" />
+                <div className="hidden min-[901px]:block">
+                  <small className="block text-[0.64rem] text-tertiary mt-[0.15rem]">Bid window</small>
+                  <strong className="flex items-center gap-1 text-[0.8rem]">
+                    <CalendarDays size={12} className="text-tertiary shrink-0" />
                     {t.tenderStart || '-'} → {t.tenderEnd || '-'}
                   </strong>
                 </div>
                 <div>
-                  <small>Status</small>
-                  <strong style={{ textTransform: 'capitalize' }}>{t.status}</strong>
+                  <small className="block text-[0.64rem] text-tertiary mt-[0.15rem]">Status</small>
+                  <strong className="block text-[0.8rem] capitalize">{t.status}</strong>
                 </div>
               </div>
             ))}
@@ -94,8 +97,7 @@ export function ProcurementTable({ tenders }: { tenders: OcdsTender[] }) {
           {visible < filtered.length && (
             <button
               onClick={() => setVisible(v => v + PAGE_SIZE)}
-              className="outline-button"
-              style={{ marginTop: '1rem', width: '100%', justifyContent: 'center' }}
+              className="mt-4 w-full inline-flex items-center justify-center gap-[0.4rem] px-4 py-[0.55rem] rounded-md border border-line bg-elevated text-ink text-[0.78rem] font-semibold shadow-sm transition-all hover:border-accent hover:text-accent hover:shadow cursor-pointer"
             >
               Show more ({(filtered.length - visible).toLocaleString()} remaining)
             </button>

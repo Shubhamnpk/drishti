@@ -3,7 +3,7 @@
 import {
   ChevronDown, Menu, Search, Sun, Moon, X, ArrowRight, TrendingUp, Building2,
   BarChart3, Map, MapPin, Construction, FileText, CloudSun, AlertTriangle,
-  Calendar, Flag, Home, Info, Newspaper, ScrollText, Vote,
+  Calendar, Flag, Home, Info, Network, Newspaper, ScrollText, Vote,
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -29,6 +29,7 @@ const navGroups: NavGroup[] = [
     blurb: 'Leaders, laws and the offices of state',
     items: [
       { href: '/leadership', label: 'Leadership', desc: 'House, provincial assemblies, local units & wards', icon: Vote },
+      { href: '/leadership/organogram', label: 'Organogram', desc: 'Power map from the President to ward offices', icon: Network },
       { href: '/parties', label: 'Political parties', desc: 'Every party in office', icon: Flag },
       { href: '/bills', label: 'Bills', desc: 'Parliament bill journeys', icon: ScrollText },
       { href: '/agencies', label: 'Government agencies', desc: 'Federal, provincial, district & municipal offices', icon: Building2 },
@@ -80,6 +81,9 @@ export function Header() {
     if (href === '/') return pathname === '/'
     if (href === '/places') {
       return pathname === '/places' || pathname.startsWith('/provinces') || pathname.startsWith('/districts')
+    }
+    if (href === '/leadership') {
+      return pathname === '/leadership' || (pathname.startsWith('/leadership/') && pathname !== '/leadership/organogram')
     }
     return pathname === href || pathname.startsWith(href + '/')
   }

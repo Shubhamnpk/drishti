@@ -42,11 +42,11 @@ function CompanyBody({ company, financials }: { company: Company; financials: Co
   return (
     <>
       <p className="eyebrow">COMPANY PROFILE</p>
-      <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center', marginTop: '.35rem' }}>
+      <div className="flex gap-3 items-center mt-[0.35rem]">
         <CompanyLogo src={company.logo} alt={company.name} size={44} rounded={10} />
-        <div style={{ minWidth: 0 }}>
-          <h2 style={{ margin: 0, fontSize: '1.2rem', lineHeight: 1.1 }}>{company.name}</h2>
-          <p className="drawer-subtitle" style={{ margin: 0 }}>{company.sector}</p>
+        <div className="min-w-0">
+          <h2 className="m-0 text-[1.2rem] leading-[1.1]">{company.name}</h2>
+          <p className="text-secondary text-[0.78rem] mt-0 mb-6">{company.sector}</p>
         </div>
       </div>
       <div className="drawer-stat">
@@ -76,10 +76,10 @@ function CompanyBody({ company, financials }: { company: Company; financials: Co
                   {rows.map((row, index) => {
                     const percent = row.changePercent
                     return (
-                      <span key={`${row.value.slot}-${index}`} style={{ display: 'block' }}>
+                      <span key={`${row.value.slot}-${index}`} className="block">
                         {row.value.label}: {formatMoney(row.value.value)}
                         {percent != null && (
-                          <span className={percent >= 0 ? 'positive' : 'negative'} style={{ fontWeight: 400 }}>
+                          <span className={`${percent >= 0 ? 'positive' : 'negative'} font-normal`}>
                             {' '}({formatPercent(percent)} QoQ)
                           </span>
                         )}
@@ -115,10 +115,10 @@ function ProjectBody({ project }: { project: Project }) {
     <>
       <div className="drawer-visual"><img src={project.image} alt={project.name} /></div>
       {Array.from(new Set([project.image, ...(project.gallery ?? [])])).length > 1 && (
-        <div style={{ display: 'flex', gap: 5, overflowX: 'auto', marginTop: '-.5rem' }}>
+        <div className="flex gap-[5px] overflow-x-auto -mt-2">
           {Array.from(new Set([project.image, ...(project.gallery ?? [])])).slice(1).map(src => (
             <a key={src} href={src} target="_blank" rel="noreferrer" aria-label={`Open additional photo for ${project.name}`}>
-              <img src={src} alt="" className="rounded-[6px] border border-line-light" style={{ width: 74, height: 50, objectFit: 'cover', display: 'block' }} loading="lazy" />
+              <img src={src} alt="" className="w-[74px] h-[50px] object-cover block rounded-[6px] border border-line-light" loading="lazy" />
             </a>
           ))}
         </div>

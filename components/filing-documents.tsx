@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from 'react'
 import { ExternalLink, FileText } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useDocViewer } from './document-viewer-provider'
 import { DocumentPickerModal, type PickerDocument } from './document-picker-modal'
 
@@ -9,6 +10,7 @@ type FilingDocumentsProps = {
   documents: PickerDocument[]
   title: string
   label: string
+  className?: string
   style?: CSSProperties
 }
 
@@ -16,7 +18,7 @@ type FilingDocumentsProps = {
  * One entry point for a filing's PDFs.
  * A single document opens straight into the viewer; several open a picker.
  */
-export function FilingDocuments({ documents, title, label, style }: FilingDocumentsProps) {
+export function FilingDocuments({ documents, title, label, className, style }: FilingDocumentsProps) {
   const { openDocument } = useDocViewer()
   const [pickerOpen, setPickerOpen] = useState(false)
 
@@ -32,19 +34,11 @@ export function FilingDocuments({ documents, title, label, style }: FilingDocume
       <button
         type="button"
         onClick={() => (documents.length === 1 ? open(documents[0]!) : setPickerOpen(true))}
-        className="text-primary"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '.25rem',
-          fontSize: '.64rem',
-          fontWeight: 650,
-          background: 'none',
-          border: 'none',
-          padding: 0,
-          cursor: 'pointer',
-          ...style,
-        }}
+        className={cn(
+          'inline-flex items-center gap-1 text-[0.64rem] font-semibold text-primary bg-transparent border-0 p-0 cursor-pointer hover:underline',
+          className,
+        )}
+        style={style}
       >
         <FileText size={10} />
         {label}

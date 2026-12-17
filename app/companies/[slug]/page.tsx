@@ -229,14 +229,14 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
         </div>
       </section>
 
-      <div className="detail-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '1rem', alignItems: 'start' }}>
+      <div className="grid grid-cols-1 min-[901px]:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
         {/* Main column: market first, filings second, facts third */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 }}>
+        <div className="flex flex-col gap-4 min-w-0">
           <CompanyMarketSections company={company} />
         </div>
 
         {/* Sticky rail: single source of truth for provenance + market */}
-        <aside className="detail-aside" style={{ position: 'sticky', top: 80, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <aside className="static min-[901px]:sticky min-[901px]:top-20 flex flex-col gap-4">
           <div
             className="bg-card border border-line-light rounded-lg shadow-sm"
             style={{
@@ -285,10 +285,6 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
 
       <CompanyAccountability company={company} />
 
-      <style>{`@media (max-width: 900px) {
-  .detail-grid { grid-template-columns: 1fr !important; }
-  .detail-aside { position: static !important; }
-}`}</style>
       {/* Bottom nav */}
       <div className="border-t border-line-light" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.5rem', paddingTop: '1rem' }}>
         {prev ? (

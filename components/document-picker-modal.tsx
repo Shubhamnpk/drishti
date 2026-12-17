@@ -43,57 +43,15 @@ export function DocumentPickerModal({ open, onClose, title, documents, onSelect 
       onClick={event => {
         if (event.target === event.currentTarget) onClose()
       }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9998,
-        background: 'rgba(5, 10, 18, 0.62)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 'clamp(0.75rem, 3vw, 1.5rem)',
-      }}
+      className="fixed inset-0 z-[9998] bg-[#050a12]/62 backdrop-blur-[6px] flex items-center justify-center p-[clamp(0.75rem,3vw,1.5rem)]"
     >
-      <div
-        className="bg-card"
-        style={{
-          width: 'min(540px, 100%)',
-          maxHeight: 'min(78vh, 640px)',
-          display: 'flex',
-          flexDirection: 'column',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
-          overflow: 'hidden',
-        }}
-      >
-        <header
-          className="bg-sunken"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '.75rem',
-            padding: '.75rem 1rem',
-            borderBottom: '1px solid var(--border-light)',
-          }}
-        >
-          <div style={{ minWidth: 0 }}>
-            <strong
-              style={{
-                display: 'block',
-                fontSize: '.82rem',
-                lineHeight: 1.3,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
+      <div className="bg-card w-[min(540px,100%)] max-h-[min(78vh,640px)] flex flex-col border border-line rounded-[16px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.35)] overflow-hidden">
+        <header className="bg-sunken flex items-center justify-between gap-3 px-4 py-3 border-b border-line-light">
+          <div className="min-w-0">
+            <strong className="block text-[0.82rem] leading-[1.3] truncate">
               {title}
             </strong>
-            <span className="text-tertiary" style={{ display: 'block', marginTop: '.1rem', fontSize: '.64rem' }}>
+            <span className="text-tertiary block mt-[0.1rem] text-[0.64rem]">
               {documents.length} files attached · pick one to open
             </span>
           </div>
@@ -101,67 +59,33 @@ export function DocumentPickerModal({ open, onClose, title, documents, onSelect 
             type="button"
             onClick={onClose}
             aria-label="Close document list"
-            className="bg-card"
-            style={{
-              display: 'grid',
-              placeItems: 'center',
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              border: '1px solid var(--border)',
-              color: 'var(--text)',
-              cursor: 'pointer',
-              flexShrink: 0,
-            }}
+            className="bg-card grid place-items-center w-[30px] h-[30px] rounded-md border border-line text-ink cursor-pointer shrink-0 transition-colors hover:bg-sunken"
           >
             <X size={15} />
           </button>
         </header>
-        <div style={{ overflowY: 'auto', padding: '.4rem' }}>
+        <div className="overflow-y-auto p-[0.4rem]">
           {documents.map((document, index) => (
             <button
               key={`${document.url}-${index}`}
               type="button"
               onClick={() => onSelect(document)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '.55rem',
-                width: '100%',
-                padding: '.6rem .65rem',
-                border: '1px solid transparent',
-                borderRadius: 10,
-                textAlign: 'left',
-                color: 'var(--text)',
-                background: 'none',
-                cursor: 'pointer',
-              }}
+              className="flex items-center gap-[0.55rem] w-full px-[0.65rem] py-[0.6rem] border border-transparent rounded-[10px] text-left text-ink cursor-pointer transition-colors hover:bg-sunken"
             >
-              <span
-                className="bg-sunken text-primary"
-                style={{ display: 'grid', placeItems: 'center', width: 30, height: 30, borderRadius: 8, flexShrink: 0 }}
-              >
+              <span className="bg-sunken text-primary grid place-items-center w-[30px] h-[30px] rounded-md shrink-0">
                 <FileText size={15} />
               </span>
-              <span style={{ minWidth: 0, flex: 1 }}>
-                <strong
-                  style={{
-                    display: 'block',
-                    fontSize: '.74rem',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
+              <span className="min-w-0 flex-1">
+                <strong className="block text-[0.74rem] truncate">
                   {document.name || `Document ${index + 1}`}
                 </strong>
                 {document.submittedDate ? (
-                  <span className="text-tertiary" style={{ display: 'block', marginTop: '.1rem', fontSize: '.61rem' }}>
+                  <span className="text-tertiary block mt-[0.1rem] text-[0.61rem]">
                     Submitted {document.submittedDate}
                   </span>
                 ) : null}
               </span>
-              <ChevronRight size={14} className="text-tertiary" style={{ flexShrink: 0 }} />
+              <ChevronRight size={14} className="text-tertiary shrink-0" />
             </button>
           ))}
         </div>

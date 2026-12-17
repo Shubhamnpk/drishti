@@ -28,20 +28,27 @@ export function RelatedDatasets({ query, title }: { query: string; title?: strin
 
   if (loading) {
     return (
-      <div style={{ padding: '1rem' }} className="bg-sunken border border-line-light rounded-lg">
-        <span style={{ fontSize: '.72rem', display: 'inline-flex', alignItems: 'center', gap: '.3rem' }} className="text-tertiary"><Search size={13} /> Finding datasets for “{query}” …</span>
+      <div className="p-4 bg-sunken border border-line-light rounded-lg">
+        <span className="text-[0.72rem] inline-flex items-center gap-[0.3rem] text-tertiary">
+          <Search size={13} /> Finding datasets for “{query}” …
+        </span>
       </div>
     )
   }
 
   if (!datasets.length) {
     return (
-      <div style={{ padding: '1rem' }} className="bg-sunken border border-line-light rounded-lg">
-        <strong style={{ display: 'block', fontSize: '.78rem' }}>{title ?? 'Open Data Nepal'}</strong>
-        <p style={{ margin: '.3rem 0 0', fontSize: '.72rem', lineHeight: 1.5 }} className="text-secondary">
+      <div className="p-4 bg-sunken border border-line-light rounded-lg">
+        <strong className="block text-[0.78rem]">{title ?? 'Open Data Nepal'}</strong>
+        <p className="mt-[0.3rem] mb-0 text-[0.72rem] leading-[1.5] text-secondary">
           No direct datasets for “{query}”. Explore the portal for broader {query.toLowerCase()} data.
         </p>
-        <a href={`https://opendatanepal.com/dataset?query=${encodeURIComponent(query)}`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', marginTop: '.5rem', fontSize: '.68rem', fontWeight: 600 }} className="text-primary">
+        <a
+          href={`https://opendatanepal.com/dataset?query=${encodeURIComponent(query)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 mt-2 text-[0.68rem] font-semibold text-primary hover:underline"
+        >
           Search portal <ExternalLink size={12} />
         </a>
       </div>
@@ -49,21 +56,36 @@ export function RelatedDatasets({ query, title }: { query: string; title?: strin
   }
 
   return (
-    <div style={{ padding: '1rem' }} className="bg-card border border-line-light rounded-lg shadow-sm">
-      <strong style={{ display: 'block', fontSize: '.78rem', marginBottom: '.5rem' }}>{title ?? `Datasets: ${query}`}</strong>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '.5rem' }}>
+    <div className="p-4 bg-card border border-line-light rounded-lg shadow-sm">
+      <strong className="block text-[0.78rem] mb-2">{title ?? `Datasets: ${query}`}</strong>
+      <div className="flex flex-col gap-2">
         {datasets.map(d => (
-          <a key={d.name} href={`https://opendatanepal.com/dataset/${d.name}`} target="_blank" rel="noreferrer" style={{ display: 'flex', gap: '.6rem', padding: '.6rem', textDecoration: 'none', color: 'inherit' }} className="bg-sunken rounded-[8px]">
-            <span style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', flexShrink: 0 }} className="bg-primary-50 text-primary rounded-[7px]"><Database size={14} /></span>
-            <span style={{ minWidth: 0 }}>
-              <strong style={{ display: 'block', fontSize: '.74rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.title}</strong>
-              <span style={{ display: 'block', fontSize: '.64rem', marginTop: '.1rem' }} className="text-tertiary">{d.organization?.title ?? 'Open Data Nepal'} · {d.resources?.length ?? 0} resources</span>
+          <a
+            key={d.name}
+            href={`https://opendatanepal.com/dataset/${d.name}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex gap-[0.6rem] p-[0.6rem] no-underline text-inherit bg-sunken rounded-[8px] transition-colors hover:bg-border-light"
+          >
+            <span className="w-7 h-7 grid place-items-center shrink-0 bg-primary-50 text-primary rounded-[7px]">
+              <Database size={14} />
             </span>
-            <ExternalLink size={12} className="text-tertiary" style={{ marginLeft: 'auto', flexShrink: 0, alignSelf: 'center' }} />
+            <span className="min-w-0">
+              <strong className="block text-[0.74rem] truncate">{d.title}</strong>
+              <span className="block text-[0.64rem] mt-[0.1rem] text-tertiary">
+                {d.organization?.title ?? 'Open Data Nepal'} · {d.resources?.length ?? 0} resources
+              </span>
+            </span>
+            <ExternalLink size={12} className="text-tertiary ml-auto shrink-0 self-center" />
           </a>
         ))}
       </div>
-      <a href={`https://opendatanepal.com/dataset?query=${encodeURIComponent(query)}`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', marginTop: '.6rem', fontSize: '.68rem', fontWeight: 600 }} className="text-primary">
+      <a
+        href={`https://opendatanepal.com/dataset?query=${encodeURIComponent(query)}`}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1 mt-[0.6rem] text-[0.68rem] font-semibold text-primary hover:underline"
+      >
         View all for “{query}” <ExternalLink size={12} />
       </a>
     </div>

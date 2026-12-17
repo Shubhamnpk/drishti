@@ -296,9 +296,9 @@ export default async function AgencyProcurementPage({ params }: Props) {
       </div>
 
       {/* Two-Column Grid: Main Content + Sticky Detail Aside */}
-      <div className="agency-detail-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: '1.1rem', alignItems: 'start' }}>
+      <div className="grid grid-cols-1 min-[961px]:grid-cols-[minmax(0,1fr)_340px] gap-[1.1rem] items-start">
         {/* Main Column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 }}>
+        <div className="flex flex-col gap-4 min-w-0">
           {/* Quick Metrics Strip */}
           <div
             style={{
@@ -466,7 +466,7 @@ export default async function AgencyProcurementPage({ params }: Props) {
         </div>
 
         {/* Sticky Detail Side Panel */}
-        <aside className="agency-detail-aside" style={{ position: 'sticky', top: 80, display: 'flex', flexDirection: 'column', gap: '.9rem' }}>
+        <aside className="static min-[961px]:sticky min-[961px]:top-20 flex flex-col gap-[0.9rem]">
           {/* Entity Profile Snapshot Card */}
           <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '1rem 1.1rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', marginBottom: '.65rem' }}>
@@ -608,13 +608,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
           </div>
         </aside>
       </div>
-
-      <style>{`
-        @media (max-width: 960px) {
-          .agency-detail-grid { grid-template-columns: 1fr !important; }
-          .agency-detail-aside { position: static !important; }
-        }
-      `}</style>
 
       {/* Bottom Navigation */}
       <div className="border-t border-line-light" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.5rem', paddingTop: '1rem', flexWrap: 'wrap', gap: '.5rem' }}>

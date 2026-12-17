@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Building2, ChevronDown, Search } from 'lucide-react'
+import { ArrowRight, Building2, ChevronDown, Search, X } from 'lucide-react'
 import type { GovernmentAgency } from '@/lib/government-agencies'
 import { AgencyDetailModal, CATEGORY_ICONS } from './agency-detail-modal'
 
@@ -123,6 +123,15 @@ export function GovernmentAgencyDirectory({
         ? `${place} District`
         : `${place}${districtName ? `, ${districtName}` : ''}`
 
+  const directoryHref = useMemo(() => {
+    if (scope === 'province') return `/agencies?province=${encodeURIComponent(place)}`
+    if (scope === 'district') return `/agencies?district=${encodeURIComponent(place)}`
+    if (scope === 'palika' && districtName) {
+      return `/agencies?district=${encodeURIComponent(districtName)}&q=${encodeURIComponent(place)}`
+    }
+    return '/agencies'
+  }, [scope, place, districtName])
+
   const visible = expanded ? filtered : offices.slice(0, PREVIEW_COUNT)
   const canExpand = offices.length > PREVIEW_COUNT
 
@@ -146,7 +155,7 @@ export function GovernmentAgencyDirectory({
                 : `${offices.length.toLocaleString()} ${offices.length === 1 ? 'office' : 'offices'} in ${scopeLabel}`}
             </span>
           </div>
-          <Link href="/agencies" className="text-button">
+          <Link href={directoryHref} className="text-button">
             National directory <ArrowRight size={12} />
           </Link>
         </div>
@@ -158,9 +167,19 @@ export function GovernmentAgencyDirectory({
               <input
                 value={query}
                 onChange={event => setQuery(event.target.value)}
-                placeholder="Search office or service…"
+                placeholder="Search office, acronym, or service…"
                 aria-label="Filter government offices"
               />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="agencies-search-clear"
+                  aria-label="Clear search"
+                >
+                  <X size={13} />
+                </button>
+              )}
             </label>
             {categories.length > 2 && (
               <div className="gov-agency-pills">
@@ -180,22 +199,49 @@ export function GovernmentAgencyDirectory({
         )}
 
         {loading ? (
-          <p className="gov-agency-state">Loading public offices…</p>
+          <div className="gov-agency-list" aria-busy="true">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="gov-agency-row" style={{ pointerEvents: 'none' }}>
+                <span className="sk" style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0 }} />
+                <span className="gov-agency-row-body" style={{ gap: '.3rem' }}>
+                  <span className="sk" style={{ width: '78%', height: 12 }} />
+                  <span className="sk" style={{ width: '48%', height: 9 }} />
+                </span>
+              </div>
+            ))}
+          </div>
         ) : unavailable && offices.length === 0 ? (
           <p className="gov-agency-state">The office directory is temporarily unavailable. Please try again later.</p>
         ) : visible.length ? (
           <div className="gov-agency-list">
-            {visible.map(office => (
-              <button key={office.id} type="button" className="gov-agency-row" onClick={() => setActiveAgency(office)}>
-                <span className="gov-agency-row-icon">
-                  {CATEGORY_ICONS[office.category] ?? <Building2 size={15} />}
-                </span>
-                <span className="gov-agency-row-body">
-                  <strong>{office.name}</strong>
-                  <small>{office.categoryLabel || categoryLabel(office.category)}</small>
-                </span>
-              </button>
-            ))}
+            {visible.map(office => {
+              const isShortHotline = Boolean(office.phone && /^\d{3,4}$/.test(office.phone.trim()))
+              return (
+                <button
+                  key={office.id}
+                  type="button"
+                  className="gov-agency-row"
+                  data-ag-cat={office.category}
+                  onClick={() => setActiveAgency(office)}
+                >
+                  <span className="gov-agency-row-icon">
+                    {CATEGORY_ICONS[office.category] ?? <Building2 size={15} />}
+                  </span>
+                  <span className="gov-agency-row-body">
+                    <span className="gov-agency-row-title">
+                      <strong>{office.name}</strong>
+                    </span>
+                    <span className="gov-agency-row-meta">
+                      <small>
+                        {office.acronym ? `${office.acronym} · ` : ''}
+                        {office.categoryLabel || categoryLabel(office.category)}
+                        {isShortHotline ? ` · ${office.phone}` : ''}
+                      </small>
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
         ) : (
           <p className="gov-agency-state">

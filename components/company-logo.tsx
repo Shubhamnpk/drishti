@@ -22,15 +22,17 @@ export function CompanyLogo({
       <span
         aria-hidden="true"
         title={alt}
+        className={`grid place-items-center shrink-0 ${
+          isProfit === undefined
+            ? 'bg-sunken text-tertiary'
+            : isProfit
+              ? 'bg-primary-50 text-primary'
+              : 'bg-danger-light text-danger'
+        }`}
         style={{
-          display: 'grid',
-          placeItems: 'center',
           width: size,
           height: size,
           borderRadius: rounded,
-          background: isProfit === undefined ? 'var(--bg-sunken)' : isProfit ? 'var(--primary-50)' : 'var(--danger-light)',
-          color: isProfit === undefined ? 'var(--text-tertiary)' : isProfit ? 'var(--primary)' : 'var(--danger)',
-          flexShrink: 0,
         }}
       >
         <Building2 size={size * 0.5} />
@@ -42,17 +44,11 @@ export function CompanyLogo({
     <span
       aria-hidden="true"
       title={alt}
-      className="border border-line-light bg-white"
+      className="grid place-items-center shrink-0 overflow-hidden relative p-1 border border-line-light bg-white"
       style={{
-        display: 'grid',
-        placeItems: 'center',
         width: size,
         height: size,
         borderRadius: rounded,
-        overflow: 'hidden',
-        flexShrink: 0,
-        position: 'relative',
-        padding: 4,
       }}
     >
       <img
@@ -61,7 +57,7 @@ export function CompanyLogo({
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
-        style={{ position: 'relative', width: '100%', height: '100%', objectFit: 'contain' }}
+        className="relative w-full h-full object-contain"
         // Some hosts serve a file with an image extension that no decoder can
         // read. The browser reports a load with no intrinsic size instead of an
         // error, so the broken glyph and its alt text would sit beside the name.

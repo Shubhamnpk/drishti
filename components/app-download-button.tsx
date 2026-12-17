@@ -63,12 +63,11 @@ export function AppDownloadButton() {
   }
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="relative">
       <button
         type="button"
         onClick={onClick}
-        className="footer-report"
-        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+        className="footer-report bg-transparent border-0 p-0 cursor-pointer"
         aria-expanded={deferred ? undefined : showHelp}
         aria-haspopup={deferred ? undefined : 'dialog'}
       >
@@ -79,14 +78,7 @@ export function AppDownloadButton() {
         <div
           role="dialog"
           aria-label="Install Drishti app"
-          className="rounded-xl border border-line bg-card p-4 shadow-lg"
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 10px)',
-            left: 0,
-            width: 'min(320px, 86vw)',
-            zIndex: 40,
-          }}
+          className="absolute top-[calc(100%+10px)] left-0 w-[min(320px,86vw)] z-40 rounded-xl border border-line bg-card p-4 shadow-lg"
         >
           <div className="flex items-start gap-3">
             <img
@@ -94,17 +86,17 @@ export function AppDownloadButton() {
               alt=""
               width={40}
               height={40}
-              style={{ borderRadius: 9, flexShrink: 0 }}
+              className="rounded-[9px] shrink-0"
             />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p className="text-ink" style={{ fontWeight: 650, margin: 0 }}>Install Drishti</p>
+            <div className="flex-1 min-w-0">
+              <p className="text-ink font-semibold m-0">Install Drishti</p>
               {ios ? (
-                <p className="text-secondary" style={{ margin: '0.3rem 0 0', fontSize: '0.85rem', lineHeight: 1.5 }}>
-                  Tap <Share size={13} style={{ display: 'inline', verticalAlign: '-2px' }} aria-hidden /> Share,
+                <p className="text-secondary mt-[0.3rem] mb-0 text-[0.85rem] leading-normal">
+                  Tap <Share size={13} className="inline align-[-2px]" aria-hidden /> Share,
                   then &ldquo;Add to Home Screen&rdquo; to install the app.
                 </p>
               ) : (
-                <p className="text-secondary" style={{ margin: '0.3rem 0 0', fontSize: '0.85rem', lineHeight: 1.5 }}>
+                <p className="text-secondary mt-[0.3rem] mb-0 text-[0.85rem] leading-normal">
                   Open your browser menu and choose &ldquo;Install app&rdquo; or &ldquo;Add to Home screen&rdquo;.
                 </p>
               )}
@@ -113,8 +105,7 @@ export function AppDownloadButton() {
               type="button"
               onClick={() => setShowHelp(false)}
               aria-label="Close install instructions"
-              className="text-tertiary"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, flexShrink: 0 }}
+              className="text-tertiary bg-transparent border-0 cursor-pointer p-0.5 shrink-0 hover:text-ink"
             >
               <X size={16} />
             </button>

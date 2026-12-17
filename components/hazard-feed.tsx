@@ -84,41 +84,60 @@ export function HazardFeed({
           ['Wards', Array.isArray(r.wards) ? `${(r.wards as unknown[]).length} ward${(r.wards as unknown[]).length === 1 ? '' : 's'}` : ''],
         ].filter(([, v]) => v) as [string, string][]
         return (
-          <div key={it.key} className="signal" style={{ cursor: 'pointer', alignItems: 'flex-start' }} onClick={() => setOpenKey(open ? null : it.key)}>
+          <div
+            key={it.key}
+            className="flex items-start gap-[0.65rem] py-[0.85rem] border-t border-line-light first:border-t-0 cursor-pointer"
+            onClick={() => setOpenKey(open ? null : it.key)}
+          >
             {it.kind === 'incident'
-              ? <Flame size={15} style={{ color: 'var(--danger)', flexShrink: 0, marginTop: '.15rem' }} />
-              : <TriangleAlert size={15} style={{ color: 'var(--warning)', flexShrink: 0, marginTop: '.15rem' }} />}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <strong>{it.title}</strong>
-              <p>{it.when ? timeAgo(it.when) : ''}{it.dist}</p>
+              ? <Flame size={15} className="text-danger shrink-0 mt-[0.15rem]" />
+              : <TriangleAlert size={15} className="text-warning shrink-0 mt-[0.15rem]" />}
+            <div className="flex-1 min-w-0">
+              <strong className="block text-[0.8rem] mb-[0.15rem]">{it.title}</strong>
+              <p className="m-0 text-[0.7rem] text-secondary leading-[1.45]">
+                {it.when ? timeAgo(it.when) : ''}{it.dist}
+              </p>
               {open && (
-                <div style={{ marginTop: '.5rem', padding: '.6rem .7rem', background: 'var(--bg-sunken)', borderRadius: 8 }} onClick={e => e.stopPropagation()}>
-                  {desc && <p style={{ margin: '0 0 .5rem', fontSize: '.7rem', color: 'var(--text)', lineHeight: 1.55 }}>{desc}</p>}
+                <div
+                  className="mt-2 px-[0.7rem] py-[0.6rem] bg-sunken rounded-md"
+                  onClick={e => e.stopPropagation()}
+                >
+                  {desc && <p className="mt-0 mb-2 text-[0.7rem] text-ink leading-[1.55]">{desc}</p>}
                   {meta.length > 0 && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '.2rem .8rem', fontSize: '.66rem' }}>
+                    <div className="grid grid-cols-[auto_1fr] gap-x-[0.8rem] gap-y-[0.2rem] text-[0.66rem]">
                       {meta.map(([k, v]) => (
-                        <span key={k} style={{ display: 'contents' }}>
-                          <span style={{ color: 'var(--text-tertiary)' }}>{k}</span>
-                          <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{v}</span>
+                        <span key={k} className="contents">
+                          <span className="text-tertiary">{k}</span>
+                          <span className="text-secondary font-semibold">{v}</span>
                         </span>
                       ))}
                     </div>
                   )}
-                  {!desc && !meta.length && <p style={{ margin: 0, fontSize: '.66rem', color: 'var(--text-tertiary)' }}>No further details published for this record.</p>}
+                  {!desc && !meta.length && (
+                    <p className="m-0 text-[0.66rem] text-tertiary">
+                      No further details published for this record.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
-            <ChevronDown size={14} style={{ color: 'var(--text-tertiary)', flexShrink: 0, marginTop: '.2rem', transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .15s' }} />
+            <ChevronDown
+              size={14}
+              className={`text-tertiary shrink-0 mt-[0.2rem] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+            />
           </div>
         )
       })}
       {items.length > initial && (
         <button
           onClick={() => setExpanded(!expanded)}
-          style={{ marginTop: '.5rem', color: 'var(--accent)', fontSize: '.72rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}
+          className="mt-2 text-accent text-[0.72rem] font-bold inline-flex items-center gap-1 cursor-pointer hover:underline"
         >
           {expanded ? 'Show less' : `Show older (${items.length - initial} more)`}
-          <ChevronDown size={13} style={{ transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform .15s' }} />
+          <ChevronDown
+            size={13}
+            className={`transition-transform duration-150 ${expanded ? 'rotate-180' : ''}`}
+          />
         </button>
       )}
     </div>

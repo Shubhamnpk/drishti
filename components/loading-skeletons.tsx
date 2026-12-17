@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { cn } from '@/lib/utils'
 
 /**
  * Route-level loading shells. Each one mirrors the page it stands in for, so a
@@ -6,8 +7,13 @@ import type { CSSProperties } from 'react'
  * the real content. All blocks use the shared `.sk` shimmer.
  */
 
-function Bar({ w, h = 12, style }: { w: number | string; h?: number; style?: CSSProperties }) {
-  return <span className="sk" style={{ width: w, height: h, borderRadius: h >= 24 ? 12 : 6, ...style }} />
+function Bar({ w, h = 12, className, style }: { w: number | string; h?: number; className?: string; style?: CSSProperties }) {
+  return (
+    <span
+      className={cn('sk', h >= 24 ? 'rounded-xl' : 'rounded-[6px]', className)}
+      style={{ width: w, height: h, ...style }}
+    />
+  )
 }
 
 export function StockDetailSkeleton() {
@@ -22,25 +28,27 @@ export function StockDetailSkeleton() {
             <Bar w={76} h={20} />
             <Bar w={98} h={20} />
           </div>
-          <div className="sk-row" style={{ marginTop: '.6rem' }}>
+          <div className="sk-row mt-[0.6rem]">
             <Bar w={126} h={34} />
             <Bar w={48} h={13} />
           </div>
-          <Bar w={228} h={13} style={{ marginTop: '.55rem' }} />
-          <div className="stock-day-grid" style={{ marginTop: '1rem' }}>
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index}>
-                <Bar w={44} h={9} />
-                <Bar w={72} h={15} style={{ marginTop: '.4rem' }} />
-              </div>
-            ))}
+          <Bar w={228} h={13} className="mt-[0.55rem]" />
+          <div className="mt-4">
+            <div className="stock-day-grid">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index}>
+                  <Bar w={44} h={9} />
+                  <Bar w={72} h={15} className="mt-[0.4rem]" />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
         <div className="stock-hero-price">
           <Bar w={104} h={9} />
-          <Bar w={148} h={32} style={{ marginTop: '.45rem' }} />
-          <Bar w={104} h={13} style={{ marginTop: '.4rem' }} />
-          <Bar w={82} h={9} style={{ marginTop: '.4rem' }} />
+          <Bar w={148} h={32} className="mt-[0.45rem]" />
+          <Bar w={104} h={13} className="mt-[0.4rem]" />
+          <Bar w={82} h={9} className="mt-[0.4rem]" />
         </div>
       </div>
 
@@ -49,7 +57,7 @@ export function StockDetailSkeleton() {
           <div className="panel-head">
             <div>
               <Bar w={88} h={9} />
-              <Bar w={176} h={19} style={{ marginTop: '.45rem' }} />
+              <Bar w={176} h={19} className="mt-[0.45rem]" />
             </div>
             <div className="sk-row">
               {Array.from({ length: 5 }).map((_, index) => (
@@ -57,20 +65,20 @@ export function StockDetailSkeleton() {
               ))}
             </div>
           </div>
-          <Bar w="100%" h={225} style={{ marginTop: '.9rem', borderRadius: 10 }} />
+          <Bar w="100%" h={225} className="mt-[0.9rem] rounded-[10px]" />
         </div>
 
         <div className="panel">
           <Bar w={108} h={9} />
-          <div className="sk-stack" style={{ marginTop: '.75rem' }}>
+          <div className="sk-stack mt-3">
             {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="sk-row" style={{ justifyContent: 'space-between' }}>
+              <div key={index} className="sk-row justify-between">
                 <Bar w={86} h={10} />
                 <Bar w={64} h={10} />
               </div>
             ))}
           </div>
-          <div className="sk-stack" style={{ marginTop: '1.1rem' }}>
+          <div className="sk-stack mt-[1.1rem]">
             <Bar w="100%" h={9} />
             <Bar w="100%" h={9} />
             <Bar w="64%" h={9} />
@@ -82,10 +90,10 @@ export function StockDetailSkeleton() {
         {Array.from({ length: 2 }).map((_, panel) => (
           <div key={panel} className="panel">
             <Bar w={78} h={9} />
-            <Bar w={panel ? 180 : 150} h={19} style={{ marginTop: '.45rem' }} />
-            <div className="sk-stack" style={{ marginTop: '.9rem' }}>
+            <Bar w={panel ? 180 : 150} h={19} className="mt-[0.45rem]" />
+            <div className="sk-stack mt-[0.9rem]">
               {Array.from({ length: 6 }).map((_, row) => (
-                <div key={row} className="sk-row" style={{ justifyContent: 'space-between' }}>
+                <div key={row} className="sk-row justify-between">
                   <Bar w={62} h={10} />
                   <Bar w="46%" h={8} />
                   <Bar w={46} h={10} />
@@ -100,8 +108,8 @@ export function StockDetailSkeleton() {
         <div className="panel-head">
           <div>
             <Bar w={96} h={9} />
-            <Bar w={210} h={19} style={{ marginTop: '.45rem' }} />
-            <Bar w={280} h={10} style={{ marginTop: '.5rem' }} />
+            <Bar w={210} h={19} className="mt-[0.45rem]" />
+            <Bar w={280} h={10} className="mt-2" />
           </div>
           <div className="sk-row">
             {Array.from({ length: 4 }).map((_, index) => (
@@ -109,7 +117,7 @@ export function StockDetailSkeleton() {
             ))}
           </div>
         </div>
-        <div className="sk-table" style={{ marginTop: '1rem' }}>
+        <div className="sk-table mt-4">
           <div className="sk-table-row sk-table-head">
             {Array.from({ length: 5 }).map((_, index) => (
               <Bar key={index} w={index === 0 ? 54 : 64} h={9} />
@@ -135,7 +143,7 @@ export function FloorSheetSkeleton() {
 
       <div className="panel">
         <Bar w={196} h={26} />
-        <Bar w="58%" h={11} style={{ marginTop: '.55rem' }} />
+        <Bar w="58%" h={11} className="mt-[0.55rem]" />
       </div>
 
       <div className="sk-row">
@@ -174,13 +182,13 @@ export function BrokerDetailSkeleton() {
           <Bar w={74} h={20} />
           <Bar w={92} h={20} />
         </div>
-        <Bar w={264} h={30} style={{ marginTop: '.65rem' }} />
-        <Bar w={190} h={12} style={{ marginTop: '.55rem' }} />
-        <div className="sk-grid-4" style={{ marginTop: '1rem' }}>
+        <Bar w={264} h={30} className="mt-[0.65rem]" />
+        <Bar w={190} h={12} className="mt-[0.55rem]" />
+        <div className="sk-grid-4 mt-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index}>
               <Bar w={52} h={9} />
-              <Bar w="78%" h={17} style={{ marginTop: '.4rem' }} />
+              <Bar w="78%" h={17} className="mt-[0.4rem]" />
             </div>
           ))}
         </div>
@@ -190,10 +198,10 @@ export function BrokerDetailSkeleton() {
         {Array.from({ length: 2 }).map((_, panel) => (
           <div key={panel} className="panel">
             <Bar w={70} h={9} />
-            <Bar w={150} h={18} style={{ marginTop: '.45rem' }} />
-            <div className="sk-stack" style={{ marginTop: '.85rem' }}>
+            <Bar w={150} h={18} className="mt-[0.45rem]" />
+            <div className="sk-stack mt-[0.85rem]">
               {Array.from({ length: 6 }).map((_, row) => (
-                <div key={row} className="sk-row" style={{ justifyContent: 'space-between' }}>
+                <div key={row} className="sk-row justify-between">
                   <Bar w={96} h={10} />
                   <Bar w="34%" h={8} />
                   <Bar w={58} h={10} />
@@ -206,7 +214,7 @@ export function BrokerDetailSkeleton() {
 
       <div className="panel">
         <Bar w={140} h={18} />
-        <div className="sk-table" style={{ marginTop: '.85rem' }}>
+        <div className="sk-table mt-[0.85rem]">
           <div className="sk-table-row sk-table-head">
             {Array.from({ length: 5 }).map((_, index) => (
               <Bar key={index} w={index === 0 ? 42 : 58} h={9} />
@@ -228,11 +236,11 @@ export function BrokerDetailSkeleton() {
 export function MarketBoardSkeleton() {
   return (
     <div className="content-wrap sk-page" role="status" aria-busy="true" aria-label="Loading market board">
-      <div className="sk-row" style={{ justifyContent: 'space-between' }}>
+      <div className="sk-row justify-between">
         <div>
           <Bar w={92} h={9} />
-          <Bar w={224} h={30} style={{ marginTop: '.5rem' }} />
-          <Bar w={300} h={11} style={{ marginTop: '.55rem' }} />
+          <Bar w={224} h={30} className="mt-2" />
+          <Bar w={300} h={11} className="mt-[0.55rem]" />
         </div>
         <Bar w={128} h={34} />
       </div>
@@ -241,8 +249,8 @@ export function MarketBoardSkeleton() {
         {Array.from({ length: 4 }).map((_, index) => (
           <div key={index} className="panel">
             <Bar w={64} h={9} />
-            <Bar w="62%" h={24} style={{ marginTop: '.5rem' }} />
-            <Bar w="44%" h={10} style={{ marginTop: '.45rem' }} />
+            <Bar w="62%" h={24} className="mt-2" />
+            <Bar w="44%" h={10} className="mt-[0.45rem]" />
           </div>
         ))}
       </div>
@@ -251,11 +259,11 @@ export function MarketBoardSkeleton() {
         <div className="panel-head">
           <div>
             <Bar w={86} h={9} />
-            <Bar w={168} h={19} style={{ marginTop: '.45rem' }} />
+            <Bar w={168} h={19} className="mt-[0.45rem]" />
           </div>
           <Bar w={110} h={24} />
         </div>
-        <div className="sk-table" style={{ marginTop: '.9rem' }}>
+        <div className="sk-table mt-[0.9rem]">
           <div className="sk-table-row sk-table-head">
             {Array.from({ length: 5 }).map((_, index) => (
               <Bar key={index} w={index === 0 ? 48 : 62} h={9} />

@@ -57,7 +57,7 @@ export function Footer() {
             <p className="footer-tagline">
               Promoting transparency and accountability in Nepal&apos;s public sector through open data.
             </p>
-            <div style={{ display: 'flex', gap: '.35rem', flexWrap: 'wrap', marginTop: '.85rem' }}>
+            <div className="flex gap-[0.35rem] flex-wrap mt-[0.85rem]">
               {[
                 `${companies.length} enterprises`,
                 `${projects.length} projects`,
@@ -65,11 +65,7 @@ export function Footer() {
               ].map(chip => (
                 <span
                   key={chip}
-                  style={{
-                    fontSize: '.62rem', fontWeight: 700, color: 'var(--accent)',
-                    background: 'var(--accent-light)', padding: '.25rem .55rem', borderRadius: 20,
-                    border: '1px solid var(--accent)', whiteSpace: 'nowrap',
-                  }}
+                  className="text-[0.62rem] font-bold text-accent bg-accent-light px-[0.55rem] py-1 rounded-[20px] border border-accent whitespace-nowrap"
                 >
                   {chip}
                 </span>
@@ -111,10 +107,10 @@ export function Footer() {
                   href={l.href}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem' }}
+                  className="inline-flex items-center gap-[0.2rem]"
                 >
                   {l.label}
-                  <ArrowUpRight size={11} style={{ flexShrink: 0 }} />
+                  <ArrowUpRight size={11} className="shrink-0" />
                 </a>
               ))}
             </div>
@@ -138,18 +134,14 @@ export function Footer() {
 
         <div className="footer-bottom">
           <span>&copy; {new Date().getFullYear()} Drishti · Public data for public good.</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.55rem .9rem', flexWrap: 'wrap' }}>
+          <span className="inline-flex items-center justify-center gap-x-[0.9rem] gap-y-[0.55rem] flex-wrap">
             <span className="footer-meta">Built from published records · live where marked</span>
             <Link href="/releases" className="footer-version" aria-label={`Drishti version ${APP_VERSION}; open release notes`}>
               <Tag size={11} /> v{APP_VERSION}
             </Link>
             <button
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-                background: 'none', border: 'none', cursor: 'pointer',
-                fontSize: '.68rem', fontWeight: 700, color: 'var(--accent)', padding: 0,
-              }}
+              className="inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer text-[0.68rem] font-bold text-accent p-0 hover:underline"
               aria-label="Back to top"
             >
               Top <ArrowUp size={12} />
