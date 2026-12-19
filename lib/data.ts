@@ -419,16 +419,16 @@ export const projects: Project[] = [
     "province": "National",
     "budget": "211.93B (revised DPR)",
     "budgetNote": "The revised Detailed Project Report cost, quoting the Army/progress reporting; planning-stage estimates were far lower - about रु 116B when the Army took over and about रु 85B in early DPR drafts.",
-    "progress": 50.54,
+    "progress": 51.39,
     "status": "Delayed",
     "category": "Highway",
     "description": "Nepal’s first expressway - 70.977 km high-speed corridor shaving Kathmandu-Terai travel to about 1 hour. Managed by the Nepali Army since 2017, built in 13 packages, 12 of which are under contract; the Khokana starting-point (package 11) is still unstarted over land and heritage disputes.",
-    "updated": "18 Nov 2026",
+    "updated": "18 Dec 2026",
     "spent": "94.22B",
     "spentNote": "Cumulative expenditure to end-Ason 2083 (Sept 2026) as reported by the Nepali Army; रु 92.68B was the FY-end NPC figure. Reported financial progress of 51.47% includes mobilization advances and is measured against award values, so it does not equal 94.22/211.93 (44%) - the two figures use different bases.",
     "target": "Chaitra end 2086 / Apr 2030 (3rd extension)",
-    "source": "Nepali Army project chief, reported by Khabarhub",
-    "sourceUrl": "https://english.khabarhub.com/2026/18/576065/",
+    "source": "Nepali Army and National Planning Commission officials, reported by The Kathmandu Post",
+    "sourceUrl": "https://kathmandupost.com/national/2026/12/18/expressway-starting-point-to-shift-from-khokana-to-chobhar",
     "image": "/images/projects/kathmandu-terai-madhes-expressway-01.webp",
     "gallery": [
       "/images/projects/kathmandu-terai-madhes-expressway-02.webp",
@@ -541,6 +541,15 @@ export const projects: Project[] = [
         "note": "Cabinet approved the third extension in July 2026, citing the unresolved Khokana section and slow tunnelling. About ten years in, spending stands at रु 94.22B of the revised रु 211.93B DPR. Mahadevtar - the longest tunnel (3,486 m left tube, रु 21.61B contract) - broke through on 4 September 2026; Dhedre and Lendanda are pierced in both tubes; contracts cover 85 of 89 bridges (5 completed). Package 11 (Khokana-Bungamati, incl. 4 bridges) still has no contract because the zero-point land and heritage dispute remains; officials are weighing alternate alignments toward Chobhar dry port."
       },
       {
+        "date": "18 Dec 2026",
+        "field": "Proposed alignment / physical progress",
+        "from": "Khokana zero-point under dispute; 50.54% physical progress in the previous local record",
+        "to": "Government preparing a proposed shift of the starting point to Chobhar dry port; physical progress reported at 51.39%",
+        "source": "The Kathmandu Post, citing the National Planning Commission and Nepali Army",
+        "sourceUrl": "https://kathmandupost.com/national/2026/12/18/expressway-starting-point-to-shift-from-khokana-to-chobhar",
+        "note": "The Chobhar alignment is under preparation and remains subject to stakeholder discussions. The report says the proposed route would add 1.5 km. It is not a final alignment approval."
+      },
+      {
         "date": "18 Oct 2026",
         "field": "Expenditure reconciliation / contractor record",
         "from": "NPC FY-end spend रु 92.68B; contractor list not published in the record",
@@ -595,6 +604,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "18 Dec 2026",
+        "title": "Chobhar starting point proposed; physical progress at 51.39%",
+        "type": "Update",
+        "text": "The Government is preparing a proposed shift of the expressway starting point from Khokana to Chobhar dry port to address the unresolved dispute. The alignment is not final. Physical progress was reported at 51.39%."
+      },
       {
         "date": "18 Nov 2026",
         "title": "Mahadevtar right bore breaks through; progress reaches 50.54%",
@@ -3556,7 +3571,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Highway",
     "description": "Upgrade of Nepal’s existing Mahendra (East–West) Highway at the eastern end of Asian Highway 2. The planned Kakarbhitta–Laukahi corridor is about 120 km, but civil-work contracts currently cover 95.76 km from Kakarbhitta to Labipur. The contracted route is being widened from two lanes to a four-lane dual carriageway, with bridges, safer crossings and urban service roads. Asian Highway 2 is the regional route designation; it is not a separate road project.",
-    "updated": "5 Dec 2026",
+    "updated": "18 Dec 2026",
     "spent": "Unavailable",
     "spentNote": "A reliable, current cumulative expenditure figure was not located.",
     "target": "1 Feb 2027 contract deadline; extension expected",
@@ -3576,7 +3591,8 @@ export const projects: Project[] = [
       { "date": "5 Dec 2026", "title": "Labipur–Sunsari Khola extension bids under evaluation", "type": "Update", "text": "DoR Project Directorate (ADB) Director Chudoraj Dhakal reported that bids for upgrading the Sunsari stretch from Labipur to the Sunsari Khola bridge (6-lane in market areas, 4-lane elsewhere) are under evaluation, targeting contract finalization within 2.5 months pending ADB concurrence." },
       { "date": "27 Jan 2026", "title": "About 35% progress reported", "type": "Update", "text": "The project information office reported about 35% overall construction progress after two years. At that point, contracts covered 95.76 km of the planned 120 km corridor." },
       { "date": "26 Jul 2026", "title": "Package progress reported", "type": "Update", "text": "Reported physical progress was 47% for Package 1, 42% for Package 2 and 19% for Package 3. The eastern section had blacktopped 16.5 km; its current contract deadline was 1 February 2027." },
-      { "date": "3 Oct 2026", "title": "Eastern section blacktopping reaches 52%", "type": "Update", "text": "The latest located report says 52% of the eastern section had been blacktopped and bridge construction there was 31% complete. This is a section-specific paving figure, not total project completion." }
+      { "date": "3 Oct 2026", "title": "Eastern section blacktopping reaches 52%", "type": "Update", "text": "The latest located report says 52% of the eastern section had been blacktopped and bridge construction there was 31% complete. This is a section-specific paving figure, not total project completion." },
+      { "date": "18 Dec 2026", "title": "Package 2 progress reported at 51%", "type": "Update", "text": "The Rising Nepal reported Package 2 physical progress at 51% and financial progress at 46.51%. These are package-specific figures and do not represent total corridor progress." }
     ],
     "changeLog": [
       {
@@ -3615,6 +3631,15 @@ export const projects: Project[] = [
         "note": "Paving progress for the eastern section is not comparable to the earlier whole-project physical-progress figure. No newer whole-project percentage was located."
       },
       {
+        "date": "18 Dec 2026",
+        "field": "Package 2 progress",
+        "from": "42% physical progress reported in Jul 2026",
+        "to": "51% physical progress and 46.51% financial progress reported for Package 2",
+        "source": "The Rising Nepal",
+        "sourceUrl": "https://epaper.gorkhapatraonline.com/pdf/5032?file=%2Fuploads%2Ffile%2F2026%2F12%2Frisingnepal%2F2026-12-18-12-10-46-trn-18dec-1.pdf",
+        "note": "Package figures are not an overall progress measure for the full Kakarbhitta–Laukahi corridor."
+      },
+      {
         "date": "5 Dec 2026",
         "field": "Western Sunsari extension procurement",
         "from": "Contracted scope ending at Labipur (95.76 km)",
@@ -3626,7 +3651,7 @@ export const projects: Project[] = [
     ],
     "checklist": [
       { "label": "Package 1 — Kakarbhitta–Sitapuri", "state": "Active", "date": "Oct 2026", "note": "Eastern section; 52% blacktopping reported, which is not the package’s total physical progress." },
-      { "label": "Package 2 — Sitapuri–Gothgaon", "state": "Active", "date": "Jul 2026", "note": "42% physical progress reported." },
+      { "label": "Package 2 — Sitapuri–Gothgaon", "state": "Active", "date": "Dec 2026", "note": "51% physical progress and 46.51% financial progress reported for Package 2. These are package-specific measures." },
       { "label": "Package 3 — Gothgaon–Labipur", "state": "Active", "date": "Jul 2026", "note": "19% physical progress reported." },
       { "label": "Major bridges — Packages 4 and 5", "state": "Active", "date": "Oct 2026", "note": "Eastern-section bridge works were reported at 31%; bridge construction continues across the corridor." },
       { "label": "Completion and opening", "state": "Blocked", "date": "1 Feb 2027 contract deadline", "note": "The contractor period is nearing its end and project officials have said an extension will be required." }
@@ -3735,6 +3760,66 @@ export const projects: Project[] = [
       { "label": "Studies & government agreement", "state": "Unknown", "date": "Not reported", "note": "Final investment decision depends on detailed studies and an agreement with the government." },
       { "label": "Construction", "state": "Unknown", "date": "Not reported", "note": "Three-year construction envisaged under DBFOT; not yet started." },
       { "label": "Commercial operation & handover", "state": "Unknown", "date": "2031 target", "note": "Operation targeted by 2031, with handover to the government after 30 years of operation." }
+    ]
+  },
+  {
+    "name": "Arun-3 Hydropower (900 MW)",
+    "ministry": "Investment Board Nepal / SJVN Arun-3 Power Development Company",
+    "location": "Arun River, Sankhuwasabha",
+    "province": "Koshi",
+    "budget": "Unavailable",
+    "budgetNote": "No current, verified total project cost was established in this scan.",
+    "progress": null,
+    "status": "At risk",
+    "category": "Hydropower",
+    "description": "900 MW run-of-river project on the Arun River. A tripartite Direct Agreement among Investment Board Nepal, the developer and project lenders was signed on 16 Dec 2026 to protect lender interests and support continuity of implementation. The agreement is a financing and implementation milestone, not evidence of a change in physical progress.",
+    "updated": "17 Dec 2026",
+    "spent": "Unavailable",
+    "target": "Not stated in the latest source",
+    "source": "Investment Board Nepal, reported by The Rising Nepal",
+    "sourceUrl": "https://epaper.gorkhapatraonline.com/pdf/5029?file=%2Fuploads%2Ffile%2F2026%2F12%2Frisingnepal%2F2026-12-17-12-08-53-TRN-17Dec-02.pdf",
+    "image": "/images/nepal-infrastructure.webp",
+    "management": { "agency": "Investment Board Nepal; SJVN Arun-3 Power Development Company" },
+    "updates": [
+      { "date": "17 Dec 2026", "title": "Direct Agreement signed with project lenders", "type": "Milestone", "text": "Investment Board Nepal, SJVN Arun-3 Power Development Company and lenders represented by Everest Bank signed the agreement. It is intended to safeguard lenders and support project continuity." }
+    ],
+    "changeLog": [
+      { "date": "17 Dec 2026", "field": "Tracker inclusion / lender agreement", "from": "Not listed in the local project tracker", "to": "Added as a 900 MW project after the tripartite Direct Agreement was signed on 16 Dec 2026", "source": "Investment Board Nepal, reported by The Rising Nepal", "sourceUrl": "https://epaper.gorkhapatraonline.com/pdf/5029?file=%2Fuploads%2Ffile%2F2026%2F12%2Frisingnepal%2F2026-12-17-12-08-53-TRN-17Dec-02.pdf", "note": "No progress percentage, current budget or revised completion date was provided in this source." }
+    ],
+    "checklist": [
+      { "label": "Project development agreement", "state": "Done", "date": "2014", "note": "Project development agreement is referenced in the latest report." },
+      { "label": "Direct agreement with lenders", "state": "Done", "date": "16 Dec 2026", "note": "Tripartite agreement signed by IBN, SAPDC and lenders represented by Everest Bank." },
+      { "label": "Construction progress", "state": "Unknown", "date": "Not reported", "note": "The latest source does not give a physical completion percentage." }
+    ]
+  },
+  {
+    "name": "Kathmandu Valley Water Sector Reform Program (Subprogram 1)",
+    "ministry": "Ministry of Infrastructure Development / Ministry of Finance",
+    "location": "Kathmandu Valley",
+    "province": "Bagmati",
+    "budget": "US$50M loan + US$0.75M technical assistance",
+    "budgetNote": "ADB approved a $50 million policy-based loan and a $750,000 technical assistance grant. This is a reform program, not a construction-cost estimate.",
+    "progress": null,
+    "status": "On track",
+    "category": "Water",
+    "description": "Policy-based program to consolidate Kathmandu Valley water and sewerage institutions, strengthen utility governance and finances, and improve service delivery. ADB approved Subprogram 1 in November 2026; the Government of Nepal signed the loan agreement on 17 Dec 2026. The program is expected to deliver service and institutional improvements through 2030. This is a sector reform program rather than a standalone construction project.",
+    "updated": "17 Dec 2026",
+    "spent": "Unavailable",
+    "target": "Service and performance outcomes by 2030",
+    "source": "Asian Development Bank; Ministry of Finance",
+    "sourceUrl": "https://www.adb.org/news/adb-approves-50-million-reform-program-improve-water-supply-and-sanitation-services-kathmandu",
+    "image": "/images/projects/melamchi-water-supply-phase-1-01.webp",
+    "management": { "agency": "Ministry of Infrastructure Development; Ministry of Water Supply sector entities" },
+    "updates": [
+      { "date": "17 Dec 2026", "title": "Loan agreement signed", "type": "Milestone", "text": "The Government of Nepal and ADB signed the financing agreement for Subprogram 1. ADB's program record describes a $50 million policy-based loan and $750,000 technical assistance grant, with expected outcome improvements by 2030." }
+    ],
+    "changeLog": [
+      { "date": "17 Dec 2026", "field": "Tracker inclusion / loan agreement", "from": "Not listed in the local project tracker", "to": "Added after the Government of Nepal and ADB signed the loan agreement; $50M policy loan and $0.75M TA grant", "source": "Ministry of Finance; financing details from ADB", "sourceUrl": "https://giwmscdnone.gov.np/media/pdf_upload/Press%20release%201217_wjr0xir.pdf", "note": "ADB approval and financing details are documented at https://www.adb.org/news/adb-approves-50-million-reform-program-improve-water-supply-and-sanitation-services-kathmandu. The financing is policy-based. No physical progress percentage or works expenditure is reported." }
+    ],
+    "checklist": [
+      { "label": "Program approval", "state": "Done", "date": "27 Nov 2026", "note": "ADB approved Subprogram 1 financing." },
+      { "label": "Loan agreement", "state": "Done", "date": "17 Dec 2026", "note": "Signed by the Government of Nepal and ADB." },
+      { "label": "Reform implementation and service outcomes", "state": "Active", "date": "Through 2030", "note": "Program outcomes concern institutional performance and services." }
     ]
   }
 ]

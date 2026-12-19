@@ -13,6 +13,7 @@ import {
   fetchNepseDisclosures,
   fetchUpcomingIpos,
   fetchNepseTopBrokers,
+  NEPSE_INDEX_SERIES_KEYS,
 } from '@/lib/nepse'
 import { pageMetadata } from '@/lib/seo'
 
@@ -24,20 +25,23 @@ export const metadata: Metadata = pageMetadata({
 
 export const revalidate = 300
 
-export default async function MarketPage() {
+export default async function MarketPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  const refreshValue = (await searchParams).refresh
+  const refreshToken = typeof refreshValue === 'string' ? refreshValue : undefined
+  const forceRefresh = Boolean(refreshToken)
   const [stocks, summary, indices, status, topStocks, history, indexHistories, sectorMap, ipos, dividends, disclosures, brokers] = await Promise.all([
-    fetchNepseStocks(),
-    fetchNepseMarketSummary(),
-    fetchNepseIndices(),
-    fetchNepseMarketStatus(),
-    fetchNepseTopStocks(),
-    fetchNepseMarketHistory(30),
-    fetchNepseIndexHistories(60, ['NEPSE', 'SENSIND', 'FLOATIND', 'SENSFLTIND']),
-    fetchNepseSectorMap(),
-    fetchUpcomingIpos(),
-    fetchNepseDividendHistory(),
-    fetchNepseDisclosures(),
-    fetchNepseTopBrokers(),
+    fetchNepseStocks(forceRefresh),
+    fetchNepseMarketSummary(forceRefresh),
+    fetchNepseIndices(forceRefresh),
+    fetchNepseMarketStatus(forceRefresh),
+    fetchNepseTopStocks(forceRefresh),
+    fetchNepseMarketHistory(30, forceRefresh),
+    fetchNepseIndexHistories(60, NEPSE_INDEX_SERIES_KEYS, forceRefresh),
+    fetchNepseSectorMap(forceRefresh),
+    fetchUpcomingIpos(forceRefresh),
+    fetchNepseDividendHistory(forceRefresh),
+    fetchNepseDisclosures(forceRefresh),
+    fetchNepseTopBrokers(forceRefresh),
   ])
 
   return (
@@ -57,6 +61,7 @@ export default async function MarketPage() {
       dividends={dividends.slice(0, 6)}
       disclosures={disclosures.slice(0, 6)}
       brokers={brokers}
+      refreshToken={refreshToken}
     />
   )
 }

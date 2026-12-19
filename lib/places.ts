@@ -88,6 +88,9 @@ export async function fetchPlaceAreas(): Promise<PlaceAreas> {
     else if (type === 'district') out.districts[slug] = rec
     else if (PALIKA_TYPES.has(type)) out.palikas[palikaKey(String(p.parent_name_en ?? ''), slug)] = rec
   }
+  if (out.provinces['sudur-paschim'] && !out.provinces.sudurpashchim) {
+    out.provinces.sudurpashchim = out.provinces['sudur-paschim']
+  }
   return out
 }
 

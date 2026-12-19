@@ -24,7 +24,8 @@ const GEO = nsoGeo as {
 }
 
 export function nsoProvinceCodeForSlug(slug: string): number | null {
-  return GEO.provinces[slug] ?? null
+  const key = slug === 'sudurpashchim' ? 'sudur-paschim' : slug
+  return GEO.provinces[key] ?? null
 }
 
 export function nsoProvinceCodeForName(name: string): number | null {

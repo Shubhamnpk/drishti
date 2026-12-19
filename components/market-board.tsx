@@ -1,6 +1,7 @@
-'use client'
+﻿'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Activity,
@@ -12,7 +13,9 @@ import {
   Flame,
   Landmark,
   Layers,
+  MoreHorizontal,
   Search,
+  RefreshCw,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react'
@@ -23,7 +26,7 @@ import { formatNpr, formatNum } from '@/lib/currency'
 import { sortRows, type SortKind } from '@/lib/table-sort'
 import { squarify, type TreemapRect } from '@/lib/treemap'
 import type { NepseIndex, NepseMarketSummary, NepseStock, NepseDividendRecord, NepseDisclosure } from '@/lib/types'
-import { indexSeriesKey, type NepseBroker, type NepseIndexPoint, type NepseMarketDay, type NepseUpcomingIpo } from '@/lib/nepse'
+import { indexSeriesKey, NEPSE_INDEX_LABEL_BY_SERIES_KEY, NEPSE_INDEX_SERIES_KEYS, type NepseBroker, type NepseIndexPoint, type NepseMarketDay, type NepseUpcomingIpo } from '@/lib/nepse'
 import { isOpenEndFund } from '@/lib/mutual-funds'
 
 type Props = {
@@ -42,6 +45,7 @@ type Props = {
   dividends: NepseDividendRecord[]
   disclosures: NepseDisclosure[]
   brokers: NepseBroker[]
+  refreshToken?: string
 }
 
 type Row = NepseStock & { sector: string; fund: boolean }
@@ -85,6 +89,39 @@ const INDEX_RANGES: { key: IndexRangeKey; days: number }[] = [
   { key: '5Y', days: 1825 },
 ]
 
+function marketSessionLabel(isOpen: boolean | null, now: Date | null): string {
+  if (isOpen === null) return 'Market status unavailable'
+  if (isOpen) return 'Market open · Closes 3 PM NPT'
+  if (!now) return 'Market closed · Opening time unavailable'
+
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kathmandu',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    weekday: 'short',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const read = (type: string) => Number(parts.find(part => part.type === type)?.value ?? 0)
+  const weekday = parts.find(part => part.type === 'weekday')?.value ?? 'Sun'
+  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const day = weekdays.indexOf(weekday)
+  let daysAhead = day >= 1 && day <= 5 && read('hour') < 11 ? 0 : 1
+  while ([0, 6].includes((day + daysAhead) % 7)) daysAhead += 1
+
+  const openingUtc = Date.UTC(read('year'), read('month') - 1, read('day') + daysAhead, 5, 15)
+  const remainingMs = Math.max(0, openingUtc - now.getTime())
+  const remainingHours = remainingMs / 3_600_000
+  const roundedHours = Math.ceil(remainingHours)
+  const roundedDays = Math.ceil(remainingHours / 24)
+  const countdown = remainingHours < 1
+    ? `in ${Math.max(1, Math.ceil(remainingMs / 60_000))} min`
+    : remainingHours < 24
+      ? `in ${roundedHours} ${roundedHours === 1 ? 'hour' : 'hours'}`
+      : `in ${roundedDays} ${roundedDays === 1 ? 'day' : 'days'}`
+  return `Market closed · Opens ${countdown}`
+}
 const SECTOR_LABELS: Record<string, string> = {
   'open_ended_mutual_fund': 'Open-end mutual funds',
   'Corporate Debenture': 'Corporate debentures',
@@ -268,11 +305,15 @@ export function MarketBoard({
   dividends,
   disclosures,
   brokers,
+  refreshToken,
 }: Props) {
+  const router = useRouter()
+  const [refreshing, setRefreshing] = useState(false)
   const [heatSector, setHeatSector] = useState('All')
   const [heatMode, setHeatMode] = useState<HeatMode>('sector')
   const [sizeBy, setSizeBy] = useState<SizeKey>('turnover')
   const [indexRange, setIndexRange] = useState<IndexRangeKey>('1Y')
+  const [marketNow, setMarketNow] = useState<Date | null>(null)
   const [hover, setHover] = useState<Row | null>(null)
   const [query, setQuery] = useState('')
   const [tableSector, setTableSector] = useState('All')
@@ -281,6 +322,25 @@ export function MarketBoard({
   const [indexModal, setIndexModal] = useState<EconomyModalData | null>(null)
   const heatRef = useRef<HTMLDivElement | null>(null)
   const [heatBox, setHeatBox] = useState({ width: 0, height: 0 })
+
+  useEffect(() => {
+    const updateClock = () => setMarketNow(new Date())
+    updateClock()
+    const timer = window.setInterval(updateClock, 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    if (!refreshToken) return
+    setRefreshing(false)
+    window.history.replaceState(null, '', '/market')
+  }, [refreshToken])
+
+  const refreshMarket = () => {
+    if (refreshing) return
+    setRefreshing(true)
+    router.replace(`/market?refresh=${Date.now()}`, { scroll: false })
+  }
 
   useEffect(() => {
     if (heatMode !== 'mixed') return
@@ -507,10 +567,13 @@ export function MarketBoard({
         : []
     if (!points.length) return
     if (asOf && points[points.length - 1].date < asOf) points.push({ date: asOf, close: index.close })
-    const up = indexMove(index).pct >= 0
+    const info = indexMove(index)
+    const up = info.pct >= 0
     setIndexModal({
       label: index.name,
       value: index.close.toFixed(2),
+      valueChange: `${signed(info.change)} (${signed(info.pct)}%)`,
+      valueChangePositive: up,
       unit: 'index level · daily close',
       data: points.map(point => ({ year: point.date, value: point.close })),
       color: up ? 'var(--accent)' : 'var(--danger)',
@@ -522,6 +585,46 @@ export function MarketBoard({
       path: '/market',
     })
   }
+
+  const marketIndices = NEPSE_INDEX_SERIES_KEYS.flatMap(key => {
+    const liveIndex = indices.find(index => indexSeriesKey(index.name) === key)
+    if (liveIndex) return [liveIndex]
+    const points = indexHistories[key] ?? []
+    const latest = points[points.length - 1]
+    if (!latest) return []
+    const previous = points[points.length - 2] ?? latest
+    const recentCutoff = cutoffDate(latest.date, 365)
+    const yearlyPoints = recentCutoff ? points.filter(point => point.date >= recentCutoff) : points
+    const recentValues = yearlyPoints.map(point => point.close)
+    const change = latest.close - previous.close
+    return [{
+      name: NEPSE_INDEX_LABEL_BY_SERIES_KEY[key] ?? key,
+      close: latest.close,
+      change,
+      changePct: previous.close > 0 ? (change / previous.close) * 100 : 0,
+      previousClose: previous.close,
+      high: latest.close,
+      low: latest.close,
+      high52: Math.max(...recentValues, latest.close),
+      low52: Math.min(...recentValues, latest.close),
+    }]
+  })
+
+  const modalIndexOptions = marketIndices.flatMap(index => {
+    const key = indexSeriesKey(index.name)
+    const points = key === 'NEPSE' ? chartHistory : key ? indexHistories[key] ?? [] : []
+    if (!points.length) return []
+    const info = indexMove(index)
+    return [{
+      id: index.name,
+      label: index.name,
+      value: index.close.toFixed(2),
+      changePoints: signed(info.change),
+      changePercent: `${signed(info.pct)}%`,
+      positive: info.pct >= 0,
+      active: indexModal?.label === index.name,
+    }]
+  })
 
   const totalSectorTurnover = sectors.reduce((sum, sector) => sum + sector.turnover, 0)
   const turnoverSectors = [...sectors].sort((a, b) => b.turnover - a.turnover)
@@ -544,19 +647,16 @@ export function MarketBoard({
 
   return (
     <div className="content-wrap">
-      <div className="welcome-row">
+      <div className="welcome-row market-page-heading">
         <div>
           <p className="eyebrow">NEPSE &middot; Nepal Stock Exchange</p>
           <h1>Market pulse</h1>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap' }}>
-          <span className={`status-badge ${isOpen === false ? 'status-warn' : isOpen ? 'status-good' : 'status-warn'}`}>
-            <span className="status-dot" />
-            {isOpen === null ? 'Feed status unknown' : isOpen ? 'Market open' : 'Market closed'}
-          </span>
-          <a className="outline-button" href="https://www.nepalstock.com" target="_blank" rel="noreferrer">
-            Official NEPSE <ExternalLink size={13} />
-          </a>
+        <div className="market-heading-actions">
+          <button type="button" className="market-refresh-btn" onClick={refreshMarket} disabled={refreshing} aria-label="Refresh all market data">
+            <RefreshCw size={14} className={refreshing ? 'is-spinning' : ''} />
+            <span>Refresh</span>
+          </button>
         </div>
       </div>
 
@@ -620,7 +720,7 @@ export function MarketBoard({
           )}
 
           {indices.length > 1 && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '.4rem', marginTop: '.9rem' }}>
+          <div className="mt-3 grid grid-cols-4 gap-1">
               {indices.filter(index => index.name !== headline?.name).slice(0, 3).map(index => {
                 const info = indexMove(index)
                 const up = info.change >= 0
@@ -629,24 +729,39 @@ export function MarketBoard({
                     key={index.name}
                     type="button"
                     onClick={() => openIndexHistory(index)}
-                    title={`Open ${index.name} history`}
-                    style={{ padding: '.45rem .55rem', borderRadius: 8, background: 'var(--bg-sunken)', border: 0, font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', width: '100%' }}
+                    title={`Open ${index.name} history. Day change: ${signed(info.change)} points (${signed(info.pct)}%).`}
+                    className="min-h-12 min-w-0 w-full cursor-pointer rounded-lg border-0 bg-[var(--bg-sunken)] px-1.5 py-1 text-left font-[inherit] text-[var(--text)] sm:px-2"
                   >
-                    <span style={{ display: 'block', fontSize: '.56rem', letterSpacing: '.05em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{index.name.replace(' Index', '')}</span>
-                    <strong style={{ display: 'block', fontSize: '.78rem', fontVariantNumeric: 'tabular-nums' }}>{index.close.toFixed(2)}</strong>
-                    <span className={up ? 'positive' : 'negative'} style={{ fontSize: '.62rem', fontWeight: 700 }}>{signed(info.pct)}%</span>
+                    <span className="block truncate text-[.52rem] uppercase tracking-wide text-[var(--text-tertiary)]">{index.name.replace(' Index', '').replace('Sensitive Float', 'Sens. Float')}</span>
+                    <strong className="block text-[.68rem] tabular-nums">{index.close.toFixed(2)}</strong>
+                    <span className={`${up ? 'positive' : 'negative'} block truncate text-[.52rem] font-bold tabular-nums`}>
+                      {signed(info.change)} ({signed(info.pct)}%)
+                    </span>
                   </button>
                 )
               })}
+              <button
+                type="button"
+                onClick={() => headline && openIndexHistory(headline)}
+                aria-label="More index options"
+                className="flex min-h-12 min-w-0 cursor-pointer items-center justify-center gap-0.5 rounded-lg border border-[var(--border)] bg-transparent px-1 text-[var(--text-secondary)] sm:gap-1 sm:px-2 sm:text-xs"
+              >
+                <MoreHorizontal size={15} /> <span className="hidden sm:inline">More</span>
+              </button>
             </div>
           )}
         </div>
 
-        <div style={{ minWidth: 0 }}>
+        <div className="min-w-0">
           {visibleIndex.length > 1 ? (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem', marginBottom: '.3rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '.58rem', fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{indexRange} index</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '.58rem', fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{indexRange} index</span>
+                  <span className={`status-badge ${isOpen === false ? 'status-warn' : isOpen ? 'status-good' : 'status-warn'}`} style={{ padding: '.15rem .32rem', fontSize: '.52rem', whiteSpace: 'nowrap' }}>
+                    <span className="status-dot" /> {marketSessionLabel(isOpen, marketNow)}
+                  </span>
+                </div>
                 <div style={{ display: 'flex', gap: '.2rem', flexWrap: 'wrap' }}>
                   {INDEX_RANGES.map(item => (
                     <button key={item.key} type="button" onClick={() => setIndexRange(item.key)} style={pillStyle(indexRange === item.key)}>
@@ -1035,7 +1150,17 @@ export function MarketBoard({
         Market cap is the exchange feed&rsquo;s own figure. Informational only, not investment advice.
       </p>
 
-      <EconomyModal modal={indexModal} imfSource={null} onClose={() => setIndexModal(null)} />
+      <EconomyModal
+        modal={indexModal}
+        imfSource={null}
+        onClose={() => setIndexModal(null)}
+        sideOptions={modalIndexOptions}
+        onSelectSideOption={name => {
+          const index = marketIndices.find(item => item.name === name)
+          if (index) openIndexHistory(index)
+        }}
+      />
+
     </div>
   )
 }

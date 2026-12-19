@@ -114,15 +114,14 @@ export function isNepaliText(text: string): boolean {
   return /[\u0900-\u097F]/.test(text)
 }
 
-export async function fetchNepalGovUpdates(params: { cursor?: string; department?: string } = {}): Promise<NepalGovUpdatesResponse> {
+export async function fetchNepalGovUpdates(params: { cursor?: string; department?: string; refresh?: boolean } = {}): Promise<NepalGovUpdatesResponse> {
   const url = new URL(`${NEPAL_GOV_UPDATES_API}/updates`)
   if (params.cursor) url.searchParams.set('cursor', params.cursor)
   if (params.department) url.searchParams.set('department', params.department)
 
-  const response = await fetch(url, {
-    headers: { Accept: 'application/json' },
-    next: { revalidate: GOVERNMENT_UPDATES_REVALIDATE_SECONDS },
-  })
+  const response = await fetch(url, params.refresh
+    ? { headers: { Accept: 'application/json' }, cache: 'no-store' }
+    : { headers: { Accept: 'application/json' }, next: { revalidate: GOVERNMENT_UPDATES_REVALIDATE_SECONDS } })
   if (!response.ok) throw new Error(`Nepal Government updates returned ${response.status}`)
 
   const payload: unknown = await response.json()

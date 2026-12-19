@@ -32,6 +32,10 @@ import { fetchBipadIncidents, fetchBipadRainStationsAll, fetchBipadRiverStations
 import type { BipadIncident, BipadStation, DistrictProfile, DistrictVulnerability, BipadQuakeRisk, BipadRoadBlock, BipadHazard, BipadIncidentDetail, BipadLoss, BipadIncidentPlace } from '@/lib/bipad'
 import { DISTRICTS as PLACE_DISTRICTS, LOCAL_UNITS, PROVINCES as PLACE_PROVINCES } from '@/lib/geo-constants'
 import { districtFacts } from '@/lib/district-facts'
+import { districtVital } from '@/lib/district-vital'
+import { policeFacts, type PoliceYearFacts } from '@/lib/police-facts'
+import { policeCrimeCases, POLICE_CRIME_YEARS } from '@/lib/police-crime-facts'
+import { nsoDetail } from '@/lib/nso-detail'
 import { palikaFact } from '@/lib/palika-facts'
 import { useTheme } from '@/components/theme-provider'
 import { NationalMap3D, type Atlas3DFeature } from '@/components/national-map-3d'
@@ -249,6 +253,207 @@ function pm25Color(v: number): [number, number, number] {
 
 const PM25_HEAT_GRADIENT =
   'linear-gradient(90deg, #22c55e 0%, #facc15 24%, #f97316 44%, #ef4444 62%, #991b1b 80%, #7e22ce 100%)'
+
+/** Data maps: snapshot statistics shaded per district or province (a
+ *  choropleth heat wash). Every folder reads a bundled snapshot, so no
+ *  network is spent. A new folder is one more entry here plus a snapshot
+ *  builder feeding the same shape. */
+type DataMetric = {
+  id: string
+  label: string
+  unit: string
+  level: 'district' | 'province'
+  /** Color meaning: good metrics run pale to deep green (higher is nicer),
+   *  bad metrics pale to deep red (higher is worse), neutral counts amber. */
+  polarity: 'good' | 'bad' | 'neutral'
+  /** Skewed counts (Kathmandu dwarfs the rest) compress on a log scale. */
+  log: boolean
+  /** Extra search words so the catalog finds datasets by plain language. */
+  keywords?: string
+  valueFor: (name: string, year: string) => number | null
+  format: (v: number) => string
+}
+const censusValue = (pick: (f: NonNullable<ReturnType<typeof districtFacts>>) => number | null) =>
+  (name: string) => { const f = districtFacts(name); return f ? pick(f) : null }
+const vitalValue = (pick: (v: NonNullable<ReturnType<typeof districtVital>>) => number | null) =>
+  (name: string) => { const v = districtVital(name); return v ? pick(v) : null }
+const nsoValue = (pick: (v: NonNullable<ReturnType<typeof nsoDetail>>) => number | null) =>
+  (name: string) => { const v = nsoDetail(name); return v ? pick(v) : null }
+const policeValue = (pick: (y: PoliceYearFacts) => number | null) =>
+  (name: string, year: string) => {
+    const p = policeFacts(name)
+    if (!p) return null
+    const y = p.byYear[year] ?? p.byYear[p.latest]
+    return y ? pick(y) : null
+  }
+const DATA_FOLDERS: { id: string; title: string; sub: string; years: string[]; metrics: DataMetric[]; sourceHref?: string }[] = [
+  {
+    id: 'census',
+    title: 'Census',
+    sub: 'NSO + BIPAD census snapshots, district level, pick a year below',
+    years: ['2021'],
+    metrics: [
+      {
+        id: 'density', label: 'Population density', unit: 'people/km²', level: 'district', log: true, polarity: 'neutral', keywords: 'crowded people living area',
+        valueFor: censusValue(f => (f.population != null && f.areaSqKm ? f.population / f.areaSqKm : null)),
+        format: v => `${Math.round(v).toLocaleString('en-IN')} people/km²`,
+      },
+      {
+        id: 'population', label: 'Population', unit: 'people', level: 'district', log: true, polarity: 'neutral', keywords: 'people headcount total',
+        valueFor: censusValue(f => f.population),
+        format: v => `${formatNum(v)} people`,
+      },
+      {
+        id: 'literacy', label: 'Literacy rate', unit: '% aged 5+ literate', level: 'district', log: false, polarity: 'good', keywords: 'education read write school literate',
+        valueFor: censusValue(f => f.literacy),
+        format: v => `${v.toFixed(1)}% literate`,
+      },
+      {
+        id: 'households', label: 'Households', unit: 'households', level: 'district', log: true, polarity: 'neutral', keywords: 'homes families houses',
+        valueFor: censusValue(f => f.households),
+        format: v => `${formatNum(v)} households`,
+      },
+      {
+        id: 'hdi', label: 'Human Development Index', unit: 'HDI, 0 to 1', level: 'district', log: false, polarity: 'good', keywords: 'development human index progress',
+        valueFor: vitalValue(v => v.hdi),
+        format: v => `HDI ${v.toFixed(2)}`,
+      },
+      {
+        id: 'lifeExpectancy', label: 'Life expectancy', unit: 'years', level: 'district', log: false, polarity: 'good', keywords: 'longevity years lived health',
+        valueFor: vitalValue(v => v.lifeExpectancy),
+        format: v => `${v.toFixed(1)} years`,
+      },
+      {
+        id: 'income', label: 'Per-capita income', unit: 'NPR per year', level: 'district', log: true, polarity: 'good', keywords: 'money earn salary per capita income',
+        valueFor: vitalValue(v => v.percapita),
+        format: v => `${formatNpr(v)} per year`,
+      },
+      {
+        id: 'tapWater', label: 'Tap water inside or outside', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'drinking water tap household',
+        valueFor: vitalValue(v => v.tapWaterPct),
+        format: v => `${v.toFixed(1)}% of households`,
+      },
+      {
+        id: 'flushToilet', label: 'Flush toilet (pit, sewerage, public)', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'toilet sanitation flush sewerage latrine',
+        valueFor: vitalValue(v => v.flushToiletPct),
+        format: v => `${v.toFixed(1)}% of households`,
+      },
+      {
+        id: 'internet', label: 'Internet access', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'online digital connectivity broadband',
+        valueFor: vitalValue(v => v.internetPct),
+        format: v => `${v.toFixed(1)}% of households`,
+      },
+      {
+        id: 'femaleLiteracy', label: 'Female literacy rate', unit: '% aged 5+ literate', level: 'district', log: false, polarity: 'good', keywords: 'women girls education read write female',
+        valueFor: nsoValue(v => v.femaleLiteracy),
+        format: v => `${v.toFixed(1)}% literate`,
+      },
+      {
+        id: 'maleLiteracy', label: 'Male literacy rate', unit: '% aged 5+ literate', level: 'district', log: false, polarity: 'good', keywords: 'men boys education read write male',
+        valueFor: nsoValue(v => v.maleLiteracy),
+        format: v => `${v.toFixed(1)}% literate`,
+      },
+      {
+        id: 'neverMarried', label: 'Never married', unit: '% of population', level: 'district', log: false, polarity: 'neutral', keywords: 'marriage marital unmarried single',
+        valueFor: nsoValue(v => v.neverMarried),
+        format: v => `${v.toFixed(1)}% never married`,
+      },
+      {
+        id: 'disability', label: 'Disability prevalence', unit: '% of population', level: 'district', log: false, polarity: 'bad', keywords: 'disabled differently abled disability differently-abled',
+        valueFor: nsoValue(v => v.disabilityPct),
+        format: v => `${v.toFixed(1)}% with disability`,
+      },
+    ],
+  },
+  {
+    id: 'police',
+    title: 'Police and safety',
+    sub: 'Nepal Police via OpenDataNepal, province level, rates per Census 2021 population',
+    years: ['2079/80', '2080/81', '2081/82'],
+    metrics: [
+      {
+        id: 'suicideRate', label: 'Suicide rate', unit: 'per 100k people', level: 'province', log: false, polarity: 'bad', keywords: 'death suicide died self harm',
+        valueFor: policeValue(p => p.suicidePer100k),
+        format: v => `${v.toFixed(1)} per 100k`,
+      },
+      {
+        id: 'suicideCases', label: 'Suicide cases registered', unit: 'cases', level: 'province', log: true, polarity: 'bad', keywords: 'death suicide died cases registered',
+        valueFor: policeValue(p => p.suicideCases),
+        format: v => `${formatNum(v)} cases`,
+      },
+      {
+        id: 'cyberRate', label: 'Cyber-crime applications rate', unit: 'per 100k people', level: 'province', log: false, polarity: 'bad', keywords: 'online fraud cyber internet crime digital',
+        valueFor: policeValue(p => p.cyberPer100k),
+        format: v => `${v.toFixed(1)} per 100k`,
+      },
+      {
+        id: 'cyberCases', label: 'Cyber-crime applications', unit: 'applications', level: 'province', log: true, polarity: 'bad', keywords: 'online fraud cyber internet crime applications complaints',
+        valueFor: policeValue(p => p.cyberApplications),
+        format: v => `${formatNum(v)} applications`,
+      },
+      {
+        id: 'cyberCourt', label: 'Cyber-crime court cases', unit: 'court cases', level: 'province', log: true, polarity: 'bad', keywords: 'court cyber cases registered prosecution',
+        valueFor: policeValue(p => p.cyberCourtCases),
+        format: v => `${formatNum(v)} court cases`,
+      },
+    ],
+  },
+  {
+    id: 'police-crime',
+    title: 'Police crime registrations',
+    sub: 'Nepal Police CID; FY 2079/80–2080/81; Bagmati includes Kathmandu Valley',
+    sourceHref: 'https://cid.nepalpolice.gov.np/media/filer_public/79/d1/79d1a25d-4a13-4444-9c22-98f079bfc9b2/cid_magazine_2082.pdf#page=33',
+    years: [...POLICE_CRIME_YEARS],
+    metrics: [
+      {
+        id: 'registeredCrimeCases', label: 'Crime cases registered', unit: 'cases', level: 'province', log: true, polarity: 'bad', keywords: 'police crime cases registered cid offenses',
+        valueFor: (name, year) => policeCrimeCases(name, year),
+        format: v => `${formatNum(v)} cases`,
+      },
+      {
+        id: 'registeredCrimeRate', label: 'Crime cases registered rate', unit: 'per 100k people', level: 'province', log: false, polarity: 'bad', keywords: 'police crime cases rate population per capita cid offenses',
+        valueFor: (name, year) => {
+          const cases = policeCrimeCases(name, year)
+          if (cases == null) return null
+          const population = PLACE_DISTRICTS
+            .filter(d => d.province === name)
+            .reduce((sum, d) => sum + (districtFacts(d.name)?.population ?? 0), 0)
+          return population > 0 ? (cases / population) * 100000 : null
+        },
+        format: v => `${v.toFixed(1)} per 100k`,
+      },
+    ],
+  },
+]
+const DATA_RAMPS: Record<DataMetric['polarity'], [number, number, number][]> = {
+  neutral: [
+    [254, 249, 195], [253, 230, 138], [245, 158, 11], [234, 88, 12], [185, 28, 28], [127, 29, 29],
+  ],
+  bad: [
+    [254, 249, 195], [253, 230, 138], [245, 158, 11], [234, 88, 12], [185, 28, 28], [127, 29, 29],
+  ],
+  good: [
+    [217, 249, 157], [190, 242, 100], [132, 204, 22], [101, 163, 13], [63, 98, 18], [54, 83, 20],
+  ],
+}
+const DATA_GRADIENTS: Record<DataMetric['polarity'], string> = {
+  neutral: 'linear-gradient(90deg, #fef9c3, #fde68a, #f59e0b, #ea580c, #b91c1c, #7f1d1d)',
+  bad: 'linear-gradient(90deg, #fef9c3, #fde68a, #f59e0b, #ea580c, #b91c1c, #7f1d1d)',
+  good: 'linear-gradient(90deg, #d9f99d, #bef264, #84cc16, #65a30d, #3f6212, #365314)',
+}
+
+function dataColor(metric: DataMetric, v: number, lo: number, hi: number): string {
+  const t = metric.log
+    ? (Math.log(Math.max(1, v)) - Math.log(Math.max(1, lo))) / Math.max(0.0001, Math.log(Math.max(1, hi)) - Math.log(Math.max(1, lo)))
+    : (v - lo) / Math.max(0.0001, hi - lo)
+  const ramp = DATA_RAMPS[metric.polarity]
+  const x = Math.min(1, Math.max(0, t)) * (ramp.length - 1)
+  const i = Math.min(ramp.length - 2, Math.floor(x))
+  const f = x - i
+  const a = ramp[i]
+  const b = ramp[i + 1]
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)}, ${Math.round(a[1] + (b[1] - a[1]) * f)}, ${Math.round(a[2] + (b[2] - a[2]) * f)})`
+}
 
 const ROAD_STATUS: Record<string, { color: string; label: string }> = {
   CLOSED: { color: '#dc2626', label: 'Closed' },
@@ -1418,6 +1623,17 @@ export function NationalMap() {
   const [pm25Nodes, setPm25Nodes] = useState<(number | null)[] | null>(null)
   const [pm25Loading, setPm25Loading] = useState(false)
   const pm25RequestStarted = useRef(false)
+  // Data maps: active metric (null is off), picked from the Data inspector
+  // drawer. The wash is mutually exclusive with rain/PM2.5, same as those
+  // are with each other.
+  const [dataMetricId, setDataMetricId] = useState<string | null>(null)
+  const [dataYearByFolder, setDataYearByFolder] = useState<Record<string, string>>({})
+  const [yearMenuOpen, setYearMenuOpen] = useState(false)
+  const yearForFolder = (folderId: string) => {
+    const folder = DATA_FOLDERS.find(f => f.id === folderId)
+    return dataYearByFolder[folderId] ?? folder?.years.at(-1) ?? ''
+  }
+  const [dataFolderOpen, setDataFolderOpen] = useState<Record<string, boolean>>({ census: true })
   const [roadBlocks, setRoadBlocks] = useState<BipadRoadBlock[]>([])
   const [roadSel, setRoadSel] = useState<BipadRoadBlock | null>(null)
   const [highwaySel, setHighwaySel] = useState<{ ref: string; name?: string } | null>(null)
@@ -1488,7 +1704,9 @@ export function NationalMap() {
   const [hydroSel, setHydroSel] = useState<HydroProject | null>(null)
   const [riverSel, setRiverSel] = useState<BipadStation | null>(null)
   const [rainSel, setRainSel] = useState<BipadStation | null>(null)
-  const [hydroKindFilter, setHydroKindFilter] = useState<'all' | HydroKind>('all')
+  const [hydroKinds, setHydroKinds] = useState<HydroKind[]>(['operation', 'generation', 'survey'])
+  const toggleHydroKind = (k: HydroKind) => setHydroKinds(cur =>
+    cur.includes(k) ? (cur.length > 1 ? cur.filter(x => x !== k) : cur) : [...cur, k])
   const [stationWx, setStationWx] = useState<CurrentWeather | null>(null)
   const [stationPm, setStationPm] = useState<number | null>(null)
   const [stationHourly, setStationHourly] = useState<{ time: string; value: number }[]>([])
@@ -1757,6 +1975,7 @@ export function NationalMap() {
         else if (isInspectorOpen) setIsInspectorOpen(false)
         else if (isLegendOpen) setIsLegendOpen(false)
         else if (isLayersOpen) setIsLayersOpen(false)
+        else if (yearMenuOpen) setYearMenuOpen(false)
         else if (stationSel) setStationSel(null)
         else if (hydroSel) setHydroSel(null)
         else if (riverSel) setRiverSel(null)
@@ -1774,7 +1993,7 @@ export function NationalMap() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [searchFocused, measureMode, historyOpen, placePin, isRegionMenuOpen, isInspectorOpen, isLegendOpen, isLayersOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, roadsOverview, sitePhoto, incidentSel, quakeSel, parkSel, muniSel, district, province])
+  }, [searchFocused, measureMode, historyOpen, placePin, isRegionMenuOpen, isInspectorOpen, isLegendOpen, isLayersOpen, yearMenuOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, roadsOverview, sitePhoto, incidentSel, quakeSel, parkSel, muniSel, district, province])
 
   /** The pin only knows the slim list row; the card joins the full record, the
    *  linked loss row (casualties/damage) and the ward → palika → district names. */
@@ -2199,7 +2418,7 @@ export function NationalMap() {
   const nationalProjects = projectPoints.filter(x => x.lat == null)
   const visibleHydro = hydro.filter(
     h =>
-      (hydroKindFilter === 'all' || hydroKind(h.licenseType) === hydroKindFilter) &&
+      hydroKinds.includes(hydroKind(h.licenseType)) &&
       inScope(h.lat, h.lng),
   )
   const hydroTotals = useMemo(() => {
@@ -2505,6 +2724,7 @@ export function NationalMap() {
     // blockage dots, name/ref labels), so it stays put. Every other
     // indicator (heat washes, quakes, hydro, projects...) still opens in 2D.
     if (k !== 'roads') switchMapMode('2d')
+    if ((k === 'rain' && !layers.rain) || (k === 'pm25' && !layers.pm25)) setDataMetricId(null)
     setLayers(l => {
       if (k === 'rain') return { ...l, rain: !l.rain, pm25: l.rain ? l.pm25 : false }
       if (k === 'pm25') return { ...l, pm25: !l.pm25, rain: l.pm25 ? l.rain : false }
@@ -2512,8 +2732,36 @@ export function NationalMap() {
     })
   }
 
+  /** Picking a data metric shades every district and clears the weather washes.
+   *  Clicking the active metric again turns the shade off. */
+  const pickDataMetric = (id: string) => {
+    setYearMenuOpen(false)
+    switchMapMode('2d')
+    setLayers(l => ({ ...l, rain: false, pm25: false }))
+    setDataMetricId(cur => (cur === id ? null : id))
+  }
+  const dataMetric = DATA_FOLDERS.flatMap(f => f.metrics).find(m => m.id === dataMetricId) ?? null
+  const dataFolder = dataMetric ? DATA_FOLDERS.find(f => f.metrics.includes(dataMetric)) ?? null : null
+  const dataMetricYear = dataFolder ? yearForFolder(dataFolder.id) : ''
+  const [dataQuery, setDataQuery] = useState('')
+  /** Min/max across the level the metric shades, so the legend reads true. */
+  const dataRange = useMemo(() => {
+    if (!dataMetric) return null
+    const names: string[] = dataMetric.level === 'province'
+      ? ((provinceGeo as { features?: { properties?: { id?: number } }[] } | null)?.features ?? [])
+          .flatMap(f => (f.properties?.id != null ? [PROVINCE_ID_TO_NAME[f.properties.id]] : []))
+          .filter(Boolean)
+      : allDistrictFeatures3d.features.flatMap((f: any) =>
+          f?.properties?._district ? [f.properties._district as string] : [])
+    const vals = names.flatMap(name => {
+      const v = dataMetric.valueFor(name, dataMetricYear)
+      return v != null && Number.isFinite(v) ? [v] : []
+    })
+    return vals.length ? { lo: Math.min(...vals), hi: Math.max(...vals) } : null
+  }, [dataMetric, dataMetricYear, allDistrictFeatures3d, provinceGeo])
+
   /** A heat wash is up: outlines go quiet so hovering cannot restyle over the field. */
-  const washOn = layers.rain || layers.pm25
+  const washOn = layers.rain || layers.pm25 || dataMetric != null
 
   const handleSelectProject = (pt: (typeof projectPoints)[0]) => {
     if (!layers.projects) setLayers(l => ({ ...l, projects: true }))
@@ -2668,7 +2916,7 @@ export function NationalMap() {
     for (const hq of districtHeadquarters) addPoint('capital', `district-${hq.district}`, `${hq.district} district HQ · ${hq.hq}`, hq.lat, hq.lng, '#64748b', 5)
   }
   return atlasPoints
-  }, [layers, projectPoints, inScope, hydro, hydroKindFilter, quakes, stations, incidents, hazards, roadBlocks, rainHeat, pm25Heat, riverStations, province, districtHeadquarters])
+  }, [layers, projectPoints, inScope, hydro, hydroKinds, quakes, stations, incidents, hazards, roadBlocks, rainHeat, pm25Heat, riverStations, province, districtHeadquarters])
 
   /** Open a blockage without losing its highway: the highway card stays
    *  underneath (synthesised from the ref when the pick came from a dot), so
@@ -2856,6 +3104,37 @@ export function NationalMap() {
               data={districtFeatures as any}
               style={(f: any) => districtStyle(f, district)}
               onEachFeature={makeDistrictEach(pickDistrict, washOn) as any}
+            />
+          )}
+          {dataMetric && dataRange && (dataMetric.level === 'province' ? provinceGeo : allDistrictFeatures3d) && (
+            <GeoJSON
+              key={`datawash-${dataMetric.id}-${dataMetricYear}`}
+              pane="shapes"
+              data={(dataMetric.level === 'province' ? provinceGeo : allDistrictFeatures3d) as any}
+              style={(f: any) => {
+                const name = dataMetric.level === 'province'
+                  ? (f?.properties?.id != null ? PROVINCE_ID_TO_NAME[f.properties.id] : '')
+                  : (f?.properties?._district as string | undefined)
+                const v = name ? dataMetric.valueFor(name, dataMetricYear) : null
+                const picked = dataMetric.level === 'province'
+                  ? province != null && name === province
+                  : district != null && name === district
+                return {
+                  fillColor: v != null ? dataColor(dataMetric, v, dataRange.lo, dataRange.hi) : '#94a3b8',
+                  fillOpacity: v != null ? (picked ? 0.72 : 0.58) : 0.25,
+                  color: picked ? '#0b4f3e' : 'rgba(255,255,255,0.65)',
+                  weight: picked ? 2.2 : 0.8,
+                  opacity: 1,
+                }
+              }}
+              onEachFeature={(f: any, l: any) => {
+                const name: string = dataMetric.level === 'province'
+                  ? (f?.properties?.id != null ? PROVINCE_ID_TO_NAME[f.properties.id] : '')
+                  : (f?.properties?._district ?? '')
+                const v = name ? dataMetric.valueFor(name, dataMetricYear) : null
+                l.bindTooltip(`${name} · ${dataMetric.label}${dataFolder && dataFolder.years.length > 1 ? ` (${dataMetricYear})` : ''}: ${v != null ? dataMetric.format(v) : 'not published'}`, { sticky: true, direction: 'top' })
+                l.on('click', () => { if (dataMetric.level === 'province') selectProvince(name); else pickDistrict(name) })
+              }}
             />
           )}
           {district && muniFeatures.features.length > 0 && (
@@ -3557,26 +3836,30 @@ export function NationalMap() {
 
           {layers.hydro && (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: '2px 3px', borderRadius: 99, background: 'var(--bg-sunken)', border: '1px solid var(--border-light)', marginLeft: 2 }}>
-              {(['all', 'operation', 'generation', 'survey'] as const).map(k => (
+              {(['all', 'operation', 'generation', 'survey'] as const).map(k => {
+                const active = k === 'all' ? hydroKinds.length === 3 : hydroKinds.includes(k)
+                return (
                 <button
                   key={k}
-                  onClick={(e) => { e.stopPropagation(); setHydroKindFilter(k) }}
+                  onClick={(e) => { e.stopPropagation(); if (k === 'all') setHydroKinds(['operation', 'generation', 'survey']); else toggleHydroKind(k) }}
+                  aria-pressed={active}
                   style={{
                     fontSize: '.58rem',
-                    fontWeight: hydroKindFilter === k ? 800 : 500,
+                    fontWeight: active ? 800 : 500,
                     padding: '2px 6px',
                     borderRadius: 99,
                     cursor: 'pointer',
                     border: 'none',
-                    background: hydroKindFilter === k ? (k === 'all' ? 'var(--accent)' : HYDRO_KIND_COLOR[k]) : 'transparent',
-                    color: hydroKindFilter === k ? '#fff' : 'var(--text-secondary)',
+                    background: active ? (k === 'all' ? 'var(--accent)' : HYDRO_KIND_COLOR[k]) : 'transparent',
+                    color: active ? '#fff' : 'var(--text-secondary)',
                     transition: 'all 0.15s ease',
                   }}
-                  title={k === 'all' ? 'All hydropower plants' : `${HYDRO_KIND_LABEL[k]} hydro`}
+                  title={k === 'all' ? 'Show all hydropower plants' : `${HYDRO_KIND_LABEL[k]} hydro, click to toggle`}
                 >
                   {k === 'all' ? 'All' : k === 'operation' ? 'Op' : k === 'generation' ? 'Gen' : 'Surv'}
                 </button>
-              ))}
+                )
+              })}
             </div>
           )}
             </div>
@@ -3599,11 +3882,45 @@ export function NationalMap() {
               alignItems: 'center',
               gap: 5,
             }}
-            title="Toggle projects & hydro data inspector"
+            title={dataMetric ? `Data · shading: ${dataMetric.label}` : 'Data maps: census, police and wellbeing'}
           >
             <SlidersHorizontal size={14} className={isInspectorOpen ? 'text-accent' : 'text-secondary'} />
-            <span>Data ({visibleProjects.length})</span>
+            <span>Data{dataMetric ? ' · on' : ''}</span>
           </button>
+
+          {/* Active data year, outside the drawer: flip years without reopening Data */}
+          {dataMetric && dataFolder && (
+            <div style={{ position: 'relative' }}>
+              <button type="button" onClick={() => setYearMenuOpen(o => !o)}
+                className="atlas-topbar-pill text-accent"
+                aria-expanded={yearMenuOpen} aria-haspopup="menu"
+                aria-label={`Data year ${dataFolder.id.startsWith('police') ? `FY ${dataMetricYear}` : dataMetricYear}, click to change year`}
+                title={`Data year: ${dataFolder.title} ${dataFolder.id.startsWith('police') ? `FY ${dataMetricYear}` : dataMetricYear}`}
+                style={{ fontSize: '.68rem', fontWeight: 800, cursor: 'pointer', border: '1.5px solid var(--accent)', height: 34, padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--bg-elevated)' }}>
+                {dataFolder.id.startsWith('police') ? `FY ${dataMetricYear}` : dataMetricYear}
+                <ChevronDown size={12} style={{ transform: yearMenuOpen ? 'rotate(180deg)' : undefined, transition: 'transform .15s ease' }} />
+              </button>
+              {yearMenuOpen && (
+                <div role="menu" aria-label="Data year"
+                  style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 930, minWidth: 148, padding: '.4rem', borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-lg)' }}>
+                  <p style={{ margin: '0 .35rem .35rem', fontSize: '.55rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">
+                    Year · {dataFolder.title}
+                  </p>
+                  {dataFolder.years.map(y => {
+                    const activeYear = dataMetricYear === y
+                    return (
+                      <button key={y} type="button" role="menuitemradio" aria-checked={activeYear}
+                        onClick={() => { setDataYearByFolder(cur => ({ ...cur, [dataFolder.id]: y })); setYearMenuOpen(false) }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '.42rem .5rem', borderRadius: 8, border: 'none', background: activeYear ? 'var(--bg-sunken)' : 'transparent', cursor: 'pointer', textAlign: 'left', fontSize: '.7rem', fontWeight: activeYear ? 800 : 600, color: 'var(--text)' }}>
+                        <span style={{ width: 14, flexShrink: 0 }}>{activeYear && <Check size={13} className="text-accent" />}</span>
+                        {dataFolder.id.startsWith('police') ? `FY ${y}` : y}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           <button
             onClick={toggleTheme}
@@ -4654,9 +4971,7 @@ export function NationalMap() {
             <div className="legend-items">
               {([
                 { key: 'projects', color: '#0d7c5f', label: 'Projects' },
-                { key: 'hydro', color: '#16a34a', label: 'Hydro Op.' },
-                { key: 'hydro', color: '#2563eb', label: 'Hydro Gen.' },
-                { key: 'hydro', color: '#d97706', label: 'Hydro Surv.' },
+                { key: 'hydro', color: '#16a34a', label: 'Hydropower' },
                 { key: 'rain', color: '#0ea5e9', label: 'Rain 24 h' },
                 { key: 'pm25', color: '#7e22ce', label: 'Air PM2.5' },
                 { key: 'rivers', color: '#dc2626', label: 'River Level' },
@@ -4674,6 +4989,19 @@ export function NationalMap() {
                   {label}
                 </button>
               ))}
+              {layers.hydro && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 1, paddingLeft: '1.05rem', width: '100%' }}>
+                  {(['operation', 'generation', 'survey'] as const).map(k => (
+                    <button key={k} onClick={() => toggleHydroKind(k)} className="atlas-legend-dot"
+                      aria-pressed={hydroKinds.includes(k)}
+                      style={{ opacity: hydroKinds.includes(k) ? 1 : 0.45, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontWeight: 700, fontSize: '.6rem', textAlign: 'left' }}
+                      title={`${HYDRO_KIND_LABEL[k]} hydro, click to ${hydroKinds.includes(k) ? 'hide' : 'show'}`}>
+                      <span style={{ width: 7, height: 7, borderRadius: 2, background: HYDRO_KIND_COLOR[k], flexShrink: 0 }} />
+                      {HYDRO_KIND_LABEL[k]}
+                    </button>
+                  ))}
+                </div>
+              )}
               {layers.roads && (
                 <span className="atlas-hq-legend-item" style={{ gap: 6 }} title="Department of Roads blockage events carried by BIPAD. Only closed and partially open roads are drawn; reopened events are left off.">
                   <span style={{ display: 'inline-flex', gap: 3 }}>
@@ -4686,18 +5014,6 @@ export function NationalMap() {
               {layers.roads && (
                 <span className="atlas-hq-legend-item" style={{ fontSize: '.52rem', opacity: 0.65 }} title="Road geometry: OpenStreetMap via OpenFreeMap vector tiles">
                   Road lines © OpenStreetMap contributors · OpenFreeMap
-                </span>
-              )}
-              {layers.rain && (
-                <span className="atlas-hq-legend-item" style={{ gap: 6 }} title="Rain-gauge heat field: daily accumulation, gauges reading in the last 48 h">
-                  <span style={{ width: 46, height: 6, borderRadius: 99, background: RAIN_HEAT_GRADIENT }} />
-                  0 → 60+ mm / 24 h · grey tick = dry
-                </span>
-              )}
-              {layers.pm25 && (
-                <span className="atlas-hq-legend-item" style={{ gap: 6 }} title="CAMS model PM2.5 on its native ~0.4° grid. This gives a regional picture, not a street-level reading. It cannot resolve valleys, so Kathmandu's real PM2.5 runs far higher than the model shows.">
-                  <span style={{ width: 46, height: 6, borderRadius: 99, background: PM25_HEAT_GRADIENT }} />
-                  {pm25Loading ? 'Loading PM2.5 model…' : '5 → 75+ µg/m³ · WHO bands · ~0.4° model grid, valleys not resolved'}
                 </span>
               )}
               {[
@@ -4719,19 +5035,41 @@ export function NationalMap() {
               .find(n => n <= 110 * metersPerPx) ?? 1
             const widthPx = Math.max(24, Math.round(nice / metersPerPx))
             const scaleLabel = nice >= 1000 ? `${nice / 1000} km` : `${nice} m`
+            // Active heat wash scale on the same row as the distance scale
+            // bar, with true current lo/hi and a direction hint.
+            const wash = dataMetric && dataRange
+              ? { label: `${dataMetric.label}${dataFolder && dataFolder.years.length > 1 ? ` · FY ${dataMetricYear}` : ''}`, grad: DATA_GRADIENTS[dataMetric.polarity], lo: dataMetric.format(dataRange.lo), hi: dataMetric.format(dataRange.hi), hint: dataMetric.polarity === 'good' ? 'higher is better' : dataMetric.polarity === 'bad' ? 'lower is better' : '', title: 'Snapshot statistic shaded from the Data drawer' }
+              : layers.rain && rainHeat.length
+                ? { label: 'Rain 24 h', grad: RAIN_HEAT_GRADIENT, lo: '0 mm', hi: `${Math.max(...rainHeat.map(g => g.mm)).toFixed(1)} mm`, hint: '', title: 'Rain-gauge heat field: daily accumulation, gauges reading in the last 48 h. Grey tick means dry.' }
+                : layers.pm25 && pm25Heat.length
+                  ? { label: 'Air PM2.5', grad: PM25_HEAT_GRADIENT, lo: `${Math.min(...pm25Heat.map(p => p.v)).toFixed(0)} µg/m³`, hi: `${Math.max(...pm25Heat.map(p => p.v)).toFixed(0)} µg/m³`, hint: 'lower is better', title: 'CAMS model PM2.5 on its native ~0.4° grid. Regional picture only, valleys not resolved.' }
+                  : null
             return (
-              <div style={{ marginTop: '.5rem', paddingTop: '.45rem', borderTop: '1px solid var(--border-light)', display: 'grid', gap: 3 }}>
-                <span style={{ fontSize: '.58rem', fontWeight: 800, color: 'var(--text)', letterSpacing: '.03em', lineHeight: 1 }}>{scaleLabel}</span>
-                <div
-                  title={`Scale bar · ${scaleLabel}`}
-                  style={{
-                    width: widthPx,
-                    height: 5,
-                    border: '1px solid var(--text-tertiary)',
-                    borderRadius: 2,
-                    background: 'repeating-linear-gradient(90deg, var(--text) 0, var(--text) 25%, var(--bg-elevated) 25%, var(--bg-elevated) 50%)',
-                  }}
-                />
+              <div style={{ marginTop: '.5rem', paddingTop: '.45rem', borderTop: '1px solid var(--border-light)', display: 'flex', alignItems: 'flex-end', gap: '.8rem' }}>
+                {wash && (
+                  <div title={wash.title} style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
+                    <span style={{ fontSize: '.58rem', fontWeight: 800, color: 'var(--text)', letterSpacing: '.03em', lineHeight: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {wash.label}{wash.hint ? <span className="text-tertiary" style={{ fontWeight: 600 }}> · {wash.hint}</span> : null}
+                    </span>
+                    <div style={{ width: '100%', height: 6, borderRadius: 99, background: wash.grad }} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.55rem', color: 'var(--text-tertiary)', fontWeight: 700, lineHeight: 1 }}>
+                      <span>{wash.lo}</span><span>{wash.hi}</span>
+                    </div>
+                  </div>
+                )}
+                <div style={{ display: 'grid', gap: 3, flexShrink: 0, marginLeft: wash ? undefined : 'auto' }}>
+                  <span style={{ fontSize: '.58rem', fontWeight: 800, color: 'var(--text)', letterSpacing: '.03em', lineHeight: 1 }}>{scaleLabel}</span>
+                  <div
+                    title={`Scale bar · ${scaleLabel}`}
+                    style={{
+                      width: widthPx,
+                      height: 5,
+                      border: '1px solid var(--text-tertiary)',
+                      borderRadius: 2,
+                      background: 'repeating-linear-gradient(90deg, var(--text) 0, var(--text) 25%, var(--bg-elevated) 25%, var(--bg-elevated) 50%)',
+                    }}
+                  />
+                </div>
               </div>
             )
           })()}
@@ -4926,12 +5264,12 @@ export function NationalMap() {
         <aside className="atlas-inspector">
           <div style={{ padding: '.9rem 1rem', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
             <div>
-              <p className="eyebrow" style={{ margin: 0 }}>EXPLORER &amp; REGISTRY</p>
+              <p className="eyebrow" style={{ margin: 0 }}>DATA</p>
               <strong style={{ fontSize: '1.05rem', display: 'block', marginTop: 2 }}>
                 {district ? `${district} District` : province ? `${province} Province` : 'Nepal Overview'}
               </strong>
               <p style={{ margin: '2px 0 0', fontSize: '.64rem' }} className="text-secondary">
-                {visibleProjects.length} projects · {visibleHydro.length} hydro plants in scope
+                {dataMetric ? `Shading: ${dataMetric.label}` : 'Census, police and wellbeing snapshots'}
               </p>
               {(() => {
                 const href = district
@@ -4957,6 +5295,96 @@ export function NationalMap() {
           </div>
 
           <div style={{ flex: 1, overflowY: 'auto', padding: '.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {/* Data maps: shade every district by one snapshot statistic.
+                Folders group datasets; a metric row toggles its wash. */}
+            <div className="panel" style={{ padding: '.8rem', margin: 0 }}>
+              <span style={{ fontSize: '.56rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">
+                Data maps · shade the map
+              </span>
+              <div style={{ position: 'relative', marginTop: '.5rem' }}>
+                <Search size={13} className="text-tertiary" style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                <input value={dataQuery} onChange={e => setDataQuery(e.target.value)} placeholder="Search datasets, e.g. literacy, suicide, HDI"
+                  aria-label="Search datasets"
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '.42rem .6rem .42rem 1.7rem', fontSize: '.68rem', fontWeight: 600, color: 'var(--text)', background: 'var(--bg-sunken, #f5f5f4)', border: '1px solid var(--border-light, #e7e5e4)', borderRadius: 8, outline: 'none' }} />
+              </div>
+              <div style={{ marginTop: '.45rem', display: 'flex', flexDirection: 'column', gap: '.25rem' }}>
+                {(() => {
+                  const q = dataQuery.trim().toLowerCase()
+                  const folders = DATA_FOLDERS.map(folder => ({
+                    folder,
+                    metrics: q ? folder.metrics.filter(m => `${m.label} ${m.unit} ${m.keywords ?? ''} ${folder.title} ${folder.years.join(' ')}`.toLowerCase().includes(q)) : folder.metrics,
+                  })).filter(x => x.metrics.length > 0)
+                  if (!folders.length) return <p className="muted" style={{ fontSize: '.66rem', margin: '.2rem 0' }}>No dataset matches “{dataQuery}”.</p>
+                  const total = folders.reduce((n, x) => n + x.metrics.length, 0)
+                  return (<>
+                    {q && <p className="muted" style={{ fontSize: '.6rem', fontWeight: 700, margin: '.15rem 0 .1rem' }}>{total} dataset{total === 1 ? '' : 's'} found</p>}
+                    {folders.map(({ folder, metrics }) => {
+                    const open = q ? true : (dataFolderOpen[folder.id] ?? true)
+                    return (
+                    <div key={folder.id}>
+                      <button type="button" onClick={() => setDataFolderOpen(cur => ({ ...cur, [folder.id]: !open }))}
+                        aria-expanded={open}
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', padding: '.35rem .2rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
+                        {open ? <ChevronDown size={13} className="text-tertiary" /> : <ChevronRight size={13} className="text-tertiary" />}
+                        <span style={{ fontSize: '.74rem', fontWeight: 800, color: 'var(--text)' }}>{folder.title}</span>
+                        <span className="muted" style={{ fontSize: '.58rem', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{folder.sub}</span>
+                        <span style={{ fontSize: '.55rem', fontWeight: 800, padding: '1px 5px', borderRadius: 99, background: 'var(--bg-sunken)', color: 'var(--text-tertiary)', flexShrink: 0 }}>{folder.metrics.length}</span>
+                      </button>
+                      {open && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, paddingLeft: '.9rem', paddingBottom: '.3rem', flexWrap: 'wrap' }}>
+                          <span className="muted" style={{ fontSize: '.55rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase' }}>Year</span>
+                          {folder.years.map(y => {
+                            const activeYear = yearForFolder(folder.id) === y
+                            return (
+                              <button key={y} type="button" onClick={() => setDataYearByFolder(cur => ({ ...cur, [folder.id]: y }))}
+                                aria-pressed={activeYear}
+                                title={folder.years.length > 1 ? `Show ${folder.title} data for ${y}` : `${folder.title} data year`}
+                                style={{ fontSize: '.6rem', fontWeight: activeYear ? 800 : 600, padding: '2px 8px', borderRadius: 99, cursor: folder.years.length > 1 ? 'pointer' : 'default', border: activeYear ? '1px solid var(--accent)' : '1px solid var(--border-light)', background: activeYear ? 'var(--accent)' : 'transparent', color: activeYear ? '#fff' : 'var(--text-secondary)' }}>
+                                {folder.id.startsWith('police') ? `FY ${y}` : y}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
+                      {open && folder.sourceHref && (
+                        <a href={folder.sourceHref} target="_blank" rel="noreferrer" style={{ display: 'inline-block', margin: '0 0 .25rem 1rem', fontSize: '.56rem', color: 'var(--accent)' }}>
+                          Source: Nepal Police CID Magazine 2082, p. 19 ↗
+                        </a>
+                      )}
+                      {open && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, paddingLeft: '.9rem' }}>
+                          {metrics.map(m => {
+                            const active = dataMetricId === m.id
+                            return (
+                              <button key={m.id} type="button" onClick={() => { pickDataMetric(m.id); setIsInspectorOpen(false) }}
+                                aria-pressed={active}
+                                title={active ? `Turn off ${m.label}` : `Shade by ${m.label} (${yearForFolder(folder.id)})`}
+                                style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '.4rem .5rem', borderRadius: 8, border: active ? '1px solid var(--accent)' : '1px solid transparent', background: active ? 'var(--accent-light, rgba(13,124,95,.1))' : 'transparent', cursor: 'pointer', textAlign: 'left' }}>
+                                <span style={{ width: 9, height: 9, borderRadius: 99, flexShrink: 0, background: active ? 'var(--accent)' : 'transparent', border: active ? 'none' : '1.5px solid var(--text-tertiary)' }} />
+                                <span style={{ flex: 1, fontSize: '.7rem', fontWeight: active ? 800 : 600, color: 'var(--text)' }}>{m.label}</span>
+                                {m.level === 'province' && <span style={{ fontSize: '.52rem', fontWeight: 800, padding: '1px 5px', borderRadius: 99, background: 'var(--bg-sunken)', color: 'var(--text-tertiary)', flexShrink: 0 }}>province</span>}
+                                <span className="muted" style={{ fontSize: '.58rem' }}>{m.unit}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </div>
+                    )
+                  })}
+                  </>)
+                })()}
+              </div>
+              {dataMetric && (
+                <button type="button" onClick={() => { setDataMetricId(null); setYearMenuOpen(false) }}
+                  style={{ marginTop: '.5rem', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: '.62rem', fontWeight: 800, color: 'var(--accent)' }}>
+                  Clear {dataMetric.label} map
+                </button>
+              )}
+              <p className="muted" style={{ fontSize: '.58rem', margin: '.45rem 0 0' }}>
+                Census and wellbeing shade districts; police datasets shade provinces where the source publishes province-level figures. Click a shaded area for its card.
+              </p>
+            </div>
             {district && (() => {
               const prof = districtId != null ? profiles[districtId] : undefined
               const risk = districtId != null ? quakeRisk[districtId] : undefined
@@ -4987,60 +5415,6 @@ export function NationalMap() {
                 </div>
               )
             })()}
-            {/* Hydropower register summary */}
-            <div className="panel" style={{ padding: '.8rem', margin: 0 }}>
-              <span style={{ fontSize: '.56rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">Hydropower Licensed Capacity</span>
-              <div style={{ marginTop: '.5rem', display: 'flex', flexDirection: 'column', gap: '.35rem' }}>
-                {(['operation', 'generation', 'survey'] as const).map(k => (
-                  <div key={k} style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: '.68rem' }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 2, background: HYDRO_KIND_COLOR[k], flexShrink: 0 }} />
-                    <span style={{ flex: 1 }} className="text-secondary">{HYDRO_KIND_LABEL[k]}</span>
-                    <strong style={{ minWidth: 34, textAlign: 'right' }}>{hydroTotals[k].n}</strong>
-                    <span className="text-tertiary" style={{ minWidth: 70, textAlign: 'right' }}>{hydroTotals[k].mw.toLocaleString(undefined, { maximumFractionDigits: 0 })} MW</span>
-                  </div>
-                ))}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: '.68rem', borderTop: '1px solid var(--border-light)', paddingTop: '.35rem', marginTop: '.1rem' }}>
-                  <span style={{ flex: 1, fontWeight: 700 }}>Total register</span>
-                  <strong style={{ minWidth: 34, textAlign: 'right' }}>{hydroTotals.operation.n + hydroTotals.generation.n + hydroTotals.survey.n}</strong>
-                  <span className="text-tertiary" style={{ minWidth: 70, textAlign: 'right' }}>{(hydroTotals.operation.mw + hydroTotals.generation.mw + hydroTotals.survey.mw).toLocaleString(undefined, { maximumFractionDigits: 0 })} MW</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Pinned Projects */}
-            <div>
-              <p className="eyebrow" style={{ margin: '0 0 .5rem' }}>
-                PROJECTS IN SCOPE ({visibleProjects.length})
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
-                {visibleProjects.length === 0 && (
-                  <p className="muted" style={{ fontSize: '.7rem', padding: '.5rem 0' }}>
-                    No tracked projects in this view - try zooming out or clearing district filter.
-                  </p>
-                )}
-                {visibleProjects.map(({ p, district: dd, exact, siteLabel }) => (
-                  <Link
-                    key={p.name}
-                    href={`/projects/${slugify(p.name)}`}
-                    className="source-row"
-                    style={{ padding: '.55rem .7rem', borderRadius: 10, background: 'var(--bg-sunken)', textDecoration: 'none' }}
-                  >
-                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: STATUS_COLOR[p.status] ?? '#0d7c5f', flexShrink: 0, marginTop: 4 }} />
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <strong style={{ fontSize: '.76rem', display: 'block', color: 'var(--text)' }}>{p.name}</strong>
-                      <p style={{ margin: '2px 0 0', fontSize: '.64rem', color: 'var(--text-secondary)' }}>
-                        {p.status} · {projectProgressLabel(p)} · {p.budget} · {exact ? `◎ ${siteLabel}` : `≈ ${dd ?? `${p.province} province`}`}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-                {nationalProjects.length > 0 && !district && (
-                  <p className="muted" style={{ fontSize: '.64rem', marginTop: '.4rem' }}>
-                    + {nationalProjects.length} national-scope projects (corridors, rail) listed in tracker, not pinned.
-                  </p>
-                )}
-              </div>
-            </div>
           </div>
         </aside>
       )}

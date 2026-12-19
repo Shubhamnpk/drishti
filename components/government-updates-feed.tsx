@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowDown, ArrowUpRight, Check, Expand, FileText, Newspaper, Search, Share2, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Check, Expand, FileText, RefreshCw, Search, Share2, SlidersHorizontal, X } from 'lucide-react'
 import { useDocViewer } from '@/components/document-viewer-provider'
 import { NepalFlag, UkFlag } from '@/components/language-flags'
 import { OriginalArticle } from '@/components/original-article'
@@ -65,7 +65,6 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
   const [knownDepartments, setKnownDepartments] = useState(() => [...new Set(initial.items.map(departmentOf).filter(value => value !== 'Government of Nepal'))])
   const [cursor, setCursor] = useState(initial.nextCursor)
   const [department, setDepartment] = useState('')
-  const [feedType, setFeedType] = useState<'news' | 'tenders'>('news')
   const [sort, setSort] = useState<SortMode>('newest')
   const [dateWindow, setDateWindow] = useState<DateWindow>('all')
   const [query, setQuery] = useState('')
@@ -152,13 +151,14 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
     }
   }
 
-  async function loadFeed(nextDepartment = feedType === 'tenders' ? 'Tender' : department, append = false) {
+  async function loadFeed(nextDepartment = department, append = false, refresh = false) {
     setBusy(true); setError('')
     try {
       const params = new URLSearchParams()
       if (nextDepartment) params.set('department', nextDepartment)
       if (append && cursor) params.set('cursor', cursor)
-      const response = await fetch(`/api/government-updates?${params}`)
+      if (refresh) params.set('refresh', '1')
+      const response = await fetch(`/api/government-updates?${params}`, refresh ? { cache: 'no-store' } : undefined)
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error || 'Could not load the feed.')
       const result = payload as NepalGovUpdatesResponse
@@ -182,16 +182,6 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
       setSearchResults(payload.updates as SearchResult[])
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Search is temporarily unavailable.') }
     finally { setBusy(false) }
-  }
-
-  function switchFeed(type: 'news' | 'tenders') {
-    setFeedType(type)
-    setDepartment('')
-    setCategory('')
-    setDateWindow('all')
-    setQuery('')
-    setSearchResults(null)
-    void loadFeed(type === 'tenders' ? 'Tender' : '')
   }
 
   function openCard(item: NepalGovUpdate, target: EventTarget | null) {
@@ -218,10 +208,6 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
 
   return (
     <section className="gov-feed" aria-label="Government updates feed">
-      <div className="gov-feed-tabs" role="tablist" aria-label="Government portal feed">
-        <button role="tab" aria-selected={feedType === 'news'} className={feedType === 'news' ? 'active' : ''} onClick={() => switchFeed('news')}><Newspaper size={16} /> News</button>
-        <button role="tab" aria-selected={feedType === 'tenders'} className={feedType === 'tenders' ? 'active' : ''} onClick={() => switchFeed('tenders')}><FileText size={16} /> Tenders</button>
-      </div>
       <div className="gov-feed-tools">
         <form className="gov-search" onSubmit={submitSearch}>
           <Search size={17} aria-hidden="true" />
@@ -229,14 +215,17 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
           {query && <button type="button" className="gov-search-clear" aria-label="Clear search" onClick={() => { setQuery(''); setSearchResults(null) }}><X size={15} /></button>}
           <button type="submit" disabled={busy}>Search</button>
         </form>
-        {feedType === 'news' ? <label className="gov-department-filter"><SlidersHorizontal size={15} /><span className="sr-only">Filter by department</span>
+        <label className="gov-department-filter"><SlidersHorizontal size={15} /><span className="sr-only">Filter by department</span>
           <select value={department} onChange={event => { const value = event.target.value; setDepartment(value); void loadFeed(value) }}>
             <option value="">All departments</option>
             {departments.map(name => <option key={name} value={name}>{name}</option>)}
           </select>
-        </label> : <div className="gov-tender-source"><SlidersHorizontal size={15} />Public Procurement Monitoring Office</div>}
+        </label>
         <label className="gov-department-filter"><span className="sr-only">Filter by topic</span><select value={category} onChange={event => setCategory(event.target.value)}><option value="">All topics</option>{categories.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
         <label className="gov-department-filter"><span className="sr-only">Filter by date</span><select value={dateWindow} onChange={event => setDateWindow(event.target.value as DateWindow)}><option value="all">Any time</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option></select></label>
+        <button type="button" className="gov-refresh-btn" disabled={busy} onClick={() => { setQuery(''); setSearchResults(null); void loadFeed(department, false, true) }}>
+          <RefreshCw size={15} className={busy ? 'is-spinning' : ''} /> {busy ? 'Refreshing…' : 'Refresh'}
+        </button>
       </div>
       <p className="gov-filter-note">Topics use portal tags when available; otherwise, they are inferred from the update text.</p>
 
@@ -265,7 +254,7 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
           </div>
         </article>
       })}</div>}
-      {!searchResults && cursor && <button className="gov-load-more" disabled={busy} onClick={() => void loadFeed(feedType === 'tenders' ? 'Tender' : department, true)}>{busy ? 'Loading…' : <>Load more <ArrowDown size={15} /></>}</button>}
+      {!searchResults && cursor && <button className="gov-load-more" disabled={busy} onClick={() => void loadFeed(department, true)}>{busy ? 'Loading…' : <>Load more <ArrowDown size={15} /></>}</button>}
       {searchResults && <button className="gov-back-feed" onClick={() => { setSearchResults(null); setQuery('') }}>Back to recent updates</button>}
       {selected && <div className="gov-reader-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelected(null) }}>
         <aside className="gov-reader-panel" role="dialog" aria-modal="true" aria-label="Read government update">

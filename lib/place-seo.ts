@@ -92,5 +92,6 @@ export const PROVINCE_SEO: Record<string, string> = {
   'gandaki': 'Explore Gandaki Province, Nepal: 11 districts, 85 local units, 2,436,521 people at the 2021 census, plus weather, maps and district profiles.',
   'lumbini': 'Explore Lumbini Province, Nepal: 12 districts, 109 local units, 5,085,232 people at the 2021 census, plus weather, maps and district profiles.',
   'karnali': 'Explore Karnali Province, Nepal: 10 districts, 79 local units, 1,675,204 people at the 2021 census, plus weather, maps and district profiles.',
+  sudurpashchim: 'Explore Sudurpashchim Province, Nepal: 9 districts, 88 local units, 2,678,737 people at the 2021 census, plus weather, maps and district profiles.',
   'sudur-paschim': 'Explore Sudurpashchim Province, Nepal: 9 districts, 88 local units, 2,678,737 people at the 2021 census, plus weather, maps and district profiles.',
 }

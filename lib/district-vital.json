@@ -1,0 +1,772 @@
+[
+  {
+    "name": "Achham",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.3,
+    "percapita": 102392,
+    "internetPct": 13.3,
+    "tapWaterPct": 78,
+    "flushToiletPct": 75,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Arghakhanchi",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 30.9,
+    "tapWaterPct": 89.2,
+    "flushToiletPct": 88.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Baglung",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 37.6,
+    "tapWaterPct": 91.7,
+    "flushToiletPct": 76.6,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Baitadi",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.3,
+    "percapita": 102392,
+    "internetPct": 13,
+    "tapWaterPct": 83.6,
+    "flushToiletPct": 59.2,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Bajhang",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.3,
+    "percapita": 102392,
+    "internetPct": 16.4,
+    "tapWaterPct": 86.3,
+    "flushToiletPct": 65,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Bajura",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.3,
+    "percapita": 102392,
+    "internetPct": 9.7,
+    "tapWaterPct": 89.3,
+    "flushToiletPct": 67.6,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Banke",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 34,
+    "tapWaterPct": 36.2,
+    "flushToiletPct": 44.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Bara",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.8,
+    "percapita": 88993,
+    "internetPct": 22.2,
+    "tapWaterPct": 35.2,
+    "flushToiletPct": 37.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Bardiya",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 30.5,
+    "tapWaterPct": 28.2,
+    "flushToiletPct": 47.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Bhaktapur",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 76.8,
+    "tapWaterPct": 61.5,
+    "flushToiletPct": 91.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Bhojpur",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 26,
+    "tapWaterPct": 88.8,
+    "flushToiletPct": 61.9,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Chitwan",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 59.3,
+    "tapWaterPct": 67.9,
+    "flushToiletPct": 71.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Dadeldhura",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.3,
+    "percapita": 102392,
+    "internetPct": 26.8,
+    "tapWaterPct": 85,
+    "flushToiletPct": 82.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Dailekh",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 11.8,
+    "tapWaterPct": 79.6,
+    "flushToiletPct": 47.5,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Dang",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 34.2,
+    "tapWaterPct": 56.1,
+    "flushToiletPct": 70.2,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Darchula",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.3,
+    "percapita": 102392,
+    "internetPct": 14.3,
+    "tapWaterPct": 93.7,
+    "flushToiletPct": 68.5,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Dhading",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 24.6,
+    "tapWaterPct": 85.4,
+    "flushToiletPct": 65.3,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Dhankuta",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 54.5,
+    "tapWaterPct": 92.3,
+    "flushToiletPct": 73.4,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Dhanusa",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.8,
+    "percapita": 88993,
+    "internetPct": 29.7,
+    "tapWaterPct": 15.6,
+    "flushToiletPct": 44.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Dolakha",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 20.7,
+    "tapWaterPct": 92.9,
+    "flushToiletPct": 75.1,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Dolpa",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 6.9,
+    "tapWaterPct": 79.1,
+    "flushToiletPct": 47.1,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Doti",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.3,
+    "percapita": 102392,
+    "internetPct": 14.4,
+    "tapWaterPct": 76.6,
+    "flushToiletPct": 62.9,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Gorkha",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 25.6,
+    "tapWaterPct": 76.6,
+    "flushToiletPct": 76.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Gulmi",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 41.4,
+    "tapWaterPct": 95.2,
+    "flushToiletPct": 88.5,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Humla",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 3.5,
+    "tapWaterPct": 83.7,
+    "flushToiletPct": 14.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Ilam",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 34,
+    "tapWaterPct": 85.7,
+    "flushToiletPct": 76,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Jajarkot",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 11.9,
+    "tapWaterPct": 84,
+    "flushToiletPct": 58.6,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Jhapa",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 54.6,
+    "tapWaterPct": 40.1,
+    "flushToiletPct": 61.3,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Jumla",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 8.5,
+    "tapWaterPct": 82.8,
+    "flushToiletPct": 53,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Kailali",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.3,
+    "percapita": 102392,
+    "internetPct": 29.7,
+    "tapWaterPct": 30.9,
+    "flushToiletPct": 51.1,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Kalikot",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 11.9,
+    "tapWaterPct": 74.3,
+    "flushToiletPct": 81.4,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Kanchanpur",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.3,
+    "percapita": 102392,
+    "internetPct": 41.8,
+    "tapWaterPct": 19.4,
+    "flushToiletPct": 77.5,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Kapilbastu",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 25.5,
+    "tapWaterPct": 31.1,
+    "flushToiletPct": 44.3,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Kaski",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 65.9,
+    "tapWaterPct": 81.5,
+    "flushToiletPct": 91.3,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Kathmandu",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 77.6,
+    "tapWaterPct": 55,
+    "flushToiletPct": 90.2,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Kavrepalanchok",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 38.1,
+    "tapWaterPct": 79.8,
+    "flushToiletPct": 80.3,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Khotang",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 15.2,
+    "tapWaterPct": 88.8,
+    "flushToiletPct": 64.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Lalitpur",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 72.4,
+    "tapWaterPct": 56.3,
+    "flushToiletPct": 88.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Lamjung",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 39.6,
+    "tapWaterPct": 91.7,
+    "flushToiletPct": 79.3,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Mahottari",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.8,
+    "percapita": 88993,
+    "internetPct": 23.2,
+    "tapWaterPct": 30.2,
+    "flushToiletPct": 31.6,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Makwanpur",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 35.8,
+    "tapWaterPct": 82.4,
+    "flushToiletPct": 68.9,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Manang",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 37.8,
+    "tapWaterPct": 98.2,
+    "flushToiletPct": 95.9,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Morang",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 38.8,
+    "tapWaterPct": 26.9,
+    "flushToiletPct": 56.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Mugu",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 4,
+    "tapWaterPct": 62.6,
+    "flushToiletPct": 25.3,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Mustang",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 48,
+    "tapWaterPct": 90.2,
+    "flushToiletPct": 74.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Myagdi",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 45.3,
+    "tapWaterPct": 90.8,
+    "flushToiletPct": 79.4,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Nawalparasi East",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 60.8,
+    "tapWaterPct": 80,
+    "flushToiletPct": 74.4,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Nawalparasi West",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 36.7,
+    "tapWaterPct": 42.6,
+    "flushToiletPct": 39.1,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Nuwakot",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 28.7,
+    "tapWaterPct": 87.8,
+    "flushToiletPct": 76.1,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Okhaldhunga",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 12.6,
+    "tapWaterPct": 91.5,
+    "flushToiletPct": 78.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Palpa",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 48.5,
+    "tapWaterPct": 89.1,
+    "flushToiletPct": 88.4,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Panchthar",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 29,
+    "tapWaterPct": 94.3,
+    "flushToiletPct": 78.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Parbat",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 34,
+    "tapWaterPct": 94.1,
+    "flushToiletPct": 53.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Parsa",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.8,
+    "percapita": 88993,
+    "internetPct": 25.4,
+    "tapWaterPct": 32.9,
+    "flushToiletPct": 52.2,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Pyuthan",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 17.3,
+    "tapWaterPct": 89.1,
+    "flushToiletPct": 80.2,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Ramechhap",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 7.4,
+    "tapWaterPct": 91.1,
+    "flushToiletPct": 82.5,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Rasuwa",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 22.1,
+    "tapWaterPct": 93.7,
+    "flushToiletPct": 68.4,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Rautahat",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.8,
+    "percapita": 88993,
+    "internetPct": 19,
+    "tapWaterPct": 26.8,
+    "flushToiletPct": 37.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Rolpa",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 13.3,
+    "tapWaterPct": 89.2,
+    "flushToiletPct": 78,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Rukum East",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 7.8,
+    "tapWaterPct": 88.1,
+    "flushToiletPct": 51.3,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Rukum West",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 11.9,
+    "tapWaterPct": 91.6,
+    "flushToiletPct": 60.4,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Rupandehi",
+    "hdi": 0.6,
+    "lifeExpectancy": 69.5,
+    "percapita": 142249,
+    "internetPct": 53,
+    "tapWaterPct": 59.8,
+    "flushToiletPct": 64.9,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Salyan",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 28.5,
+    "tapWaterPct": 84.3,
+    "flushToiletPct": 73.7,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Sankhuwasabha",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 32.2,
+    "tapWaterPct": 78.8,
+    "flushToiletPct": 71.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Saptari",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.8,
+    "percapita": 88993,
+    "internetPct": 12.3,
+    "tapWaterPct": 4.6,
+    "flushToiletPct": 28.1,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Sarlahi",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.8,
+    "percapita": 88993,
+    "internetPct": 14.6,
+    "tapWaterPct": 25.7,
+    "flushToiletPct": 38.9,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Sindhuli",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 17.4,
+    "tapWaterPct": 68.1,
+    "flushToiletPct": 74.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Sindhupalchok",
+    "hdi": 0.7,
+    "lifeExpectancy": 72.4,
+    "percapita": 196885,
+    "internetPct": 15.9,
+    "tapWaterPct": 88.4,
+    "flushToiletPct": 84.1,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Siraha",
+    "hdi": 0.5,
+    "lifeExpectancy": 71.8,
+    "percapita": 88993,
+    "internetPct": 25.3,
+    "tapWaterPct": 15.7,
+    "flushToiletPct": 38.2,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Solukhumbu",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 22,
+    "tapWaterPct": 94.9,
+    "flushToiletPct": 85.5,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Sunsari",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 43.5,
+    "tapWaterPct": 42.3,
+    "flushToiletPct": 58.9,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Surkhet",
+    "hdi": 0.5,
+    "lifeExpectancy": 72.5,
+    "percapita": 99552,
+    "internetPct": 37.3,
+    "tapWaterPct": 74.9,
+    "flushToiletPct": 75.4,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Syangja",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 36.4,
+    "tapWaterPct": 89.5,
+    "flushToiletPct": 76.8,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Tanahu",
+    "hdi": 0.6,
+    "lifeExpectancy": 72.1,
+    "percapita": 188630,
+    "internetPct": 46.9,
+    "tapWaterPct": 86.3,
+    "flushToiletPct": 74,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Taplejung",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 18.4,
+    "tapWaterPct": 96.5,
+    "flushToiletPct": 73.6,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Terhathum",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 19.8,
+    "tapWaterPct": 93.2,
+    "flushToiletPct": 79.9,
+    "censusYear": "2021"
+  },
+  {
+    "name": "Udayapur",
+    "hdi": 0.6,
+    "lifeExpectancy": 70.4,
+    "percapita": 125782,
+    "internetPct": 21.2,
+    "tapWaterPct": 56.2,
+    "flushToiletPct": 52.3,
+    "censusYear": "2021"
+  }
+]

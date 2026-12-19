@@ -48,6 +48,7 @@ import {
 
 type ViewKey = keyof typeof ORG_VIEWS
 type DisplayMode = 'chart' | 'outline'
+type OrganogramLanguage = 'en' | 'ne'
 
 const BRANCH_ICON: Record<OrgBranch, typeof Crown> = {
   executive: Crown,
@@ -169,6 +170,7 @@ function searchableText(node: OrgNode): string {
   return [
     node.title,
     node.titleNe ?? '',
+    node.romanNe ?? '',
     node.summary,
     node.article ?? '',
     node.kind ?? '',
@@ -490,6 +492,7 @@ function computeTreePositions(
 export function Organogram() {
   const [view, setView] = useState<ViewKey>('branch')
   const [displayMode, setDisplayMode] = useState<DisplayMode>('chart')
+  const [language, setLanguage] = useState<OrganogramLanguage>('en')
   const [expanded, setExpanded] = useState<Set<string>>(() =>
     autoExpandSingles(ORG_VIEWS.branch.tree, new Set(DEFAULT_EXPANDED.branch)),
   )
@@ -881,7 +884,7 @@ export function Organogram() {
                   : node.kind ?? `${TIER_LABEL[node.tier]} tier`}
               </span>
             </span>
-            <strong>{node.title}</strong>
+            <strong>{language === 'ne' ? node.titleNe ?? node.title : node.title}</strong>
             {line && <span className="org-node-sub">{line}</span>}
           </span>
           {isMatch && <span className="org-node-hit">Match</span>}
@@ -949,12 +952,7 @@ export function Organogram() {
           <button type="button" className="org-outline-btn" onClick={() => selectNode(node.id)}>
             <span className="org-outline-title">
               {node.rank !== undefined && <span className="org-outline-rank">{node.rank}</span>}
-              {node.title}
-              {node.titleNe ? (
-                <span style={{ fontWeight: 400, color: 'var(--text-tertiary)', marginLeft: '.45rem', fontSize: '.72rem' }}>
-                  {node.titleNe}
-                </span>
-              ) : null}
+              {language === 'ne' ? node.titleNe ?? node.title : node.title}
             </span>
             <span className="org-outline-sub">
               {line ?? node.kind ?? BRANCH_LABEL[node.branch]}
@@ -1074,6 +1072,15 @@ export function Organogram() {
             </button>
           )}
         </label>
+
+        <div className="org-view-switch org-language-switch" role="group" aria-label="Organogram language">
+          <button type="button" className={language === 'en' ? 'is-active' : ''} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
+            English
+          </button>
+          <button type="button" className={language === 'ne' ? 'is-active' : ''} aria-pressed={language === 'ne'} onClick={() => setLanguage('ne')}>
+            नेपाली
+          </button>
+        </div>
 
         <div className="org-toolbar-actions" role="group" aria-label="Expand chart to level">
           <span className="org-toolbar-label">Depth</span>
@@ -1282,8 +1289,7 @@ export function Organogram() {
             </span>
           </div>
 
-          <h2>{selected.title}</h2>
-          {selected.titleNe && <p className="org-panel-ne">{selected.titleNe}</p>}
+          <h2>{language === 'ne' ? selected.titleNe ?? selected.title : selected.title}</h2>
 
           <div className="org-modal-actions">
             <button

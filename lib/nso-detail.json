@@ -1,0 +1,541 @@
+[
+  {
+    "name": "Bhaktapur",
+    "femaleLiteracy": 81.7,
+    "maleLiteracy": 94.1,
+    "neverMarried": 33.5,
+    "disabilityPct": 1.4
+  },
+  {
+    "name": "Chitawan",
+    "femaleLiteracy": 78.7,
+    "maleLiteracy": 88.9,
+    "neverMarried": 31.3,
+    "disabilityPct": 2.3
+  },
+  {
+    "name": "Dhading",
+    "femaleLiteracy": 65.9,
+    "maleLiteracy": 79.3,
+    "neverMarried": 30.3,
+    "disabilityPct": 2.8
+  },
+  {
+    "name": "Dolakha",
+    "femaleLiteracy": 64.2,
+    "maleLiteracy": 81.1,
+    "neverMarried": 30.7,
+    "disabilityPct": 3.2
+  },
+  {
+    "name": "Kathmandu",
+    "femaleLiteracy": 84.2,
+    "maleLiteracy": 94.2,
+    "neverMarried": 37.1,
+    "disabilityPct": 1.5
+  },
+  {
+    "name": "Kavrepalanchok",
+    "femaleLiteracy": 67.6,
+    "maleLiteracy": 84.1,
+    "neverMarried": 30,
+    "disabilityPct": 2.4
+  },
+  {
+    "name": "Lalitpur",
+    "femaleLiteracy": 82.7,
+    "maleLiteracy": 93.4,
+    "neverMarried": 34.7,
+    "disabilityPct": 1.5
+  },
+  {
+    "name": "Makwanpur",
+    "femaleLiteracy": 71.6,
+    "maleLiteracy": 84,
+    "neverMarried": 32.5,
+    "disabilityPct": 2.2
+  },
+  {
+    "name": "Nuwakot",
+    "femaleLiteracy": 61.6,
+    "maleLiteracy": 76.9,
+    "neverMarried": 29.3,
+    "disabilityPct": 2.6
+  },
+  {
+    "name": "Ramechhap",
+    "femaleLiteracy": 59.4,
+    "maleLiteracy": 77.9,
+    "neverMarried": 30.7,
+    "disabilityPct": 3.2
+  },
+  {
+    "name": "Rasuwa",
+    "femaleLiteracy": 62.6,
+    "maleLiteracy": 76.2,
+    "neverMarried": 31.7,
+    "disabilityPct": 2.8
+  },
+  {
+    "name": "Sindhuli",
+    "femaleLiteracy": 65.5,
+    "maleLiteracy": 80,
+    "neverMarried": 33.8,
+    "disabilityPct": 2.5
+  },
+  {
+    "name": "Sindhupalchok",
+    "femaleLiteracy": 61.1,
+    "maleLiteracy": 75.3,
+    "neverMarried": 29.5,
+    "disabilityPct": 3.1
+  },
+  {
+    "name": "Baglung",
+    "femaleLiteracy": 73.7,
+    "maleLiteracy": 87.3,
+    "neverMarried": 31.6,
+    "disabilityPct": 3.2
+  },
+  {
+    "name": "Gorkha",
+    "femaleLiteracy": 65.2,
+    "maleLiteracy": 80.5,
+    "neverMarried": 28.1,
+    "disabilityPct": 3.7
+  },
+  {
+    "name": "Kaski",
+    "femaleLiteracy": 82.4,
+    "maleLiteracy": 93.4,
+    "neverMarried": 34.2,
+    "disabilityPct": 2.4
+  },
+  {
+    "name": "Lamjung",
+    "femaleLiteracy": 70.2,
+    "maleLiteracy": 85.6,
+    "neverMarried": 29.1,
+    "disabilityPct": 3.7
+  },
+  {
+    "name": "Manang",
+    "femaleLiteracy": 67.3,
+    "maleLiteracy": 86.7,
+    "neverMarried": 29.7,
+    "disabilityPct": 4.7
+  },
+  {
+    "name": "Mustang",
+    "femaleLiteracy": 64.7,
+    "maleLiteracy": 83.5,
+    "neverMarried": 38.4,
+    "disabilityPct": 3.7
+  },
+  {
+    "name": "Myagdi",
+    "femaleLiteracy": 72.2,
+    "maleLiteracy": 87.7,
+    "neverMarried": 31.8,
+    "disabilityPct": 5
+  },
+  {
+    "name": "Nawalparasi East",
+    "femaleLiteracy": 76.8,
+    "maleLiteracy": 88.7,
+    "neverMarried": 30.4,
+    "disabilityPct": 3.3
+  },
+  {
+    "name": "Parbat",
+    "femaleLiteracy": 73.1,
+    "maleLiteracy": 88.1,
+    "neverMarried": 29.6,
+    "disabilityPct": 3.5
+  },
+  {
+    "name": "Syangja",
+    "femaleLiteracy": 74.8,
+    "maleLiteracy": 89.8,
+    "neverMarried": 29.2,
+    "disabilityPct": 2.7
+  },
+  {
+    "name": "Tanahu",
+    "femaleLiteracy": 75.2,
+    "maleLiteracy": 89,
+    "neverMarried": 29.6,
+    "disabilityPct": 3
+  },
+  {
+    "name": "Dailekh",
+    "femaleLiteracy": 68.7,
+    "maleLiteracy": 83,
+    "neverMarried": 34.6,
+    "disabilityPct": 3.2
+  },
+  {
+    "name": "Dolpa",
+    "femaleLiteracy": 58.7,
+    "maleLiteracy": 75.4,
+    "neverMarried": 38.4,
+    "disabilityPct": 2.9
+  },
+  {
+    "name": "Humla",
+    "femaleLiteracy": 54.3,
+    "maleLiteracy": 73.4,
+    "neverMarried": 34.1,
+    "disabilityPct": 3.7
+  },
+  {
+    "name": "Jajarkot",
+    "femaleLiteracy": 69.8,
+    "maleLiteracy": 81.3,
+    "neverMarried": 36.4,
+    "disabilityPct": 5
+  },
+  {
+    "name": "Jumla",
+    "femaleLiteracy": 61.6,
+    "maleLiteracy": 78.9,
+    "neverMarried": 34.4,
+    "disabilityPct": 2.4
+  },
+  {
+    "name": "Kalikot",
+    "femaleLiteracy": 65.8,
+    "maleLiteracy": 79.8,
+    "neverMarried": 37.5,
+    "disabilityPct": 2.9
+  },
+  {
+    "name": "Mugu",
+    "femaleLiteracy": 58.9,
+    "maleLiteracy": 77.3,
+    "neverMarried": 34.3,
+    "disabilityPct": 2.7
+  },
+  {
+    "name": "Rukum West",
+    "femaleLiteracy": 69.4,
+    "maleLiteracy": 82.5,
+    "neverMarried": 33.4,
+    "disabilityPct": 2.5
+  },
+  {
+    "name": "Salyan",
+    "femaleLiteracy": 70.3,
+    "maleLiteracy": 85,
+    "neverMarried": 31.5,
+    "disabilityPct": 2.9
+  },
+  {
+    "name": "Surkhet",
+    "femaleLiteracy": 76.8,
+    "maleLiteracy": 89.3,
+    "neverMarried": 32.6,
+    "disabilityPct": 3
+  },
+  {
+    "name": "Bhojpur",
+    "femaleLiteracy": 71.8,
+    "maleLiteracy": 86.1,
+    "neverMarried": 32.9,
+    "disabilityPct": 3.5
+  },
+  {
+    "name": "Dhankuta",
+    "femaleLiteracy": 74.8,
+    "maleLiteracy": 88.2,
+    "neverMarried": 31,
+    "disabilityPct": 3.5
+  },
+  {
+    "name": "Ilam",
+    "femaleLiteracy": 78.1,
+    "maleLiteracy": 88.7,
+    "neverMarried": 31.1,
+    "disabilityPct": 2.4
+  },
+  {
+    "name": "Jhapa",
+    "femaleLiteracy": 77.6,
+    "maleLiteracy": 88.6,
+    "neverMarried": 31.8,
+    "disabilityPct": 2.4
+  },
+  {
+    "name": "Khotang",
+    "femaleLiteracy": 68.6,
+    "maleLiteracy": 83.6,
+    "neverMarried": 34.5,
+    "disabilityPct": 2.8
+  },
+  {
+    "name": "Morang",
+    "femaleLiteracy": 72.6,
+    "maleLiteracy": 85.1,
+    "neverMarried": 31.7,
+    "disabilityPct": 1.9
+  },
+  {
+    "name": "Okhaldhunga",
+    "femaleLiteracy": 66.6,
+    "maleLiteracy": 81.6,
+    "neverMarried": 33,
+    "disabilityPct": 3.1
+  },
+  {
+    "name": "Panchthar",
+    "femaleLiteracy": 76,
+    "maleLiteracy": 88.7,
+    "neverMarried": 32.6,
+    "disabilityPct": 2.7
+  },
+  {
+    "name": "Sankhuwasabha",
+    "femaleLiteracy": 72.9,
+    "maleLiteracy": 86.4,
+    "neverMarried": 32.5,
+    "disabilityPct": 3.3
+  },
+  {
+    "name": "Solukhumbu",
+    "femaleLiteracy": 69.5,
+    "maleLiteracy": 84.3,
+    "neverMarried": 35.7,
+    "disabilityPct": 3.1
+  },
+  {
+    "name": "Sunsari",
+    "femaleLiteracy": 72.1,
+    "maleLiteracy": 84.6,
+    "neverMarried": 32.4,
+    "disabilityPct": 1.8
+  },
+  {
+    "name": "Taplejung",
+    "femaleLiteracy": 76.2,
+    "maleLiteracy": 88.2,
+    "neverMarried": 35.3,
+    "disabilityPct": 2.5
+  },
+  {
+    "name": "Terhathum",
+    "femaleLiteracy": 75,
+    "maleLiteracy": 89.3,
+    "neverMarried": 31.6,
+    "disabilityPct": 2.9
+  },
+  {
+    "name": "Udayapur",
+    "femaleLiteracy": 70.9,
+    "maleLiteracy": 84.1,
+    "neverMarried": 33.2,
+    "disabilityPct": 2.7
+  },
+  {
+    "name": "Arghakhanchi",
+    "femaleLiteracy": 73.8,
+    "maleLiteracy": 87.7,
+    "neverMarried": 29.4,
+    "disabilityPct": 3.5
+  },
+  {
+    "name": "Banke",
+    "femaleLiteracy": 67.5,
+    "maleLiteracy": 79.6,
+    "neverMarried": 34.1,
+    "disabilityPct": 2.2
+  },
+  {
+    "name": "Bardiya",
+    "femaleLiteracy": 71.5,
+    "maleLiteracy": 82.9,
+    "neverMarried": 29.5,
+    "disabilityPct": 3.3
+  },
+  {
+    "name": "Dang",
+    "femaleLiteracy": 75.7,
+    "maleLiteracy": 87.9,
+    "neverMarried": 31.6,
+    "disabilityPct": 1.9
+  },
+  {
+    "name": "Gulmi",
+    "femaleLiteracy": 74.1,
+    "maleLiteracy": 88,
+    "neverMarried": 30,
+    "disabilityPct": 3.2
+  },
+  {
+    "name": "Kapilbastu",
+    "femaleLiteracy": 64.4,
+    "maleLiteracy": 79.6,
+    "neverMarried": 35.9,
+    "disabilityPct": 1.9
+  },
+  {
+    "name": "Nawalparasi West",
+    "femaleLiteracy": 70.2,
+    "maleLiteracy": 86.3,
+    "neverMarried": 32.5,
+    "disabilityPct": 2.4
+  },
+  {
+    "name": "Palpa",
+    "femaleLiteracy": 78,
+    "maleLiteracy": 90.5,
+    "neverMarried": 30.2,
+    "disabilityPct": 3.2
+  },
+  {
+    "name": "Pyuthan",
+    "femaleLiteracy": 74,
+    "maleLiteracy": 87.9,
+    "neverMarried": 34,
+    "disabilityPct": 2.7
+  },
+  {
+    "name": "Rolpa",
+    "femaleLiteracy": 68.4,
+    "maleLiteracy": 84,
+    "neverMarried": 33.5,
+    "disabilityPct": 3.8
+  },
+  {
+    "name": "Rukum East",
+    "femaleLiteracy": 63.7,
+    "maleLiteracy": 79.7,
+    "neverMarried": 33.5,
+    "disabilityPct": 3.8
+  },
+  {
+    "name": "Rupandehi",
+    "femaleLiteracy": 74.4,
+    "maleLiteracy": 88.4,
+    "neverMarried": 34.3,
+    "disabilityPct": 1.6
+  },
+  {
+    "name": "Bara",
+    "femaleLiteracy": 55.6,
+    "maleLiteracy": 73.1,
+    "neverMarried": 33.7,
+    "disabilityPct": 1.4
+  },
+  {
+    "name": "Dhanusa",
+    "femaleLiteracy": 56.3,
+    "maleLiteracy": 74.6,
+    "neverMarried": 32.4,
+    "disabilityPct": 1.5
+  },
+  {
+    "name": "Mahottari",
+    "femaleLiteracy": 51.5,
+    "maleLiteracy": 68.4,
+    "neverMarried": 34.3,
+    "disabilityPct": 1.6
+  },
+  {
+    "name": "Parsa",
+    "femaleLiteracy": 60,
+    "maleLiteracy": 77.7,
+    "neverMarried": 34.7,
+    "disabilityPct": 1.4
+  },
+  {
+    "name": "Rautahat",
+    "femaleLiteracy": 49.5,
+    "maleLiteracy": 66,
+    "neverMarried": 34.5,
+    "disabilityPct": 1.3
+  },
+  {
+    "name": "Saptari",
+    "femaleLiteracy": 57.5,
+    "maleLiteracy": 78.2,
+    "neverMarried": 31.2,
+    "disabilityPct": 1.5
+  },
+  {
+    "name": "Sarlahi",
+    "femaleLiteracy": 52.3,
+    "maleLiteracy": 68.2,
+    "neverMarried": 34.6,
+    "disabilityPct": 1.6
+  },
+  {
+    "name": "Siraha",
+    "femaleLiteracy": 56,
+    "maleLiteracy": 74.8,
+    "neverMarried": 32.2,
+    "disabilityPct": 1.6
+  },
+  {
+    "name": "Achham",
+    "femaleLiteracy": 64.2,
+    "maleLiteracy": 82.8,
+    "neverMarried": 37.2,
+    "disabilityPct": 3.1
+  },
+  {
+    "name": "Baitadi",
+    "femaleLiteracy": 67.4,
+    "maleLiteracy": 87.7,
+    "neverMarried": 34.6,
+    "disabilityPct": 2.4
+  },
+  {
+    "name": "Bajhang",
+    "femaleLiteracy": 60,
+    "maleLiteracy": 82.8,
+    "neverMarried": 36.1,
+    "disabilityPct": 2.3
+  },
+  {
+    "name": "Bajura",
+    "femaleLiteracy": 63.3,
+    "maleLiteracy": 79.8,
+    "neverMarried": 35.8,
+    "disabilityPct": 3.2
+  },
+  {
+    "name": "Dadeldhura",
+    "femaleLiteracy": 68.7,
+    "maleLiteracy": 89.1,
+    "neverMarried": 33.8,
+    "disabilityPct": 3
+  },
+  {
+    "name": "Darchula",
+    "femaleLiteracy": 69,
+    "maleLiteracy": 87.3,
+    "neverMarried": 32.7,
+    "disabilityPct": 2.1
+  },
+  {
+    "name": "Doti",
+    "femaleLiteracy": 60.9,
+    "maleLiteracy": 82.9,
+    "neverMarried": 37,
+    "disabilityPct": 2.5
+  },
+  {
+    "name": "Kailali",
+    "femaleLiteracy": 70.8,
+    "maleLiteracy": 85.2,
+    "neverMarried": 34.1,
+    "disabilityPct": 2.5
+  },
+  {
+    "name": "Kanchanpur",
+    "femaleLiteracy": 72.6,
+    "maleLiteracy": 87.9,
+    "neverMarried": 34.1,
+    "disabilityPct": 2.7
+  }
+]

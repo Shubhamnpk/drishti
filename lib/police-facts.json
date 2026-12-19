@@ -1,0 +1,191 @@
+[
+  {
+    "name": "Koshi",
+    "latest": "2081/82",
+    "byYear": {
+      "2079/80": {
+        "suicideCases": 1542,
+        "suicidePer100k": 31.3,
+        "cyberApplications": 402,
+        "cyberPer100k": 8.2,
+        "cyberCourtCases": null
+      },
+      "2080/81": {
+        "suicideCases": 1554,
+        "suicidePer100k": 31.5,
+        "cyberApplications": 1149,
+        "cyberPer100k": 23.3,
+        "cyberCourtCases": null
+      },
+      "2081/82": {
+        "suicideCases": 1450,
+        "suicidePer100k": 29.4,
+        "cyberApplications": 644,
+        "cyberPer100k": 13.1,
+        "cyberCourtCases": 19
+      }
+    }
+  },
+  {
+    "name": "Madhesh",
+    "latest": "2081/82",
+    "byYear": {
+      "2079/80": {
+        "suicideCases": 1119,
+        "suicidePer100k": 18.3,
+        "cyberApplications": 164,
+        "cyberPer100k": 2.7,
+        "cyberCourtCases": null
+      },
+      "2080/81": {
+        "suicideCases": 1290,
+        "suicidePer100k": 21.1,
+        "cyberApplications": 683,
+        "cyberPer100k": 11.2,
+        "cyberCourtCases": null
+      },
+      "2081/82": {
+        "suicideCases": 1260,
+        "suicidePer100k": 20.7,
+        "cyberApplications": 936,
+        "cyberPer100k": 15.3,
+        "cyberCourtCases": 33
+      }
+    }
+  },
+  {
+    "name": "Bagmati",
+    "latest": "2081/82",
+    "byYear": {
+      "2079/80": {
+        "suicideCases": 1494,
+        "suicidePer100k": 28.1,
+        "cyberApplications": 286,
+        "cyberPer100k": 5.4,
+        "cyberCourtCases": null
+      },
+      "2080/81": {
+        "suicideCases": 1499,
+        "suicidePer100k": 28.2,
+        "cyberApplications": 384,
+        "cyberPer100k": 7.2,
+        "cyberCourtCases": null
+      },
+      "2081/82": {
+        "suicideCases": 1330,
+        "suicidePer100k": 25,
+        "cyberApplications": 254,
+        "cyberPer100k": 4.8,
+        "cyberCourtCases": null
+      }
+    }
+  },
+  {
+    "name": "Gandaki",
+    "latest": "2081/82",
+    "byYear": {
+      "2079/80": {
+        "suicideCases": 718,
+        "suicidePer100k": 29.5,
+        "cyberApplications": 162,
+        "cyberPer100k": 6.6,
+        "cyberCourtCases": null
+      },
+      "2080/81": {
+        "suicideCases": 652,
+        "suicidePer100k": 26.8,
+        "cyberApplications": 182,
+        "cyberPer100k": 7.5,
+        "cyberCourtCases": null
+      },
+      "2081/82": {
+        "suicideCases": 628,
+        "suicidePer100k": 25.8,
+        "cyberApplications": 212,
+        "cyberPer100k": 8.7,
+        "cyberCourtCases": 9
+      }
+    }
+  },
+  {
+    "name": "Lumbini",
+    "latest": "2081/82",
+    "byYear": {
+      "2079/80": {
+        "suicideCases": 1272,
+        "suicidePer100k": 25,
+        "cyberApplications": 382,
+        "cyberPer100k": 7.5,
+        "cyberCourtCases": null
+      },
+      "2080/81": {
+        "suicideCases": 1292,
+        "suicidePer100k": 25.4,
+        "cyberApplications": 500,
+        "cyberPer100k": 9.8,
+        "cyberCourtCases": null
+      },
+      "2081/82": {
+        "suicideCases": 1306,
+        "suicidePer100k": 25.7,
+        "cyberApplications": 444,
+        "cyberPer100k": 8.7,
+        "cyberCourtCases": 15
+      }
+    }
+  },
+  {
+    "name": "Karnali",
+    "latest": "2081/82",
+    "byYear": {
+      "2079/80": {
+        "suicideCases": 274,
+        "suicidePer100k": 16.4,
+        "cyberApplications": 125,
+        "cyberPer100k": 7.5,
+        "cyberCourtCases": null
+      },
+      "2080/81": {
+        "suicideCases": 327,
+        "suicidePer100k": 19.5,
+        "cyberApplications": 333,
+        "cyberPer100k": 19.9,
+        "cyberCourtCases": null
+      },
+      "2081/82": {
+        "suicideCases": 300,
+        "suicidePer100k": 17.9,
+        "cyberApplications": 208,
+        "cyberPer100k": 12.4,
+        "cyberCourtCases": 7
+      }
+    }
+  },
+  {
+    "name": "Sudurpashchim",
+    "latest": "2081/82",
+    "byYear": {
+      "2079/80": {
+        "suicideCases": 555,
+        "suicidePer100k": 20.7,
+        "cyberApplications": 110,
+        "cyberPer100k": 4.1,
+        "cyberCourtCases": null
+      },
+      "2080/81": {
+        "suicideCases": 580,
+        "suicidePer100k": 21.7,
+        "cyberApplications": 60,
+        "cyberPer100k": 2.2,
+        "cyberCourtCases": null
+      },
+      "2081/82": {
+        "suicideCases": 578,
+        "suicidePer100k": 21.6,
+        "cyberApplications": 61,
+        "cyberPer100k": 2.3,
+        "cyberCourtCases": 9
+      }
+    }
+  }
+]

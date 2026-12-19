@@ -24,6 +24,7 @@ export type OrgNode = {
   id: string
   title: string
   titleNe?: string
+  romanNe?: string
   branch: OrgBranch
   tier: OrgTier
   rank?: 1 | 2 | 3 | 4
@@ -129,7 +130,7 @@ const PROVINCE_ROWS: ProvinceRow[] = [
   },
   {
     province: 'Sudurpashchim',
-    slug: 'sudur-paschim',
+    slug: 'sudurpashchim',
     governor: 'Najir Miya',
     cm: 'Kamal Bahadur Shah',
     seats: 53,
@@ -1356,6 +1357,25 @@ function buildDepartmentTree(ministryId: string, ministryTitle: string, seeds: D
 
 const MINISTER_NODES: OrgNode[] = []
 
+const MINISTRY_NAME_ROMAN: Record<string, string> = {
+  'Ministry of Finance': 'Arth Mantralaya',
+  'Ministry of Law, Justice and Parliamentary Affairs': 'Kanun, Nyaya tatha Sansadiya Mamala Mantralaya',
+  'Ministry of Foreign Affairs': 'Pararashtra Mantralaya',
+  'Ministry of Energy, Water Resources and Irrigation': 'Urja, Jalsrota tatha Sinchai Mantralaya',
+  'Ministry of Home Affairs': 'Griha Mantralaya',
+  'Ministry of Infrastructure Development': 'Bhaudhik Purvadhar Bikash Mantralaya',
+  'Ministry of Science, Technology and Innovation': 'Vigyan, Pravidhi tatha Nava-pravartan Mantralaya',
+  'Ministry of Women, Children, Gender and Sexual Minorities and Social Security': 'Mahila, Balbalika tatha Samajik Suraksha Mantralaya',
+  'Ministry of Land Management, Cooperatives, Federal Affairs and General Administration': 'Bhumi Byabastha, Sahakari tatha Sanghiya Mamala Mantralaya',
+  'Ministry of Health and Food Safety': 'Swasthya tatha Khadya Suraksha Mantralaya',
+  'Ministry of Education and Sports': 'Shiksha tatha Khelkud Mantralaya',
+  'Ministry of Culture, Tourism and Civil Aviation': 'Sanskriti, Paryatan tatha Nagarik Uddyan Mantralaya',
+  'Ministry of Information and Communication': 'Sanchar tatha Suchana Pravidhi Mantralaya',
+  'Ministry of Agriculture, Forests and Environment': 'Krishi, Van tatha Vatavaran Mantralaya',
+  'Ministry of Industry, Commerce and Supplies': 'Udyog, Banijya tatha Aapurti Mantralaya',
+  'Ministry of Youth, Labour and Employment': 'Yuva, Shram tatha Rojgar Mantralaya',
+}
+
 const OPMCM_ID = 'ministry-opmcm'
 MINISTRY_IDS.push(OPMCM_ID)
 MINISTRY_CHILDREN[OPMCM_ID] = buildDepartmentTree(
@@ -1367,6 +1387,7 @@ MINISTER_NODES.push({
   id: OPMCM_ID,
   title: 'Office of the Prime Minister and Council of Ministers',
   titleNe: MINISTRY_TITLE_NE['Office of the Prime Minister and Council of Ministers'],
+  romanNe: 'Pradhanmantri tatha Mantriparishadko Karyalaya',
   kind: 'Cabinet office',
   branch: 'executive',
   tier: 'national',
@@ -1401,6 +1422,7 @@ MINISTER_NODES.push({
   id: DEFENCE_ID,
   title: 'Ministry of Defence',
   titleNe: MINISTRY_TITLE_NE['Ministry of Defence'],
+  romanNe: 'Raksha Mantralaya',
   kind: 'Ministry',
   branch: 'executive',
   tier: 'national',
@@ -1434,6 +1456,7 @@ for (const member of MINISTERS) {
     id,
     title: member.ministry,
     titleNe: MINISTRY_TITLE_NE[member.ministry],
+    romanNe: MINISTRY_NAME_ROMAN[member.ministry],
     kind: 'Ministry',
     branch: 'executive',
     tier: 'national',
@@ -1462,6 +1485,7 @@ const LIST_ROWS: OrgNode[] = [
     id: 'constitution',
     title: 'Constitution of Nepal',
     titleNe: 'नेपालको संविधान',
+    romanNe: 'Nepalko Samvidhan',
     branch: 'state',
     tier: 'national',
     kind: 'Supreme law',
@@ -1524,6 +1548,7 @@ const LIST_ROWS: OrgNode[] = [
     id: 'president',
     title: 'President',
     titleNe: 'राष्ट्रपति',
+    romanNe: 'Rashtrapati',
     branch: 'executive',
     tier: 'national',
     kind: 'Head of State',
@@ -2424,6 +2449,74 @@ const LIST_ROWS: OrgNode[] = [
 ]
 
 export const ORG_NODES: Record<string, OrgNode> = Object.fromEntries(LIST_ROWS.map(node => [node.id, node]))
+
+const ROMAN_NE_BY_ID: Record<string, string> = {
+  'vice-president': 'Uparashtrapati',
+  pm: 'Pradhanmantri',
+  legislature: 'Byabasthapika',
+  parliament: 'Sanghiya Sansad',
+  hor: 'Pratinidhi Sabha',
+  na: 'Rastriya Sabha',
+  judiciary: 'Nyayapalika',
+  'supreme-court': 'Sarvochcha Adalat',
+  'high-courts': 'Uchcha Adalat',
+  'district-courts': 'Jilla Adalat',
+  'judicial-council': 'Nyaya Parishad',
+  constitutional: 'Samvaidhanik Nikaya',
+  'election-commission': 'Nirvachan Aayog',
+  ciaa: 'Akhtiyar Durupayog Anusandhan Aayog',
+  'auditor-general': 'Mahalekhaparikshak',
+  'public-service-commission': 'Lok Sewa Aayog',
+  'human-rights-commission': 'Rastriya Manav Adhikar Aayog',
+  'fiscal-commission': 'Rastriya Prakritik Srot tatha Vitt Aayog',
+  'attorney-general': 'Mahanyayadhivakta',
+  'national-commissions': 'Rastriya Aayogharu',
+  'federal-government': 'Sanghiya Sarkar',
+  'provincial-government': 'Pradeshik Sarkarharu',
+  'provincial-executive': 'Pradesh Karyalaya',
+  governor: 'Pradesh Pramukh',
+  'chief-minister': 'Pradeshka Pradhanmantri',
+  'provincial-ministry': 'Pradesh Mantriparishad',
+  'provincial-assembly': 'Pradesh Sabha',
+  'district-government': 'Jilla Tah',
+  dao: 'Jilla Prashasan Karyalaya',
+  dcc: 'Jilla Samanvay Samiti',
+  'district-offices': 'Jilla Karyalayharu',
+  'local-government': 'Sthaniye Tah',
+  'local-executive-tier': 'Sthaniye Karyalaya',
+  'local-executive': 'Nagar Pramukh / Gaunpalika Adhyaksh',
+  'local-assembly': 'Nagar Sabha / Gaun Sabha',
+  'ward-committee': 'Vada Samiti ra Vada Karyalaya',
+  'judicial-committee': 'Nyayik Samiti',
+  'local-offices': 'Sthaniye Prashasan ra Sewa',
+  'constitutional-council': 'Samvaidhanik Parishad',
+  'national-security-council': 'Rastriya Suraksha Parishad',
+  'constitutional-bench': 'Samvaidhanik Ijlas',
+  'special-courts': 'Vishesh Adalat tatha Nyayadhikaran',
+  'provincial-high-courts': '7 Pradeshik Uchcha Adalatharu',
+  'seven-provinces': 'Saat Pradeshharu',
+  'provincial-ppsc': 'Pradesh Lok Sewa Aayog',
+  'province-police': 'Pradesh Prahari Karyalaya',
+  'comm-women': 'Rastriya Mahila Aayog',
+  'comm-dalit': 'Rastriya Dalit Aayog',
+  'comm-inclusion': 'Rastriya Samaveshi Aayog',
+  'comm-janajati': 'Adivasi Janajati Aayog',
+  'comm-madhesi': 'Madhesi Aayog',
+  'comm-tharu': 'Tharu Aayog',
+  'comm-muslim': 'Muslim Aayog',
+}
+
+for (const [id, romanNe] of Object.entries(ROMAN_NE_BY_ID)) {
+  const node = ORG_NODES[id]
+  if (node) node.romanNe = romanNe
+}
+
+for (const row of PROVINCE_ROWS) {
+  const province = ORG_NODES[`province-${row.slug}`]
+  if (province) province.romanNe = `${row.province} Pradesh`
+  const highCourt = ORG_NODES[`high-court-${row.slug}`]
+  if (highCourt) highCourt.romanNe = `Uchcha Adalat, ${row.highCourt}`
+}
 
 const ministryTree: OrgTree[] = MINISTRY_IDS.map(id => ({
   id,

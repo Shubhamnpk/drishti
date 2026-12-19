@@ -1070,7 +1070,17 @@
     "year": "FY 2081/82 (2024/25)",
     "revenue": "34.43B",
     "result": "6.01B",
-    "resultType": "up"
+    "resultType": "up",
+    "financialFilings": [
+      {
+        "title": "Interim Financial Report · Ashwin 2083/84",
+        "period": "Ashwin 2083/84 · as at 17 Oct 2026",
+        "source": "Nepal Telecom",
+        "sourceUrl": "https://cms.ntc.net.np/storage/media/F48rpftftCt2ncE6Ip62u35iiC8EP9uqBG09UclI.pdf",
+        "status": "Unaudited",
+        "note": "Nepal Telecom lists this report for FY 2083/84 on its official financial statements page. The statement date is Ashwin 31, 2083 (17 Oct 2026), while the publication date is not stated on the listing. Figures were not copied into this record because the available PDF text extraction did not permit reliable verification."
+      }
+    ]
   },
   "nepal-transport-and-warehouse-management-company": {
     "year": "FY 2081/82 (2024/25)",

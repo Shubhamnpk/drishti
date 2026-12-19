@@ -28,6 +28,7 @@ const nextConfig = {
     return [
       { source: '/updates', destination: '/news', permanent: true },
       { source: '/updates/:id', destination: '/news/:id', permanent: true },
+      { source: '/provinces/sudur-paschim', destination: '/provinces/sudurpashchim', permanent: true },
     ]
   },
   typescript: {

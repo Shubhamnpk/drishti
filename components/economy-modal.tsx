@@ -31,6 +31,8 @@ type RangeKey = typeof RANGE_OPTIONS[number]['key'] | typeof PERIOD_RANGE_OPTION
 export type EconomyModalData = {
   label: string
   value: string
+  valueChange?: string
+  valueChangePositive?: boolean
   unit?: string
   data: WbDataPoint[]
   color: string
@@ -52,6 +54,16 @@ export type EconomyModalData = {
   lineType?: 'monotone' | 'stepAfter' | 'linear'
   /** Semantic direction for price series where increases are costly to households. */
   higherIsCostly?: boolean
+}
+
+export type EconomyModalSideOption = {
+  id: string
+  label: string
+  value: string
+  changePoints: string
+  changePercent: string
+  positive: boolean
+  active: boolean
 }
 
 function rangeData(data: WbDataPoint[], range: RangeKey): WbDataPoint[] {
@@ -167,17 +179,21 @@ function EconomyModalInner({
   modal,
   imfSource,
   onClose,
+  sideOptions,
+  onSelectSideOption,
 }: {
   modal: EconomyModalData
   imfSource: string | null
   onClose: () => void
+  sideOptions?: EconomyModalSideOption[]
+  onSelectSideOption?: (id: string) => void
 }) {
   const isPeriodModal = modal.rangeMode === 'period'
   const sortedKeys = [...new Set(modal.data.filter(point => point.value != null).map(point => point.year))]
     .sort((a, b) => (isPeriodModal ? a.localeCompare(b) : Number(a) - Number(b)))
 
   const [chartType, setChartType] = useState<'area' | 'line' | 'bar'>('area')
-  const [timeRange, setTimeRange] = useState<RangeKey>(isPeriodModal ? '1M' : 'max')
+  const [timeRange, setTimeRange] = useState<RangeKey>(isPeriodModal ? (modal.path === '/market' ? '1W' : '1M') : 'max')
   const [customStart, setCustomStart] = useState(sortedKeys[0] ?? '')
   const [customEnd, setCustomEnd] = useState(sortedKeys[sortedKeys.length - 1] ?? '')
   const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart')
@@ -359,9 +375,7 @@ function EconomyModalInner({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="economy-modal-title"
+      role="presentation"
       onClick={onClose}
       style={{
         position: 'fixed',
@@ -376,19 +390,11 @@ function EconomyModalInner({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="economy-modal-title"
         onClick={e => e.stopPropagation()}
-        style={{
-          background: 'var(--bg)',
-          border: '1px solid var(--border-light)',
-          borderRadius: 20,
-          width: '100%',
-          maxWidth: 1000,
-          maxHeight: '92vh',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          boxShadow: '0 24px 64px rgba(0, 0, 0, .24)',
-        }}
+        className={`grid max-h-[92vh] w-full overflow-hidden rounded-[20px] border border-[var(--border-light)] bg-[var(--bg)] shadow-2xl ${sideOptions?.length ? 'max-w-6xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_250px] sm:grid-rows-[auto_minmax(0,1fr)]' : 'max-w-[1000px] grid-cols-1 grid-rows-[auto_minmax(0,1fr)]'}`}
       >
         {/* Header */}
         <div
@@ -401,6 +407,7 @@ function EconomyModalInner({
             padding: '1.1rem 1.4rem',
             borderBottom: '1px solid var(--border-light)',
           }}
+          className={sideOptions?.length ? 'col-span-1 sm:col-span-2' : ''}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', minWidth: 0 }}>
             <div
@@ -432,10 +439,15 @@ function EconomyModalInner({
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.65rem', marginLeft: 'auto' }}>
-            <strong style={{ fontSize: '1.35rem', letterSpacing: '-.035em', fontVariantNumeric: 'tabular-nums', marginRight: '.25rem' }}>
-              {modal.value}
-            </strong>
+          <div className="ml-auto flex items-center gap-2">
+            <div className="flex flex-col items-end leading-tight" title={modal.valueChange ? `Day change: ${modal.valueChange}` : undefined}>
+              <strong className="mr-1 text-[1.35rem] tracking-tight tabular-nums">{modal.value}</strong>
+              {modal.valueChange && (
+                <span className={`${modal.valueChangePositive ? 'positive' : 'negative'} text-[.62rem] font-bold tabular-nums`}>
+                  {modal.valueChange}
+                </span>
+              )}
+            </div>
 
             <div ref={exportMenuRef} style={{ position: 'relative' }}>
               <button
@@ -551,7 +563,7 @@ function EconomyModalInner({
         </div>
 
         {/* Scrollable Body */}
-        <div style={{ padding: '1.1rem 1.4rem 1.25rem', overflowY: 'auto' }}>
+        <div className="min-h-0 overflow-y-auto p-3 sm:p-5 sm:col-start-1 sm:row-start-2" style={{ padding: '1.1rem 1.4rem 1.25rem' }}>
           {/* Unified Toolbar */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.55rem', marginBottom: '.75rem' }}>
             <div role="group" aria-label="Time range" style={{ display: 'inline-flex', flexWrap: 'wrap', background: 'var(--bg-sunken)', borderRadius: 9, padding: 3, border: '1px solid var(--border-light)' }}>
@@ -833,6 +845,32 @@ function EconomyModalInner({
             <span>Press Esc to close · Use Share to export</span>
           </div>
         </div>
+        {sideOptions && sideOptions.length > 0 && (
+          <aside aria-label="Choose an index" className="max-h-36 overflow-y-auto border-t border-[var(--border-light)] bg-[var(--bg-sunken)] p-2.5 sm:col-start-2 sm:row-start-2 sm:max-h-none sm:border-l sm:border-t-0 sm:p-3">
+            <p className="eyebrow" style={{ margin: '.2rem .35rem .55rem' }}>Indices</p>
+            <div className="grid grid-cols-2 gap-1 sm:grid-cols-1">
+              {sideOptions.map(option => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={option.active}
+                  aria-label={`${option.label}: ${option.value} points, day change ${option.changePoints} points (${option.changePercent})`}
+                  title={`Day change: ${option.changePoints} points (${option.changePercent})`}
+                  onClick={() => onSelectSideOption?.(option.id)}
+                  className={`flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border px-2 py-2 text-left font-[inherit] text-[var(--text)] ${option.active ? 'border-[var(--accent)] bg-[var(--accent-light)]' : 'border-transparent bg-transparent'}`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <strong className="block truncate text-[.68rem]">{option.label}</strong>
+                    <span className="mt-0.5 block text-[.6rem] text-[var(--text-tertiary)]">{option.value}</span>
+                  </span>
+                  <span className={`mt-0.5 block shrink-0 whitespace-nowrap text-[.58rem] font-bold tabular-nums ${option.positive ? 'positive' : 'negative'}`}>
+                    {option.changePercent}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   )
@@ -842,11 +880,15 @@ export function EconomyModal({
   modal,
   imfSource,
   onClose,
+  sideOptions,
+  onSelectSideOption,
 }: {
   modal: EconomyModalData | null
   imfSource: string | null
   onClose: () => void
+  sideOptions?: EconomyModalSideOption[]
+  onSelectSideOption?: (id: string) => void
 }) {
   if (!modal) return null
-  return <EconomyModalInner key={`${modal.label}-${modal.rangeMode ?? 'annual'}`} modal={modal} imfSource={imfSource} onClose={onClose} />
+  return <EconomyModalInner key={`${modal.label}-${modal.rangeMode ?? 'annual'}`} modal={modal} imfSource={imfSource} onClose={onClose} sideOptions={sideOptions} onSelectSideOption={onSelectSideOption} />
 }

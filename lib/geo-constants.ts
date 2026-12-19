@@ -12,7 +12,7 @@ export const PROVINCES: ProvinceDef[] = [
   { name: 'Gandaki', slug: 'gandaki' },
   { name: 'Lumbini', slug: 'lumbini' },
   { name: 'Karnali', slug: 'karnali' },
-  { name: 'Sudurpashchim', slug: 'sudur-paschim' },
+  { name: 'Sudurpashchim', slug: 'sudurpashchim' },
 ]
 
 export type DistrictDef = { name: string; slug: string; province: string }

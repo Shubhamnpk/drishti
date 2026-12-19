@@ -21,6 +21,7 @@ export const PROVINCE_SLUG_TO_NAME: Record<string, string> = {
   lumbini: 'Lumbini',
   karnali: 'Karnali',
   'sudur-paschim': 'Sudurpashchim',
+  sudurpashchim: 'Sudurpashchim',
 }
 
 export const PROVINCE_NAME_TO_SLUG: Record<string, string> = Object.fromEntries(

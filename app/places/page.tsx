@@ -6,6 +6,7 @@ import { ArrowRight, MapPin, Search } from 'lucide-react'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
 import { fetchPlaceAreas, type PlaceAreas } from '@/lib/places'
 import { PROVINCE_INFO } from '@/lib/province-info'
+import { ProvinceMiniMap } from '@/components/province-mini-map'
 
 const nf = new Intl.NumberFormat('en-IN')
 
@@ -76,17 +77,22 @@ export default function PlacesPage() {
   return (
     <main className="content-wrap">
       <section className="districts-hero">
-        <p className="eyebrow">Explore Nepal</p>
-        <h1>Provinces, districts &amp; local units</h1>
-        <p className="lede">
-          The whole administrative map in one place: seven provinces, 77 districts and every local unit inside them.
-          Search by name or capital, filter to a province, then open any profile for census, weather, maps and places to visit.
-        </p>
-        <div className="districts-stats">
-          <span><strong>{PROVINCES.length}</strong> provinces</span>
-          <span><strong>{DISTRICTS.length}</strong> districts</span>
-          <span><strong>{LOCAL_UNITS.length}</strong> local units</span>
-          <Link href="/nepal" className="text-button">Full Nepal hierarchy <ArrowRight size={13} /></Link>
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_420px]">
+          <div>
+            <p className="eyebrow">Explore Nepal</p>
+            <h1>Provinces, districts &amp; local units</h1>
+            <p className="lede">
+              The whole administrative map in one place: seven provinces, 77 districts and every local unit inside them.
+              Search by name or capital, filter to a province, then open any profile for census, weather, maps and places to visit.
+            </p>
+            <div className="districts-stats">
+              <span><strong>{PROVINCES.length}</strong> provinces</span>
+              <span><strong>{DISTRICTS.length}</strong> districts</span>
+              <span><strong>{LOCAL_UNITS.length}</strong> local units</span>
+              <Link href="/nepal" className="text-button">Full Nepal hierarchy <ArrowRight size={13} /></Link>
+            </div>
+          </div>
+          <ProvinceMiniMap />
         </div>
       </section>
 

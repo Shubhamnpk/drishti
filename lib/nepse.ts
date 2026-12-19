@@ -25,12 +25,11 @@ const COMMON_HEADERS = {
 
 const MARKET_REVALIDATE_SECONDS = 300
 
-async function fetchJson<T>(url: string, revalidate = 3600): Promise<T | null> {
+async function fetchJson<T>(url: string, revalidate = 3600, forceRefresh = false): Promise<T | null> {
   try {
-    const res = await fetch(url, {
-      headers: COMMON_HEADERS,
-      next: { revalidate },
-    })
+    const res = await fetch(url, forceRefresh
+      ? { headers: COMMON_HEADERS, cache: 'no-store' }
+      : { headers: COMMON_HEADERS, next: { revalidate } })
     if (!res.ok) return null
     return res.json()
   } catch {
@@ -55,10 +54,10 @@ const MARKET_CACHE_MS = MARKET_REVALIDATE_SECONDS * 1000
 let stocksCache: { at: number; data: Promise<NepseStock[]> } | null = null
 let sectorMapCache: { at: number; data: Promise<Record<string, string>> } | null = null
 
-export async function fetchNepseStocks(): Promise<NepseStock[]> {
-  if (stocksCache && Date.now() - stocksCache.at < MARKET_CACHE_MS) return stocksCache.data
+export async function fetchNepseStocks(forceRefresh = false): Promise<NepseStock[]> {
+  if (!forceRefresh && stocksCache && Date.now() - stocksCache.at < MARKET_CACHE_MS) return stocksCache.data
   const data = (async (): Promise<NepseStock[]> => {
-    const raw = await fetchJson<Record<string, unknown>[]>(`${BASE_URL}/nepse_data.json`, MARKET_REVALIDATE_SECONDS)
+    const raw = await fetchJson<Record<string, unknown>[]>(`${BASE_URL}/nepse_data.json`, MARKET_REVALIDATE_SECONDS, forceRefresh)
     if (!raw) return []
     return raw.map((r: Record<string, unknown>) => {
       const ltp = Number(r.ltp ?? 0)
@@ -87,9 +86,9 @@ export async function fetchNepseStocks(): Promise<NepseStock[]> {
   return data
 }
 
-export async function fetchNepseMarketSummary(): Promise<NepseMarketSummary | null> {
+export async function fetchNepseMarketSummary(forceRefresh = false): Promise<NepseMarketSummary | null> {
   // Shape: [{detail: "Total Turnover Rs:", value: n}, ...] - NOT a keyed object.
-  const rows = await fetchJson<{ detail: string; value: number }[]>(`${BASE_URL}/market/summary.json`, MARKET_REVALIDATE_SECONDS)
+  const rows = await fetchJson<{ detail: string; value: number }[]>(`${BASE_URL}/market/summary.json`, MARKET_REVALIDATE_SECONDS, forceRefresh)
   if (!rows) return null
   const get = (key: string): number => {
     const hit = rows.find(r => r.detail.toLowerCase().includes(key))
@@ -107,8 +106,8 @@ export async function fetchNepseMarketSummary(): Promise<NepseMarketSummary | nu
 }
 
 /** Index series (NEPSE Index, Sensitive, Float…) with close/change/52W. 404-safe. */
-export async function fetchNepseIndices(): Promise<NepseIndex[]> {
-  const rows = await fetchJson<Record<string, unknown>[]>(`${BASE_URL}/market/indices.json`, MARKET_REVALIDATE_SECONDS)
+export async function fetchNepseIndices(forceRefresh = false): Promise<NepseIndex[]> {
+  const rows = await fetchJson<Record<string, unknown>[]>(`${BASE_URL}/market/indices.json`, MARKET_REVALIDATE_SECONDS, forceRefresh)
   if (!rows) return []
   return rows
     .filter(r => r.index)
@@ -137,16 +136,16 @@ export async function fetchNepseIndices(): Promise<NepseIndex[]> {
 }
 
 /** Headline NEPSE Index entry (close 2591.81 on 2026-10-12). */
-export async function fetchNepseIndex(): Promise<NepseIndex | null> {
-  const all = await fetchNepseIndices()
+export async function fetchNepseIndex(forceRefresh = false): Promise<NepseIndex | null> {
+  const all = await fetchNepseIndices(forceRefresh)
   return all.find(i => i.name.toLowerCase().includes('nepse index')) ?? all[0] ?? null
 }
 
 /** Symbol → NEPSE sector classification (16 groups, 583 symbols). */
-export async function fetchNepseSectorMap(): Promise<Record<string, string>> {
-  if (sectorMapCache && Date.now() - sectorMapCache.at < MARKET_CACHE_MS) return sectorMapCache.data
+export async function fetchNepseSectorMap(forceRefresh = false): Promise<Record<string, string>> {
+  if (!forceRefresh && sectorMapCache && Date.now() - sectorMapCache.at < MARKET_CACHE_MS) return sectorMapCache.data
   const data = (async (): Promise<Record<string, string>> => {
-    const groups = await fetchJson<Record<string, { symbol?: unknown }[]>>(`${BASE_URL}/other/sector_codes.json`)
+    const groups = await fetchJson<Record<string, { symbol?: unknown }[]>>(`${BASE_URL}/other/sector_codes.json`, 3600, forceRefresh)
     if (!groups) return {}
     const map: Record<string, string> = {}
     for (const [sector, rows] of Object.entries(groups)) {
@@ -181,8 +180,8 @@ export type NepseBroker = {
 }
 
 /** Broker turnover rankings from the YONepse mirror. */
-export async function fetchNepseTopBrokers(): Promise<NepseBroker[]> {
-  const payload = await fetchJson<Record<string, unknown>[] | { value?: Record<string, unknown>[] }>(`${BASE_URL}/other/brokers.json`, MARKET_REVALIDATE_SECONDS)
+export async function fetchNepseTopBrokers(forceRefresh = false): Promise<NepseBroker[]> {
+  const payload = await fetchJson<Record<string, unknown>[] | { value?: Record<string, unknown>[] }>(`${BASE_URL}/other/brokers.json`, MARKET_REVALIDATE_SECONDS, forceRefresh)
   const rows = Array.isArray(payload) ? payload : payload?.value ?? []
   return rows
     .filter(row => row.activeStatus === 'A')
@@ -223,8 +222,8 @@ export type NepseMarketDay = {
 }
 
 /** Daily turnover/volume/transactions, oldest first (mirror keeps ~234 sessions). */
-export async function fetchNepseMarketHistory(days = 40): Promise<NepseMarketDay[]> {
-  const rows = await fetchJson<Record<string, unknown>[]>(`${BASE_URL}/market/history.json`, MARKET_REVALIDATE_SECONDS)
+export async function fetchNepseMarketHistory(days = 40, forceRefresh = false): Promise<NepseMarketDay[]> {
+  const rows = await fetchJson<Record<string, unknown>[]>(`${BASE_URL}/market/history.json`, MARKET_REVALIDATE_SECONDS, forceRefresh)
   if (!rows) return []
   return rows.slice(0, days).map(r => ({
     date: String(r.businessDate ?? ''),
@@ -261,6 +260,29 @@ const INDEX_SERIES_BY_NAME: Record<string, string> = {
   'trading index': 'TRDIND',
 }
 
+/** All series published by the YONepse index history archive. */
+export const NEPSE_INDEX_SERIES_KEYS = [...new Set(Object.values(INDEX_SERIES_BY_NAME))]
+
+export const NEPSE_INDEX_LABEL_BY_SERIES_KEY: Record<string, string> = {
+  NEPSE: 'NEPSE Index',
+  SENSIND: 'Sensitive Index',
+  FLOATIND: 'Float Index',
+  SENSFLTIND: 'Sensitive Float Index',
+  BANKSUBIND: 'Banking Sub-Index',
+  DEVBANKIND: 'Development Bank Index',
+  FININD: 'Finance Index',
+  HOTELIND: 'Hotels and Tourism Index',
+  HYDPOWIND: 'Hydro Power Index',
+  INVIDX: 'Investment Index',
+  LIFINSIND: 'Life Insurance Index',
+  MANPROCIND: 'Manufacturing and Processing Index',
+  MICRFININD: 'Microfinance Index',
+  MUTUALIND: 'Mutual Fund Index',
+  NONLIFIND: 'Non-Life Insurance Index',
+  OTHERSIND: 'Others Index',
+  TRDIND: 'Trading Index',
+}
+
 /** Map a live index name ("Sensitive Float Index") to its archive series key. */
 export function indexSeriesKey(name: string): string | null {
   return INDEX_SERIES_BY_NAME[name.trim().toLowerCase()] ?? null
@@ -270,29 +292,29 @@ const INDEX_SHARD_TTL_MS = 6 * 60 * 60 * 1000
 let indexManifestCache: { at: number; data: Promise<{ availableMonths?: string[] } | null> } | null = null
 const indexShardCache = new Map<string, { at: number; data: Promise<IndexShard | null> }>()
 
-function indexManifest() {
-  if (indexManifestCache && Date.now() - indexManifestCache.at < INDEX_SHARD_TTL_MS) return indexManifestCache.data
-  const data = fetchJson<{ availableMonths?: string[] }>(`${BASE_URL}/indices/manifest.json`)
+function indexManifest(forceRefresh = false) {
+  if (!forceRefresh && indexManifestCache && Date.now() - indexManifestCache.at < INDEX_SHARD_TTL_MS) return indexManifestCache.data
+  const data = fetchJson<{ availableMonths?: string[] }>(`${BASE_URL}/indices/manifest.json`, 3600, forceRefresh)
   indexManifestCache = { at: Date.now(), data }
   return data
 }
 
-function indexShard(month: string) {
+function indexShard(month: string, forceRefresh = false) {
   const hit = indexShardCache.get(month)
-  if (hit && Date.now() - hit.at < INDEX_SHARD_TTL_MS) return hit.data
-  const data = fetchJson<IndexShard>(`${BASE_URL}/indices/monthly/${month}.json`)
+  if (!forceRefresh && hit && Date.now() - hit.at < INDEX_SHARD_TTL_MS) return hit.data
+  const data = fetchJson<IndexShard>(`${BASE_URL}/indices/monthly/${month}.json`, 3600, forceRefresh)
   indexShardCache.set(month, { at: Date.now(), data })
   return data
 }
 
 /** Daily closes for several archive series in one pass over the monthly shards. */
-export async function fetchNepseIndexHistories(monthsBack = 12, seriesKeys = ['NEPSE']): Promise<Record<string, NepseIndexPoint[]>> {
+export async function fetchNepseIndexHistories(monthsBack = 12, seriesKeys = ['NEPSE'], forceRefresh = false): Promise<Record<string, NepseIndexPoint[]>> {
   try {
-    const man = await indexManifest()
+    const man = await indexManifest(forceRefresh)
     const months = (man?.availableMonths ?? []).slice(-monthsBack)
     const shards: IndexShard[] = []
     for (let start = 0; start < months.length; start += 24) {
-      const loaded = await Promise.all(months.slice(start, start + 24).map(indexShard))
+      const loaded = await Promise.all(months.slice(start, start + 24).map(month => indexShard(month, forceRefresh)))
       for (const shard of loaded) if (shard) shards.push(shard)
     }
     const out: Record<string, NepseIndexPoint[]> = {}
@@ -315,14 +337,14 @@ export async function fetchNepseIndexHistories(monthsBack = 12, seriesKeys = ['N
 }
 
 /** Daily closes for one archive series (NEPSE, SENSIND, …). */
-export async function fetchNepseIndexSeries(seriesKey = 'NEPSE', monthsBack = 12): Promise<NepseIndexPoint[]> {
-  const histories = await fetchNepseIndexHistories(monthsBack, [seriesKey])
+export async function fetchNepseIndexSeries(seriesKey = 'NEPSE', monthsBack = 12, forceRefresh = false): Promise<NepseIndexPoint[]> {
+  const histories = await fetchNepseIndexHistories(monthsBack, [seriesKey], forceRefresh)
   return histories[seriesKey] ?? []
 }
 
 /** Daily NEPSE Index closes — kept for existing callers. */
-export async function fetchNepseIndexHistory(monthsBack = 12): Promise<NepseIndexPoint[]> {
-  return fetchNepseIndexSeries('NEPSE', monthsBack)
+export async function fetchNepseIndexHistory(monthsBack = 12, forceRefresh = false): Promise<NepseIndexPoint[]> {
+  return fetchNepseIndexSeries('NEPSE', monthsBack, forceRefresh)
 }
 
 export type NepseMarketStatus = {
@@ -332,8 +354,8 @@ export type NepseMarketStatus = {
 }
 
 /** Trading-day open/closed flag (same mirror, static JSON, keyless). */
-export async function fetchNepseMarketStatus(): Promise<NepseMarketStatus | null> {
-  return fetchJson<NepseMarketStatus>(`${BASE_URL}/market/status.json`, MARKET_REVALIDATE_SECONDS)
+export async function fetchNepseMarketStatus(forceRefresh = false): Promise<NepseMarketStatus | null> {
+  return fetchJson<NepseMarketStatus>(`${BASE_URL}/market/status.json`, MARKET_REVALIDATE_SECONDS, forceRefresh)
 }
 
 export type NepseUpcomingIpo = {
@@ -346,8 +368,8 @@ export type NepseUpcomingIpo = {
 }
 
 /** IPO pipeline (project-affected locals + general) - same mirror, keyless. */
-export async function fetchUpcomingIpos(): Promise<NepseUpcomingIpo[]> {
-  const data = await fetchJson<NepseUpcomingIpo[]>(`${BASE_URL}/ipo/upcoming.json`)
+export async function fetchUpcomingIpos(forceRefresh = false): Promise<NepseUpcomingIpo[]> {
+  const data = await fetchJson<NepseUpcomingIpo[]>(`${BASE_URL}/ipo/upcoming.json`, 3600, forceRefresh)
   return data ?? []
 }
 
@@ -564,10 +586,12 @@ export async function fetchNepseSectorPerformance(symbols: string[], monthsBack 
 }
 
 /** Dividend announcements (bonus + cash) from the mirror's 2,500-record history. */
-export async function fetchNepseDividendHistory(): Promise<NepseDividendRecord[]> {
-  if (!dividendCache) {
+export async function fetchNepseDividendHistory(forceRefresh = false): Promise<NepseDividendRecord[]> {
+  if (forceRefresh || !dividendCache) {
     dividendCache = fetchJson<{ symbols?: unknown[]; columns?: unknown[]; records?: unknown[][] }>(
       `${BASE_URL}/dividend/history.json`,
+      3600,
+      forceRefresh,
     ).then(data => {
       const symbols = (data?.symbols ?? []).map(String)
       const columns = (data?.columns ?? []).map(String)
@@ -594,9 +618,9 @@ export async function fetchNepseDividendHistory(): Promise<NepseDividendRecord[]
 }
 
 /** Company disclosures: board changes, AGMs, book closures and price-sensitive notices. */
-export async function fetchNepseDisclosures(): Promise<NepseDisclosure[]> {
-  if (!disclosureCache) {
-    disclosureCache = fetchJson<Record<string, unknown>[]>(`${BASE_URL}/notify/disclosures.json`).then(rows =>
+export async function fetchNepseDisclosures(forceRefresh = false): Promise<NepseDisclosure[]> {
+  if (forceRefresh || !disclosureCache) {
+    disclosureCache = fetchJson<Record<string, unknown>[]>(`${BASE_URL}/notify/disclosures.json`, 3600, forceRefresh).then(rows =>
       (rows ?? [])
         .filter(row => row.title)
         .map(row => {
@@ -1061,10 +1085,10 @@ export async function fetchNepseFloorSheetPage(query: {
   }
 }
 
-export async function fetchNepseTopStocks(): Promise<{ topGainers: NepseStock[]; topLosers: NepseStock[] } | null> {
+export async function fetchNepseTopStocks(forceRefresh = false): Promise<{ topGainers: NepseStock[]; topLosers: NepseStock[] } | null> {
   // Shape: {top_gainer: [...], top_loser: [...], top_turnover, top_trade, top_transaction}
   // rows: {symbol, ltp, cp, pointChange, percentageChange, securityName}
-  const raw = await fetchJson<Record<string, Record<string, unknown>[]>>(`${BASE_URL}/market/top_stocks.json`, MARKET_REVALIDATE_SECONDS)
+  const raw = await fetchJson<Record<string, Record<string, unknown>[]>>(`${BASE_URL}/market/top_stocks.json`, MARKET_REVALIDATE_SECONDS, forceRefresh)
   if (!raw) return null
   const mapRow = (r: Record<string, unknown>): NepseStock => ({
     symbol: String(r.symbol ?? ''),
@@ -1149,11 +1173,11 @@ export async function fetchNepseCompanyFinancials(): Promise<NepseCompanyFinanci
   return finCache
 }
 
-export async function fetchNepseData(): Promise<NepseData> {
+export async function fetchNepseData(forceRefresh = false): Promise<NepseData> {
   const [stocks, market, topStocks] = await Promise.all([
-    fetchNepseStocks(),
-    fetchNepseMarketSummary(),
-    fetchNepseTopStocks(),
+    fetchNepseStocks(forceRefresh),
+    fetchNepseMarketSummary(forceRefresh),
+    fetchNepseTopStocks(forceRefresh),
   ])
 
   return {
