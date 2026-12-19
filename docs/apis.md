@@ -11,6 +11,12 @@ Conventions across all clients (`lib/*.ts`):
 - Fail-soft: `!res.ok` or throw → `[]` / `null`. UI guards `.length` and renders `N/A` or hides the element — never a crash, never a zero masquerading as data
 - No secrets, no `.env` entries. If a source ever needs a key, add it here first
 
+## Women’s perceived safety snapshot (`lib/women-safety-facts.ts`)
+
+- Source: National Statistics Office of Nepal + UNICEF, Nepal Multiple Indicator Cluster Survey 2024–25, Table PR.6.1W.S (women aged 15–49). The map shows the province estimate for women who feel safe walking alone in their neighbourhood after dark.
+- This is a survey perception measure, not a composite women’s safety index or a measure of reported crime. It is available at province level only. Values are bundled from the published report and should retain that label and age range.
+- Official report: `https://www.unicef.org/nepal/media/28566/file/Final_Nepal%20Multiple%20Indicator%20Cluster%20Survey%202024-25.pdf.pdf#page=303`.
+
 ---
 
 ## 1. World Bank Open Data — 36 indicators (`lib/api.ts: fetchWb`)

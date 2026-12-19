@@ -35,6 +35,7 @@ import { districtFacts } from '@/lib/district-facts'
 import { districtVital } from '@/lib/district-vital'
 import { policeFacts, type PoliceYearFacts } from '@/lib/police-facts'
 import { policeCrimeCases, POLICE_CRIME_YEARS } from '@/lib/police-crime-facts'
+import { womenFeelSafeWalkingAfterDark } from '@/lib/women-safety-facts'
 import { nsoDetail } from '@/lib/nso-detail'
 import { palikaFact } from '@/lib/palika-facts'
 import { useTheme } from '@/components/theme-provider'
@@ -286,7 +287,28 @@ const policeValue = (pick: (y: PoliceYearFacts) => number | null) =>
     const y = p.byYear[year] ?? p.byYear[p.latest]
     return y ? pick(y) : null
   }
-const DATA_FOLDERS: { id: string; title: string; sub: string; years: string[]; metrics: DataMetric[]; sourceHref?: string }[] = [
+const DATA_FOLDERS: { id: string; title: string; sub: string; years: string[]; metrics: DataMetric[]; sourceHref?: string; sourceLabel?: string }[] = [
+  {
+    id: 'women-safety',
+    title: 'Women’s safety',
+    sub: 'NSO + UNICEF survey estimate, women aged 15–49. Perceived safety, not a composite index.',
+    sourceHref: 'https://www.unicef.org/nepal/media/28566/file/Final_Nepal%20Multiple%20Indicator%20Cluster%20Survey%202024-25.pdf.pdf#page=303',
+    sourceLabel: 'Nepal MICS 2024–25, Table PR.6.1W.S ↗',
+    years: ['2024–25'],
+    metrics: [
+      {
+        id: 'women-feel-safe-after-dark',
+        label: 'Feel safe walking alone after dark',
+        unit: '% of women aged 15–49',
+        level: 'province',
+        log: false,
+        polarity: 'good',
+        keywords: 'women female girls safety security index feeling perception neighbourhood night dark MICS survey',
+        valueFor: (name) => womenFeelSafeWalkingAfterDark(name),
+        format: v => `${v.toFixed(1)}% of women aged 15–49`,
+      },
+    ],
+  },
   {
     id: 'census',
     title: 'Census',
@@ -403,6 +425,7 @@ const DATA_FOLDERS: { id: string; title: string; sub: string; years: string[]; m
     title: 'Police crime registrations',
     sub: 'Nepal Police CID; FY 2079/80–2080/81; Bagmati includes Kathmandu Valley',
     sourceHref: 'https://cid.nepalpolice.gov.np/media/filer_public/79/d1/79d1a25d-4a13-4444-9c22-98f079bfc9b2/cid_magazine_2082.pdf#page=33',
+    sourceLabel: 'Nepal Police CID Magazine 2082, p. 19 ↗',
     years: [...POLICE_CRIME_YEARS],
     metrics: [
       {
@@ -5348,7 +5371,7 @@ export function NationalMap() {
                       )}
                       {open && folder.sourceHref && (
                         <a href={folder.sourceHref} target="_blank" rel="noreferrer" style={{ display: 'inline-block', margin: '0 0 .25rem 1rem', fontSize: '.56rem', color: 'var(--accent)' }}>
-                          Source: Nepal Police CID Magazine 2082, p. 19 ↗
+                          Source: {folder.sourceLabel ?? 'Open source ↗'}
                         </a>
                       )}
                       {open && (
