@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Coins, Droplet, Droplets, Flame, FlaskConical, Fuel, Gem, Maximize2 } from 'lucide-react'
 import { LineChart } from '@/components/charts'
 import { formatNprExact } from '@/lib/currency'
+import { cutoffIsoDate, fmtIsoShort } from '@/lib/date-series'
 import type { WbDataPoint } from '@/lib/api'
 import type { CommodityPrices, PricePoint } from '@/lib/commodity-prices'
 
@@ -46,8 +47,6 @@ const COMMODITIES: CommodityMeta[] = [
   { key: 'lpg', label: 'LPG', unit: 'per cylinder', color: '#16a34a', icon: Flame, isFuel: true, sourceName: 'Nepal Oil Corporation (NOC)', sourceUrl: 'https://noc.org.np' },
 ]
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
 function seriesFor(prices: CommodityPrices, key: PriceKey): PricePoint[] {
   if (key === 'gold') return prices.metals.gold
   if (key === 'acidGold') return prices.metals.acidGold ?? []
@@ -64,19 +63,8 @@ function kathmanduTodayIso(): string {
   }).format(new Date())
 }
 
-function shortDate(iso: string, includeYear = false): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
-  if (!match) return iso
-  const base = `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]}`
-  return includeYear ? `${base} '${match[1].slice(2)}` : base
-}
-
-function shiftIsoDays(iso: string, days: number): string {
-  const date = new Date(`${iso}T00:00:00Z`)
-  if (Number.isNaN(date.getTime())) return iso
-  date.setUTCDate(date.getUTCDate() - days)
-  return date.toISOString().slice(0, 10)
-}
+const shortDate = (iso: string, includeYear = false): string => fmtIsoShort(iso, includeYear)
+const shiftIsoDays = (iso: string, days: number): string => cutoffIsoDate(iso, days) || iso
 
 /** Build strictly the trailing 1-month (30-day) sparkline for each card. */
 function oneMonthPreview(series: PricePoint[], isFuel: boolean): PricePoint[] {

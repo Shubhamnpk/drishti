@@ -7,6 +7,7 @@ import { DataTable, useTableSort, type DataTableColumn } from '@/components/data
 import { LineChart } from '@/components/charts'
 import { sortRows, type SortKind } from '@/lib/table-sort'
 import { formatNpr, formatNum } from '@/lib/currency'
+import { cutoffIsoDate } from '@/lib/date-series'
 import { fundMonthMove, type FundManagerDetail, type FundScheme } from '@/lib/mutual-funds'
 
 type SortKey = 'scheme' | 'type' | 'nav' | 'monthly' | 'move' | 'size'
@@ -52,13 +53,7 @@ function shortDate(value: string): string {
   return `${Number(match[3])}/${Number(match[2])}`
 }
 
-function cutoff(latest: string, days: number): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(latest)
-  if (!match) return latest
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
-  date.setUTCDate(date.getUTCDate() - days)
-  return date.toISOString().slice(0, 10)
-}
+const cutoff = (latest: string, days: number): string => cutoffIsoDate(latest, days) || latest
 
 function schemeHref(scheme: FundScheme): string {
   return scheme.fundType === 'open_end' ? `/market/open-end-funds/${scheme.symbol}` : `/market/${scheme.symbol}`

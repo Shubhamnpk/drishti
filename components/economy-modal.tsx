@@ -1,14 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import { ArrowDownRight, ArrowUpRight, Check, Copy, Download, Image, Share2, Table2, X } from 'lucide-react'
 import { BarChart, LineChart } from '@/components/charts'
 import { exportChartCard } from '@/lib/chart-export'
 import { formatNum, formatUsd } from '@/lib/currency'
+import { cutoffIsoDate, fmtIsoDate, fmtIsoShort } from '@/lib/date-series'
 import { SITE_URL } from '@/lib/site'
 import type { WbDataPoint } from '@/lib/api'
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const RANGE_OPTIONS = [
   { key: '2', label: '2Y' },
@@ -80,20 +80,11 @@ function kathmanduTodayIso(): string {
   }).format(new Date())
 }
 
-function shiftIsoDays(iso: string, days: number): string {
-  const date = new Date(`${iso}T00:00:00Z`)
-  if (Number.isNaN(date.getTime())) return iso
-  date.setUTCDate(date.getUTCDate() - days)
-  return date.toISOString().slice(0, 10)
-}
+const shiftIsoDays = (iso: string, days: number): string => cutoffIsoDate(iso, days) || iso
 
 function formatIsoDate(iso?: string, includeYear = true, shortYear = false): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  if (!match) return iso ?? ''
-  const day = Number(match[3])
-  const month = MONTHS[Number(match[2]) - 1]
-  if (!includeYear) return `${day} ${month}`
-  return shortYear ? `${day} ${month} '${match[1].slice(2)}` : `${day} ${month} ${match[1]}`
+  if (!includeYear) return fmtIsoShort(iso, false)
+  return shortYear ? fmtIsoShort(iso, true) : fmtIsoDate(iso)
 }
 
 function periodRangeData(
@@ -202,20 +193,10 @@ function EconomyModalInner({
   const chartRef = useRef<HTMLDivElement>(null)
   const exportMenuRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (exportMenuOpen) setExportMenuOpen(false)
-      else onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [exportMenuOpen, onClose])
+  useEscapeScrollLock(true, () => {
+    if (exportMenuOpen) setExportMenuOpen(false)
+    else onClose()
+  })
 
   useEffect(() => {
     if (!exportMenuOpen) return

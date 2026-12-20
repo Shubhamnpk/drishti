@@ -106,7 +106,7 @@ export default function PlacesPage() {
             onChange={e => setQuery(e.target.value)}
           />
         </label>
-        <div className="districts-chips">
+        <div className="chip-list districts-chips">
           <button type="button" className={!province ? 'is-active' : ''} onClick={() => setProvince(null)}>All</button>
           {PROVINCES.map(p => (
             <button key={p.slug} type="button" className={province === p.name ? 'is-active' : ''} onClick={() => setProvince(p.name)}>

@@ -1,13 +1,7 @@
-'use client'
-
 import { partyShort, partySlugForLabel, type Leader } from '@/lib/leadership'
 import { partyBranding } from '@/lib/party-branding'
-import {
-  allocateCounts,
-  MAX_HEMICYCLE_DOTS,
-  ParliamentHemicycle,
-  type DotGroup,
-} from '@/components/parliament-hemicycle'
+import { allocateCounts, MAX_HEMICYCLE_DOTS, type DotGroup } from '@/lib/hemicycle'
+import { ParliamentHemicycle } from '@/components/parliament-hemicycle'
 
 /** Leaders grouped by party, biggest first, with dot counts capped at MAX_HEMICYCLE_DOTS. */
 function dotGroups(leaders: Leader[]): DotGroup[] {

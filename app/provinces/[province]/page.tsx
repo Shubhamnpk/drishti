@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeft, ArrowRight, BookOpen, Building2, ChevronDown, Cloud, Compass, ExternalLink, GraduationCap, Home,
+  ArrowLeft, ArrowRight, Building2, ChevronDown, Compass, GraduationCap, Home,
   MapPin, Maximize2, Mountain, Users,
 } from 'lucide-react'
 import { DISTRICTS, LOCAL_UNITS } from '@/lib/geo-constants'
@@ -22,8 +22,8 @@ import {
   fetchClimateSummary, fetchCurrentPm25, fetchCurrentWeather,
   type ClimateSummary, type CurrentWeather,
 } from '@/lib/meteo'
-import { pm25Band, skyKind } from '@/lib/condition'
-import { WeatherIcon } from '@/components/weather-icon'
+import { pm25Band } from '@/lib/condition'
+import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
 import { AgeStructurePanel } from '@/components/age-structure-panel'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
@@ -375,62 +375,29 @@ export default function ProvincePage() {
       )}
 
       <div className="place-two">
-        <section className="panel place-about">
-          <div className="panel-head"><h3><BookOpen size={16} /> About {province.name}</h3></div>
-          {wiki ? (
-            <>
-              <p className="place-body">{wiki.extract}</p>
-              <a href={wiki.url} target="_blank" rel="noreferrer" className="text-button">Read on Wikipedia <ExternalLink size={13} /></a>
-            </>
-          ) : (
-            <p className="muted">{loading ? 'Loading summary…' : 'No Wikipedia summary available for this province.'}</p>
+        <PlaceAboutPanel
+          title={`About ${province.name}`}
+          wiki={wiki}
+          emptyText={loading ? 'Loading summary…' : 'No Wikipedia summary available for this province.'}
+        />
+        <PlaceWeatherPanel
+          title="Capital weather"
+          subtitle={info?.capital}
+          weather={weather}
+          condition={condition}
+          pm25={pm}
+          pmBand={pmBand}
+          daily={daily}
+          emptyText={loading ? 'Loading weather…' : 'Weather unavailable right now.'}
+        >
+          {climate && (
+            <div className="climate-strip">
+              <div><span>12-month mean</span><strong>{climate.meanTemp != null ? `${climate.meanTemp.toFixed(1)}°C` : 'N/A'}</strong></div>
+              <div><span>12-month rainfall</span><strong>{climate.totalPrecip != null ? `${nf.format(Math.round(climate.totalPrecip))} mm` : 'N/A'}</strong></div>
+              <div><span>Rain days</span><strong>{climate.rainDays != null ? climate.rainDays : 'N/A'}</strong></div>
+            </div>
           )}
-        </section>
-
-        <section className="panel place-weather">
-          <div className="panel-head">
-            <h3><Cloud size={16} /> Capital weather</h3>
-            {info && <span className="muted">{info.capital}</span>}
-          </div>
-          {weather ? (
-            <>
-              <div className="place-wx-now">
-                <span className="wx-halo"><WeatherIcon kind={skyKind(condition)} size={42} /></span>
-                <div>
-                  <strong>{weather.temperature_2m != null ? `${Math.round(weather.temperature_2m)}°C` : 'N/A'}</strong>
-                  <span>{condition}</span>
-                  <small>
-                    {weather.relative_humidity_2m != null ? `${Math.round(weather.relative_humidity_2m)}% humidity` : ''}
-                    {pm != null ? ` · PM2.5 ${pm.toFixed(1)} µg/m³` : ''}
-                  </small>
-                </div>
-                {pmBand && <span className={`status-badge ${pmBand.cls}`}><span className="status-dot" />{pmBand.label}</span>}
-              </div>
-              {daily.length > 0 && (
-                <div className="forecast-row">
-                  {daily.map((day, index) => (
-                    <div key={day.date} className="forecast-day">
-                      <span>{index === 0 ? 'Today' : new Date(day.date).toLocaleDateString('en-GB', { weekday: 'short' })}</span>
-                      <WeatherIcon kind={skyKind(wmoText(day.code))} size={26} />
-                      <b>{day.max != null ? `${Math.round(day.max)}°` : 'N/A'}</b>
-                      <small>{day.min != null ? `${Math.round(day.min)}°` : 'N/A'}</small>
-                      {day.rainChance != null && <small>{day.rainChance}% rain</small>}
-                    </div>
-                  ))}
-                </div>
-              )}
-              {climate && (
-                <div className="climate-strip">
-                  <div><span>12-month mean</span><strong>{climate.meanTemp != null ? `${climate.meanTemp.toFixed(1)}°C` : 'N/A'}</strong></div>
-                  <div><span>12-month rainfall</span><strong>{climate.totalPrecip != null ? `${nf.format(Math.round(climate.totalPrecip))} mm` : 'N/A'}</strong></div>
-                  <div><span>Rain days</span><strong>{climate.rainDays != null ? climate.rainDays : 'N/A'}</strong></div>
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="muted">{loading ? 'Loading weather…' : 'Weather unavailable right now.'}</p>
-          )}
-        </section>
+        </PlaceWeatherPanel>
       </div>
 
       <AgeStructurePanel

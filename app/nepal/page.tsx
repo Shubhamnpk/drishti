@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import {
-  ArrowLeft, ArrowRight, BookOpen, Building2, CalendarDays, ChartLine, ChevronDown, Cloud, Compass,
+  ArrowLeft, ArrowRight, Building2, CalendarDays, ChartLine, ChevronDown, Compass,
   Construction, Database, ExternalLink, FileText, GraduationCap, HeartPulse, Home, Landmark, Leaf,
   Map as MapIcon, MapPin, Maximize2, Mountain, Newspaper, ScrollText, TrendingUp, TriangleAlert, Users,
   Shield,
@@ -18,8 +18,8 @@ import { NepalMinisters } from '@/components/nepal-ministers'
 import { partyBranding } from '@/lib/party-branding'
 import { fetchWhoNpl, WHO_CODES } from '@/lib/who'
 import { fetchCurrentPm25, fetchCurrentWeather, NEPAL_DISTRICT_CENTERS } from '@/lib/meteo'
-import { pm25Band, skyKind } from '@/lib/condition'
-import { WeatherIcon } from '@/components/weather-icon'
+import { pm25Band } from '@/lib/condition'
+import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { NepalTallyChips } from '@/components/nepal-tally-chips'
 import { NepalMap } from '@/components/nepal-map-lazy'
@@ -233,55 +233,17 @@ export default async function NepalPage() {
       </section>
 
       <div className="place-two">
-        <section className="panel place-about">
-          <div className="panel-head"><h3><BookOpen size={16} /> About Nepal</h3></div>
-          {wiki ? (
-            <>
-              <p className="place-body">{wiki.extract}</p>
-              <a href={wiki.url} target="_blank" rel="noreferrer" className="text-button">Read on Wikipedia <ExternalLink size={13} /></a>
-            </>
-          ) : (
-            <p className="muted">No Wikipedia summary available right now.</p>
-          )}
-        </section>
-
-        <section className="panel place-weather">
-          <div className="panel-head">
-            <h3><Cloud size={16} /> Capital weather</h3>
-            <span className="muted">Kathmandu</span>
-          </div>
-          {weather ? (
-            <>
-              <div className="place-wx-now">
-                <span className="wx-halo"><WeatherIcon kind={skyKind(condition)} size={42} /></span>
-                <div>
-                  <strong>{weather.temperature_2m != null ? `${Math.round(weather.temperature_2m)}°C` : 'N/A'}</strong>
-                  <span>{condition}</span>
-                  <small>
-                    {weather.relative_humidity_2m != null ? `${Math.round(weather.relative_humidity_2m)}% humidity` : ''}
-                    {pm25 != null ? ` · PM2.5 ${pm25.toFixed(1)} µg/m³` : ''}
-                  </small>
-                </div>
-                {pmBand && <span className={`status-badge ${pmBand.cls}`}><span className="status-dot" />{pmBand.label}</span>}
-              </div>
-              {daily.length > 0 && (
-                <div className="forecast-row">
-                  {daily.map((day, index) => (
-                    <div key={day.date} className="forecast-day">
-                      <span>{index === 0 ? 'Today' : new Date(day.date).toLocaleDateString('en-GB', { weekday: 'short' })}</span>
-                      <WeatherIcon kind={skyKind(wmoText(day.code))} size={26} />
-                      <b>{day.max != null ? `${Math.round(day.max)}°` : 'N/A'}</b>
-                      <small>{day.min != null ? `${Math.round(day.min)}°` : 'N/A'}</small>
-                      {day.rainChance != null && <small>{day.rainChance}% rain</small>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="muted">Weather unavailable right now.</p>
-          )}
-        </section>
+        <PlaceAboutPanel title="About Nepal" wiki={wiki} emptyText="No Wikipedia summary available right now." />
+        <PlaceWeatherPanel
+          title="Capital weather"
+          subtitle="Kathmandu"
+          weather={weather}
+          condition={condition}
+          pm25={pm25}
+          pmBand={pmBand}
+          daily={daily}
+          emptyText="Weather unavailable right now."
+        />
       </div>
 
       {/* Head of State + Head of Government, side by side, with a simple organogram */}

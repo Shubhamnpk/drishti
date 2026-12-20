@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Activity, ArrowLeft, ArrowRight, ArrowUpRight, Clock, Landmark, Layers, ReceiptText, Search } from 'lucide-react'
 import { TableShell } from '@/components/data-table'
 import { formatNpr, formatNum } from '@/lib/currency'
+import { fmtIsoDate } from '@/lib/date-series'
 import type { NepseBroker, NepseFloorSheetOverview, NepseFloorSheetPage } from '@/lib/nepse'
 
 type Filters = { symbol: string; broker: number; minAmount: number; sort: string }
@@ -12,8 +13,6 @@ type Props = {
   brokers: NepseBroker[]
   filters: Filters
 }
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const MIN_AMOUNTS = [
   { value: 0, label: 'Any size' },
@@ -29,10 +28,7 @@ const SORTS = [
   { value: 'qty', label: 'Largest quantity first' },
 ]
 
-function fmtDate(iso?: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}` : (iso ?? '')
-}
+const fmtDate = (iso?: string) => fmtIsoDate(iso)
 
 function hrefFor(filters: Filters, overrides: Record<string, string | number | undefined> = {}): string {
   const params = new URLSearchParams()

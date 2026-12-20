@@ -54,7 +54,7 @@ export function ProcurementPublisherLeaderboard({
                   <Link href={`/procurement/agencies/${publisher.slug}`} title={`Open ${publisher.name} agency profile`}>{publisher.name}</Link>
                   <span>{publisher.count.toLocaleString()} {publisher.count === 1 ? 'notice' : 'notices'}</span>
                 </div>
-                <span className="procurement-publisher-track" aria-hidden="true">
+                <span className="progress-track procurement-publisher-track" aria-hidden="true">
                   <span style={{ width: `${Math.max(3, (publisher.count / maxCount) * 100)}%` }} />
                 </span>
               </div>

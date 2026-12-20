@@ -81,7 +81,7 @@ export function PartyCard({ group, max }: { group: PartyGroup; max: number }) {
       <span className="party-card-bar" aria-hidden="true">
         <i style={{ width: `${width}%`, background: branding.color }} />
       </span>
-      <span className="party-card-meta">
+      <span className="chip-list party-card-meta">
         {TIER_ORDER.filter(tier => counts[tier] > 0).map(tier => (
           <span key={tier} className="party-chip">
             {TIER_SHORT[tier]} <b>{nf.format(counts[tier])}</b>

@@ -203,7 +203,7 @@ export default function ProjectsPage() {
                   <p className="project-card-location">{p.location}{p.province && p.province !== 'National' ? ', ' + p.province : ''}</p>
                   <div className="project-progress">
                     <div><span>Reported progress</span><strong>{p.progress == null ? 'Not reported' : p.progress + '%'}</strong></div>
-                    {p.progress != null && <div className="project-progress-track"><span style={{ width: Math.min(100, Math.max(0, p.progress)) + '%' }} /></div>}
+                    {p.progress != null && <div className="progress-track project-progress-track"><span style={{ width: Math.min(100, Math.max(0, p.progress)) + '%' }} /></div>}
                   </div>
                   <div className="project-card-metrics">
                     <div><span>Approved budget</span><strong>{formatNprText(p.budget)}</strong></div>

@@ -5,9 +5,8 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowUpRight, Info, PieChart, TrendingDown, TrendingUp } from 'lucide-react'
 import { LineChart } from '@/components/charts'
 import { formatNpr, formatNum } from '@/lib/currency'
+import { cutoffIsoDate, fmtIsoDate, fmtIsoShort } from '@/lib/date-series'
 import type { FundHolding, FundNavPoint, FundReturns, OpenEndFund } from '@/lib/mutual-funds'
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const RANGES = [
   { key: '1M', days: 30 },
@@ -19,18 +18,8 @@ const RANGES = [
 
 type RangeKey = typeof RANGES[number]['key']
 
-function fmtDate(value: string | null | undefined): string {
-  if (!value) return 'N/A'
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
-  if (!match) return value
-  return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}`
-}
-
-function shortDate(value: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
-  if (!match) return value
-  return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} '${match[1].slice(2)}`
-}
+const fmtDate = (value: string | null | undefined) => fmtIsoDate(value, 'N/A')
+const shortDate = (value: string) => fmtIsoShort(value, true)
 
 function signed(value: number, digits = 2): string {
   return `${value > 0 ? '+' : ''}${value.toFixed(digits)}`
@@ -41,13 +30,7 @@ function tone(value: number | null): string {
   return value > 0 ? 'positive' : 'negative'
 }
 
-function cutoff(latest: string, days: number): string | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(latest)
-  if (!match) return null
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
-  date.setUTCDate(date.getUTCDate() - days)
-  return date.toISOString().slice(0, 10)
-}
+const cutoff = (latest: string, days: number): string | null => cutoffIsoDate(latest, days) || null
 
 function pillStyle(active: boolean): CSSProperties {
   return {

@@ -22,6 +22,7 @@ import {
   type WbDataPoint,
 } from '@/lib/api'
 import { formatNpr, formatNprRate, formatFxPair, formatNum, formatUsd, NPR_SYMBOL, USD_SYMBOL } from '@/lib/currency'
+import { fmtIsoDate } from '@/lib/date-series'
 import { getNrbUsdRate } from '@/lib/nrb'
 import type { NepseMarketPulse } from '@/lib/types'
 
@@ -49,12 +50,7 @@ function pickPrev(arr: WbDataPoint[], year: string): WbDataPoint | null {
   return arr.find(d => d.year === String(Number(year) - 1) && d.value != null) ?? null
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-function formatSessionDate(iso?: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}` : (iso ?? '')
-}
+const formatSessionDate = (iso?: string) => fmtIsoDate(iso)
 
 function signed(n: number, digits = 2): string {
   return `${n >= 0 ? '+' : ''}${n.toFixed(digits)}`

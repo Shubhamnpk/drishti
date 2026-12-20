@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect } from 'react'
 import { ChevronRight, FileText, X } from 'lucide-react'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 
 export type PickerDocument = {
   url: string
@@ -19,19 +19,7 @@ type DocumentPickerModalProps = {
 
 /** Shown only when a filing carries more than one PDF. Picks one to open. */
 export function DocumentPickerModal({ open, onClose, title, documents, onSelect }: DocumentPickerModalProps) {
-  useEffect(() => {
-    if (!open) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [open, onClose])
+  useEscapeScrollLock(open, onClose)
 
   if (!open) return null
 

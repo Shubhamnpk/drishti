@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Activity, ArrowUpRight, Banknote, Flame, HandCoins, MapPin, PhoneCall, ShieldCheck, Wind, Waves } from 'lucide-react'
 import { BarChart, LineChart, ProgressRing } from '@/components/charts'
 import { formatNpr, formatNum } from '@/lib/currency'
+import { fmtIsoDate } from '@/lib/date-series'
 import {
   fetchBipadBudgetActivities, fetchBipadFiscalYears, fetchBipadGeo, fetchBipadHazards,
   fetchBipadIncidentProfile, fetchBipadIncidentRelief, fetchBipadIncidents, fetchBipadLossesByIds,
@@ -24,12 +25,7 @@ const NUM = { ...TD, textAlign: 'right' as const, fontVariantNumeric: 'tabular-n
 /** How many recent incidents get their own loss record pulled in - one request each. */
 const INCIDENT_WINDOW = 50
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-function fmtDate(iso?: string | null): string {
-  if (!iso) return '-'
-  const [y, m, d] = iso.slice(0, 10).split('-')
-  return m && d ? `${Number(d)} ${MONTHS[Number(m) - 1] ?? m} ${y}` : y
-}
+const fmtDate = (iso?: string | null): string => fmtIsoDate(iso, '-')
 
 function Ledger({ head, children, minWidth = 720 }: { head: string[]; children: ReactNode; minWidth?: number }) {
   return (

@@ -29,7 +29,7 @@ export function NepalTallyChips({ chips }: { chips: NepalTallyChip[] }) {
   )
 
   return (
-    <div className="nepal-party-chips">
+    <div className="chip-list nepal-party-chips">
       {top.map(renderChip)}
       {expanded && rest.map(renderChip)}
       {rest.length > 0 && (

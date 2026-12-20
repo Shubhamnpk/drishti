@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Expand, X } from 'lucide-react'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 
 /**
  * Official portrait with the project gallery lightbox behaviour: click the
@@ -23,20 +24,7 @@ export function LeaderPhotoLightbox({
   sourceLabel: string
 }) {
   const [open, setOpen] = useState(false)
-
-  useEffect(() => {
-    if (!open) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
+  useEscapeScrollLock(open, () => setOpen(false))
 
   return (
     <>

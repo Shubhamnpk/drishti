@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup, GeoJSON, useMap, type GeoJSONProps } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
+import { CircleMarker, Tooltip, Popup, GeoJSON, type GeoJSONProps } from 'react-leaflet'
+import { FitBounds, OsmMapShell } from '@/components/map/leaflet-primitives'
 import { shiftCollection } from '@/lib/district-geo'
 import { PlacePinMarkers, type MapPlacePin } from '@/components/place-pin-markers'
 
@@ -14,15 +14,6 @@ export type NepalMapDistrict = {
 }
 
 export type NepalMapAttraction = MapPlacePin
-
-function FitBounds({ points }: { points: [number, number][] }) {
-  const map = useMap()
-  useEffect(() => {
-    if (points.length > 1) map.fitBounds(points, { padding: [24, 24] })
-    else if (points.length === 1) map.setView(points[0], 7)
-  }, [map, points])
-  return null
-}
 
 export function NepalMap({ geoSlugs, capital, districts, attractions = [] }: {
   geoSlugs: string[]
@@ -55,16 +46,8 @@ export function NepalMap({ geoSlugs, capital, districts, attractions = [] }: {
   ], [capital.lat, capital.lon, districts, attractions])
 
   return (
-    <MapContainer
-      center={[capital.lat, capital.lon]}
-      zoom={7}
-      scrollWheelZoom={false}
-      attributionControl={false}
-      preferCanvas
-      style={{ height: '100%', width: '100%', background: '#eef2f0' }}
-    >
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
-      <FitBounds points={points} />
+    <OsmMapShell center={[capital.lat, capital.lon]} zoom={7}>
+      <FitBounds points={points} padding={[24, 24]} fallbackZoom={7} />
       {shapes.map((shape, index) => (
         <GeoJSON
           key={index}
@@ -96,7 +79,7 @@ export function NepalMap({ geoSlugs, capital, districts, attractions = [] }: {
       >
         <Tooltip permanent direction="top" offset={[0, -8]}>{`${capital.name} · capital`}</Tooltip>
       </CircleMarker>
-    </MapContainer>
+    </OsmMapShell>
   )
 }
 

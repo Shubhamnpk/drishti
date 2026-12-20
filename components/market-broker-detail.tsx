@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Activity, ArrowDownRight, ArrowLeft, ArrowUpRight, Building2, ExternalLink, Landmark, MapPin, Phone, Star } from 'lucide-react'
 import { formatNpr, formatNum } from '@/lib/currency'
+import { fmtIsoDate } from '@/lib/date-series'
 import type { NepseBroker, NepseBrokerActivity } from '@/lib/nepse'
 
 type Props = {
@@ -12,12 +13,7 @@ type Props = {
   marketSessionTurnover: number
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-function fmtDate(iso?: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}` : (iso ?? '')
-}
+const fmtDate = (iso?: string) => fmtIsoDate(iso)
 
 function signed(value: number): string {
   return `${value >= 0 ? '+' : ''}${formatNpr(value)}`

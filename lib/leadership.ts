@@ -28,7 +28,7 @@ import prJson from '@/lib/leadership/pr-2082.json'
 import paJson from '@/lib/leadership/pa-2079.json'
 import paPrJson from '@/lib/leadership/pa-pr-2079.json'
 import naJson from '@/lib/leadership/na-members.json'
-import localJson from '@/lib/leadership/local-heads-2079.json'
+import localJson from '@/lib/leadership/local-heads-2079.v2.json'
 import partiesJson from '@/lib/leadership/parties.json'
 import symbolsJson from '@/lib/leadership/symbols.json'
 import qualificationsJson from '@/lib/leadership/qualifications.json'
@@ -548,42 +548,224 @@ export type LocalLeadership = {
   candidates: number
 }
 
-type RawLocalPerson = Record<string, unknown> & { partyId?: number | null; runnerUp?: unknown }
+const LOCAL_GENDERS = ['पुरुष', 'महिला'] as const
+const LOCAL_POSTS = ['member', 'female', 'dalitFemale'] as const
 
-function normalizeLocalPerson(person: RawLocalPerson | null | undefined): LocalPerson {
-  if (!person)
-    return { name: null, nameNe: null, party: null, partyEn: null, symbol: null, symbolEn: null, votes: null }
-  const { partyId, symbolId, runnerUp, ...rest } = person
-  return {
-    ...(rest as Omit<LocalPerson, 'party' | 'partyEn' | 'symbol' | 'symbolEn' | 'runnerUp'>),
-    party: partyNameById(partyId ?? null),
-    partyEn: partyEnById(partyId ?? null),
-    symbol: symbolNameById(typeof symbolId === 'number' ? symbolId : null),
-    symbolEn: symbolEnById(typeof symbolId === 'number' ? symbolId : null),
-    ...(Array.isArray(runnerUp)
-      ? { runnerUp: runnerUp.map(person => normalizeLocalPerson(person as RawLocalPerson)) }
-      : runnerUp !== undefined
-        ? { runnerUp }
-        : {}),
-  } as LocalPerson
+type CompactRunnerUpTuple = [
+  name: string | null,
+  nameNe: string | null,
+  partyId: number | null,
+  votes: number | null,
+  age: number | null,
+  gender: 0 | 1,
+  symOverride?: number,
+]
+
+type CompactHeadTuple = [
+  name: string | null,
+  nameNe: string | null,
+  partyId: number | null,
+  votes: number | null,
+  age: number | null,
+  gender: 0 | 1,
+  candidates: number,
+  ru: CompactRunnerUpTuple | 0,
+  symOverride?: number,
+  unopposed?: 1,
+]
+
+type CompactChairTuple = [
+  ward: number,
+  name: string | null,
+  nameNe: string | null,
+  partyId: number | null,
+  votes: number | null,
+  age: number | null,
+  gender: 0 | 1,
+  candidates: number,
+  ru: CompactRunnerUpTuple | 0,
+  symOverride?: number,
+  unopposed?: 1,
+]
+
+type CompactMemberTuple = [
+  ward: number,
+  post: 0 | 1 | 2,
+  name: string | null,
+  nameNe: string | null,
+  partyId: number | null,
+  votes: number | null,
+  age: number | null,
+  gender: 0 | 1,
+  candidates: number,
+  ru: CompactRunnerUpTuple | 0,
+  symOverride?: number,
+  unopposed?: 1,
+]
+
+type CompactLocalUnitTuple = [
+  ecnId: number,
+  wards: number,
+  elected: number,
+  candidates: number,
+  isRural: 0 | 1,
+  head: CompactHeadTuple | null,
+  deputy: CompactHeadTuple | null,
+  wardChairs: CompactChairTuple[],
+  wardMembers: CompactMemberTuple[],
+]
+
+type CompactLocalFile = {
+  v: 2
+  sd: Record<string, number | null>
+  u: Record<string, CompactLocalUnitTuple>
 }
 
+function decodeLocalSymbol(sd: Record<string, number | null>, partyId: number | null, code?: number): number | null {
+  if (code === undefined || code === -2) return partyId == null ? null : (sd[String(partyId)] ?? null)
+  if (code === -1) return null
+  return code
+}
+
+function resolveLocalPersonFields(
+  name: string | null,
+  nameNe: string | null,
+  partyId: number | null,
+  symbolId: number | null,
+  votes: number | null,
+  age: number | null,
+  genderCode: 0 | 1,
+): LocalPerson {
+  return {
+    name,
+    nameNe,
+    party: partyNameById(partyId),
+    partyEn: partyEnById(partyId),
+    symbol: symbolNameById(symbolId),
+    symbolEn: symbolEnById(symbolId),
+    votes,
+    age,
+    gender: LOCAL_GENDERS[genderCode],
+  }
+}
+
+function unpackRunnerUp(sd: Record<string, number | null>, ru: CompactRunnerUpTuple | 0): LocalPerson[] {
+  if (!ru) return []
+  const [name, nameNe, partyId, votes, age, gender, symOverride] = ru
+  return [
+    resolveLocalPersonFields(
+      name,
+      nameNe,
+      partyId,
+      decodeLocalSymbol(sd, partyId, symOverride),
+      votes,
+      age,
+      gender,
+    ),
+  ]
+}
+
+function unpackLocalHead(
+  sd: Record<string, number | null>,
+  tuple: CompactHeadTuple | null,
+  id: string,
+  office: string,
+): LocalHead | null {
+  if (!tuple) return null
+  const [name, nameNe, partyId, votes, age, gender, candidates, ru, symOverride, unopposed] = tuple
+  return {
+    id,
+    office,
+    ...resolveLocalPersonFields(
+      name,
+      nameNe,
+      partyId,
+      decodeLocalSymbol(sd, partyId, symOverride),
+      votes,
+      age,
+      gender,
+    ),
+    runnerUp: unpackRunnerUp(sd, ru),
+    candidates,
+    ...(unopposed === 1 ? { unopposed: true } : {}),
+  } as LocalHead
+}
+
+function unpackWardChair(
+  sd: Record<string, number | null>,
+  ecnId: number,
+  tuple: CompactChairTuple,
+): WardChair {
+  const [ward, name, nameNe, partyId, votes, age, gender, candidates, ru, symOverride, unopposed] = tuple
+  return {
+    id: `local-2079-${ecnId}-ward-${ward}`,
+    ward,
+    ...resolveLocalPersonFields(
+      name,
+      nameNe,
+      partyId,
+      decodeLocalSymbol(sd, partyId, symOverride),
+      votes,
+      age,
+      gender,
+    ),
+    runnerUp: unpackRunnerUp(sd, ru),
+    candidates,
+    ...(unopposed === 1 ? { unopposed: true } : {}),
+  } as WardChair
+}
+
+function unpackWardMembers(
+  sd: Record<string, number | null>,
+  ecnId: number,
+  tuples: CompactMemberTuple[],
+): WardMember[] {
+  const seen = new Map<string, number>()
+  return tuples.map(tuple => {
+    const [ward, postCode, name, nameNe, partyId, votes, age, gender, candidates, ru, symOverride, unopposed] = tuple
+    const post = LOCAL_POSTS[postCode]
+    const seenKey = `${ward}:${post}`
+    const count = (seen.get(seenKey) ?? 0) + 1
+    seen.set(seenKey, count)
+    const id = post === 'member'
+      ? `local-2079-${ecnId}-ward-${ward}-member-${count}`
+      : `local-2079-${ecnId}-ward-${ward}-${post}`
+    return {
+      id,
+      post,
+      ward,
+      ...resolveLocalPersonFields(
+        name,
+        nameNe,
+        partyId,
+        decodeLocalSymbol(sd, partyId, symOverride),
+        votes,
+        age,
+        gender,
+      ),
+      runnerUp: unpackRunnerUp(sd, ru),
+      candidates,
+      ...(unopposed === 1 ? { unopposed: true } : {}),
+    } as WardMember
+  })
+}
+
+const localPacked = localJson as unknown as CompactLocalFile
+
 export const LOCAL_2079: Record<string, LocalLeadership> = Object.fromEntries(
-  Object.entries(localJson as unknown as Record<string, Record<string, unknown>>).map(([key, record]) => {
-    const raw = record as {
-      head: RawLocalPerson | null
-      deputy: RawLocalPerson | null
-      wardChairs?: RawLocalPerson[]
-      wardMembers?: RawLocalPerson[]
-    }
+  Object.entries(localPacked.u).map(([key, tuple]) => {
+    const [ecnId, wards, elected, candidates, isRural, headT, deputyT, chairsT, membersT] = tuple
     return [
       key,
       {
-        ...(record as unknown as Omit<LocalLeadership, 'head' | 'deputy' | 'wardChairs' | 'wardMembers'>),
-        head: raw.head ? (normalizeLocalPerson(raw.head) as LocalHead) : null,
-        deputy: raw.deputy ? (normalizeLocalPerson(raw.deputy) as LocalDeputy) : null,
-        wardChairs: (raw.wardChairs ?? []).map(person => normalizeLocalPerson(person) as WardChair),
-        wardMembers: (raw.wardMembers ?? []).map(person => normalizeLocalPerson(person) as WardMember),
+        ecnId,
+        head: unpackLocalHead(localPacked.sd, headT, `local-2079-${ecnId}-head`, isRural ? 'Chairperson' : 'Mayor'),
+        deputy: unpackLocalHead(localPacked.sd, deputyT, `local-2079-${ecnId}-deputy`, isRural ? 'Vice-chairperson' : 'Deputy Mayor') as LocalDeputy | null,
+        wardChairs: chairsT.map(chair => unpackWardChair(localPacked.sd, ecnId, chair)),
+        wardMembers: unpackWardMembers(localPacked.sd, ecnId, membersT),
+        wards,
+        elected,
+        candidates,
       },
     ]
   }),

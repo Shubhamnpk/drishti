@@ -1141,12 +1141,84 @@ async function fetchLocal(places) {
   }
 
   const sorted = Object.fromEntries(Object.entries(output).sort(([a], [b]) => a.localeCompare(b)))
-  const json = JSON.stringify(sorted) + '\n'
-  await writeFile(path.join(OUT_DIR, 'local-heads-2079.json'), json)
+  const packed = packLocalLeadersV2(sorted)
+  const json = JSON.stringify(packed) + '\n'
+  await writeFile(path.join(OUT_DIR, 'local-heads-2079.v2.json'), json)
   await saveParties()
   await saveSymbols()
-  console.log(`wrote lib/leadership/local-heads-2079.json (${(json.length / 1024).toFixed(0)} KB)`)
+  console.log(`wrote lib/leadership/local-heads-2079.v2.json (${(json.length / 1024).toFixed(0)} KB, v2 compact tuples)`)
   if (failures.length || missing.length) process.exitCode = 1
+}
+
+/** Lossless v2 tuple packer matching lib/leadership.ts (keeps 100% of data, drops repeated keys/defaults). */
+function packLocalLeadersV2(unitsByKey) {
+  const G_TO_NUM = { 'पुरुष': 0, 'महिला': 1 }
+  const P_TO_NUM = { member: 0, female: 1, dalitFemale: 2 }
+
+  const partySym = new Map()
+  const countSym = p => {
+    if (!p) return
+    const pid = String(p.partyId)
+    const m = partySym.get(pid) || new Map()
+    const sid = p.symbolId === null || p.symbolId === undefined ? null : p.symbolId
+    m.set(sid, (m.get(sid) || 0) + 1)
+    partySym.set(pid, m)
+    for (const r of p.runnerUp || []) countSym(r)
+  }
+  for (const u of Object.values(unitsByKey)) {
+    countSym(u.head)
+    countSym(u.deputy)
+    for (const c of u.wardChairs || []) countSym(c)
+    for (const m of u.wardMembers || []) countSym(m)
+  }
+  const sd = {}
+  for (const [pid, m] of [...partySym.entries()].sort((a, b) => Number(a[0]) - Number(b[0]))) {
+    sd[pid] = [...m.entries()].sort((a, b) => b[1] - a[1])[0][0]
+  }
+  const encodeSym = (partyId, symbolId) => {
+    const norm = symbolId === undefined ? null : symbolId
+    if (norm === sd[String(partyId)]) return undefined
+    return norm === null ? -1 : norm
+  }
+  const packRu = r => {
+    const arr = [r.name, r.nameNe, r.partyId, r.votes, r.age, G_TO_NUM[r.gender]]
+    const sym = encodeSym(r.partyId, r.symbolId)
+    if (sym !== undefined) arr.push(sym)
+    return arr
+  }
+  const packTail = (arr, p) => {
+    const sym = encodeSym(p.partyId, p.symbolId)
+    if (p.unopposed) arr.push(sym === undefined ? -2 : sym, 1)
+    else if (sym !== undefined) arr.push(sym)
+    return arr
+  }
+  const packHead = p =>
+    p ? packTail([p.name, p.nameNe, p.partyId, p.votes, p.age, G_TO_NUM[p.gender], p.candidates, p.runnerUp?.length ? packRu(p.runnerUp[0]) : 0], p) : null
+  const packChair = p =>
+    packTail([p.ward, p.name, p.nameNe, p.partyId, p.votes, p.age, G_TO_NUM[p.gender], p.candidates, p.runnerUp?.length ? packRu(p.runnerUp[0]) : 0], p)
+  const packMember = p =>
+    packTail([p.ward, P_TO_NUM[p.post], p.name, p.nameNe, p.partyId, p.votes, p.age, G_TO_NUM[p.gender], p.candidates, p.runnerUp?.length ? packRu(p.runnerUp[0]) : 0], p)
+
+  return {
+    v: 2,
+    sd,
+    u: Object.fromEntries(
+      Object.entries(unitsByKey).map(([key, unit]) => [
+        key,
+        [
+          unit.ecnId,
+          unit.wards,
+          unit.elected,
+          unit.candidates,
+          unit.head?.office === 'Chairperson' || unit.deputy?.office === 'Vice-chairperson' ? 1 : 0,
+          packHead(unit.head),
+          packHead(unit.deputy),
+          (unit.wardChairs || []).map(packChair),
+          (unit.wardMembers || []).map(packMember),
+        ],
+      ]),
+    ),
+  }
 }
 
 // ------------------------------------------------ proportional House, 2082

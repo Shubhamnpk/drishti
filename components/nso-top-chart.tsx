@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import { Check, Copy, Download, Image as ImageIcon, Maximize2, Share2, X } from 'lucide-react'
 import type { NsoTopItem } from '@/lib/nso-census'
 import { SITE_URL } from '@/lib/site'
@@ -178,21 +179,14 @@ function NsoChartModal({
   const citation = `Drishti. “${placeLabel}: ${title}, Census 2021.” Population figures, National Statistics Office (NSO). ${pageUrl}. Accessed ${accessed}. Source: ${SOURCE_URL}`
   const filenameBase = `${fileSlug(`${placeLabel} ${title} census 2021`)}`
 
+  useEscapeScrollLock(true, () => {
+    if (exportOpen) setExportOpen(false)
+    else onClose()
+  })
+
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     closeRef.current?.focus()
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (exportOpen) setExportOpen(false)
-      else onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [exportOpen, onClose])
+  }, [])
 
   useEffect(() => {
     if (!exportOpen) return

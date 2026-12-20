@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { cutoffIsoDate, fmtIsoDate, fmtIsoShort } from '@/lib/date-series'
 import {
   Activity,
   ArrowDownRight,
@@ -91,8 +92,6 @@ const PEER_SORT_ACCESSORS: Record<PeerSortKey, (stock: NepseStock) => string | n
   turnover: stock => stock.turnover,
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
 const SECTOR_LABELS: Record<string, string> = {
   open_ended_mutual_fund: 'Open-end mutual funds',
   'Corporate Debenture': 'Corporate debentures',
@@ -120,22 +119,9 @@ function signed(value: number, digits = 2): string {
   return `${value >= 0 ? '+' : ''}${value.toFixed(digits)}`
 }
 
-function fmtDate(iso?: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}` : (iso ?? '')
-}
-
-function shortDate(iso?: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]}` : (iso ?? '')
-}
-
-function cutoffDate(latest: string, days: number): string {
-  const date = new Date(`${latest}T00:00:00Z`)
-  if (Number.isNaN(date.getTime())) return ''
-  date.setUTCDate(date.getUTCDate() - days)
-  return date.toISOString().slice(0, 10)
-}
+const fmtDate = (iso?: string) => fmtIsoDate(iso)
+const shortDate = (iso?: string) => fmtIsoShort(iso, false)
+const cutoffDate = cutoffIsoDate
 
 function pointsFor(points: NepsePricePoint[], days: number | null): NepsePricePoint[] {
   if (days == null) return points
@@ -162,11 +148,7 @@ function samplePoints(points: NepsePricePoint[], limit = 720): NepsePricePoint[]
 }
 
 function rangeLabel(date: string, range: RangeKey): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date)
-  if (!match) return date
-  const day = Number(match[3])
-  const month = MONTHS[Number(match[2]) - 1]
-  return range === 'Max' ? `${day} ${month} '${match[1].slice(2)}` : `${day} ${month}`
+  return fmtIsoShort(date, range === 'Max')
 }
 
 function reportOrder(report: NepseReport): number {
@@ -593,7 +575,7 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
               return (
                 <div key={period.label} className="stock-return-row">
                   <span>{period.label}</span>
-                  <span className="stock-return-track">
+                  <span className="progress-track stock-return-track">
                     <i
                       className={value != null && value < 0 ? 'negative' : 'positive'}
                       style={{ width: `${Math.max(value == null ? 0 : 3, width)}%`, background: value != null && value < 0 ? 'var(--danger)' : 'var(--accent)' }}

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, Cloud, Compass, ExternalLink, Home, MapPin, Maximize2, Mountain, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, Compass, Home, MapPin, Maximize2, Mountain, Users } from 'lucide-react'
 import {
   KIND_LABEL, fetchDailyForecast, fetchDistrictGeoMeta, fetchDistrictPalikaCensus,
   fetchPlaceAreas, fetchRecommendedPlaces, fetchWikiSummary, findDistrict, findPalika, findProvinceByName, palikaCensusOf, palikaKey,
@@ -17,8 +17,8 @@ import type { PalikaCensus } from '@/lib/bipad'
 import { fetchNsoPalikaExtra, nsoDistrictCode, nsoMunicipalityCode, nsoProvinceCodeForName, type NsoPalikaExtra } from '@/lib/nso-census'
 import { NsoTopChart } from '@/components/nso-top-chart'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
-import { skyKind, pm25Band } from '@/lib/condition'
-import { WeatherIcon } from '@/components/weather-icon'
+import { pm25Band } from '@/lib/condition'
+import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { LocalLeadershipCard } from '@/components/leadership-strip'
@@ -193,52 +193,20 @@ export default function PalikaPage() {
       <LocalLeadershipCard district={district.name} palika={palika.slug} name={palika.name} />
 
       <div className="place-two">
-        <section className="panel place-about">
-          <div className="panel-head"><h3><BookOpen size={16} /> About {palika.name}</h3></div>
-          {wiki ? (
-            <>
-              <p className="place-body">{wiki.extract}</p>
-              <a href={wiki.url} target="_blank" rel="noreferrer" className="text-button">Read on Wikipedia <ExternalLink size={13} /></a>
-            </>
-          ) : (
-            <p className="muted">{loading ? 'Loading summary…' : 'No Wikipedia summary available for this place.'}</p>
-          )}
-        </section>
-
-        <section className="panel place-weather">
-          <div className="panel-head"><h3><Cloud size={16} /> Weather today</h3></div>
-          {weather ? (
-            <>
-              <div className="place-wx-now">
-                <span className="wx-halo"><WeatherIcon kind={skyKind(condition)} size={42} /></span>
-                <div>
-                  <strong>{weather.temperature_2m != null ? `${Math.round(weather.temperature_2m)}°C` : 'N/A'}</strong>
-                  <span>{condition}</span>
-                  <small>
-                    {weather.relative_humidity_2m != null ? `${Math.round(weather.relative_humidity_2m)}% humidity` : ''}
-                    {pm != null ? ` · PM2.5 ${pm.toFixed(1)} µg/m³` : ''}
-                  </small>
-                </div>
-                {pmBand && <span className={`status-badge ${pmBand.cls}`}><span className="status-dot" />{pmBand.label}</span>}
-              </div>
-              {daily.length > 0 && (
-                <div className="forecast-row">
-                  {daily.map((d, i) => (
-                    <div key={d.date} className="forecast-day">
-                      <span>{i === 0 ? 'Today' : new Date(d.date).toLocaleDateString('en-GB', { weekday: 'short' })}</span>
-                      <WeatherIcon kind={skyKind(wmoText(d.code))} size={26} />
-                      <b>{d.max != null ? `${Math.round(d.max)}°` : 'N/A'}</b>
-                      <small>{d.min != null ? `${Math.round(d.min)}°` : 'N/A'}</small>
-                      {d.rainChance != null && <small>{d.rainChance}% rain</small>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="muted">{loading ? 'Loading weather…' : 'Weather unavailable right now.'}</p>
-          )}
-        </section>
+        <PlaceAboutPanel
+          title={`About ${palika.name}`}
+          wiki={wiki}
+          emptyText={loading ? 'Loading summary…' : 'No Wikipedia summary available for this place.'}
+        />
+        <PlaceWeatherPanel
+          title="Weather today"
+          weather={weather}
+          condition={condition}
+          pm25={pm}
+          pmBand={pmBand}
+          daily={daily}
+          emptyText={loading ? 'Loading weather…' : 'Weather unavailable right now.'}
+        />
       </div>
 
       {sexTotal > 0 && (

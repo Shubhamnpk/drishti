@@ -1,6 +1,7 @@
 'use client'
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useMemo, useState } from 'react'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import Link from 'next/link'
 import { ArrowDown, ArrowUpRight, Check, Expand, FileText, RefreshCw, Search, Share2, SlidersHorizontal, X } from 'lucide-react'
 import { useDocViewer } from '@/components/document-viewer-provider'
@@ -98,18 +99,10 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
     ? [...searchResults].sort((a, b) => a.title.localeCompare(b.title))
     : searchResults, [searchResults, searchSort])
 
-  useEffect(() => {
-    if (!selected && !imagePreview) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (imagePreview) setImagePreview(null)
-      else setSelected(null)
-    }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', closeOnEscape) }
-  }, [selected, imagePreview])
+  useEscapeScrollLock(Boolean(selected || imagePreview), () => {
+    if (imagePreview) setImagePreview(null)
+    else setSelected(null)
+  })
 
   async function shareUpdate(item: NepalGovUpdate) {
     const url = `${window.location.origin}/news/${encodeURIComponent(item.id)}`

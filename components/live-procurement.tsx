@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import Link from 'next/link'
 import { Building2, CalendarDays, Check, Download, ExternalLink, FileText, Filter, LoaderCircle, MapPin, RefreshCw, Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -627,16 +628,7 @@ function TenderDetailsDialog({ id, onClose }: { id: string; onClose: () => void 
     return () => { active = false }
   }, [id])
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+  useEscapeScrollLock(true, onClose)
 
   const sourceUrl = egpProjectUrl(id)
 

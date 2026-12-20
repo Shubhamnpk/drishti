@@ -209,7 +209,7 @@ export default async function PartyPage({
         <section className="panel party-panel">
           <h2>By province</h2>
           {provinces.length ? (
-            <div className="party-chip-row">
+            <div className="chip-list party-chip-row">
               {provinces.map(row => (
                 <span key={row.label} className="party-chip">
                   {row.label} <b>{nf.format(row.count)}</b>
@@ -223,7 +223,7 @@ export default async function PartyPage({
         <section className="panel party-panel">
           <h2>Top offices</h2>
           {offices.length ? (
-            <div className="party-chip-row">
+            <div className="chip-list party-chip-row">
               {offices.map(row => (
                 <span key={row.label} className="party-chip">
                   {row.label} <b>{nf.format(row.count)}</b>
@@ -243,7 +243,7 @@ export default async function PartyPage({
             The symbol this party contested on, from commission records. Counts show how many of its current
             office holders were recorded with that symbol; spelling variants across elections stay separate.
           </p>
-          <div className="party-chip-row">
+          <div className="chip-list party-chip-row">
             {symbols.map(row => (
               <span key={row.label} className="party-chip">
                 {row.label}

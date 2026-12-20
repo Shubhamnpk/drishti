@@ -31,9 +31,6 @@ const nextConfig = {
       { source: '/provinces/sudur-paschim', destination: '/provinces/sudurpashchim', permanent: true },
     ]
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     unoptimized: true,
   },

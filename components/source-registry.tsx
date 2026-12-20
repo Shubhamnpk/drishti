@@ -73,7 +73,7 @@ export function SourceRegistry({ items }: { items: Source[] }) {
             </button>
           ) : null}
         </label>
-        <div className="led-pills" role="group" aria-label="Filter sources by group">
+        <div className="chip-list led-pills" role="group" aria-label="Filter sources by group">
           <button
             type="button"
             className={group === 'All' ? 'led-pill selected' : 'led-pill'}

@@ -208,7 +208,7 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
               .map(row => (
                 <div key={row.district} className="broker-district-row">
                   <span>{row.district}</span>
-                  <span className="broker-district-track"><i style={{ width: `${row.count / Math.max(1, brokers.length) * 100}%` }} /></span>
+                  <span className="progress-track broker-district-track"><i style={{ width: `${row.count / Math.max(1, brokers.length) * 100}%` }} /></span>
                   <strong>{row.count}</strong>
                 </div>
               ))}

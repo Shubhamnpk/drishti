@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { cutoffIsoDate, fmtIsoDate, fmtIsoShort, fmtIsoStamp } from '@/lib/date-series'
 import {
   Activity,
   ArrowDownRight,
@@ -77,8 +78,6 @@ const SORT_ACCESSORS: Record<SortKey, (row: Row) => string | number | null | und
   cap: row => row.marketCap,
   trades: row => row.trades,
 }
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const INDEX_RANGES: { key: IndexRangeKey; days: number }[] = [
   { key: '1M', days: 30 },
@@ -156,27 +155,10 @@ function stockHref(stock: { symbol: string; fund?: boolean }): string {
   return stock.fund ? `/market/open-end-funds/${stock.symbol}` : `/market/${stock.symbol}`
 }
 
-function fmtDate(iso?: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}` : (iso ?? '')
-}
-
-function fmtStamp(iso?: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso ?? '')
-  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]}, ${match[4]}:${match[5]}` : ''
-}
-
-function shortDay(iso?: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  return match ? `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} '${match[1].slice(2)}` : (iso ?? '')
-}
-
-function cutoffDate(latest: string, days: number): string {
-  const date = new Date(`${latest}T00:00:00Z`)
-  if (Number.isNaN(date.getTime())) return ''
-  date.setUTCDate(date.getUTCDate() - days)
-  return date.toISOString().slice(0, 10)
-}
+const fmtDate = (iso?: string) => fmtIsoDate(iso)
+const fmtStamp = fmtIsoStamp
+const shortDay = (iso?: string) => fmtIsoShort(iso, true)
+const cutoffDate = cutoffIsoDate
 
 function signed(value: number, digits = 2): string {
   return `${value >= 0 ? '+' : ''}${value.toFixed(digits)}`

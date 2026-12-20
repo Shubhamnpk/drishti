@@ -231,10 +231,6 @@ export function NepseTicker() {
             <span className="text-[0.6rem] tracking-[0.06em] uppercase text-tertiary">Transactions</span>
             <strong className="block text-[0.82rem] mt-[0.1rem]">{summary.totalTrades ? formatNumber(summary.totalTrades) : '-'}</strong>
           </div>
-          <div className="px-[0.6rem] py-2 bg-sunken rounded-[8px]">
-            <span className="text-[0.6rem] tracking-[0.06em] uppercase text-tertiary">Volume</span>
-            <strong className="block text-[0.82rem] mt-[0.1rem]">{summary.totalVolume ? formatNumber(summary.totalVolume) : '-'}</strong>
-          </div>
           {summary.marketCap ? (
             <div className="px-[0.6rem] py-2 bg-sunken rounded-[8px]">
               <span className="text-[0.6rem] tracking-[0.06em] uppercase text-tertiary">Market cap{summary.scripsTraded ? ` · ${summary.scripsTraded} scrips` : ''}</span>

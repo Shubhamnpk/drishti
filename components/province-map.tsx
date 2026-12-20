@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup, GeoJSON, useMap, type GeoJSONProps } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
+import { CircleMarker, Tooltip, Popup, GeoJSON, type GeoJSONProps } from 'react-leaflet'
+import { FitBounds, OsmMapShell } from '@/components/map/leaflet-primitives'
 import { shiftCollection } from '@/lib/district-geo'
 import { PlacePinMarkers, type MapPlacePin } from '@/components/place-pin-markers'
 
@@ -17,15 +17,6 @@ export type ProvinceMapDistrict = {
 export type ProvinceMapAttraction = MapPlacePin
 
 const nf = new Intl.NumberFormat('en-IN')
-
-function FitBounds({ points }: { points: [number, number][] }) {
-  const map = useMap()
-  useEffect(() => {
-    if (points.length > 1) map.fitBounds(points, { padding: [26, 26] })
-    else if (points.length === 1) map.setView(points[0], 8)
-  }, [map, points])
-  return null
-}
 
 export function ProvinceMap({ geoSlug, capital, districts, attractions = [] }: {
   geoSlug: string
@@ -53,16 +44,8 @@ export function ProvinceMap({ geoSlug, capital, districts, attractions = [] }: {
   const maxPopulation = Math.max(0, ...districts.map(d => d.population ?? 0))
 
   return (
-    <MapContainer
-      center={[capital.lat, capital.lon]}
-      zoom={7}
-      scrollWheelZoom={false}
-      attributionControl={false}
-      preferCanvas
-      style={{ height: '100%', width: '100%', background: '#eef2f0' }}
-    >
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
-      <FitBounds points={points} />
+    <OsmMapShell center={[capital.lat, capital.lon]} zoom={7}>
+      <FitBounds points={points} padding={[26, 26]} fallbackZoom={8} />
       {shape && (
         <GeoJSON
           data={shape}
@@ -99,7 +82,7 @@ export function ProvinceMap({ geoSlug, capital, districts, attractions = [] }: {
       >
         <Tooltip permanent direction="top" offset={[0, -8]}>{`${capital.name} · capital`}</Tooltip>
       </CircleMarker>
-    </MapContainer>
+    </OsmMapShell>
   )
 }
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import {
   FileText,
   Download,
@@ -55,22 +56,7 @@ export function DocumentPreviewModal({
     }
   }, [open, url])
 
-  // Lock body scroll and listen for Escape key
-  useEffect(() => {
-    if (!open) return
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [open, onClose])
+  useEscapeScrollLock(open, onClose)
 
   const handleDownload = async () => {
     if (!url) return

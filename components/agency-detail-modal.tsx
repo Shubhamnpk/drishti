@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -66,21 +67,9 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
 
   useEffect(() => {
     setCopiedKey(null)
-    if (!agency) return
+  }, [agency])
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = prevOverflow
-    }
-  }, [agency, onClose])
+  useEscapeScrollLock(Boolean(agency), onClose)
 
   if (!agency) return null
 

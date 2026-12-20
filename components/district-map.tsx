@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup, GeoJSON, useMap } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
+import { CircleMarker, Tooltip, Popup, GeoJSON } from 'react-leaflet'
+import { FitBounds, OsmMapShell } from '@/components/map/leaflet-primitives'
 import { canonDistrictKey, shiftCollection } from '@/lib/district-geo'
 import { PlacePinMarkers, type MapPlacePin } from '@/components/place-pin-markers'
 
@@ -43,15 +43,6 @@ function geometryBounds(feature: DistrictFeature): [number, number][] {
   walk(feature.geometry?.coordinates)
   if (!Number.isFinite(minLat) || !Number.isFinite(minLon)) return []
   return [[minLat, minLon], [maxLat, maxLon]]
-}
-
-function FitBounds({ points, maxZoom }: { points: [number, number][]; maxZoom: number }) {
-  const map = useMap()
-  useEffect(() => {
-    if (points.length > 1) map.fitBounds(points, { padding: [26, 26], maxZoom })
-    else if (points.length === 1) map.setView(points[0], maxZoom)
-  }, [map, maxZoom, points])
-  return null
 }
 
 function localNameKey(name: string): string {
@@ -172,16 +163,8 @@ export function DistrictMap({
   }
 
   return (
-    <MapContainer
-      center={[center.lat, center.lon]}
-      zoom={focus === 'palika' ? 12 : 9}
-      scrollWheelZoom={false}
-      attributionControl={false}
-      preferCanvas
-      style={{ height: '100%', width: '100%', background: '#eef2f0' }}
-    >
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
-      <FitBounds points={points} maxZoom={focus === 'palika' ? 13 : 12} />
+    <OsmMapShell center={[center.lat, center.lon]} zoom={focus === 'palika' ? 12 : 9}>
+      <FitBounds points={points} padding={[26, 26]} maxZoom={focus === 'palika' ? 13 : 12} />
       {focus === 'district' && (focusedShapes?.features.length ?? 0) > 0 && (
         <GeoJSON data={focusedShapes as never} style={style as never} interactive={false} />
       )}
@@ -222,7 +205,7 @@ export function DistrictMap({
         <Tooltip permanent direction="top" offset={[0, -8]}>{focus === 'palika' ? selectedPalikaName ?? districtName : districtName}</Tooltip>
       </CircleMarker>}
       <PlacePinMarkers places={places} />
-    </MapContainer>
+    </OsmMapShell>
   )
 }
 

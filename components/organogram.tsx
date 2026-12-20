@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -557,22 +558,7 @@ export function Organogram() {
     return (hit?.children ?? []).map(child => ORG_NODES[child.id]).filter(Boolean)
   }, [selectedId, tree])
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setModalOpen(false)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [])
-
-  useEffect(() => {
-    if (!modalOpen) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previous
-    }
-  }, [modalOpen])
+  useEscapeScrollLock(modalOpen, () => setModalOpen(false))
 
   useEffect(() => {
     if (modalOpen && modalScrollRef.current) {

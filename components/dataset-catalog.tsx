@@ -85,7 +85,7 @@ export function DatasetCatalog() {
             </button>
           ) : null}
         </label>
-        <div className="led-pills" role="group" aria-label="Preset searches">
+        <div className="chip-list led-pills" role="group" aria-label="Preset searches">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
