@@ -19,7 +19,7 @@ export default function OrganogramPage() {
         <div className="org-page-title">
           <p className="eyebrow">CONSTITUTION OF NEPAL 2015 · AS OF {ORG_AS_OF.toUpperCase()}</p>
           <h1>State Organogram</h1>
-          <p className="org-page-sub">नेपालको संवैधानिक तथा प्रशासनिक संरचना — संघ, प्रदेश, जिल्ला र स्थानीय तह</p>
+          <p className="org-page-sub">नेपालको संवैधानिक तथा प्रशासनिक संरचना (संघ, प्रदेश, जिल्ला र स्थानीय तह)</p>
         </div>
         <div className="org-page-actions">
           <Link href="/agencies" className="org-back">

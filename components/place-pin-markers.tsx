@@ -57,10 +57,7 @@ export function PlacePinMarkers({ places }: { places: MapPlacePin[] }) {
             icon={icon}
             zIndexOffset={400}
           >
-            <Tooltip direction="top" offset={[0, -26]}>
-              <strong>{place.title}</strong>
-              {note && <span style={{ display: 'block', fontSize: '10px', opacity: 0.78 }}>{note}</span>}
-            </Tooltip>
+            <Tooltip direction="top" offset={[0, -26]}>{place.title}</Tooltip>
             <Popup maxWidth={230}>
               <div className="place-map-popup">
                 {place.image && <img src={place.image} alt={place.title} loading="lazy" />}

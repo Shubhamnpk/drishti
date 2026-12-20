@@ -1277,7 +1277,14 @@ html::-webkit-scrollbar-thumb:hover {
 .place-crumbs strong { color: var(--text); }
 
 .place-hero { display: grid; grid-template-columns: 1.55fr .9fr; gap: 1.5rem; align-items: center; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+.place-hero.parties-hero { align-items: start; }
+@media (max-width: 1020px) and (min-width: 700px) {
+  .place-hero.parties-hero { grid-template-columns: minmax(0, 1fr) 300px; }
+}
 .place-hero:not(:has(.place-hero-media)) { grid-template-columns: 1fr; }
+@media (min-width: 700px) {
+  .place-hero.parties-hero:not(:has(.place-hero-media)) { grid-template-columns: minmax(0, 1.55fr) minmax(0, .9fr); }
+}
 .place-hero h1 { font-family: var(--font-serif); font-weight: 500; font-size: clamp(2.1rem, 4vw, 3.4rem); line-height: 1.02; letter-spacing: -.045em; margin: 0; }
 .place-ne { margin: .3rem 0 0; color: var(--text-secondary); font-size: 1rem; }
 .place-hero .lede { max-width: 560px; }
@@ -5870,15 +5877,16 @@ a.leader-vacant-tag:hover { text-decoration: underline; }
 .nepal-province > .panel-head h2 { font-family: var(--font-serif); font-weight: 500; font-size: 1.05rem; letter-spacing: -.02em; margin: 0; }
 .nepal-province .place-fold-inner { margin-top: .35rem; }
 .nepal-province .place-fold[open] > summary { margin-bottom: .5rem; padding-bottom: .4rem; }
-.nepal-districts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; margin-top: .65rem; }
+.nepal-districts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: .5rem; margin-top: .65rem; }
 .nepal-district { background: var(--bg-sunken); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: .55rem .7rem .45rem; }
 .nepal-district-head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
 .nepal-district-head strong { font-size: .88rem; }
 .nepal-district-head > span { font-size: .68rem; color: var(--text-tertiary); white-space: nowrap; }
 .nepal-palikas { margin-top: .35rem; border-top: 1px solid var(--border-light); padding-top: .35rem; }
-.nepal-palikas summary { cursor: pointer; font-size: .66rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
-.nepal-palikas ul { list-style: none; margin: .35rem 0 .15rem; padding: 0; display: grid; gap: .1rem; }
-.nepal-palikas li a { font-size: .76rem; color: var(--text-secondary); text-decoration: none; }
+.nepal-palikas summary { cursor: pointer; font-size: .66rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--accent); padding: .5rem 0; }
+.nepal-palikas ul { list-style: none; margin: .35rem 0 .15rem; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.nepal-palikas li a { display: inline-flex; align-items: center; gap: .3rem; padding: .32rem .62rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--bg-elevated); font-size: .76rem; color: var(--text-secondary); text-decoration: none; }
+.nepal-province .place-fold > summary { padding: .45rem 0; }
 .nepal-palikas li a:hover { color: var(--accent); text-decoration: underline; }
 .nepal-palikas li small { color: var(--text-tertiary); font-size: .68rem; }
 
@@ -5886,10 +5894,37 @@ a.leader-vacant-tag:hover { text-decoration: underline; }
 /* Panel title icons share the heading line on every /nepal panel (block svg
    under Tailwind preflight otherwise drops the icon to its own row). */
 .nepal-cabinet .panel-head h3, .nepal-leadership .panel-head h3,
-.nepal-map-panel .panel-head h3, .nepal-explore .panel-head h3 {
+.nepal-map-panel .panel-head h3 {
   display: inline-flex; align-items: center; gap: .4rem;
 }
 .nepal-cabinet, .nepal-leadership, .nepal-admin { margin-bottom: 1.25rem; }
+.nepal-government { margin-bottom: 1.25rem; }
+.nepal-government .panel-head h3 { display: inline-flex; align-items: center; gap: .4rem; }
+.nepal-gov-card { margin-top: 0; }
+.nepal-gov-name { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 500; letter-spacing: -.02em; }
+.nepal-gov-placeholder {
+  width: 78px; height: 94px; background: var(--bg-sunken);
+  border: 1px solid var(--border-light); border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; color: var(--text-tertiary);
+}
+/* Mini organogram preview inside the government panel. */
+.nepal-gov-organogram { display: flex; align-items: center; }
+.nepal-mini-org { display: flex; flex-direction: column; align-items: center; gap: 0; margin-top: .3rem; }
+.nepal-mini-org-node {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .3rem .7rem; border-radius: 8px; font-size: .7rem; font-weight: 600;
+  background: var(--bg-sunken); border: 1px solid var(--border-light); color: var(--text-secondary);
+  white-space: nowrap;
+}
+.nepal-mini-org-node.is-root {
+  background: var(--accent-light); border-color: var(--accent); color: var(--accent);
+}
+.nepal-mini-org-node.is-ministers { font-size: .66rem; }
+.nepal-mini-org-line { width: 1px; height: 12px; background: var(--border); }
+.nepal-gov-org-link { margin-top: .5rem; align-self: flex-start; }
+.nepal-ministers-fold { margin-top: .9rem; border-top: 1px solid var(--border-light); padding-top: .7rem; }
+.nepal-ministers-fold > summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.nepal-ministers-fold .place-fold-title { font-family: inherit; font-size: .78rem; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--text); }
 .nepal-pm { margin-top: .8rem; }
 .nepal-pm .rep-person strong { font-size: 1.05rem; }
 /* Featured Prime Minister card: warm accent wash so the head of government
@@ -5974,8 +6009,16 @@ a.leader-vacant-tag:hover { text-decoration: underline; }
   .nepal-admin-map { grid-template-columns: 1fr; }
   .nepal-admin-map .place-map-box { flex: none; height: 300px; }
 }
-.nepal-map-panel, .nepal-explore { margin-bottom: 1.25rem; }
-.nepal-explore-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; margin-top: .8rem; }
+.nepal-map-panel { margin-bottom: 1.25rem; }
+.nepal-explore-grid { display: grid; grid-template-columns: 1fr; gap: .5rem; margin-top: .8rem; }
+@media (min-width: 640px) { .nepal-explore-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) { .nepal-explore-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1280px) { .nepal-explore-grid { grid-template-columns: repeat(4, 1fr); } }
+.nepal-province .panel-head .place-tag { white-space: normal; min-width: 0; }
+.nepal-province .panel-head h2 { min-width: 0; }
+@media (max-width: 860px) {
+  .nepal-province .panel-head .place-tag { flex-basis: 100%; }
+}
 .nepal-explore-card {
   position: relative; display: flex; flex-direction: column; gap: .15rem;
   background: var(--bg-sunken); border: 1px solid var(--border-light);

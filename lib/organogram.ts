@@ -2732,3 +2732,11 @@ export const ORG_KEY_HOLDERS = [
 ] as const
 
 export const ORG_AS_OF = 'December 2026'
+
+/** Portraits for key holders, keyed by office. President: official portrait
+ *  via Wikimedia Commons. Vice President has no freely licensed portrait on
+ *  Commons or in his Wikipedia article as of Dec 2026, so he is deliberately
+ *  absent here and the page renders an initials tile instead. */
+export const ORG_PHOTOS: Partial<Record<string, string>> = {
+  President: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/President_Ram_Chandra_Poudel%2C_Official_portrait_%28January_2024%29.jpg/330px-President_Ram_Chandra_Poudel%2C_Official_portrait_%28January_2024%29.jpg',
+}

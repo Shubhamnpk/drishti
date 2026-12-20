@@ -29,10 +29,10 @@ const navGroups: NavGroup[] = [
     blurb: 'Leaders, laws and the offices of state',
     items: [
       { href: '/leadership', label: 'Leadership', desc: 'House, provincial assemblies, local units & wards', icon: Vote },
-      { href: '/leadership/organogram', label: 'Organogram', desc: 'Power map from the President to ward offices', icon: Network },
+      { href: '/leadership/organogram', label: 'Organogram', desc: 'Power map of Nepal', icon: Network },
       { href: '/parties', label: 'Political parties', desc: 'Every party in office', icon: Flag },
       { href: '/bills', label: 'Bills', desc: 'Parliament bill journeys', icon: ScrollText },
-      { href: '/agencies', label: 'Government agencies', desc: 'Federal, provincial, district & municipal offices', icon: Building2 },
+      { href: '/agencies', label: 'Government agencies', desc: 'All level offices of nepal', icon: Building2 },
     ],
   },
   {

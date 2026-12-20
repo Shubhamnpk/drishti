@@ -4,6 +4,7 @@ import {
   ArrowLeft, ArrowRight, BookOpen, Building2, CalendarDays, ChartLine, ChevronDown, Cloud, Compass,
   Construction, Database, ExternalLink, FileText, GraduationCap, HeartPulse, Home, Landmark, Leaf,
   Map as MapIcon, MapPin, Maximize2, Mountain, Newspaper, ScrollText, TrendingUp, TriangleAlert, Users,
+  Shield,
 } from 'lucide-react'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
 import {
@@ -12,6 +13,8 @@ import {
 } from '@/lib/places'
 import { PROVINCE_INFO } from '@/lib/province-info'
 import { NEPAL_CABINET, NEPAL_LEADERSHIP, type NepalTally } from '@/lib/nepal-snapshot'
+import { ORG_KEY_HOLDERS, ORG_PHOTOS } from '@/lib/organogram'
+import { NepalMinisters } from '@/components/nepal-ministers'
 import { partyBranding } from '@/lib/party-branding'
 import { fetchWhoNpl, WHO_CODES } from '@/lib/who'
 import { fetchCurrentPm25, fetchCurrentWeather, NEPAL_DISTRICT_CENTERS } from '@/lib/meteo'
@@ -281,61 +284,104 @@ export default async function NepalPage() {
         </section>
       </div>
 
-      <section className="panel nepal-cabinet" aria-labelledby="nepal-cabinet-title">
+      {/* Head of State + Head of Government, side by side, with a simple organogram */}
+      <section className="panel nepal-government" aria-labelledby="nepal-government-title">
         <div className="panel-head">
-          <h3 id="nepal-cabinet-title"><Landmark size={16} /> Council of Ministers</h3>
-          <span className="place-tag">Government of Nepal · {cabinet.asOf}</span>
+          <h3 id="nepal-government-title"><Landmark size={16} /> Government of Nepal</h3>
+          <span className="place-tag">Council of Ministers · {cabinet.asOf}</span>
         </div>
 
-        <article className="nepal-pm-card">
-          <div className="nepal-pm-photo">
-            {pm.photo && (
-              <Link href={`/leadership/${pm.leaderId}`} aria-label={`${pm.name} profile`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={pm.photo} alt="" width={140} height={170} />
-              </Link>
-            )}
-          </div>
-          <div className="nepal-pm-body">
-            <p className="nepal-pm-role">Prime Minister{pm.alsoHolds ? ` · also ${pm.alsoHolds}` : ''}</p>
-            <Link href={`/leadership/${pm.leaderId}`} className="rep-name-link">
-              <strong>{pm.name}</strong>
-            </Link>
-            <div className="nepal-pm-meta">
-              <span className="nepal-pm-days">
-                <b>{daysInOffice(pm.tookOffice, cabinetAsOf)}</b> days in office
-              </span>
-              <span>Since {pm.tookOffice}</span>
-              {pm.seatType && pm.area && <span>{pm.seatType} · {pm.area}</span>}
-              {pm.party && <span className="place-tag">{pm.party}</span>}
+        <div className="nepal-gov-top grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+          {/* President */}
+          <article className="nepal-pm-card nepal-gov-card">
+            <div className="nepal-pm-photo">
+              {ORG_PHOTOS.President ? (
+                <a href="https://en.wikipedia.org/wiki/Ram_Chandra_Paudel" target="_blank" rel="noreferrer" aria-label="Ram Chandra Paudel on Wikipedia">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={ORG_PHOTOS.President} alt="President Ram Chandra Paudel" width={140} height={170} />
+                </a>
+              ) : (
+                <div className="nepal-gov-placeholder"><Shield size={24} /></div>
+              )}
             </div>
-          </div>
-        </article>
-
-        <div className="nepal-ministers">
-          {cabinet.ministers.map(minister => (
-            <article key={minister.name} className="nepal-minister">
-              <div className="rep-person">
-                {minister.photo && (
-                  <Link href={`/leadership/${minister.leaderId}`} className="rep-photo-link" aria-label={`${minister.name} profile`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="rep-photo" src={minister.photo} alt="" loading="lazy" width={140} height={170} />
-                  </Link>
-                )}
-                <div>
-                  <Link href={`/leadership/${minister.leaderId}`} className="rep-name-link">
-                    <strong>{minister.name}</strong>
-                  </Link>
-                  <span>{minister.portfolio.replace(/^Minister of /, '')}</span>
-                  <small>
-                    {minister.seatType && minister.area ? `${minister.seatType} · ${minister.area} · ` : ''}Since {minister.tookOffice}
-                    {` · ${officeSpan(daysInOffice(minister.tookOffice, cabinetAsOf))}`}
-                  </small>
-                </div>
+            <div className="nepal-pm-body">
+              <p className="nepal-pm-role">President · Head of State</p>
+              <a href="https://en.wikipedia.org/wiki/Ram_Chandra_Paudel" target="_blank" rel="noreferrer" className="rep-name-link">
+                <strong className="nepal-gov-name">
+                  {ORG_KEY_HOLDERS.find(h => h.office === 'President')?.name || 'N/A'}
+                </strong>
+              </a>
+              <div className="nepal-pm-meta">
+                <span>Since {ORG_KEY_HOLDERS.find(h => h.office === 'President')?.since || 'N/A'}</span>
+                <span>Supreme Commander · Nepal Army</span>
               </div>
-            </article>
-          ))}
+            </div>
+          </article>
+
+          {/* Prime Minister */}
+          <article className="nepal-pm-card nepal-gov-card">
+            <div className="nepal-pm-photo">
+              {pm.photo && (
+                <Link href={`/leadership/${pm.leaderId}`} aria-label={`${pm.name} profile`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={pm.photo} alt="" width={140} height={170} />
+                </Link>
+              )}
+            </div>
+            <div className="nepal-pm-body">
+              <p className="nepal-pm-role">Prime Minister{pm.alsoHolds ? ` · also ${pm.alsoHolds}` : ''}</p>
+              <Link href={`/leadership/${pm.leaderId}`} className="rep-name-link">
+                <strong className="nepal-gov-name">{pm.name}</strong>
+              </Link>
+              <div className="nepal-pm-meta">
+                <span className="nepal-pm-days">
+                  <b>{daysInOffice(pm.tookOffice, cabinetAsOf)}</b> days in office
+                </span>
+                <span>Since {pm.tookOffice}</span>
+                {pm.party && <span className="place-tag">{pm.party}</span>}
+              </div>
+            </div>
+          </article>
+
+          {/* Vice President */}
+          <article className="nepal-pm-card nepal-gov-card">
+            <div className="nepal-pm-photo">
+              <a href="https://en.wikipedia.org/wiki/Ram_Sahaya_Yadav" target="_blank" rel="noreferrer" aria-label="Ram Sahaya Yadav on Wikipedia" className="nepal-gov-placeholder" style={{ textDecoration: 'none' }}>
+                <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', fontWeight: 500, color: 'var(--accent)' }}>RY</span>
+              </a>
+            </div>
+            <div className="nepal-pm-body">
+              <p className="nepal-pm-role">Vice President</p>
+              <a href="https://en.wikipedia.org/wiki/Ram_Sahaya_Yadav" target="_blank" rel="noreferrer" className="rep-name-link">
+                <strong className="nepal-gov-name">
+                  {ORG_KEY_HOLDERS.find(h => h.office === 'Vice President')?.name || 'N/A'}
+                </strong>
+              </a>
+              <div className="nepal-pm-meta">
+                <span>Since {ORG_KEY_HOLDERS.find(h => h.office === 'Vice President')?.since || 'N/A'}</span>
+              </div>
+            </div>
+          </article>
         </div>
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '.5rem' }}>
+          <Link href="/leadership/organogram" className="text-button">
+            Full organogram <ArrowRight size={12} />
+          </Link>
+        </div>
+
+        {/* Ministers, collapsed behind a proper toggle with a preview strip */}
+        <NepalMinisters
+          people={cabinet.ministers.length + 1}
+          portfolios={cabinet.ministers.length + 2}
+          ministers={cabinet.ministers.map(minister => ({
+            name: minister.name,
+            portfolio: minister.portfolio.replace(/^Minister of /, ''),
+            photo: minister.photo,
+            leaderId: minister.leaderId,
+            meta: `${minister.seatType && minister.area ? `${minister.seatType} · ${minister.area} · ` : ''}Since ${minister.tookOffice} · ${officeSpan(daysInOffice(minister.tookOffice, cabinetAsOf))}`,
+          }))}
+        />
 
         <p className="rep-note">
           The Prime Minister also holds the Defence portfolio, so the council is {cabinet.ministers.length + 1} people over{' '}
@@ -355,7 +401,7 @@ export default async function NepalPage() {
           <Link href="/leadership" className="text-button">All elected leaders <ArrowRight size={13} /></Link>
         </div>
 
-        <div className="nepal-leadership-grid">
+        <div className="nepal-leadership-grid grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
           <article className="nepal-lead-card">
             <div className="nepal-lead-card-head">
               <span className="nepal-lead-icon"><Landmark size={17} /></span>
@@ -519,7 +565,6 @@ export default async function NepalPage() {
         <section className="place-nearby nepal-popular" aria-labelledby="nepal-popular-title">
           <div className="section-heading province-section-head">
             <h2 id="nepal-popular-title">Popular places in Nepal</h2>
-            <span className="muted">Most linked landmarks and destinations · marked on the map above</span>
           </div>
           <div className="nearby-grid">
             {popularPlaces.slice(0, 12).map(place => (
@@ -538,74 +583,86 @@ export default async function NepalPage() {
       <section className="province-districts-section" aria-labelledby="nepal-hierarchy-title">
         <div className="section-heading province-section-head">
           <h2 id="nepal-hierarchy-title">Provinces, districts and palikas</h2>
-          <span className="muted">Open a district for its palikas, then any palika for its full profile</span>
         </div>
       </section>
 
-      {PROVINCES.map(province => {
-        const districts = districtsOfProvince(province.name)
-        const info = PROVINCE_INFO[province.name]
-        const unitCount = districts.reduce((sum, d) => sum + palikasOfDistrict(d.name).length, 0)
-        return (
-          <section key={province.slug} className="panel nepal-province" aria-labelledby={`nepal-${province.slug}`}>
-            <div className="panel-head">
-              <h2 id={`nepal-${province.slug}`}>
-                <Link href={`/provinces/${province.slug}`} className="rep-name-link">
-                  {province.name} Province
-                </Link>
-              </h2>
-              <span className="place-tag">
-                {info ? `Capital ${info.capital}` : 'Nepal'} · {districts.length} districts · {unitCount} local units
-              </span>
-            </div>
-
-            <details className="place-fold place-fold-inner">
-              <summary>
-                <span className="place-fold-title place-fold-title-sm">{districts.length} districts</span>
-                <ChevronDown size={14} className="place-fold-chevron" />
-              </summary>
-              <div className="nepal-districts">
-              {districts.map(district => {
-                const palikas = palikasOfDistrict(district.name)
-                return (
-                  <article key={district.slug} className="nepal-district">
-                    <div className="nepal-district-head">
-                      <Link href={`/districts/${district.slug}`} className="rep-name-link">
-                        <strong>{district.name}</strong>
+      {/* Group provinces into rows of 2 for a nicer grid layout */}
+      {(() => {
+        const rows = []
+        const provinces = PROVINCES
+        for (let i = 0; i < provinces.length; i += 2) {
+          const rowProvinces = provinces.slice(i, i + 2)
+          rows.push(rowProvinces)
+        }
+        return rows.map((rowProvs, rowIndex) => (
+          <div key={rowIndex} className="nepal-provinces-row grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+            {rowProvs.map(province => {
+              const districts = districtsOfProvince(province.name)
+              const info = PROVINCE_INFO[province.name]
+              const unitCount = districts.reduce((sum, d) => sum + palikasOfDistrict(d.name).length, 0)
+              return (
+                <section key={province.slug} className="panel nepal-province" aria-labelledby={`nepal-${province.slug}`}>
+                  <div className="panel-head flex-wrap">
+                    <h2 id={`nepal-${province.slug}`}>
+                      <Link href={`/provinces/${province.slug}`} className="rep-name-link">
+                        {province.name} Province
                       </Link>
-                      <span>
-                        {palikas.length} local unit{palikas.length === 1 ? '' : 's'}
-                      </span>
-                    </div>
-                    <details className="nepal-palikas">
-                      <summary>Show palikas</summary>
-                      <ul>
-                        {palikas.map(unit => (
-                          <li key={unit.slug}>
-                            <Link href={`/districts/${district.slug}/${unit.slug}`}>
-                              {unit.name}
-                              <small> · {KIND_LABEL[unit.kind]}</small>
+                    </h2>
+                    <span className="place-tag">
+                      {info ? `Capital ${info.capital}` : 'Nepal'} · {districts.length} districts · {unitCount} local units
+                    </span>
+                  </div>
+
+                  <details className="place-fold place-fold-inner">
+                    <summary className="py-2">
+                      <span className="place-fold-title place-fold-title-sm">{districts.length} districts</span>
+                      <ChevronDown size={14} className="place-fold-chevron" />
+                    </summary>
+                    <div className="nepal-districts">
+                    {districts.map(district => {
+                      const palikas = palikasOfDistrict(district.name)
+                      return (
+                        <article key={district.slug} className="nepal-district">
+                          <div className="nepal-district-head flex-wrap">
+                            <Link href={`/districts/${district.slug}`} className="rep-name-link">
+                              <strong>{district.name}</strong>
                             </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  </article>
-                )
-              })}
-              </div>
-            </details>
-          </section>
-        )
-      })}
+                            <span>
+                              {palikas.length} local unit{palikas.length === 1 ? '' : 's'}
+                            </span>
+                          </div>
+                          <details className="nepal-palikas">
+                            <summary>Show palikas</summary>
+                            <ul>
+                              {palikas.map(unit => (
+                                <li key={unit.slug}>
+                                  <Link href={`/districts/${district.slug}/${unit.slug}`}>
+                                    {unit.name}
+                                    <small> · {KIND_LABEL[unit.kind]}</small>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        </article>
+                      )
+                    })}
+                    </div>
+                  </details>
+                </section>
+              )
+            })}
+          </div>
+        ))
+      })()}
 
       <PlaceActiveProjects />
 
-      <section className="panel nepal-explore" aria-labelledby="nepal-explore-title">
-        <div className="panel-head">
-          <h3 id="nepal-explore-title"><Compass size={16} /> Explore Nepal in depth</h3>
+      <section className="nepal-explore mt-6 mb-5" aria-labelledby="nepal-explore-title">
+        <div className="section-heading">
+          <h2 id="nepal-explore-title" className="inline-flex items-center gap-2"><Compass size={16} /> Explore Nepal in depth</h2>
         </div>
-        <div className="nepal-explore-grid">
+        <div className="nepal-explore-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 mt-3">
           {EXPLORE_LINKS.map(link => {
             const Icon = link.icon
             return (
