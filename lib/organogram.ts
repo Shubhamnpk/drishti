@@ -1,4 +1,5 @@
 import { MINISTERS, PRIME_MINISTER } from '@/lib/cabinet'
+import { PROVINCES as ADMIN_PROVINCES } from '@/lib/geo-constants'
 
 // Structure of the Government of Nepal from the Constitution of Nepal 2015
 // (as amended) plus the current holders verified in December 2026.
@@ -72,10 +73,10 @@ type ProvinceRow = {
   highCourt: string
 }
 
-const PROVINCE_ROWS: ProvinceRow[] = [
-  {
-    province: 'Koshi',
-    slug: 'koshi',
+type ProvinceOfficeSeed = Omit<ProvinceRow, 'province' | 'slug'>
+
+const PROVINCE_OFFICIALS: Record<string, ProvinceOfficeSeed> = {
+  Koshi: {
     governor: 'Surendra Labh Karna',
     governorNote: 'Also holds additional charge',
     cm: 'Hikmat Kumar Karki',
@@ -83,61 +84,55 @@ const PROVINCE_ROWS: ProvinceRow[] = [
     speaker: 'Ambar Bahadur Bista',
     highCourt: 'Biratnagar',
   },
-  {
-    province: 'Madhesh',
-    slug: 'madhesh',
+  Madhesh: {
     governor: 'Surendra Labh Karna',
     cm: 'Saroj Kumar Yadav',
     seats: 107,
     speaker: 'Ram Chandra Mandal',
     highCourt: 'Janakpur',
   },
-  {
-    province: 'Bagmati',
-    slug: 'bagmati',
+  Bagmati: {
     governor: 'Deepak Prasad Devkota',
     cm: 'Kiran Thapa Magar',
     seats: 110,
     speaker: 'Bhuwan Kumar Pathak',
     highCourt: 'Patan',
   },
-  {
-    province: 'Gandaki',
-    slug: 'gandaki',
+  Gandaki: {
     governor: 'Dilli Raj Bhatta',
     cm: 'Surendra Raj Pandey',
     seats: 60,
     speaker: 'Krishna Prasad Dhital',
     highCourt: 'Pokhara',
   },
-  {
-    province: 'Lumbini',
-    slug: 'lumbini',
+  Lumbini: {
     governor: 'Krishna Bahadur Gharti Magar',
     cm: 'Chet Narayan Acharya',
     seats: 87,
     speaker: 'Tularam Gharti Magar',
     highCourt: 'Tulsipur',
   },
-  {
-    province: 'Karnali',
-    slug: 'karnali',
+  Karnali: {
     governor: 'Yagya Raj Joshi',
     cm: 'Yam Lal Kandel',
     seats: 40,
     speaker: 'Nanda Gurung',
     highCourt: 'Surkhet',
   },
-  {
-    province: 'Sudurpashchim',
-    slug: 'sudurpashchim',
+  Sudurpashchim: {
     governor: 'Najir Miya',
     cm: 'Kamal Bahadur Shah',
     seats: 53,
     speaker: 'Bhim Bahadur Bhandari',
     highCourt: 'Dipayal',
   },
-]
+}
+
+const PROVINCE_ROWS: ProvinceRow[] = ADMIN_PROVINCES.map(({ name, slug }) => ({
+  province: name,
+  slug,
+  ...PROVINCE_OFFICIALS[name],
+}))
 
 export const PROVINCE_TOTAL_SEATS = PROVINCE_ROWS.reduce((sum, row) => sum + row.seats, 0)
 
@@ -154,32 +149,46 @@ type DeptSeed = {
   children?: SubUnitSeed[]
 }
 
-const MINISTRY_TITLE_NE: Record<string, string> = {
-  'Office of the Prime Minister and Council of Ministers': 'प्रधानमन्त्री तथा मन्त्रिपरिषद्को कार्यालय',
-  'Ministry of Defence': 'रक्षा मन्त्रालय',
-  'Ministry of Finance': 'अर्थ मन्त्रालय',
-  'Ministry of Law, Justice and Parliamentary Affairs': 'कानून, न्याय तथा संसदीय मामिला मन्त्रालय',
-  'Ministry of Foreign Affairs': 'परराष्ट्र मन्त्रालय',
-  'Ministry of Energy, Water Resources and Irrigation': 'ऊर्जा, जलस्रोत तथा सिँचाइ मन्त्रालय',
-  'Ministry of Home Affairs': 'गृह मन्त्रालय',
-  'Ministry of Infrastructure Development': 'भौतिक पूर्वाधार विकास मन्त्रालय',
-  'Ministry of Science, Technology and Innovation': 'विज्ञान, प्रविधि तथा नवप्रवर्तन मन्त्रालय',
-  'Ministry of Women, Children, Gender and Sexual Minorities and Social Security': 'महिला, बालबालिका तथा सामाजिक सुरक्षा मन्त्रालय',
-  'Ministry of Land Management, Cooperatives, Federal Affairs and General Administration': 'भूमि व्यवस्था, सहकारी तथा संघीय मामिला मन्त्रालय',
-  'Ministry of Health and Food Safety': 'स्वास्थ्य तथा खाद्य सुरक्षा मन्त्रालय',
-  'Ministry of Education and Sports': 'शिक्षा तथा खेलकुद मन्त्रालय',
-  'Ministry of Culture, Tourism and Civil Aviation': 'संस्कृति, पर्यटन तथा नागरिक उड्डयन मन्त्रालय',
-  'Ministry of Information and Communication': 'सञ्चार तथा सूचना प्रविधि मन्त्रालय',
-  'Ministry of Agriculture, Forests and Environment': 'कृषि, वन तथा वातावरण मन्त्रालय',
-  'Ministry of Industry, Commerce and Supplies': 'उद्योग, वाणिज्य तथा आपूर्ति मन्त्रालय',
-  'Ministry of Youth, Labour and Employment': 'युवा, श्रम तथा रोजगार मन्त्रालय',
+function orgSlug(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}
+
+type MinistryMetadata = { id: string; titleNe: string; romanNe?: string }
+
+const MINISTRY_BY_NAME: Record<string, MinistryMetadata> = {
+  'Office of the Prime Minister and Council of Ministers': {
+    id: 'ministry-opmcm', titleNe: 'प्रधानमन्त्री तथा मन्त्रिपरिषद्को कार्यालय', romanNe: 'Pradhanmantri tatha Mantriparishadko Karyalaya',
+  },
+  'Ministry of Defence': { id: 'ministry-defence', titleNe: 'रक्षा मन्त्रालय', romanNe: 'Raksha Mantralaya' },
+  'Ministry of Finance': { id: 'ministry-finance', titleNe: 'अर्थ मन्त्रालय', romanNe: 'Arth Mantralaya' },
+  'Ministry of Law, Justice and Parliamentary Affairs': { id: 'ministry-law', titleNe: 'कानून, न्याय तथा संसदीय मामिला मन्त्रालय', romanNe: 'Kanun, Nyaya tatha Sansadiya Mamala Mantralaya' },
+  'Ministry of Foreign Affairs': { id: 'ministry-foreign', titleNe: 'परराष्ट्र मन्त्रालय', romanNe: 'Pararashtra Mantralaya' },
+  'Ministry of Energy, Water Resources and Irrigation': { id: 'ministry-energy', titleNe: 'ऊर्जा, जलस्रोत तथा सिँचाइ मन्त्रालय', romanNe: 'Urja, Jalsrota tatha Sinchai Mantralaya' },
+  'Ministry of Home Affairs': { id: 'ministry-home', titleNe: 'गृह मन्त्रालय', romanNe: 'Griha Mantralaya' },
+  'Ministry of Infrastructure Development': { id: 'ministry-infra', titleNe: 'भौतिक पूर्वाधार विकास मन्त्रालय', romanNe: 'Bhaudhik Purvadhar Bikash Mantralaya' },
+  'Ministry of Science, Technology and Innovation': { id: 'ministry-science', titleNe: 'विज्ञान, प्रविधि तथा नवप्रवर्तन मन्त्रालय', romanNe: 'Vigyan, Pravidhi tatha Nava-pravartan Mantralaya' },
+  'Ministry of Women, Children, Gender and Sexual Minorities and Social Security': { id: 'ministry-women', titleNe: 'महिला, बालबालिका तथा सामाजिक सुरक्षा मन्त्रालय', romanNe: 'Mahila, Balbalika tatha Samajik Suraksha Mantralaya' },
+  'Ministry of Land Management, Cooperatives, Federal Affairs and General Administration': { id: 'ministry-land', titleNe: 'भूमि व्यवस्था, सहकारी तथा संघीय मामिला मन्त्रालय', romanNe: 'Bhumi Byabastha, Sahakari tatha Sanghiya Mamala Mantralaya' },
+  'Ministry of Health and Food Safety': { id: 'ministry-health', titleNe: 'स्वास्थ्य तथा खाद्य सुरक्षा मन्त्रालय', romanNe: 'Swasthya tatha Khadya Suraksha Mantralaya' },
+  'Ministry of Education and Sports': { id: 'ministry-education', titleNe: 'शिक्षा तथा खेलकुद मन्त्रालय', romanNe: 'Shiksha tatha Khelkud Mantralaya' },
+  'Ministry of Culture, Tourism and Civil Aviation': { id: 'ministry-culture', titleNe: 'संस्कृति, पर्यटन तथा नागरिक उड्डयन मन्त्रालय', romanNe: 'Sanskriti, Paryatan tatha Nagarik Uddyan Mantralaya' },
+  'Ministry of Information and Communication': { id: 'ministry-communication', titleNe: 'सञ्चार तथा सूचना प्रविधि मन्त्रालय', romanNe: 'Sanchar tatha Suchana Pravidhi Mantralaya' },
+  'Ministry of Agriculture, Forests and Environment': { id: 'ministry-agriculture', titleNe: 'कृषि, वन तथा वातावरण मन्त्रालय', romanNe: 'Krishi, Van tatha Vatavaran Mantralaya' },
+  'Ministry of Industry, Commerce and Supplies': { id: 'ministry-industry', titleNe: 'उद्योग, वाणिज्य तथा आपूर्ति मन्त्रालय', romanNe: 'Udyog, Banijya tatha Aapurti Mantralaya' },
+  'Ministry of Youth, Labour and Employment': { id: 'ministry-youth', titleNe: 'युवा, श्रम तथा रोजगार मन्त्रालय', romanNe: 'Yuva, Shram tatha Rojgar Mantralaya' },
+}
+
+// Ministry identity must survive a cabinet reshuffle. The slug fallback covers
+// new ministries until they receive an explicit compact identifier.
+export function getMinistryNodeId(ministryName: string): string {
+  return MINISTRY_BY_NAME[ministryName]?.id ?? `ministry-${orgSlug(ministryName.replace(/^Ministry of /, ''))}`
 }
 
 // Departments and subordinate agencies under each federal ministry. Names follow
 // the published ministry structures; field networks and sub-units show how each
 // department branches into offices across the country.
 const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
-  opmcm: [
+  'ministry-opmcm': [
     {
       name: 'National Statistics Office',
       acronym: 'NSO',
@@ -252,7 +261,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       links: [{ label: 'Infrastructure projects', href: '/projects' }],
     },
   ],
-  defence: [
+  'ministry-defence': [
     {
       name: 'Nepali Army',
       acronym: 'NA',
@@ -268,7 +277,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       ],
     },
   ],
-  'hor-2082-40-1': [
+  'ministry-finance': [
     {
       name: 'Inland Revenue Department',
       acronym: 'IRD',
@@ -327,7 +336,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       ],
     },
   ],
-  'hor-2082-35-3': [
+  'ministry-law': [
     {
       name: 'Nepal Law Commission',
       kind: 'Commission',
@@ -366,7 +375,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Treaty review', 'International law advice', 'Convention reporting'],
     },
   ],
-  'hor-2082-26-6': [
+  'ministry-foreign': [
     {
       name: 'Department of Passports',
       acronym: 'DoP',
@@ -425,7 +434,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       ],
     },
   ],
-  'hor-2082-26-8': [
+  'ministry-energy': [
     {
       name: 'Department of Electricity Development',
       acronym: 'DoED',
@@ -498,7 +507,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Renewable energy subsidy', 'Solar and micro-hydro', 'Clean cooking', 'Mini-grids'],
     },
   ],
-  'hor-2082-36-1': [
+  'ministry-home': [
     {
       name: 'Nepal Police Headquarters',
       acronym: 'NP',
@@ -570,7 +579,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       links: [{ label: 'Agencies in districts', href: '/agencies' }],
     },
   ],
-  'hor-2082-46-1': [
+  'ministry-infra': [
     {
       name: 'Department of Roads',
       acronym: 'DoR',
@@ -625,7 +634,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Drinking water schemes', 'Sewerage and sanitation', 'Water quality', 'Local water utility support'],
     },
   ],
-  'hor-2082-49-1': [
+  'ministry-science': [
     {
       name: 'Nepal Academy of Science and Technology',
       acronym: 'NAST',
@@ -660,7 +669,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Applied research programmes', 'Research standards', 'Grant monitoring'],
     },
   ],
-  'pr-2082-3940': [
+  'ministry-women': [
     {
       name: 'Department of Women and Children',
       kind: 'Department',
@@ -703,7 +712,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['GESI mainstreaming', 'Gender budget audit', 'Social inclusion policy'],
     },
   ],
-  'pr-2082-3977': [
+  'ministry-land': [
     {
       name: 'Survey Department',
       acronym: 'Napi',
@@ -744,7 +753,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Federal-provincial coordination', 'Local government support', 'Inter-government relations'],
     },
   ],
-  'pr-2082-3811': [
+  'ministry-health': [
     {
       name: 'Department of Health Services',
       acronym: 'DoHS',
@@ -797,7 +806,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Research ethics review', 'Health research grants', 'Public health surveys'],
     },
   ],
-  'hor-2082-26-5': [
+  'ministry-education': [
     {
       name: 'Department of Education',
       acronym: 'DoE',
@@ -871,7 +880,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['TVET policy', 'Trade competency standards', 'Training provider affiliation', 'Skill testing'],
     },
   ],
-  'hor-2082-39-1': [
+  'ministry-culture': [
     {
       name: 'Department of Tourism',
       kind: 'Department',
@@ -926,7 +935,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Cultural policy', 'Heritage conservation', 'Language and literature'],
     },
   ],
-  'hor-2082-25-1': [
+  'ministry-communication': [
     {
       name: 'Department of Information and Broadcasting',
       acronym: 'DIB',
@@ -994,7 +1003,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['National news wire', 'Photo service', 'Government coverage'],
     },
   ],
-  'pr-2082-3766': [
+  'ministry-agriculture': [
     {
       name: 'Department of Agriculture',
       acronym: 'DoA',
@@ -1070,7 +1079,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Medicinal plant research', 'Herbal resource conservation', 'Botanical gardens'],
     },
   ],
-  'hor-2082-10-4': [
+  'ministry-industry': [
     {
       name: 'Department of Industry',
       acronym: 'DoI',
@@ -1133,7 +1142,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       ],
     },
   ],
-  'hor-2082-15-2': [
+  'ministry-youth': [
     {
       name: 'Department of Labour and Occupational Safety',
       kind: 'Department',
@@ -1187,11 +1196,11 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
 // department list above so each ministry can mix departments, divisions,
 // councils, regulators and state companies.
 const EXTRA_NODES: Record<string, DeptSeed[]> = {
-  defence: [
+  'ministry-defence': [
     { name: 'Defence Policy and Planning Division', kind: 'Division', summary: 'Formulates defence policy, plans military cooperation and coordinates with security agencies.' },
     { name: 'Defence Coordination Division', kind: 'Division', summary: 'Coordinates defence administration, welfare and inter-agency matters for the ministry.' },
   ],
-  'hor-2082-40-1': [
+  'ministry-finance': [
     { name: 'Budget and Programme Division', kind: 'Division', summary: 'Prepares the annual federal budget, medium-term expenditure framework and programme budgeting.' },
     { name: 'Revenue and Tax Policy Division', kind: 'Division', summary: 'Formulates tax policy, reviews revenue laws and coordinates revenue administration with IRD and Customs.' },
     { name: 'Economic Cooperation and Coordination Division', kind: 'Division', summary: 'Coordinates foreign aid, development partners and international economic cooperation.' },
@@ -1201,21 +1210,21 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Nepal Insurance Authority', acronym: 'NIA', kind: 'Regulator', summary: 'Regulates and supervises insurance companies, agents and insurance intermediaries.', services: ['Insurer licensing', 'Policyholder protection', 'Insurance supervision'] },
     { name: 'Deposit and Credit Guarantee Corporation', acronym: 'DCGC', kind: 'State institution', summary: 'Provides deposit and credit guarantees to protect depositors in licensed financial institutions.', services: ['Deposit guarantee', 'Credit guarantee'] },
   ],
-  'hor-2082-35-3': [
+  'ministry-law': [
     { name: 'Human Rights and International Humanitarian Law Division', kind: 'Division', summary: 'Coordinates human rights treaty reporting, international humanitarian law and justice sector rights issues.' },
     { name: 'Law Division', kind: 'Division', summary: 'Provides legal advice to ministries, examines draft legislation and handles government litigation coordination.' },
   ],
-  'hor-2082-26-6': [
+  'ministry-foreign': [
     { name: 'Economic Diplomacy and Development Cooperation Division', kind: 'Division', summary: 'Promotes economic diplomacy, foreign investment and development partnership through Nepali missions.' },
     { name: 'Institute of Foreign Affairs', acronym: 'IFA', kind: 'Institute', summary: 'Trains diplomats, conducts foreign policy research and hosts policy dialogues on international affairs.', address: 'Tripureshwor, Kathmandu', services: ['Diplomatic training', 'Foreign policy research', 'Policy dialogues'] },
   ],
-  'hor-2082-26-8': [
+  'ministry-energy': [
     { name: 'Power Division', kind: 'Division', summary: 'Coordinates hydropower generation, transmission, distribution and rural electrification policy.' },
     { name: 'Water Resources and Irrigation Division', kind: 'Division', summary: 'Coordinates irrigation development, river training, water use and water resources policy.' },
     { name: 'Energy Policy and Coordination Division', kind: 'Division', summary: 'Develops energy policy, coordinates energy planning and monitors sector performance.' },
     { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, project appraisal and monitoring of energy and water programmes.' },
   ],
-  'hor-2082-36-1': [
+  'ministry-home': [
     { name: 'Security and Coordination Division', kind: 'Division', summary: 'Coordinates internal security policy, law enforcement agencies and public order.' },
     { name: 'Civil Registration and National ID Division', kind: 'Division', summary: 'Sets policy for civil registration, citizenship records and the national identity card.' },
     { name: 'Disaster Management Division', kind: 'Division', summary: 'Coordinates disaster policy, preparedness and relief with NDRRMA and districts.' },
@@ -1223,34 +1232,34 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Department of Prison Management', kind: 'Department', summary: 'Manages prisons, prisoner welfare, correctional facilities and prison security.', services: ['Prison administration', 'Prisoner welfare', 'Correctional services'] },
     { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates home ministry planning, budget and monitoring of security and administrative programmes.' },
   ],
-  'hor-2082-46-1': [
+  'ministry-infra': [
     { name: 'Road and Transport Division', kind: 'Division', summary: 'Coordinates road, bridge, rail and transport policy and infrastructure programmes.' },
     { name: 'Urban Development and Water Supply Division', kind: 'Division', summary: 'Coordinates urban planning, building construction and drinking water policy.' },
     { name: 'Building and Housing Division', kind: 'Division', summary: 'Oversees government buildings, housing policy and building code implementation.' },
     { name: 'Planning, Monitoring and Evaluation Division', kind: 'Division', summary: 'Coordinates planning, monitoring and evaluation of infrastructure projects.' },
     { name: 'Nepal Water Supply Corporation', acronym: 'NWSC', kind: 'State enterprise', summary: 'State-owned water utility supplying drinking water and sewerage services in urban service areas.', address: 'Tripureshwor, Kathmandu', website: 'https://nwsc.gov.np', services: ['Drinking water distribution', 'Sewerage connections', 'Water tanker service'] },
   ],
-  'hor-2082-49-1': [
+  'ministry-science': [
     { name: 'Science and Technology Policy Division', kind: 'Division', summary: 'Coordinates science, technology and innovation policy and sector plans.' },
     { name: 'Innovation and Startup Division', kind: 'Division', summary: 'Supports startups, innovation incubation and technology entrepreneurship.' },
     { name: 'Research Coordination Division', kind: 'Division', summary: 'Coordinates national research priorities, public research funding and research institutions.' },
     { name: 'International Cooperation Division', kind: 'Division', summary: 'Promotes international collaboration in science, technology and innovation.' },
     { name: 'Nepal Innovation Fund', kind: 'Fund', summary: 'Provides matching grants and financing for innovative enterprises and technology ventures.' },
   ],
-  'pr-2082-3940': [
+  'ministry-women': [
     { name: 'Women Development Division', kind: 'Division', summary: 'Coordinates women empowerment, gender equality and women development programmes.' },
     { name: 'Child Development Division', kind: 'Division', summary: 'Coordinates child rights, child protection and child development programmes.' },
     { name: 'Social Security and Inclusion Division', kind: 'Division', summary: 'Coordinates social security policy and social inclusion programmes for vulnerable groups.' },
     { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, budget, monitoring and evaluation.' },
   ],
-  'pr-2082-3977': [
+  'ministry-land': [
     { name: 'Land Management Division', kind: 'Division', summary: 'Coordinates land management, land reform, surveying and land records policy.' },
     { name: 'Cooperatives Development Division', kind: 'Division', summary: 'Coordinates cooperative policy, promotion and regulatory coordination.' },
     { name: 'Federal Affairs Division', kind: 'Division', summary: 'Coordinates federal-provincial-local relations and inter-government cooperation.' },
     { name: 'General Administration Division', kind: 'Division', summary: 'Coordinates civil service administration, local government staffing and administrative reform.' },
     { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, monitoring and evaluation.' },
   ],
-  'pr-2082-3811': [
+  'ministry-health': [
     { name: 'Policy, Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates health policy, planning, budgeting and monitoring of health programmes.' },
     { name: 'Public Health and Disease Control Division', kind: 'Division', summary: 'Coordinates disease control, immunisation, public health surveillance and health promotion.' },
     { name: 'Curative Services Division', kind: 'Division', summary: 'Oversees hospital services, clinical standards and referral health care.' },
@@ -1260,7 +1269,7 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Nepal Medical Council', acronym: 'NMC', kind: 'Council', summary: 'Registers medical practitioners and enforces medical ethics and professional standards.', website: 'https://nmc.org.np', services: ['Doctor registration', 'Medical ethics', 'Professional licensing'] },
     { name: 'Nepal Nursing and Midwifery Council', kind: 'Council', summary: 'Registers nurses and midwives and sets nursing education and practice standards.', services: ['Nurse registration', 'Midwifery standards', 'Nursing education recognition'] },
   ],
-  'hor-2082-26-5': [
+  'ministry-education': [
     { name: 'School Education Division', kind: 'Division', summary: 'Coordinates basic and secondary education policy, school management and quality.' },
     { name: 'Higher Education Division', kind: 'Division', summary: 'Coordinates university policy, higher education quality and scholarships.' },
     { name: 'Technical and Vocational Education and Skills Development Division', kind: 'Division', summary: 'Coordinates technical and vocational education and skills development policy.' },
@@ -1268,7 +1277,7 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, budget, monitoring and evaluation.' },
     { name: 'Education Review Office', acronym: 'ERO', kind: 'Office', summary: 'Monitors school quality, inspects schools and publishes education reviews.' },
   ],
-  'hor-2082-39-1': [
+  'ministry-culture': [
     { name: 'Tourism Division', kind: 'Division', summary: 'Coordinates tourism policy, promotion, trekking and visitor management.' },
     { name: 'Civil Aviation Division', kind: 'Division', summary: 'Coordinates civil aviation policy, airport development and aviation safety oversight.' },
     { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, monitoring and evaluation.' },
@@ -1276,7 +1285,7 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Pashupati Area Development Trust', acronym: 'PADT', kind: 'Trust', summary: 'Manages the Pashupatinath temple area, religious heritage and pilgrimage facilities.', address: 'Pashupati, Kathmandu', services: ['Temple administration', 'Heritage conservation', 'Pilgrimage services'] },
     { name: 'Lumbini Development Trust', acronym: 'LDT', kind: 'Trust', summary: 'Develops and manages the Lumbini Buddhist pilgrimage and heritage area.', address: 'Lumbini, Rupandehi', services: ['Lumbini development', 'Buddhist heritage', 'Pilgrimage management'] },
   ],
-  'hor-2082-25-1': [
+  'ministry-communication': [
     { name: 'Communication and Information Technology Division', kind: 'Division', summary: 'Coordinates telecommunication, information technology and e-governance policy.' },
     { name: 'Media Policy and Coordination Division', kind: 'Division', summary: 'Coordinates media policy, press regulation and government communication.' },
     { name: 'Postal and Courier Services Division', kind: 'Division', summary: 'Coordinates postal services, courier regulation and postal policy.' },
@@ -1284,7 +1293,7 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Nepal Telecom', acronym: 'NT', kind: 'State enterprise', summary: 'State-owned telecommunications operator providing fixed, mobile, internet and data services nationwide.', address: 'Jawalakhel, Lalitpur', website: 'https://ntc.net.np', services: ['Mobile services', 'Fixed telephone', 'Internet and data', 'Enterprise connectivity'] },
     { name: 'Gorkhapatra Sansthan', kind: 'State enterprise', summary: 'State-owned publishing house publishing Gorkhapatra and The Rising Nepal newspapers.', address: 'Dharma Path, Kathmandu', services: ['Newspaper publishing', 'Public notices', 'Government publications'] },
   ],
-  'pr-2082-3766': [
+  'ministry-agriculture': [
     { name: 'Agriculture Development Division', kind: 'Division', summary: 'Coordinates crop production, food security, seed and fertiliser policy.' },
     { name: 'Livestock Development Division', kind: 'Division', summary: 'Coordinates livestock, veterinary services and dairy development policy.' },
     { name: 'Forest and Wildlife Division', kind: 'Division', summary: 'Coordinates forest conservation, wildlife protection and community forestry policy.' },
@@ -1292,7 +1301,7 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, budget, monitoring and evaluation.' },
     { name: 'Dairy Development Corporation', acronym: 'DDC', kind: 'State enterprise', summary: 'State-owned dairy processor and marketer collecting milk through cooperatives and supplying dairy products.', address: 'Lainchaur, Kathmandu', website: 'https://ddc.gov.np', services: ['Milk collection', 'Dairy processing', 'Milk distribution'] },
   ],
-  'hor-2082-10-4': [
+  'ministry-industry': [
     { name: 'Industrial Development Division', kind: 'Division', summary: 'Coordinates industrial policy, investment promotion and special economic zones.' },
     { name: 'Commerce and Supplies Division', kind: 'Division', summary: 'Coordinates trade policy, import-export regulation and essential supplies.' },
     { name: 'Consumer Protection and Market Management Division', kind: 'Division', summary: 'Coordinates consumer protection policy and market monitoring.' },
@@ -1300,7 +1309,7 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, monitoring and evaluation.' },
     { name: 'Food Management and Trading Company', acronym: 'FMTC', kind: 'State enterprise', summary: 'State-owned company supplying subsidised food, managing food stocks and stabilising market prices.', address: 'Teku, Kathmandu', services: ['Subsidised food distribution', 'Market stabilisation', 'Food stock management'] },
   ],
-  'hor-2082-15-2': [
+  'ministry-youth': [
     { name: 'Labour and Employment Division', kind: 'Division', summary: 'Coordinates labour policy, employment creation and industrial relations.' },
     { name: 'Youth Development Division', kind: 'Division', summary: 'Coordinates youth policy, youth participation and youth welfare programmes.' },
     { name: 'Foreign Employment Division', kind: 'Division', summary: 'Coordinates foreign employment policy, migrant worker protection and bilateral labour agreements.' },
@@ -1312,10 +1321,6 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
 const MINISTRY_IDS: string[] = []
 const MINISTRY_CHILDREN: Record<string, OrgTree[]> = {}
 const DEPARTMENT_NODES: OrgNode[] = []
-
-function orgSlug(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-}
 
 function buildDepartmentTree(ministryId: string, ministryTitle: string, seeds: DeptSeed[]): OrgTree[] {
   return seeds.map(seed => {
@@ -1357,37 +1362,19 @@ function buildDepartmentTree(ministryId: string, ministryTitle: string, seeds: D
 
 const MINISTER_NODES: OrgNode[] = []
 
-const MINISTRY_NAME_ROMAN: Record<string, string> = {
-  'Ministry of Finance': 'Arth Mantralaya',
-  'Ministry of Law, Justice and Parliamentary Affairs': 'Kanun, Nyaya tatha Sansadiya Mamala Mantralaya',
-  'Ministry of Foreign Affairs': 'Pararashtra Mantralaya',
-  'Ministry of Energy, Water Resources and Irrigation': 'Urja, Jalsrota tatha Sinchai Mantralaya',
-  'Ministry of Home Affairs': 'Griha Mantralaya',
-  'Ministry of Infrastructure Development': 'Bhaudhik Purvadhar Bikash Mantralaya',
-  'Ministry of Science, Technology and Innovation': 'Vigyan, Pravidhi tatha Nava-pravartan Mantralaya',
-  'Ministry of Women, Children, Gender and Sexual Minorities and Social Security': 'Mahila, Balbalika tatha Samajik Suraksha Mantralaya',
-  'Ministry of Land Management, Cooperatives, Federal Affairs and General Administration': 'Bhumi Byabastha, Sahakari tatha Sanghiya Mamala Mantralaya',
-  'Ministry of Health and Food Safety': 'Swasthya tatha Khadya Suraksha Mantralaya',
-  'Ministry of Education and Sports': 'Shiksha tatha Khelkud Mantralaya',
-  'Ministry of Culture, Tourism and Civil Aviation': 'Sanskriti, Paryatan tatha Nagarik Uddyan Mantralaya',
-  'Ministry of Information and Communication': 'Sanchar tatha Suchana Pravidhi Mantralaya',
-  'Ministry of Agriculture, Forests and Environment': 'Krishi, Van tatha Vatavaran Mantralaya',
-  'Ministry of Industry, Commerce and Supplies': 'Udyog, Banijya tatha Aapurti Mantralaya',
-  'Ministry of Youth, Labour and Employment': 'Yuva, Shram tatha Rojgar Mantralaya',
-}
-
-const OPMCM_ID = 'ministry-opmcm'
+const OPMCM_NAME = 'Office of the Prime Minister and Council of Ministers'
+const OPMCM_ID = getMinistryNodeId(OPMCM_NAME)
 MINISTRY_IDS.push(OPMCM_ID)
 MINISTRY_CHILDREN[OPMCM_ID] = buildDepartmentTree(
   OPMCM_ID,
-  'Office of the Prime Minister and Council of Ministers',
-  DEPARTMENTS_BY_MINISTRY.opmcm ?? [],
+  OPMCM_NAME,
+  DEPARTMENTS_BY_MINISTRY[OPMCM_ID] ?? [],
 )
 MINISTER_NODES.push({
   id: OPMCM_ID,
-  title: 'Office of the Prime Minister and Council of Ministers',
-  titleNe: MINISTRY_TITLE_NE['Office of the Prime Minister and Council of Ministers'],
-  romanNe: 'Pradhanmantri tatha Mantriparishadko Karyalaya',
+  title: OPMCM_NAME,
+  titleNe: MINISTRY_BY_NAME[OPMCM_NAME].titleNe,
+  romanNe: MINISTRY_BY_NAME[OPMCM_NAME].romanNe,
   kind: 'Cabinet office',
   branch: 'executive',
   tier: 'national',
@@ -1411,18 +1398,19 @@ MINISTER_NODES.push({
   ],
 })
 
-const DEFENCE_ID = 'ministry-defence'
+const DEFENCE_NAME = 'Ministry of Defence'
+const DEFENCE_ID = getMinistryNodeId(DEFENCE_NAME)
 MINISTRY_IDS.push(DEFENCE_ID)
 MINISTRY_CHILDREN[DEFENCE_ID] = buildDepartmentTree(
   DEFENCE_ID,
-  'Ministry of Defence',
-  [...(DEPARTMENTS_BY_MINISTRY.defence ?? []), ...(EXTRA_NODES.defence ?? [])],
+  DEFENCE_NAME,
+  [...(DEPARTMENTS_BY_MINISTRY[DEFENCE_ID] ?? []), ...(EXTRA_NODES[DEFENCE_ID] ?? [])],
 )
 MINISTER_NODES.push({
   id: DEFENCE_ID,
-  title: 'Ministry of Defence',
-  titleNe: MINISTRY_TITLE_NE['Ministry of Defence'],
-  romanNe: 'Raksha Mantralaya',
+  title: DEFENCE_NAME,
+  titleNe: MINISTRY_BY_NAME[DEFENCE_NAME].titleNe,
+  romanNe: MINISTRY_BY_NAME[DEFENCE_NAME].romanNe,
   kind: 'Ministry',
   branch: 'executive',
   tier: 'national',
@@ -1445,18 +1433,18 @@ MINISTER_NODES.push({
 })
 
 for (const member of MINISTERS) {
-  const id = `ministry-${member.leaderId}`
+  const id = getMinistryNodeId(member.ministry)
   MINISTRY_IDS.push(id)
   MINISTRY_CHILDREN[id] = buildDepartmentTree(
     id,
     member.ministry,
-    [...(DEPARTMENTS_BY_MINISTRY[member.leaderId] ?? []), ...(EXTRA_NODES[member.leaderId] ?? [])],
+    [...(DEPARTMENTS_BY_MINISTRY[id] ?? []), ...(EXTRA_NODES[id] ?? [])],
   )
   MINISTER_NODES.push({
     id,
     title: member.ministry,
-    titleNe: MINISTRY_TITLE_NE[member.ministry],
-    romanNe: MINISTRY_NAME_ROMAN[member.ministry],
+    titleNe: MINISTRY_BY_NAME[member.ministry]?.titleNe,
+    romanNe: MINISTRY_BY_NAME[member.ministry]?.romanNe,
     kind: 'Ministry',
     branch: 'executive',
     tier: 'national',
@@ -2048,6 +2036,10 @@ const LIST_ROWS: OrgNode[] = [
       { label: 'District Courts', value: '77' },
       { label: 'District Coordination Committees', value: '77' },
     ],
+    links: [
+      { label: 'Browse all district profiles', href: '/places' },
+      { label: 'District-level agencies', href: '/agencies?level=district' },
+    ],
   },
   {
     id: 'dao',
@@ -2097,6 +2089,7 @@ const LIST_ROWS: OrgNode[] = [
     summary:
       'Line offices deliver services at district level: District Police Office, District Treasury Controller Office, Land Revenue Office, Health Office, Education Development and Coordination Unit, Agriculture Knowledge Centre and divisions of federal and provincial ministries.',
     links: [
+      { label: 'Browse district profiles', href: '/places' },
       { label: 'Government agencies directory', href: '/agencies' },
       { label: 'Live incidents and hazards', href: '/disasters' },
     ],
@@ -2242,6 +2235,7 @@ const LIST_ROWS: OrgNode[] = [
     summary:
       'Local units run administrative sections for education, health, drinking water and sanitation, agriculture, social security, land, planning and disaster management. Ward offices are the first point of contact for residents.',
     links: [
+      { label: 'Browse provinces and local units', href: '/places' },
       { label: 'Local government agencies', href: '/agencies' },
       { label: 'Weather and environment', href: '/environment' },
     ],

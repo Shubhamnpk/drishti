@@ -31,6 +31,7 @@ import {
   BRANCH_LABEL,
   BRANCH_ORDER,
   DEFAULT_EXPANDED,
+  getMinistryNodeId,
   ORG_NODES,
   ORG_VIEWS,
   TIER_LABEL,
@@ -278,7 +279,12 @@ const CABINET_BY_NODE: Record<string, NepalCabinetMember> = {
   pm: NEPAL_CABINET.pm,
   'ministry-opmcm': NEPAL_CABINET.pm,
   'ministry-defence': NEPAL_CABINET.pm,
-  ...Object.fromEntries(NEPAL_CABINET.ministers.map(member => [`ministry-${member.leaderId}`, member])),
+  ...Object.fromEntries(
+    NEPAL_CABINET.ministers.map(member => [
+      getMinistryNodeId(member.portfolio.replace(/^Minister of /, 'Ministry of ')),
+      member,
+    ]),
+  ),
 }
 
 function SeatSnapshot({ snap }: { snap: SeatSnap }) {
@@ -1391,7 +1397,11 @@ export function Organogram() {
                       key={minister.leaderId}
                       type="button"
                       className="org-cabinet-mini"
-                      onClick={() => revealAndFocusNode(`ministry-${minister.leaderId}`)}
+                      onClick={() =>
+                        revealAndFocusNode(
+                          getMinistryNodeId(minister.portfolio.replace(/^Minister of /, 'Ministry of ')),
+                        )
+                      }
                       title={`${minister.name} — ${minister.portfolio}`}
                     >
                       {minister.photo && (

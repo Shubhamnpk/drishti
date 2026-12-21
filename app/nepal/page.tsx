@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import {
-  ArrowLeft, ArrowRight, Building2, CalendarDays, ChartLine, ChevronDown, Compass,
-  Construction, Database, ExternalLink, FileText, GraduationCap, HeartPulse, Home, Landmark, Leaf,
-  Map as MapIcon, MapPin, Maximize2, Mountain, Newspaper, ScrollText, TrendingUp, TriangleAlert, Users,
-  Shield,
+  ArrowLeft, ArrowRight, Banknote, Beef, Bird, Building2, CalendarDays, ChartLine, ChevronDown, Clock3, Compass,
+  Construction, Database, ExternalLink, FileText, Flag, Flower2, GraduationCap, HeartPulse, Home, Landmark, Leaf,
+  Languages, Map as MapIcon, MapPin, Maximize2, Mountain, Music2, Newspaper, Palette, Phone, ScrollText,
+  Shield, Trophy, TrendingUp, TriangleAlert, Users,
 } from 'lucide-react'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
 import {
@@ -24,6 +24,11 @@ import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { NepalTallyChips } from '@/components/nepal-tally-chips'
 import { NepalMap } from '@/components/nepal-map-lazy'
 import { pageMetadata } from '@/lib/seo'
+import { NPR_CODE } from '@/lib/currency'
+import { NepalFlag } from '@/components/language-flags'
+import { districtFacts } from '@/lib/district-facts'
+import { districtVital } from '@/lib/district-vital'
+import { NationalPopulationDetails } from '@/components/national-population-details'
 
 export const metadata = pageMetadata({
   title: 'Nepal',
@@ -40,6 +45,24 @@ const nf = new Intl.NumberFormat('en-IN')
 const CENSUS_POPULATION = 29164578
 const CENSUS_LITERACY_RATE = 76.2
 const CENSUS_DENSITY = 198
+
+const COUNTRY_BASICS = [
+  { label: 'Official language', value: 'Nepali', icon: Languages },
+  { label: 'Currency', value: `Nepalese rupee (${NPR_CODE})`, icon: Banknote },
+  { label: 'Time zone', value: 'Nepal Time · UTC+5:45', icon: Clock3 },
+  { label: 'Calling code', value: '+977', icon: Phone },
+] as const
+
+const NATIONAL_SYMBOLS = [
+  { label: 'National flag', value: 'Crimson double-pennon', icon: null },
+  { label: 'National anthem', value: 'Sayaun Thunga Phool Ka', icon: Music2 },
+  { label: 'National emblem', value: 'Coat of arms', icon: Shield },
+  { label: 'National animal', value: 'Cow', icon: Beef },
+  { label: 'National bird', value: 'Danphe · Himalayan monal', icon: Bird },
+  { label: 'National flower', value: 'Rhododendron · Lali Gurans', icon: Flower2 },
+  { label: 'National colour', value: 'Crimson', icon: Palette },
+  { label: 'National sport', value: 'Volleyball', icon: Trophy },
+] as const
 
 /** Life expectancy is not a Census 2021 key figure, so it comes from the WHO
  *  Global Health Observatory series instead (both sexes, Nepal). */
@@ -185,6 +208,13 @@ export default async function NepalPage() {
     count: LOCAL_UNITS.filter(u => u.kind === kind).length,
   }))
   const metroUnits = LOCAL_UNITS.filter(u => u.kind === 'metropolitan' || u.kind === 'sub_metropolitan')
+  const nationalVitalRows = DISTRICTS.map(district => ({
+    vital: districtVital(district.name),
+    population: districtFacts(district.name)?.population ?? 0,
+  })).filter(row => row.vital?.hdi != null && row.population > 0)
+  const nationalHdi = nationalVitalRows.length
+    ? nationalVitalRows.reduce((sum, row) => sum + (row.vital?.hdi ?? 0) * row.population, 0) / nationalVitalRows.reduce((sum, row) => sum + row.population, 0)
+    : null
   const condition = weather ? wmoText(weather.weather_code) : 'Unknown'
   const pmBand = pm25Band(pm25)
   const lede = wiki?.extract
@@ -221,6 +251,44 @@ export default async function NepalPage() {
             <figcaption>Photo: Wikimedia Commons</figcaption>
           </figure>
         )}
+      </section>
+
+      <section aria-labelledby="nepal-basics-title" className="mb-3">
+        <h2 id="nepal-basics-title" className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-tight text-text">
+          <Compass size={15} className="text-accent" /> Nepal at a glance
+        </h2>
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {COUNTRY_BASICS.map(({ label, value, icon: Icon }) => (
+            <div key={label} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border-light bg-bg-elevated p-3 shadow-sm">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-light text-accent">
+                <Icon size={15} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <dt className="text-[.63rem] font-semibold uppercase tracking-[.07em] text-text-tertiary">{label}</dt>
+                <dd className="mt-0.5 text-xs font-semibold leading-snug text-text">{value}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section aria-labelledby="nepal-symbols-title" className="mb-3">
+        <h2 id="nepal-symbols-title" className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-tight text-text">
+          <Flag size={15} className="text-accent" /> National symbols
+        </h2>
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {NATIONAL_SYMBOLS.map(({ label, value, icon: Icon }) => (
+            <div key={label} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border-light bg-bg-elevated p-3 shadow-sm">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-light text-accent">
+                {Icon ? <Icon size={15} aria-hidden="true" /> : <NepalFlag size={23} />}
+              </span>
+              <div className="min-w-0">
+                <dt className="text-[.63rem] font-semibold uppercase tracking-[.07em] text-text-tertiary">{label}</dt>
+                <dd className="mt-0.5 text-xs font-semibold leading-snug text-text">{value}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="place-stats province-facts">
@@ -548,6 +616,8 @@ export default async function NepalPage() {
         </div>
       </section>
 
+      <NationalPopulationDetails hdi={nationalHdi} />
+
       {/* Group provinces into rows of 2 for a nicer grid layout */}
       {(() => {
         const rows = []
@@ -649,6 +719,8 @@ export default async function NepalPage() {
         hierarchy (7 / 77 / 753) via DataNepal places snapshot in lib/geo-constants · map province and district
         outlines dissolved from the same municipality boundaries in public/geo (so province, district and palika lines
         share vertices), district centres via DataNepal and popular places via Wikidata and Wikipedia.
+        National symbols follow the <a className="text-accent underline underline-offset-2" href="https://old.oag.gov.np/uploads/files/f54-Constitution-of-Nepal-Revised-and-re-edited-English-version-as-amended.pdf#page=11" target="_blank" rel="noreferrer">Constitution of Nepal, Articles 8–9</a> and its first three schedules ·
+        the national sport follows the government&apos;s <a className="text-accent underline underline-offset-2" href="https://giwmscdnone.gov.np/media/pdf_upload/Statistical%20Pocket%20book%20-%20Nepal%202024-compressed_cdxhdwp_9ucxoce.pdf#page=25" target="_blank" rel="noreferrer">Statistical Pocket Book 2024</a>.
       </p>
     </main>
   )

@@ -144,7 +144,7 @@ export type NsoAreaExtra = {
 
 /** District/province Census 2021 detail from NSO (identity top groups, marital
  *  status, disability, literacy). Fetched only when the age panel opens. */
-export async function fetchNsoAreaExtra(codes: { province: number; district?: number }): Promise<NsoAreaExtra | null> {
+export async function fetchNsoAreaExtra(codes: { province?: number; district?: number } = {}): Promise<NsoAreaExtra | null> {
   const q = qs({ province: codes.province, district: codes.district })
   const [religion, caste, tongue, marital, disability, literacy] = await Promise.all([
     getNso<ChartData>(`/population/religion?${q}`),
@@ -170,6 +170,54 @@ export async function fetchNsoAreaExtra(codes: { province: number; district?: nu
       ? { total: num(literacy.rate), male: num(literacy.maleRate), female: num(literacy.femaleRate) }
       : null,
   }
+}
+
+export type NsoNationalPopulation = {
+  male: number | null
+  female: number | null
+  ageBands: { band: string; male: number; female: number }[]
+}
+
+/** National 2021 population headline and five-year age/sex breakdown. */
+export async function fetchNsoNationalPopulation(): Promise<NsoNationalPopulation | null> {
+  const [highlight, ages] = await Promise.all([
+    getNso<ChartData>('/population/highlight'),
+    getNso<ChartData>('/population/age-group'),
+  ])
+  if (!highlight && !ages) return null
+  const sexSeries = (data: ChartData | null) => Array.isArray(data?.series) ? data.series as ChartSeries[] : []
+  const maleSeries = sexSeries(ages).find(s => /male/i.test(String(s.name ?? '')) && !/female/i.test(String(s.name ?? '')))
+  const femaleSeries = sexSeries(ages).find(s => /female/i.test(String(s.name ?? '')))
+  const ageBands = (ages?.categories ?? []).map((value, i) => ({
+    band: String(value), male: num(maleSeries?.data?.[i]) ?? 0, female: num(femaleSeries?.data?.[i]) ?? 0,
+  })).filter(row => row.male + row.female > 0)
+  const totals = sexSeries(highlight)
+  const maleTotal = totals.find(s => /male/i.test(String(s.name ?? '')) && !/female/i.test(String(s.name ?? '')))?.total
+  const femaleTotal = totals.find(s => /female/i.test(String(s.name ?? '')))?.total
+  const bandMale = ageBands.reduce((sum, row) => sum + row.male, 0)
+  const bandFemale = ageBands.reduce((sum, row) => sum + row.female, 0)
+  return { male: num(maleTotal) ?? (bandMale || null), female: num(femaleTotal) ?? (bandFemale || null), ageBands }
+}
+
+export type NsoNationalMore = {
+  household: unknown
+  economic: unknown
+  fertility: unknown
+  migration: unknown
+  absent: unknown
+}
+
+/** Extra national census topics loaded only when the Nepal population panel opens. */
+export async function fetchNsoNationalMore(): Promise<NsoNationalMore | null> {
+  const [household, economic, fertility, migration, absent] = await Promise.all([
+    getNso<unknown>('/household/highlight'),
+    getNso<unknown>('/economic'),
+    getNso<unknown>('/fertility'),
+    getNso<unknown>('/migration'),
+    getNso<unknown>('/absent'),
+  ])
+  if (![household, economic, fertility, migration, absent].some(Boolean)) return null
+  return { household, economic, fertility, migration, absent }
 }
 
 export type NsoPalikaExtra = {
