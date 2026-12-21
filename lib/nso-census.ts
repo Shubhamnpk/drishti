@@ -175,32 +175,52 @@ export async function fetchNsoAreaExtra(codes: { province?: number; district?: n
 export type NsoNationalPopulation = {
   male: number | null
   female: number | null
+  sexRatio: number | null
+  density: number | null
+  growthRate: number | null
   ageBands: { band: string; male: number; female: number }[]
 }
 
 /** National 2021 population headline and five-year age/sex breakdown. */
 export async function fetchNsoNationalPopulation(): Promise<NsoNationalPopulation | null> {
   const [highlight, ages] = await Promise.all([
-    getNso<ChartData>('/population/highlight'),
+    getNso<Record<string, unknown>>('/population/highlight'),
     getNso<ChartData>('/population/age-group'),
   ])
   if (!highlight && !ages) return null
-  const sexSeries = (data: ChartData | null) => Array.isArray(data?.series) ? data.series as ChartSeries[] : []
-  const maleSeries = sexSeries(ages).find(s => /male/i.test(String(s.name ?? '')) && !/female/i.test(String(s.name ?? '')))
-  const femaleSeries = sexSeries(ages).find(s => /female/i.test(String(s.name ?? '')))
-  const ageBands = (ages?.categories ?? []).map((value, i) => ({
-    band: String(value), male: num(maleSeries?.data?.[i]) ?? 0, female: num(femaleSeries?.data?.[i]) ?? 0,
-  })).filter(row => row.male + row.female > 0)
-  const totals = sexSeries(highlight)
-  const maleTotal = totals.find(s => /male/i.test(String(s.name ?? '')) && !/female/i.test(String(s.name ?? '')))?.total
-  const femaleTotal = totals.find(s => /female/i.test(String(s.name ?? '')))?.total
+  const ageRecords = Array.isArray(ages?.countSeries) ? ages.countSeries as Record<string, unknown>[] : []
+  const ageBandsFromRecords = new Map<string, { male: number; female: number }>()
+  for (const row of ageRecords) {
+    const band = String(row.category ?? '')
+    const sex = String(row.sex ?? '').toUpperCase()
+    if (!band || (sex !== 'M' && sex !== 'F')) continue
+    const current = ageBandsFromRecords.get(band) ?? { male: 0, female: 0 }
+    if (sex === 'M') current.male = num(row.value) ?? 0
+    else current.female = num(row.value) ?? 0
+    ageBandsFromRecords.set(band, current)
+  }
+  const ageSeries = Array.isArray(ages?.series) ? ages.series as ChartSeries[] : []
+  const maleSeries = ageSeries.find(s => /male/i.test(String(s.name ?? '')) && !/female/i.test(String(s.name ?? '')))
+  const femaleSeries = ageSeries.find(s => /female/i.test(String(s.name ?? '')))
+  const ageBands = ageBandsFromRecords.size
+    ? [...ageBandsFromRecords.entries()].map(([band, value]) => ({ band, ...value }))
+    : (ages?.categories ?? []).map((value, i) => ({ band: String(value), male: num(maleSeries?.data?.[i]) ?? 0, female: num(femaleSeries?.data?.[i]) ?? 0 }))
+  const maleTotal = highlight?.male
+  const femaleTotal = highlight?.female
   const bandMale = ageBands.reduce((sum, row) => sum + row.male, 0)
   const bandFemale = ageBands.reduce((sum, row) => sum + row.female, 0)
-  return { male: num(maleTotal) ?? (bandMale || null), female: num(femaleTotal) ?? (bandFemale || null), ageBands }
+  return {
+    male: num(maleTotal) ?? (bandMale || null),
+    female: num(femaleTotal) ?? (bandFemale || null),
+    sexRatio: num(highlight?.sex_ratio),
+    density: num(highlight?.density),
+    growthRate: num(highlight?.growth_rate),
+    ageBands,
+  }
 }
 
 export type NsoNationalMore = {
-  household: unknown
+  household: { highlight: unknown; detail: unknown }
   economic: unknown
   fertility: unknown
   migration: unknown
@@ -209,15 +229,16 @@ export type NsoNationalMore = {
 
 /** Extra national census topics loaded only when the Nepal population panel opens. */
 export async function fetchNsoNationalMore(): Promise<NsoNationalMore | null> {
-  const [household, economic, fertility, migration, absent] = await Promise.all([
+  const [householdHighlight, household, economic, fertility, migration, absent] = await Promise.all([
     getNso<unknown>('/household/highlight'),
+    getNso<unknown>('/household'),
     getNso<unknown>('/economic'),
     getNso<unknown>('/fertility'),
     getNso<unknown>('/migration'),
     getNso<unknown>('/absent'),
   ])
-  if (![household, economic, fertility, migration, absent].some(Boolean)) return null
-  return { household, economic, fertility, migration, absent }
+  if (![householdHighlight, household, economic, fertility, migration, absent].some(Boolean)) return null
+  return { household: { highlight: householdHighlight, detail: household }, economic, fertility, migration, absent }
 }
 
 export type NsoPalikaExtra = {

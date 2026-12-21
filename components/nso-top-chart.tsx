@@ -73,6 +73,7 @@ function Donut({
   onHover,
   onSelect,
   accessibleLabel,
+  countUnit = 'people',
 }: {
   segments: Segment[]
   size: number
@@ -80,6 +81,7 @@ function Donut({
   onHover?: (index: number | null) => void
   onSelect?: (index: number) => void
   accessibleLabel?: string
+  countUnit?: string
 }) {
   const spans = spansFor(segments)
   const active: Segment = segments[activeIndex ?? 0]
@@ -118,7 +120,7 @@ function Donut({
       >
         <span style={{ fontSize: large ? '.82rem' : '.66rem', fontWeight: 700, lineHeight: 1.25 }}>{active.label}</span>
         <strong style={{ fontSize: large ? '1.55rem' : '1.05rem', lineHeight: 1.3 }}>{pc(active.pct)}</strong>
-        {active.count != null && <span className="muted" style={{ fontSize: large ? '.68rem' : '.6rem', lineHeight: 1.3 }}>{nf.format(active.count)} people</span>}
+        {active.count != null && <span className="muted" style={{ fontSize: large ? '.68rem' : '.6rem', lineHeight: 1.3 }}>{nf.format(active.count)} {countUnit}</span>}
       </div>
     </div>
   )
@@ -149,12 +151,14 @@ function xmlEscape(value: string): string {
 function NsoChartModal({
   title,
   placeLabel,
+  countUnit,
   segments,
   initialIndex,
   onClose,
 }: {
   title: string
   placeLabel: string
+  countUnit: string
   segments: Segment[]
   initialIndex: number
   onClose: () => void
@@ -176,7 +180,7 @@ function NsoChartModal({
 
   const accessed = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())
   const pageUrl = typeof window === 'undefined' ? SITE_URL : window.location.href
-  const citation = `Drishti. “${placeLabel}: ${title}, Census 2021.” Population figures, National Statistics Office (NSO). ${pageUrl}. Accessed ${accessed}. Source: ${SOURCE_URL}`
+  const citation = `Drishti. “${placeLabel}: ${title}, Census 2021.” Census figures, National Statistics Office (NSO). ${pageUrl}. Accessed ${accessed}. Source: ${SOURCE_URL}`
   const filenameBase = `${fileSlug(`${placeLabel} ${title} census 2021`)}`
 
   useEscapeScrollLock(true, () => {
@@ -199,7 +203,7 @@ function NsoChartModal({
 
   const downloadCsv = () => {
     const rows: (string | number)[][] = [
-      ['group', 'share_percent', 'people', 'group_type', 'place', 'indicator', 'census_year', 'source', 'source_url', 'citation'],
+      ['group', 'share_percent', countUnit.toLowerCase(), 'group_type', 'place', 'indicator', 'census_year', 'source', 'source_url', 'citation'],
       ...segments.map(seg => [
         seg.label,
         Math.round(seg.pct * 10) / 10,
@@ -228,7 +232,7 @@ function NsoChartModal({
       : segments.map((seg, i) => `<path d="${slicePath(cx, cy, 175, 110, spans[i].from, spans[i].to)}" fill="${seg.color}" stroke="#ffffff" stroke-width="3"/>`).join('')
     const legend = segments.map((seg, i) => {
       const y = 168 + i * 44
-      const countText = seg.count != null ? `${nf.format(seg.count)} people` : 'Count not published'
+      const countText = seg.count != null ? `${nf.format(seg.count)} ${countUnit}` : 'Count not published'
       return `
         <rect x="500" y="${y - 15}" width="15" height="15" rx="4" fill="${seg.color}"/>
         <text x="528" y="${y}" font-size="19" font-weight="650" fill="#111827">${xmlEscape(seg.label)}</text>
@@ -236,7 +240,7 @@ function NsoChartModal({
         <text x="925" y="${y}" text-anchor="end" font-size="19" font-weight="700" fill="#111827">${pc(seg.pct)}</text>`
     }).join('')
     const brandDomain = SITE_URL.replace(/^https?:\/\//, '').replace(/\/+$/, '')
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#ffffff"/><g font-family="Arial, Helvetica, sans-serif"><rect x="48" y="28" width="884" height="4" rx="2" fill="#0d7c5f"/><text x="48" y="72" font-size="34" font-weight="700" fill="#111827">${xmlEscape(title)}, Census 2021</text><text x="48" y="100" font-size="17" fill="#4b5563">${xmlEscape(placeLabel)} · Official NSO figures</text><text x="925" y="72" text-anchor="end" font-size="28" font-weight="700" fill="#0d7c5f">Drishti</text><text x="925" y="100" text-anchor="end" font-size="14" fill="#6b7280">${xmlEscape(brandDomain)}</text>${donut}${legend}<text x="48" y="660" font-size="13" fill="#6b7280">Source: ${xmlEscape(SOURCE_NAME)} · Percentages are shares of the total population.</text><text x="925" y="660" text-anchor="end" font-size="13" font-weight="650" fill="#0d7c5f">${xmlEscape(brandDomain)}</text></g></svg>`
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#ffffff"/><g font-family="Arial, Helvetica, sans-serif"><rect x="48" y="28" width="884" height="4" rx="2" fill="#0d7c5f"/><text x="48" y="72" font-size="34" font-weight="700" fill="#111827">${xmlEscape(title)}, Census 2021</text><text x="48" y="100" font-size="17" fill="#4b5563">${xmlEscape(placeLabel)} · Official NSO figures</text><text x="925" y="72" text-anchor="end" font-size="28" font-weight="700" fill="#0d7c5f">Drishti</text><text x="925" y="100" text-anchor="end" font-size="14" fill="#6b7280">${xmlEscape(brandDomain)}</text>${donut}${legend}<text x="48" y="660" font-size="13" fill="#6b7280">Source: ${xmlEscape(SOURCE_NAME)} · Percentages may not sum to 100%.</text><text x="925" y="660" text-anchor="end" font-size="13" font-weight="650" fill="#0d7c5f">${xmlEscape(brandDomain)}</text></g></svg>`
   }
 
   const downloadSvg = () => {
@@ -292,9 +296,9 @@ function NsoChartModal({
 
   const stats: [string, string, string][] = [
     ['Groups published', String(published.length), 'NSO largest-groups feed'],
-    ['Largest group', largest ? `${largest.label} · ${pc(largest.pct)}` : 'N/A', largest?.count != null ? `${nf.format(largest.count)} people` : ''],
+    ['Largest group', largest ? `${largest.label} · ${pc(largest.pct)}` : 'N/A', largest?.count != null ? `${nf.format(largest.count)} ${countUnit}` : ''],
     ['Published share', pc(publishedShare), 'May not sum to 100%'],
-    ['People in shown groups', hasCounts ? nf.format(counted) : 'N/A', hasCounts ? 'Sum of published counts' : 'Counts not published'],
+    [`${countUnit[0].toUpperCase()}${countUnit.slice(1)} in shown groups`, hasCounts ? nf.format(counted) : 'N/A', hasCounts ? 'Sum of published counts' : 'Counts not published'],
   ]
 
   return (
@@ -462,19 +466,20 @@ function NsoChartModal({
                 onHover={i => { if (i != null) setActiveIndex(i) }}
                 onSelect={setActiveIndex}
                 accessibleLabel={`${title}: ${segments.map(seg => `${seg.label} ${pc(seg.pct)}`).join(', ')}`}
+                countUnit={countUnit}
               />
             </div>
 
             <div style={{ overflow: 'auto', maxHeight: 470, border: '1px solid var(--border-light)', borderRadius: 14, background: 'var(--bg-elevated)' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.72rem', textAlign: 'left' }}>
                 <caption style={{ padding: '.65rem .85rem', color: 'var(--text-secondary)', textAlign: 'left', fontSize: '.64rem' }}>
-                  All published groups for {placeLabel}. Percentages are shares of the total population, so they may not sum to 100%.
+                  All published groups for {placeLabel}. Percentages may not sum to 100% due to rounding or omitted categories.
                 </caption>
                 <thead>
                   <tr style={{ background: 'var(--bg-sunken)', color: 'var(--text-secondary)', position: 'sticky', top: 0 }}>
                     <th scope="col" style={{ padding: '.55rem .85rem' }}>Group</th>
                     <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right' }}>Share</th>
-                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right' }}>People</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right' }}>{countUnit[0].toUpperCase()}{countUnit.slice(1)}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -531,7 +536,7 @@ function NsoChartModal({
  * centre. Clicking the chart or a row opens a modal with every published
  * group, plus CSV, PNG, SVG and citation export.
  */
-export function NsoTopChart({ title, items, placeLabel = 'Nepal' }: { title: string; items: NsoTopItem[]; placeLabel?: string }) {
+export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'people', size = 132, showSummary = true }: { title: string; items: NsoTopItem[]; placeLabel?: string; countUnit?: string; size?: number; showSummary?: boolean }) {
   const [hover, setHover] = useState<number | null>(null)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   if (!items.length) return null
@@ -566,7 +571,7 @@ export function NsoTopChart({ title, items, placeLabel = 'Nepal' }: { title: str
           title={`Click to open full ${title} table`}
           style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', flex: 'none', lineHeight: 0 }}
         >
-          <Donut segments={previewSegments} size={132} activeIndex={hover} onHover={setHover} onSelect={openModal} accessibleLabel={undefined} />
+          <Donut segments={previewSegments} size={size} activeIndex={hover} onHover={setHover} onSelect={openModal} accessibleLabel={undefined} countUnit={countUnit} />
         </button>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '.14rem' }}>
           {previewSegments.map((seg, i) => (
@@ -576,7 +581,7 @@ export function NsoTopChart({ title, items, placeLabel = 'Nepal' }: { title: str
               onMouseEnter={() => setHover(i)}
               onFocus={() => setHover(i)}
               onClick={() => openModal(i)}
-              title={`${seg.label}: ${pc(seg.pct)}${seg.count != null ? ` · ${nf.format(seg.count)} people` : ''}. Click for full table.`}
+              title={`${seg.label}: ${pc(seg.pct)}${seg.count != null ? ` · ${nf.format(seg.count)} ${countUnit}` : ''}. Click for full table.`}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -603,13 +608,14 @@ export function NsoTopChart({ title, items, placeLabel = 'Nepal' }: { title: str
           ))}
         </div>
       </div>
-      <span className="muted" style={{ display: 'block', marginTop: '.35rem', fontSize: '.62rem' }}>
-        {active.label}: {pc(active.pct)}{active.count != null ? ` · ${nf.format(active.count)} people` : ''} · Click chart for more details
-      </span>
+      {showSummary && <span className="muted" style={{ display: 'block', marginTop: '.35rem', fontSize: '.62rem' }}>
+        {active.label}: {pc(active.pct)}{active.count != null ? ` · ${nf.format(active.count)} ${countUnit}` : ''} · Click chart for more details
+      </span>}
       {openIndex != null && (
         <NsoChartModal
           title={title}
           placeLabel={placeLabel}
+          countUnit={countUnit}
           segments={segments}
           initialIndex={openIndex}
           onClose={() => setOpenIndex(null)}
