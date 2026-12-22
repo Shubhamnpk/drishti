@@ -247,7 +247,7 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
             <div>
               <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Biggest contracts</p>
               <h3>Largest matched tickets</h3>
-              <p className="muted">The broker&rsquo;s eight largest contracts on {fmtDate(activity.date)}.</p>
+              <p className="muted">The broker's eight largest contracts on {fmtDate(activity.date)}.</p>
             </div>
             <Link href={`/market/floor-sheet?broker=${broker.memberCode}`} className="text-button" style={{ padding: 0, fontSize: '.6rem' }}>
               Full floor sheet <ArrowUpRight size={11} />

@@ -37,7 +37,7 @@ type Props = {
 
 const pc = (v: number | null | undefined) => (v == null ? null : `${Math.round(v * 10) / 10}%`)
 
-function NsoStatCard({ label, value, color, children }: { label: string; value: string; color: string; children?: React.ReactNode }) {
+export function NsoStatCard({ label, value, color, children }: { label: string; value: string; color: string; children?: React.ReactNode }) {
   return (
     <div style={{ padding: '.55rem .7rem' }} className="bg-sunken rounded-[8px]">
       <span style={{ fontSize: '.58rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
@@ -47,7 +47,7 @@ function NsoStatCard({ label, value, color, children }: { label: string; value: 
   )
 }
 
-function ShareBar({ value, color }: { value: number; color: string }) {
+export function ShareBar({ value, color }: { value: number; color: string }) {
   return (
     <span style={{ display: 'block', height: 6, borderRadius: 999, background: 'var(--bg-elevated)', overflow: 'hidden', marginTop: '.45rem' }}>
       <span style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(100, value))}%`, background: color }} />
@@ -55,7 +55,7 @@ function ShareBar({ value, color }: { value: number; color: string }) {
   )
 }
 
-function MiniBar({ label, value, color }: { label: string; value: number | null; color: string }) {
+export function MiniBar({ label, value, color }: { label: string; value: number | null; color: string }) {
   if (value == null) return null
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '36px minmax(0, 1fr) 40px', alignItems: 'center', gap: '.4rem', fontSize: '.62rem' }}>
@@ -253,9 +253,9 @@ export function AgeStructurePanel({ male, female, censusYear, ageBands, ariaLabe
             </div>
           )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginTop: '.7rem' }}>
-            <NsoTopChart title="Religion" items={nso.religion} placeLabel={placeLabel} />
-            <NsoTopChart title="Caste / ethnicity" items={nso.caste} placeLabel={placeLabel} />
-            <NsoTopChart title="Mother tongue" items={nso.motherTongue} placeLabel={placeLabel} />
+            <NsoTopChart title="Religion" items={nso.religion} placeLabel={placeLabel} showCount />
+            <NsoTopChart title="Caste / ethnicity" items={nso.caste} placeLabel={placeLabel} showCount />
+            <NsoTopChart title="Mother tongue" items={nso.motherTongue} placeLabel={placeLabel} showCount />
           </div>
           <p className="muted" style={{ fontSize: '.68rem', margin: '.55rem 0 0' }}>
             Official NSO Census 2021 figures. The chart preview shows the top five groups. Hover (or tap) a slice or its list row for the count behind the share, and click a chart to open every published group with downloads.

@@ -170,7 +170,7 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
         />
 
         <p className="muted" style={{ margin: '.65rem 0 0', fontSize: '.6rem' }}>
-          {rows.length} of {brokers.length} brokers · turnover is the mirror&rsquo;s reported 30-day figure. Session figures count the buy and sell sides separately, so they run roughly twice the market&rsquo;s one-sided turnover.
+          {rows.length} of {brokers.length} brokers · turnover is the mirror's reported 30-day figure. Session figures count the buy and sell sides separately, so they run roughly twice the market's one-sided turnover.
         </p>
       </section>
 

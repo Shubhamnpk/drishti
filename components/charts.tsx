@@ -164,12 +164,15 @@ function renderYTick(fill: string, format: (v: number) => string) {
 
 /* ─── BAR CHART ─── */
 export function BarChart({
-  data, color = 'var(--primary)', height = 180, formatValue, title, showDelta = false, yAxis = false, forecastFrom,
+  data, color = 'var(--primary)', height = 180, formatValue, tipFormat, title, showDelta = false, yAxis = false, forecastFrom, onBarClick,
 }: {
   data: DataPoint[]
   color?: string
   height?: number
   formatValue?: (v: number) => string
+  /** Tooltip-only format, so axis ticks can stay compact while hover stays exact. */
+  tipFormat?: (v: number) => string
+  onBarClick?: (index: number) => void
   title?: string
   showDelta?: boolean
   yAxis?: boolean
@@ -207,8 +210,8 @@ export function BarChart({
               tickCount={5}
             />
           )}
-          <Tooltip content={<ChartTip format={format} showDelta={showDelta} base={first?.value} baseLabel={first?.year} />} cursor={{ fill: grid, opacity: 0.35 }} />
-          <Bar dataKey="value" radius={[3, 3, 0, 0]} onMouseEnter={(_, i) => setActive(i)} isAnimationActive={false}>
+          <Tooltip content={<ChartTip format={tipFormat ?? format} showDelta={showDelta} base={first?.value} baseLabel={first?.year} />} cursor={{ fill: grid, opacity: 0.35 }} />
+          <Bar dataKey="value" radius={[3, 3, 0, 0]} onMouseEnter={(_, i) => setActive(i)} onClick={onBarClick ? (_, i) => onBarClick(i) : undefined} style={onBarClick ? { cursor: 'pointer' } : undefined} isAnimationActive={false}>
             {rows.map((_, i) => (
               <Cell key={i} fill={resolved} fillOpacity={active === null || active === i ? 0.85 : 0.35} />
             ))}

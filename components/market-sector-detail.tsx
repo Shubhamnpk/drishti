@@ -164,7 +164,11 @@ export function MarketSectorDetail({ sector, rows, marketTurnover, performance }
       </div>
 
       <section className="panel" id="constituents" style={{ scrollMarginTop: 90 }}>
-        <div className="panel-head" style={{ flexWrap: 'wrap', gap: '.7rem' }}><div><p className="eyebrow" style={{ marginBottom: '.2rem' }}>Sector constituents</p><h2 style={{ margin: 0, fontSize: '1.05rem' }}>All {rows.length} securities</h2><p className="muted">Sort: <strong style={{ color: 'var(--accent)' }}>{sortName} · {sortDirection}</strong>. Click a heading to change order; click the same heading to cycle through both directions and original order.</p></div><label style={{ display: 'flex', alignItems: 'center', gap: '.4rem', border: '1px solid var(--border)', borderRadius: 8, padding: '.45rem .6rem', background: 'var(--bg)' }}><Search size={13} style={{ color: 'var(--text-tertiary)' }} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search symbol or company" aria-label="Search sector stocks" style={{ width: 180, border: 0, outline: 0, background: 'transparent', fontSize: '.68rem' }} /></label></div>
+        <div className="panel-head" style={{ flexWrap: 'wrap', gap: '.7rem' }}><div><p className="eyebrow" style={{ marginBottom: '.2rem' }}>Sector constituents</p>
+        <h2 style={{ margin: 0, fontSize: '1.05rem' }}>All {rows.length} securities</h2>
+        </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '.4rem', border: '1px solid var(--border)', borderRadius: 8, padding: '.45rem .6rem', background: 'var(--bg)' }}><Search size={13} style={{ color: 'var(--text-tertiary)' }} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search symbol or company" aria-label="Search sector stocks" style={{ width: 180, border: 0, outline: 0, background: 'transparent', fontSize: '.68rem' }} /></label>
+        </div>
         <DataTable
           rows={sortedRows}
           columns={columns}

@@ -1129,7 +1129,7 @@ export function MarketBoard({
 
       <p style={{ margin: '1rem 0 0', fontSize: '.62rem', color: 'var(--text-tertiary)', lineHeight: 1.6 }}>
         Source: YONepse mirror of the Nepal Stock Exchange, refreshed hourly. Session figures cover the latest trading day and may lag the official close by minutes.
-        Market cap is the exchange feed&rsquo;s own figure. Informational only, not investment advice.
+        Market cap is the exchange feed's own figure. Informational only, not investment advice.
       </p>
 
       <EconomyModal

@@ -283,8 +283,8 @@ export default function PalikaPage() {
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '.9rem', marginTop: '.85rem' }}>
-              <NsoTopChart title="Religion" items={nso.religion} placeLabel={`${palika.name}, ${district.name}`} />
-              <NsoTopChart title="Caste / ethnicity" items={nso.caste} placeLabel={`${palika.name}, ${district.name}`} />
+              <NsoTopChart title="Religion" items={nso.religion} placeLabel={`${palika.name}, ${district.name}`} showCount />
+              <NsoTopChart title="Caste / ethnicity" items={nso.caste} placeLabel={`${palika.name}, ${district.name}`} showCount />
             </div>
 
             <p className="muted" style={{ fontSize: '.68rem', margin: '.6rem 0 0' }}>

@@ -253,44 +253,6 @@ export default async function NepalPage() {
         )}
       </section>
 
-      <section aria-labelledby="nepal-basics-title" className="mb-3">
-        <h2 id="nepal-basics-title" className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-tight text-text">
-          <Compass size={15} className="text-accent" /> Nepal at a glance
-        </h2>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {COUNTRY_BASICS.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border-light bg-bg-elevated p-3 shadow-sm">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-light text-accent">
-                <Icon size={15} aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <dt className="text-[.63rem] font-semibold uppercase tracking-[.07em] text-text-tertiary">{label}</dt>
-                <dd className="mt-0.5 text-xs font-semibold leading-snug text-text">{value}</dd>
-              </div>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section aria-labelledby="nepal-symbols-title" className="mb-3">
-        <h2 id="nepal-symbols-title" className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-tight text-text">
-          <Flag size={15} className="text-accent" /> National symbols
-        </h2>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {NATIONAL_SYMBOLS.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border-light bg-bg-elevated p-3 shadow-sm">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-light text-accent">
-                {Icon ? <Icon size={15} aria-hidden="true" /> : <NepalFlag size={23} />}
-              </span>
-              <div className="min-w-0">
-                <dt className="text-[.63rem] font-semibold uppercase tracking-[.07em] text-text-tertiary">{label}</dt>
-                <dd className="mt-0.5 text-xs font-semibold leading-snug text-text">{value}</dd>
-              </div>
-            </div>
-          ))}
-        </dl>
-      </section>
-
       <section className="place-stats province-facts">
         <Stat icon={<Users size={15} />} label="Population" value={nf.format(CENSUS_POPULATION)} note="Census 2021" />
         <Stat icon={<GraduationCap size={15} />} label="Literacy rate" value={`${CENSUS_LITERACY_RATE}%`} note="Census 2021" />
@@ -313,6 +275,43 @@ export default async function NepalPage() {
           emptyText="Weather unavailable right now."
         />
       </div>
+
+      <section aria-label="Nepal at a glance and national symbols" className="mb-3 rounded-xl border border-border-light bg-bg-elevated p-4 shadow-sm sm:p-5">
+        <div className="grid gap-5 lg:grid-cols-[1fr_1.5fr] lg:gap-0">
+          <div className="lg:pr-6">
+            <h2 id="nepal-basics-title" className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-tight text-text">
+              <Compass size={15} className="text-accent" /> Nepal at a glance
+            </h2>
+            <dl className="divide-y divide-border-light">
+              {COUNTRY_BASICS.map(({ label, value, icon: Icon }) => (
+                <div key={label} className="flex items-baseline justify-between gap-3 py-1.5">
+                  <dt className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-text-secondary">
+                    <Icon size={13} className="shrink-0 text-accent" aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                  </dt>
+                  <dd className="shrink-0 text-right text-xs font-semibold text-text">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="border-t border-border-light pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <h2 id="nepal-symbols-title" className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-tight text-text">
+              <Flag size={15} className="text-accent" /> National symbols
+            </h2>
+            <dl className="grid grid-cols-2 gap-x-4">
+              {NATIONAL_SYMBOLS.map(({ label, value, icon: Icon }) => (
+                <div key={label} className="min-w-0 py-1.5">
+                  <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.07em] text-text-tertiary">
+                    {Icon ? <Icon size={12} className="shrink-0 text-accent" aria-hidden="true" /> : <NepalFlag size={16} />}
+                    <span className="truncate">{label}</span>
+                  </dt>
+                  <dd className="mt-0.5 text-xs font-medium leading-snug text-text">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
 
       {/* Head of State + Head of Government, side by side, with a simple organogram */}
       <section className="panel nepal-government" aria-labelledby="nepal-government-title">

@@ -333,13 +333,12 @@ export function OpenEndFunds({
             <span style={{ width: `${funds.length ? (unchanged / funds.length) * 100 : 0}%`, background: 'var(--border)' }} />
             <span style={{ width: `${funds.length ? (declines / funds.length) * 100 : 0}%`, background: 'var(--danger)' }} />
           </div>
-          <p className="muted" style={{ margin: '.55rem 0 0', fontSize: '.62rem' }}>Breadth reflects schemes with a positive, flat/unreported or negative move since month-end NAV.</p>
         </section>
 
         <section className="panel" style={{ padding: '1rem 1.1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', marginBottom: '.55rem' }}>
             <Activity size={15} style={{ color: 'var(--text-tertiary)' }} />
-            <h2 style={{ margin: 0, fontSize: '.95rem' }}>Universe summary</h2>
+            <h2 style={{ margin: 0, fontSize: '.95rem' }}>Summary</h2>
           </div>
           <div style={{ display: 'grid', gap: '.6rem', fontSize: '.68rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -349,10 +348,6 @@ export function OpenEndFunds({
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span className="muted">Reporting NAV</span>
               <strong>{reporting} / {funds.length} schemes</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span className="muted">Advancers / decliners</span>
-              <strong><span className="positive">{advances}</span> / <span className="negative">{declines}</span></strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span className="muted">Total paid-up</span>
@@ -389,7 +384,7 @@ export function OpenEndFunds({
           <div>
             <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Fund managers</p>
             <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Houses behind the schemes</h2>
-            <p className="muted">Paid-up capital across each manager&rsquo;s open-end schemes. Open a house for its schemes, NAV index and aggregate portfolio.</p>
+            <p className="muted">Paid-up capital across each manager's open-end schemes. Open a house for its schemes, NAV index and aggregate portfolio.</p>
           </div>
           <Link href="/market/open-end-funds/managers" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: '.64rem', color: 'var(--accent)', textDecoration: 'none', fontWeight: 700 }}>
             All {managersWithFunds.length} managers <ArrowUpRight size={12} />
@@ -429,7 +424,6 @@ export function OpenEndFunds({
           <div>
             <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Sector constituents</p>
             <h2 style={{ margin: 0, fontSize: '1.05rem' }}>All {funds.length} schemes</h2>
-            <p className="muted">Sort: <strong style={{ color: 'var(--accent)' }}>{sortName} · {sortDirection}</strong>. Click a heading to change order; click the same heading to cycle through both directions and original order.</p>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '.4rem', border: '1px solid var(--border)', borderRadius: 8, padding: '.45rem .6rem', background: 'var(--bg)' }}>
             <Search size={13} style={{ color: 'var(--text-tertiary)' }} />
@@ -457,7 +451,7 @@ export function OpenEndFunds({
       </section>
 
       <p className="muted" style={{ display: 'flex', alignItems: 'center', gap: '.35rem', margin: '.8rem 0 0', fontSize: '.6rem', lineHeight: 1.6 }}>
-        <Building2 size={12} /> Source: Capitals mirror of each AMC&rsquo;s NAV disclosure across {managersWithFunds.length} managers, refreshed hourly. Informational only, not investment advice.
+        <Building2 size={12} /> Source: Capitals mirror of each AMC's NAV disclosure across {managersWithFunds.length} managers, refreshed hourly. Informational only, not investment advice.
       </p>
     </div>
   )

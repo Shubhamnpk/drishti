@@ -274,7 +274,7 @@ export function OpenEndFundDetail({
           All open-end funds <ArrowUpRight size={13} />
         </Link>
         <p className="muted" style={{ margin: 0, fontSize: '.58rem', maxWidth: 620, lineHeight: 1.6 }}>
-          Source: Capitals mirror of the fund manager&rsquo;s NAV disclosure. NAV is per unit at face value {fund?.faceValue == null ? '10' : formatNpr(fund.faceValue)} unless stated. Informational only, not investment advice.
+          Source: Capitals mirror of the fund manager's NAV disclosure. NAV is per unit at face value {fund?.faceValue == null ? '10' : formatNpr(fund.faceValue)} unless stated. Informational only, not investment advice.
         </p>
       </div>
     </div>

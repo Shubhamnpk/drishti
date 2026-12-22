@@ -41,7 +41,7 @@ export default async function DatasetsPage() {
         <div className="led-head">
         <h1>Nepal open data catalog</h1>
         <p className="led-lede">
-          Search Nepal&rsquo;s open data portal for government, economy, health, education,
+          Search Nepal's open data portal for government, economy, health, education,
           agriculture, environment and infrastructure datasets. Records are published by public
           agencies and partner organizations; availability and formats vary by dataset. Many files
           are downloadable as CSV, and some datasets support the DataStore API.

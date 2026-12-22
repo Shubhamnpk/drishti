@@ -5,6 +5,7 @@ import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import { Check, Copy, Download, Image as ImageIcon, Maximize2, Share2, X } from 'lucide-react'
 import type { NsoTopItem } from '@/lib/nso-census'
 import { SITE_URL } from '@/lib/site'
+import { BarChart } from '@/components/charts'
 
 const nf = new Intl.NumberFormat('en-IN')
 const SOURCE_NAME = 'National Statistics Office (NSO)'
@@ -25,7 +26,7 @@ const GROUP_COLORS: Record<string, string> = {
 }
 const PALETTE = ['#0d7c5f', '#2563eb', '#b45309', '#7c3aed', '#be185d', '#0891b2', '#65a30d', '#dc2626']
 
-function colorFor(label: string): string {
+export function colorFor(label: string): string {
   const key = label.toLowerCase().replace(/[^a-z]/g, '')
   if (GROUP_COLORS[key]) return GROUP_COLORS[key]
   let h = 0
@@ -74,6 +75,7 @@ function Donut({
   onSelect,
   accessibleLabel,
   countUnit = 'people',
+  showCount = false,
 }: {
   segments: Segment[]
   size: number
@@ -82,6 +84,7 @@ function Donut({
   onSelect?: (index: number) => void
   accessibleLabel?: string
   countUnit?: string
+  showCount?: boolean
 }) {
   const spans = spansFor(segments)
   const active: Segment = segments[activeIndex ?? 0]
@@ -120,7 +123,7 @@ function Donut({
       >
         <span style={{ fontSize: large ? '.82rem' : '.66rem', fontWeight: 700, lineHeight: 1.25 }}>{active.label}</span>
         <strong style={{ fontSize: large ? '1.55rem' : '1.05rem', lineHeight: 1.3 }}>{pc(active.pct)}</strong>
-        {active.count != null && <span className="muted" style={{ fontSize: large ? '.68rem' : '.6rem', lineHeight: 1.3 }}>{nf.format(active.count)} {countUnit}</span>}
+        {showCount && active.count != null && <span className="muted" style={{ fontSize: large ? '.68rem' : '.6rem', lineHeight: 1.3 }}>{nf.format(active.count)} {countUnit}</span>}
       </div>
     </div>
   )
@@ -148,13 +151,16 @@ function xmlEscape(value: string): string {
   return value.replace(/[<>&"']/g, ch => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[ch] ?? ch))
 }
 
-function NsoChartModal({
+export function NsoChartModal({
   title,
   placeLabel,
   countUnit,
   segments,
   initialIndex,
   onClose,
+  chartKind = 'donut',
+  barColor = 'var(--accent)',
+  sexRows,
 }: {
   title: string
   placeLabel: string
@@ -162,6 +168,10 @@ function NsoChartModal({
   segments: Segment[]
   initialIndex: number
   onClose: () => void
+  /** Chart shown in the modal matches the chart that opened it. */
+  chartKind?: 'donut' | 'bars' | 'columns' | 'sex'
+  barColor?: string
+  sexRows?: { label: string; male: number; female: number }[]
 }) {
   const titleId = useId()
   const [activeIndex, setActiveIndex] = useState(initialIndex)
@@ -176,6 +186,7 @@ function NsoChartModal({
   const counted = published.reduce((sum, seg) => sum + (seg.count ?? 0), 0)
   const hasCounts = published.some(seg => seg.count != null)
   const maxPct = Math.max(...segments.map(seg => seg.pct), 0)
+  const sexMax = Math.max(1, ...(sexRows ?? []).flatMap(row => [row.male, row.female]))
   const active: Segment = segments[activeIndex] ?? segments[0]
 
   const accessed = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())
@@ -202,7 +213,20 @@ function NsoChartModal({
   }, [exportOpen])
 
   const downloadCsv = () => {
-    const rows: (string | number)[][] = [
+    const rows: (string | number)[][] = chartKind === 'sex' && sexRows ? [
+      ['group', 'men_percent', 'women_percent', 'place', 'indicator', 'census_year', 'source', 'source_url', 'citation'],
+      ...sexRows.map(row => [
+        row.label,
+        Math.round(row.male * 10) / 10,
+        Math.round(row.female * 10) / 10,
+        placeLabel,
+        title,
+        2021,
+        SOURCE_NAME,
+        SOURCE_URL,
+        citation,
+      ]),
+    ] : [
       ['group', 'share_percent', countUnit.toLowerCase(), 'group_type', 'place', 'indicator', 'census_year', 'source', 'source_url', 'citation'],
       ...segments.map(seg => [
         seg.label,
@@ -243,12 +267,58 @@ function NsoChartModal({
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#ffffff"/><g font-family="Arial, Helvetica, sans-serif"><rect x="48" y="28" width="884" height="4" rx="2" fill="#0d7c5f"/><text x="48" y="72" font-size="34" font-weight="700" fill="#111827">${xmlEscape(title)}, Census 2021</text><text x="48" y="100" font-size="17" fill="#4b5563">${xmlEscape(placeLabel)} · Official NSO figures</text><text x="925" y="72" text-anchor="end" font-size="28" font-weight="700" fill="#0d7c5f">Drishti</text><text x="925" y="100" text-anchor="end" font-size="14" fill="#6b7280">${xmlEscape(brandDomain)}</text>${donut}${legend}<text x="48" y="660" font-size="13" fill="#6b7280">Source: ${xmlEscape(SOURCE_NAME)} · Percentages may not sum to 100%.</text><text x="925" y="660" text-anchor="end" font-size="13" font-weight="650" fill="#0d7c5f">${xmlEscape(brandDomain)}</text></g></svg>`
   }
 
+  const standaloneBarsSvg = () => {
+    const width = 980
+    const height = 700
+    const brandDomain = SITE_URL.replace(/^https?:\/\//, '').replace(/\/+$/, '')
+    const header = `<rect x="48" y="28" width="884" height="4" rx="2" fill="#0d7c5f"/><text x="48" y="72" font-size="34" font-weight="700" fill="#111827">${xmlEscape(title)}, Census 2021</text><text x="48" y="100" font-size="17" fill="#4b5563">${xmlEscape(placeLabel)} · Official NSO figures</text><text x="925" y="72" text-anchor="end" font-size="28" font-weight="700" fill="#0d7c5f">Drishti</text><text x="925" y="100" text-anchor="end" font-size="14" fill="#6b7280">${xmlEscape(brandDomain)}</text>`
+    const footer = `<text x="48" y="660" font-size="13" fill="#6b7280">Source: ${xmlEscape(SOURCE_NAME)}</text><text x="925" y="660" text-anchor="end" font-size="13" font-weight="650" fill="#0d7c5f">${xmlEscape(brandDomain)}</text>`
+    const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
+    let body = ''
+    if (chartKind === 'sex' && sexRows) {
+      const rowH = Math.min(52, 460 / Math.max(1, sexRows.length))
+      const cx = 600
+      const sexMaxSvg = Math.max(1, ...sexRows.flatMap(row => [row.male, row.female]))
+      body = sexRows.map(row => {
+        const y = 150 + sexRows.indexOf(row) * rowH
+        const maleW = (row.male / sexMaxSvg) * 220
+        const femaleW = (row.female / sexMaxSvg) * 220
+        return `<text x="48" y="${y + rowH / 2 + 5}" font-size="16" font-weight="600" fill="#111827">${xmlEscape(short(row.label, 34))}</text><rect x="${cx - maleW}" y="${y + 6}" width="${maleW}" height="${rowH - 14}" fill="#2563eb"/><rect x="${cx}" y="${y + 6}" width="${femaleW}" height="${rowH - 14}" fill="#db2777"/><text x="${cx - maleW - 10}" y="${y + rowH / 2 + 5}" text-anchor="end" font-size="15" font-weight="700" fill="#2563eb">${row.male.toFixed(1)}%</text><text x="${cx + femaleW + 10}" y="${y + rowH / 2 + 5}" font-size="15" font-weight="700" fill="#db2777">${row.female.toFixed(1)}%</text>`
+      }).join('')
+    } else if (chartKind === 'columns') {
+      const maxCount = Math.max(...segments.map(seg => seg.count ?? 0), 1)
+      const baseline = 560
+      const plotH = 380
+      const slotW = 860 / Math.max(1, segments.length)
+      const barW = Math.min(96, slotW * 0.62)
+      const fill = barColor.startsWith('var(') ? '#0d7c5f' : barColor
+      body = segments.map((seg, i) => {
+        const h = ((seg.count ?? 0) / maxCount) * plotH
+        const x = 90 + i * slotW + (slotW - barW) / 2
+        const cx = x + barW / 2
+        return `<rect x="${x}" y="${baseline - h}" width="${barW}" height="${h}" fill="${fill}"/><text x="${cx}" y="${baseline - h - 10}" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">${pc(seg.pct)}</text><text x="${cx}" y="${baseline + 22}" text-anchor="end" font-size="13" fill="#4b5563" transform="rotate(-25 ${cx} ${baseline + 22})">${xmlEscape(short(seg.label, 18))}</text>`
+      }).join('') + `<line x1="90" y1="${baseline}" x2="950" y2="${baseline}" stroke="#d1d5db" stroke-width="2"/>`
+    } else {
+      const maxCount = Math.max(...segments.map(seg => seg.count ?? 0), 1)
+      const rowH = Math.min(52, 460 / Math.max(1, segments.length))
+      body = segments.map((seg, i) => {
+        const y = 150 + i * rowH
+        const w = ((seg.count ?? 0) / maxCount) * 470
+        const countText = seg.count != null ? `${nf.format(seg.count)} ${countUnit}` : 'Count not published'
+        return `<text x="48" y="${y + rowH / 2 + 5}" font-size="16" font-weight="600" fill="#111827">${xmlEscape(short(seg.label, 36))}</text><rect x="350" y="${y + 6}" width="${w}" height="${rowH - 14}" rx="4" fill="${seg.color}"/><text x="925" y="${y + rowH / 2 + 5}" text-anchor="end" font-size="15" font-weight="700" fill="#111827">${pc(seg.pct)} · ${xmlEscape(countText)}</text>`
+      }).join('')
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#ffffff"/><g font-family="Arial, Helvetica, sans-serif">${header}${body}${footer}</g></svg>`
+  }
+
+  const standaloneChartSvg = () => (chartKind === 'donut' ? standaloneSvg() : standaloneBarsSvg())
+
   const downloadSvg = () => {
-    downloadBlob(new Blob([standaloneSvg()], { type: 'image/svg+xml;charset=utf-8' }), `${filenameBase}.svg`)
+    downloadBlob(new Blob([standaloneChartSvg()], { type: 'image/svg+xml;charset=utf-8' }), `${filenameBase}.svg`)
   }
 
   const downloadPng = async () => {
-    const svg = standaloneSvg()
+    const svg = standaloneChartSvg()
     const objectUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
     try {
       const image = new Image()
@@ -294,7 +364,16 @@ function NsoChartModal({
     background: 'transparent',
   }
 
-  const stats: [string, string, string][] = [
+  const activeSex = sexRows?.[activeIndex] ?? sexRows?.[0]
+  const sexLargest = sexRows ? [...sexRows].sort((a, b) => (b.male + b.female) - (a.male + a.female))[0] : undefined
+  const sexTopMen = sexRows ? [...sexRows].sort((a, b) => b.male - a.male)[0] : undefined
+  const sexTopWomen = sexRows ? [...sexRows].sort((a, b) => b.female - a.female)[0] : undefined
+  const stats: [string, string, string][] = chartKind === 'sex' && sexRows ? [
+    ['Groups published', String(sexRows.length), 'NSO Census 2021'],
+    ['Largest group', sexLargest ? sexLargest.label : 'N/A', sexLargest ? `Men ${sexLargest.male.toFixed(1)}% · Women ${sexLargest.female.toFixed(1)}%` : ''],
+    ['Highest men share', sexTopMen ? `${sexTopMen.label} · ${sexTopMen.male.toFixed(1)}%` : 'N/A', ''],
+    ['Highest women share', sexTopWomen ? `${sexTopWomen.label} · ${sexTopWomen.female.toFixed(1)}%` : 'N/A', ''],
+  ] : [
     ['Groups published', String(published.length), 'NSO largest-groups feed'],
     ['Largest group', largest ? `${largest.label} · ${pc(largest.pct)}` : 'N/A', largest?.count != null ? `${nf.format(largest.count)} ${countUnit}` : ''],
     ['Published share', pc(publishedShare), 'May not sum to 100%'],
@@ -442,7 +521,7 @@ function NsoChartModal({
           </div>
         </div>
 
-        <div style={{ padding: '1.1rem 1.4rem 1.25rem', overflowY: 'auto' }}>
+        <div style={{ padding: '1.1rem 1.4rem 1.25rem', overflowY: 'auto', minHeight: 0 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '.55rem' }}>
             {stats.map(([label, value, note]) => (
               <div key={label} style={{ padding: '.68rem .85rem', background: 'var(--bg-sunken)', borderRadius: 11, border: '1px solid var(--border-light)', minWidth: 0 }}>
@@ -454,6 +533,7 @@ function NsoChartModal({
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem', marginTop: '1rem', alignItems: 'start' }}>
+            {chartKind === 'donut' ? (
             <div style={{ padding: '1rem', borderRadius: 14, border: '1px solid var(--border-light)', background: 'var(--bg-elevated)' }} onMouseLeave={() => setActiveIndex(initialIndex)}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
                 <span>{segments.length} slices · hover or tap a slice</span>
@@ -467,9 +547,84 @@ function NsoChartModal({
                 onSelect={setActiveIndex}
                 accessibleLabel={`${title}: ${segments.map(seg => `${seg.label} ${pc(seg.pct)}`).join(', ')}`}
                 countUnit={countUnit}
+                showCount
               />
             </div>
+            ) : chartKind === 'bars' ? (
+            <div style={{ padding: '1rem', borderRadius: 14, border: '1px solid var(--border-light)', background: 'var(--bg-elevated)', maxHeight: 470, overflowY: 'auto' }} onMouseLeave={() => setActiveIndex(initialIndex)}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
+                <span>{segments.length} bars · hover or tap a row</span>
+                <span>{active.label}: {pc(active.pct)}</span>
+              </div>
+              <div style={{ display: 'grid', gap: '.45rem' }}>
+                {segments.map((seg, i) => (
+                  <div key={seg.label} onMouseEnter={() => setActiveIndex(i)} onClick={() => setActiveIndex(i)} style={{ display: 'grid', gridTemplateColumns: '160px minmax(0, 1fr) auto', gap: '.6rem', alignItems: 'center', cursor: 'pointer', opacity: activeIndex === i ? 1 : 0.72 }}>
+                    <span title={seg.label} style={{ fontSize: '.72rem', fontWeight: activeIndex === i ? 700 : 550, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{seg.label}</span>
+                    <span style={{ display: 'block', height: 14, borderRadius: 4, background: 'var(--bg-sunken)', overflow: 'hidden' }}>
+                      <span style={{ display: 'block', height: '100%', width: `${maxPct > 0 ? (seg.pct / maxPct) * 100 : 0}%`, background: seg.color }} />
+                    </span>
+                    <span style={{ fontSize: '.72rem', whiteSpace: 'nowrap' }}><strong>{pc(seg.pct)}</strong>{seg.count != null && <span style={{ color: 'var(--text-tertiary)' }}> · {nf.format(seg.count)}</span>}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            ) : chartKind === 'columns' ? (
+            <div style={{ padding: '1rem', borderRadius: 14, border: '1px solid var(--border-light)', background: 'var(--bg-elevated)' }} onMouseLeave={() => setActiveIndex(initialIndex)}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
+                <span>{segments.length} bars · hover or tap a bar</span>
+                <span>{active.label}: {pc(active.pct)}</span>
+              </div>
+              <BarChart data={segments.map(seg => ({ year: '', label: seg.label, value: seg.count ?? 0 }))} height={280} color={barColor} formatValue={v => nf.format(v)} onBarClick={i => setActiveIndex(i)} />
+            </div>
+            ) : (
+            <div style={{ padding: '1rem', borderRadius: 14, border: '1px solid var(--border-light)', background: 'var(--bg-elevated)', maxHeight: 470, overflowY: 'auto' }} onMouseLeave={() => setActiveIndex(initialIndex)}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
+                <span>{sexRows?.length ?? 0} groups · hover or tap a row</span>
+                <span>{activeSex ? `${activeSex.label}: Men ${activeSex.male.toFixed(1)}% · Women ${activeSex.female.toFixed(1)}%` : ''}</span>
+              </div>
+              <div style={{ display: 'grid', gap: '.45rem' }}>
+                {(sexRows ?? []).map((row, i) => (
+                  <div key={row.label} onMouseEnter={() => setActiveIndex(i)} onClick={() => setActiveIndex(i)} style={{ display: 'grid', gridTemplateColumns: '92px minmax(0, 1fr)', gap: '.6rem', alignItems: 'center', cursor: 'pointer', opacity: activeIndex === i ? 1 : 0.72 }}>
+                    <span title={row.label} style={{ fontSize: '.72rem', fontWeight: activeIndex === i ? 700 : 550, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</span>
+                    <span style={{ position: 'relative', display: 'block', height: 18, borderRadius: 4, background: 'var(--bg-sunken)', overflow: 'hidden' }}>
+                      <span style={{ position: 'absolute', insetBlock: 0, right: '50%', width: `${(row.male / sexMax) * 50}%`, background: '#2563eb' }} />
+                      <span style={{ position: 'absolute', insetBlock: 0, left: '50%', width: `${(row.female / sexMax) * 50}%`, background: '#db2777' }} />
+                      <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', fontSize: '9px', fontWeight: 700, color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,.42)', pointerEvents: 'none' }}>
+                        <span style={{ width: '50%', textAlign: 'right', paddingRight: 4 }}>M {row.male.toFixed(1)}%</span>
+                        <span style={{ width: '50%', paddingLeft: 4 }}>F {row.female.toFixed(1)}%</span>
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            )}
 
+            {chartKind === 'sex' && sexRows ? (
+            <div style={{ overflow: 'auto', maxHeight: 470, border: '1px solid var(--border-light)', borderRadius: 14, background: 'var(--bg-elevated)' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.72rem', textAlign: 'left' }}>
+                <caption style={{ padding: '.65rem .85rem', color: 'var(--text-secondary)', textAlign: 'left', fontSize: '.64rem' }}>
+                  All published groups for {placeLabel}, shown as shares within men and within women.
+                </caption>
+                <thead>
+                  <tr style={{ background: 'var(--bg-sunken)', color: 'var(--text-secondary)', position: 'sticky', top: 0 }}>
+                    <th scope="col" style={{ padding: '.55rem .85rem', background: 'var(--bg-sunken)' }}>Group</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>Men</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>Women</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sexRows.map((row, i) => (
+                    <tr key={row.label} onMouseEnter={() => setActiveIndex(i)} onClick={() => setActiveIndex(i)} style={{ borderTop: '1px solid var(--border-light)', cursor: 'pointer', background: activeIndex === i ? 'var(--bg-sunken)' : 'transparent', opacity: activeIndex === i ? 1 : 0.72 }}>
+                      <td style={{ padding: '.55rem .85rem', fontWeight: activeIndex === i ? 700 : 550 }}>{row.label}</td>
+                      <td style={{ padding: '.55rem .85rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: '#2563eb', fontWeight: 700 }}>{row.male.toFixed(1)}%</td>
+                      <td style={{ padding: '.55rem .85rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: '#db2777', fontWeight: 700 }}>{row.female.toFixed(1)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            ) : (
             <div style={{ overflow: 'auto', maxHeight: 470, border: '1px solid var(--border-light)', borderRadius: 14, background: 'var(--bg-elevated)' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.72rem', textAlign: 'left' }}>
                 <caption style={{ padding: '.65rem .85rem', color: 'var(--text-secondary)', textAlign: 'left', fontSize: '.64rem' }}>
@@ -477,9 +632,9 @@ function NsoChartModal({
                 </caption>
                 <thead>
                   <tr style={{ background: 'var(--bg-sunken)', color: 'var(--text-secondary)', position: 'sticky', top: 0 }}>
-                    <th scope="col" style={{ padding: '.55rem .85rem' }}>Group</th>
-                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right' }}>Share</th>
-                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right' }}>{countUnit[0].toUpperCase()}{countUnit.slice(1)}</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', background: 'var(--bg-sunken)' }}>Group</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>Share</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>{countUnit[0].toUpperCase()}{countUnit.slice(1)}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -515,6 +670,7 @@ function NsoChartModal({
                 </tbody>
               </table>
             </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', marginTop: '.85rem', fontSize: '.58rem', color: 'var(--text-tertiary)' }}>
@@ -536,7 +692,7 @@ function NsoChartModal({
  * centre. Clicking the chart or a row opens a modal with every published
  * group, plus CSV, PNG, SVG and citation export.
  */
-export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'people', size = 132, showSummary = true }: { title: string; items: NsoTopItem[]; placeLabel?: string; countUnit?: string; size?: number; showSummary?: boolean }) {
+export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'people', size = 132, showSummary = true, showCount = false }: { title: string; items: NsoTopItem[]; placeLabel?: string; countUnit?: string; size?: number; showSummary?: boolean; showCount?: boolean }) {
   const [hover, setHover] = useState<number | null>(null)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   if (!items.length) return null
@@ -571,7 +727,7 @@ export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'p
           title={`Click to open full ${title} table`}
           style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', flex: 'none', lineHeight: 0 }}
         >
-          <Donut segments={previewSegments} size={size} activeIndex={hover} onHover={setHover} onSelect={openModal} accessibleLabel={undefined} countUnit={countUnit} />
+          <Donut segments={previewSegments} size={size} activeIndex={hover} onHover={setHover} onSelect={openModal} accessibleLabel={undefined} countUnit={countUnit} showCount={showCount} />
         </button>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '.14rem' }}>
           {previewSegments.map((seg, i) => (
@@ -609,7 +765,7 @@ export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'p
         </div>
       </div>
       {showSummary && <span className="muted" style={{ display: 'block', marginTop: '.35rem', fontSize: '.62rem' }}>
-        {active.label}: {pc(active.pct)}{active.count != null ? ` · ${nf.format(active.count)} ${countUnit}` : ''} · Click chart for more details
+        {active.label}: {pc(active.pct)}{showCount && active.count != null ? ` · ${nf.format(active.count)} ${countUnit}` : ''} · Click chart for more details
       </span>}
       {openIndex != null && (
         <NsoChartModal
