@@ -1,24 +1,25 @@
-// One-off snapshot builder for `lib/district-facts.json`.
+// Snapshot builder for `lib/district-facts.json`.
 //
-// District land area and census basics never change between censuses, so the
-// map reads them from a bundled file instead of spending an API call on every
-// place card. Re-run after a new census:
-//   node scripts/build-district-facts.mjs
+// District land area comes from DataNepal (OCHA COD boundaries); population,
+// households and literacy come from the official NSO Census 2021 API, not
+// BIPAD aggregates. Re-run after a new census:
+//   bun scripts/build-district-facts.mjs
 //
-// Sources (both open, key-free)
-//   BIPAD / NDRRMA  /api/v1/district/ + /api/v1/demographic/  → population,
-//                   households, literacy (summed from the newest census year's
-//                   palika rows, same rule as lib/bipad.ts)
-//   DataNepal.org   /data/places.json                         → area_sqkm (OCHA COD)
+// Sources
+//   NSO Census API   https://censusapi.cbs.gov.np/api/v1/  → population,
+//                    households, literacy (official district figures)
+//   Existing snapshot areaSqKm (DataNepal / OCHA COD land area) is kept.
 
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { DISTRICTS, PROVINCES } from '../lib/geo-constants.ts'
+import nsoGeo from '../lib/nso-geo.json' with { type: 'json' }
 
+const NSO_BASE = 'https://censusapi.cbs.gov.np/api/v1'
 const HEADERS = {
   'User-Agent': 'Drishti-Nepal-Accountability-Dashboard/1.0',
   Accept: 'application/json',
 }
 
-// Keep in sync with CANON_DISTRICT in lib/district-geo.ts.
 const CANON = {
   chitwan: 'chitawan',
   dhanusha: 'dhanusa',
@@ -38,47 +39,86 @@ const CANON = {
 const norm = s => s.toLowerCase().replace(/[^a-z]/g, '')
 const canon = s => CANON[norm(s)] ?? norm(s)
 
+const value = v => {
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.round(n * 10) / 10 : null
+}
+
 async function json(url) {
   const res = await fetch(url, { headers: HEADERS })
   if (!res.ok) throw new Error(`${res.status} ${url}`)
   return res.json()
 }
 
-const sum = (rows, pick) => rows.reduce((s, r) => s + (pick(r) ?? 0), 0)
+const previous = JSON.parse(readFileSync(new URL('../lib/district-facts.json', import.meta.url), 'utf8'))
+const areaByKey = new Map(previous.map(r => [canon(r.name), r.areaSqKm ?? null]))
 
-async function profile(districtId) {
-  const { results } = await json(`https://bipadportal.gov.np/api/v1/demographic/?limit=100&district=${districtId}`)
-  if (!Array.isArray(results) || results.length === 0) return null
-  // Rows are filed once per palika per census year; the filter is ignored, so
-  // take the newest year only — mixing years double counts.
-  const year = [...new Set(results.map(r => String(r.censusYear ?? '')))].sort().at(-1)
-  const rows = results.filter(r => String(r.censusYear ?? '') === year)
-  if (!rows.length) return null
-  const above5 = sum(rows, r => r.totalAboveFiveYears)
-  const literate = sum(rows, r => r.totalLiterate)
-  return {
-    censusYear: year,
-    population: sum(rows, r => r.totalPopulation),
-    households: sum(rows, r => r.householdCount),
-    literacy: above5 > 0 ? Math.round((literate / above5) * 1000) / 10 : null,
+const districtByCode = new Map()
+for (const d of DISTRICTS) {
+  const code = nsoGeo.districts[d.slug]
+  if (code != null) districtByCode.set(Number(code), d.name)
+}
+
+const population = new Map()
+const literacy = new Map()
+const popRows = (await json(`${NSO_BASE}/map?level=district&category=population&type=pop_size`))?.data?.mapData ?? []
+for (const row of popRows) {
+  if (!row || row.mun_id) continue
+  const name = districtByCode.get(Number(row.district))
+  const v = value(row.total)
+  if (name && v != null) population.set(name, v)
+}
+const litRows = (await json(`${NSO_BASE}/map?level=district&category=population&type=pop_literacy_rate`))?.data?.mapData ?? []
+const seen = new Map()
+for (const row of litRows) {
+  if (!row || row.mun_id) continue
+  const name = districtByCode.get(Number(row.district))
+  if (!name) continue
+  const index = seen.get(name) ?? 0
+  seen.set(name, index + 1)
+  if (index === 0) {
+    const v = value(row.total)
+    if (v != null) literacy.set(name, v)
   }
 }
 
-const districts = (await json('https://bipadportal.gov.np/api/v1/district/?limit=100')).results
-const places = await json('https://datanepal.org/data/places.json')
-const areaByKey = new Map(
-  places.filter(p => p.place_type === 'district' && p.area_sqkm != null).map(p => [canon(p.name_en), Math.round(p.area_sqkm * 10) / 10]),
-)
-
-const out = []
-for (const d of districts) {
-  const name = d.title_en ?? d.title
-  const prof = await profile(d.id)
-  const area = areaByKey.get(canon(name)) ?? null
-  out.push({ name, areaSqKm: area, ...(prof ?? { censusYear: null, population: null, households: null, literacy: null }) })
-  process.stdout.write(`${name.padEnd(22)} ${String(area).padStart(8)} km²  ${prof ? `${prof.population.toLocaleString('en-US')} · ${prof.literacy ?? '-'}%` : 'no census'}\n`)
+const provinceCodeByName = new Map()
+for (const p of PROVINCES) {
+  const key = p.slug === 'sudurpashchim' ? 'sudur-paschim' : p.slug
+  const code = nsoGeo.provinces[key]
+  if (code != null) provinceCodeByName.set(p.name, Number(code))
 }
+const households = new Map()
+let cursor = 0
+async function worker() {
+  while (cursor < DISTRICTS.length) {
+    const d = DISTRICTS[cursor++]
+    const province = provinceCodeByName.get(d.province)
+    const district = nsoGeo.districts[d.slug]
+    if (province == null || district == null) continue
+    for (let attempt = 0; attempt < 3 && !households.has(d.name); attempt++) {
+      try {
+        const res = await fetch(`${NSO_BASE}/household/highlight?province=${province}&district=${district}`, { headers: HEADERS })
+        if (!res.ok) continue
+        const jsonRes = await res.json()
+        const total = Number(jsonRes?.data?.totalHouseholds)
+        if (Number.isFinite(total)) households.set(d.name, total)
+      } catch { /* retry */ }
+    }
+  }
+}
+await Promise.all(Array.from({ length: 6 }, worker))
 
+const out = DISTRICTS.map(d => ({
+  name: d.name,
+  areaSqKm: areaByKey.get(canon(d.name)) ?? null,
+  censusYear: '2021',
+  population: population.get(d.name) ?? null,
+  households: households.get(d.name) ?? null,
+  literacy: literacy.get(d.name) ?? null,
+}))
 out.sort((a, b) => a.name.localeCompare(b.name))
-writeFileSync('lib/district-facts.json', JSON.stringify(out, null, 2) + '\n')
-console.log(`\nWrote ${out.length} districts → lib/district-facts.json`)
+const filled = out.filter(r => r.population != null && r.households != null && r.literacy != null).length
+if (filled < 70) throw new Error(`district-facts too sparse: ${filled}/${out.length}`)
+writeFileSync(new URL('../lib/district-facts.json', import.meta.url), `${JSON.stringify(out, null, 2)}\n`)
+console.log(`Wrote ${out.length} districts with official NSO Census figures → lib/district-facts.json`)

@@ -1,0 +1,540 @@
+import { formatNpr, formatNum } from '@/lib/currency'
+import { districtVital } from '@/lib/district-vital'
+import { policeFacts, type PoliceYearFacts } from '@/lib/police-facts'
+import { policeCrimeCases, POLICE_CRIME_YEARS } from '@/lib/police-crime-facts'
+import { womenFeelSafeWalkingAfterDark } from '@/lib/women-safety-facts'
+import { nsoDetail } from '@/lib/nso-detail'
+import { canonDistrictKey } from '@/lib/district-geo'
+
+export type DataMetricVariant = {
+  id: string
+  label: string
+  unit?: string
+  load?: () => Promise<void>
+  valueFor: (name: string, year: string) => number | null
+  format?: (v: number) => string
+}
+
+/** A data map metric: a snapshot statistic shaded per district or province.
+ *  Bundled snapshots are small; NSO Census files are separate JSON chunks
+ *  imported the first time the metric or one of its variants is picked. */
+export type DataMetric = {
+  id: string
+  label: string
+  unit: string
+  level: 'district' | 'province'
+  /** Color meaning: good metrics run pale to deep green (higher is nicer),
+   *  bad metrics pale to deep red (higher is worse), neutral counts amber. */
+  polarity: 'good' | 'bad' | 'neutral'
+  /** Skewed counts (Kathmandu dwarfs the rest) compress on a log scale. */
+  log: boolean
+  /** Extra search words so the catalog finds datasets by plain language. */
+  keywords?: string
+  /** Years this metric actually covers, when narrower than its folder. */
+  years?: string[]
+  /** Optional sub-datasets (for example literacy: total, female, male). */
+  variants?: DataMetricVariant[]
+  defaultVariant?: string
+  /** Load the snapshot file on first pick. Called before shading starts. */
+  load?: () => Promise<void>
+  valueFor: (name: string, year: string) => number | null
+  format: (v: number) => string
+}
+
+export type DataFolder = {
+  id: string
+  title: string
+  sub: string
+  years: string[]
+  metrics: DataMetric[]
+  sourceHref?: string
+  sourceLabel?: string
+  sources?: { href: string; label: string }[]
+}
+
+type NsoValuesFile = { values: Record<string, number | null> }
+
+function nsoStore(loadFile: () => Promise<{ default: NsoValuesFile }>) {
+  let values: Map<string, number | null> | null = null
+  return {
+    async load() {
+      if (values) return
+      const mod = await loadFile()
+      values = new Map(Object.entries(mod.default.values).map(([name, value]) => [canonDistrictKey(name), value]))
+    },
+    valueFor(name: string) {
+      return values?.get(canonDistrictKey(name)) ?? null
+    },
+  }
+}
+
+function nsoMetric(
+  meta: Omit<DataMetric, 'valueFor' | 'level' | 'load'> & { file: string; loadFile: () => Promise<{ default: NsoValuesFile }> },
+): DataMetric {
+  const { file: _file, loadFile, ...rest } = meta
+  const store = nsoStore(loadFile)
+  return {
+    ...rest,
+    level: 'district',
+    load: store.load,
+    valueFor: (name) => store.valueFor(name),
+  }
+}
+
+function nsoVariant(
+  id: string,
+  label: string,
+  loadFile: () => Promise<{ default: NsoValuesFile }>,
+): DataMetricVariant {
+  const store = nsoStore(loadFile)
+  return { id, label, load: store.load, valueFor: (name) => store.valueFor(name) }
+}
+
+export function withDataVariant(metric: DataMetric, variantId?: string | null): DataMetric {
+  if (!metric.variants?.length) return metric
+  const variant = metric.variants.find(v => v.id === variantId)
+    ?? metric.variants.find(v => v.id === metric.defaultVariant)
+    ?? metric.variants[0]
+  return {
+    ...metric,
+    label: `${metric.label} · ${variant.label}`,
+    unit: variant.unit ?? metric.unit,
+    valueFor: variant.valueFor,
+    format: variant.format ?? metric.format,
+    load: variant.load,
+  }
+}
+
+const vitalValue = (pick: (v: NonNullable<ReturnType<typeof districtVital>>) => number | null) =>
+  (name: string) => { const v = districtVital(name); return v ? pick(v) : null }
+const nsoValue = (pick: (v: NonNullable<ReturnType<typeof nsoDetail>>) => number | null) =>
+  (name: string) => { const v = nsoDetail(name); return v ? pick(v) : null }
+const policeValue = (pick: (y: PoliceYearFacts) => number | null) =>
+  (name: string, year: string) => {
+    const p = policeFacts(name)
+    if (!p) return null
+    const y = p.byYear[year] ?? p.byYear[p.latest]
+    return y ? pick(y) : null
+  }
+
+const pct1 = (label: string) => (v: number) => `${v.toFixed(1)} ${label}`
+
+export const DATA_FOLDERS: DataFolder[] = [
+  {
+    id: 'women-safety',
+    title: 'Women’s safety',
+    sub: 'NSO + UNICEF survey estimate, women aged 15–49. Perceived safety, not a composite index.',
+    sourceHref: 'https://www.unicef.org/nepal/media/28566/file/Final_Nepal%20Multiple%20Indicator%20Cluster%20Survey%202024-25.pdf.pdf#page=303',
+    sourceLabel: 'Nepal MICS 2024–25, Table PR.6.1W.S ↗',
+    years: ['2024–25'],
+    metrics: [
+      {
+        id: 'women-feel-safe-after-dark',
+        label: 'Feel safe walking alone after dark',
+        unit: '% of women aged 15–49',
+        level: 'province',
+        log: false,
+        polarity: 'good',
+        keywords: 'women female girls safety security index feeling perception neighbourhood night dark MICS survey',
+        valueFor: (name) => womenFeelSafeWalkingAfterDark(name),
+        format: v => `${v.toFixed(1)}% of women aged 15–49`,
+      },
+    ],
+  },
+  {
+    id: 'census',
+    title: 'Census',
+    sub: 'Official NSO Census 2021, district level; each dataset is loaded when picked',
+    sources: [
+      { href: 'https://censusresults.nsonepal.gov.np/', label: 'NSO Census 2021 ↗' },
+    ],
+    years: ['2021'],
+    metrics: [
+      nsoMetric({
+        id: 'population', label: 'Population', unit: 'people', log: true, polarity: 'neutral',
+        keywords: 'people headcount total residents nso', file: 'population.json',
+        loadFile: () => import('@/lib/map-data/nso/population.json'),
+        format: v => `${formatNum(v)} people`,
+      }),
+      nsoMetric({
+        id: 'population-density', label: 'Population density', unit: 'people/km²', log: true, polarity: 'neutral',
+        keywords: 'crowded people living area nso', file: 'population-density.json',
+        loadFile: () => import('@/lib/map-data/nso/population-density.json'),
+        format: v => `${Math.round(v).toLocaleString('en-IN')} people/km²`,
+      }),
+      {
+        id: 'literacy', label: 'Literacy rate', unit: '% aged 5+ literate', level: 'district', log: false, polarity: 'good',
+        keywords: 'education read write school literate male female women men total',
+        defaultVariant: 'total',
+        variants: [
+          nsoVariant('total', 'Total', () => import('@/lib/map-data/nso/literacy-total.json')),
+          nsoVariant('female', 'Female', () => import('@/lib/map-data/nso/literacy-female.json')),
+          nsoVariant('male', 'Male', () => import('@/lib/map-data/nso/literacy-male.json')),
+        ],
+        valueFor: () => null,
+        format: v => `${v.toFixed(1)}% literate`,
+      },
+      nsoMetric({
+        id: 'households', label: 'Households', unit: 'households', log: true, polarity: 'neutral',
+        keywords: 'homes families houses household total nso', file: 'households.json',
+        loadFile: () => import('@/lib/map-data/nso/households.json'),
+        format: v => `${formatNum(v)} households`,
+      }),
+      nsoMetric({
+        id: 'pop-share', label: 'Share of national population', unit: '% of Nepal population', log: true, polarity: 'neutral',
+        keywords: 'share national total population percent country nso', file: 'pop-share.json',
+        loadFile: () => import('@/lib/map-data/nso/pop-share.json'),
+        format: v => `${v.toFixed(2)}% of Nepal`,
+      }),
+      nsoMetric({
+        id: 'population-growth', label: 'Population growth rate', unit: '% per year', log: false, polarity: 'neutral',
+        keywords: 'growth change yearly nso population', file: 'population-growth.json',
+        loadFile: () => import('@/lib/map-data/nso/population-growth.json'),
+        format: v => `${v > 0 ? '+' : ''}${v.toFixed(2)}% per year`,
+      }),
+      nsoMetric({
+        id: 'sex-ratio', label: 'Sex ratio', unit: 'males per 100 females', log: false, polarity: 'neutral',
+        keywords: 'gender men women male female sex ratio nso', file: 'sex-ratio.json',
+        loadFile: () => import('@/lib/map-data/nso/sex-ratio.json'),
+        format: v => `${v.toFixed(1)} males per 100 females`,
+      }),
+      nsoMetric({
+        id: 'children-under-15', label: 'Children under 15', unit: '% of population', log: false, polarity: 'neutral',
+        keywords: 'age children kids young population share nso', file: 'children-under-15.json',
+        loadFile: () => import('@/lib/map-data/nso/children-under-15.json'),
+        format: pct1('% under 15'),
+      }),
+      nsoMetric({
+        id: 'birth-registration', label: 'Birth registration, under 5', unit: '% of children under 5', log: false, polarity: 'good',
+        keywords: 'birth registered registration certificate children under five civil vital nso', file: 'birth-registration.json',
+        loadFile: () => import('@/lib/map-data/nso/birth-registration.json'),
+        format: pct1('% of children under 5 registered'),
+      }),
+      nsoMetric({
+        id: 'seniors-65-plus', label: 'Age 65 and older', unit: '% of population', log: false, polarity: 'neutral',
+        keywords: 'age old seniors elderly population share nso', file: 'seniors-65-plus.json',
+        loadFile: () => import('@/lib/map-data/nso/seniors-65-plus.json'),
+        format: pct1('% aged 65+'),
+      }),
+      nsoMetric({
+        id: 'average-household-size', label: 'Average household size', unit: 'people per household', log: false, polarity: 'neutral',
+        keywords: 'family size members household nso', file: 'average-household-size.json',
+        loadFile: () => import('@/lib/map-data/nso/average-household-size.json'),
+        format: v => `${v.toFixed(2)} people per household`,
+      }),
+      nsoMetric({
+        id: 'women-headed-households', label: 'Women-headed households', unit: '% of households', log: false, polarity: 'neutral',
+        keywords: 'female headed household women nso', file: 'women-headed-households.json',
+        loadFile: () => import('@/lib/map-data/nso/women-headed-households.json'),
+        format: pct1('% of households'),
+      }),
+      {
+        id: 'home-tenure', label: 'Home tenure', unit: '% of households', level: 'district', log: false, polarity: 'neutral',
+        keywords: 'own owned rent rented tenant house home property household tenure institutional nso',
+        defaultVariant: 'owned',
+        variants: [
+          nsoVariant('owned', 'Owned', () => import('@/lib/map-data/nso/owned-homes.json')),
+          nsoVariant('rented', 'Rented', () => import('@/lib/map-data/nso/rented-homes.json')),
+          nsoVariant('institutional', 'Institutional', () => import('@/lib/map-data/nso/institutional-homes.json')),
+        ],
+        valueFor: () => null,
+        format: pct1('% of households'),
+      },
+      nsoMetric({
+        id: 'no-toilet', label: 'Households without a toilet', unit: '% of households', log: false, polarity: 'bad',
+        keywords: 'sanitation toilet latrine open defecation household nso', file: 'no-toilet.json',
+        loadFile: () => import('@/lib/map-data/nso/no-toilet.json'),
+        format: pct1('% of households'),
+      }),
+      {
+        id: 'connectivity', label: 'Household connectivity', unit: '% of households', level: 'district', log: false, polarity: 'good',
+        keywords: 'online digital connectivity broadband internet smartphone mobile phone household nso',
+        defaultVariant: 'internet',
+        variants: [
+          nsoVariant('internet', 'Internet', () => import('@/lib/map-data/nso/internet-access.json')),
+          nsoVariant('smartphone', 'Smartphone', () => import('@/lib/map-data/nso/smartphone-access.json')),
+        ],
+        valueFor: () => null,
+        format: pct1('% of households'),
+      },
+      {
+        id: 'women-ownership', label: 'Women’s property ownership', unit: '% of households', level: 'district', log: false, polarity: 'good',
+        keywords: 'women female ownership property house land asset household nso',
+        defaultVariant: 'house-and-land',
+        variants: [
+          nsoVariant('house-and-land', 'House and land', () => import('@/lib/map-data/nso/house-and-land.json')),
+          nsoVariant('house-only', 'House only', () => import('@/lib/map-data/nso/house-only.json')),
+          nsoVariant('land-only', 'Land only', () => import('@/lib/map-data/nso/land-only.json')),
+        ],
+        valueFor: () => null,
+        format: pct1('% of households'),
+      },
+      {
+        id: 'absent-members', label: 'Absent household members', unit: '% of households', level: 'district', log: false, polarity: 'neutral',
+        keywords: 'absent abroad foreign employment migration worker remittance household male female nso',
+        defaultVariant: 'abroad',
+        variants: [
+          nsoVariant('abroad', 'Member abroad', () => import('@/lib/map-data/nso/absent-abroad.json')),
+          nsoVariant('inside', 'Member absent in Nepal', () => import('@/lib/map-data/nso/absent-country.json')),
+          { ...nsoVariant('abroad-male', 'Abroad: male share', () => import('@/lib/map-data/nso/absent-abroad-male.json')), unit: '% of absent population', format: pct1('% of absent population') },
+          { ...nsoVariant('abroad-female', 'Abroad: female share', () => import('@/lib/map-data/nso/absent-abroad-female.json')), unit: '% of absent population', format: pct1('% of absent population') },
+        ],
+        valueFor: () => null,
+        format: pct1('% of households'),
+      },
+      {
+        id: 'neverMarried', label: 'Never married', unit: '% of population', level: 'district', log: false, polarity: 'neutral', keywords: 'marriage marital unmarried single',
+        valueFor: nsoValue(v => v.neverMarried),
+        format: v => `${v.toFixed(1)}% never married`,
+      },
+      {
+        id: 'disability', label: 'Disability prevalence', unit: '% of population', level: 'district', log: false, polarity: 'bad', keywords: 'disabled differently abled disability differently-abled',
+        valueFor: nsoValue(v => v.disabilityPct),
+        format: v => `${v.toFixed(1)}% with disability`,
+      },
+    ],
+  },
+  {
+    id: 'wellbeing',
+    title: 'Wellbeing',
+    sub: 'Census 2021 vulnerability aggregates via BIPAD, district level; HDI, life expectancy, amenities',
+    sourceHref: 'https://bipadportal.gov.np/',
+    sourceLabel: 'BIPAD Census 2021 vulnerability ↗',
+    years: ['2021'],
+    metrics: [
+      {
+        id: 'hdi', label: 'Human Development Index', unit: 'HDI, 0 to 1', level: 'district', log: false, polarity: 'good', keywords: 'development human index progress',
+        valueFor: vitalValue(v => v.hdi),
+        format: v => `HDI ${v.toFixed(2)}`,
+      },
+      {
+        id: 'lifeExpectancy', label: 'Life expectancy', unit: 'years', level: 'district', log: false, polarity: 'good', keywords: 'longevity years lived health',
+        valueFor: vitalValue(v => v.lifeExpectancy),
+        format: v => `${v.toFixed(1)} years`,
+      },
+      {
+        id: 'tapWater', label: 'Tap water inside or outside', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'drinking water tap household',
+        valueFor: vitalValue(v => v.tapWaterPct),
+        format: v => `${v.toFixed(1)}% of households`,
+      },
+      {
+        id: 'flushToilet', label: 'Flush toilet (pit, sewerage, public)', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'toilet sanitation flush sewerage latrine',
+        valueFor: vitalValue(v => v.flushToiletPct),
+        format: v => `${v.toFixed(1)}% of households`,
+      },
+    ],
+  },
+  {
+    id: 'economy',
+    title: 'Economy',
+    sub: 'NSO Census 2021 economic activity by district; per-capita income via BIPAD Census 2021',
+    sources: [
+      { href: 'https://censusresults.nsonepal.gov.np/', label: 'NSO Census 2021 ↗' },
+      { href: 'https://bipadportal.gov.np/', label: 'BIPAD Census 2021 vulnerability ↗' },
+    ],
+    years: ['2021'],
+    metrics: [
+      {
+        id: 'income', label: 'Per-capita income', unit: 'NPR per year', level: 'district', log: true, polarity: 'good', keywords: 'money earn salary per capita income',
+        valueFor: vitalValue(v => v.percapita),
+        format: v => `${formatNpr(v)} per year`,
+      },
+      nsoMetric({
+        id: 'econ-employment-rate', label: 'Employment rate', unit: '% of labour force', log: false, polarity: 'good',
+        keywords: 'employed unemployment labour force jobs work nso', file: 'econ-employment-rate.json',
+        loadFile: () => import('@/lib/map-data/nso/econ-employment-rate.json'),
+        format: pct1('% of the labour force employed'),
+      }),
+      nsoMetric({
+        id: 'econ-wage-employees', label: 'Wage employees', unit: '% of employed', log: false, polarity: 'good',
+        keywords: 'salary wage employee formal job employer nso', file: 'econ-wage-employees.json',
+        loadFile: () => import('@/lib/map-data/nso/econ-wage-employees.json'),
+        format: pct1('% of employed'),
+      }),
+      nsoMetric({
+        id: 'econ-whitecollar', label: 'Manager, professional, technician, clerical', unit: '% of employed', log: false, polarity: 'good',
+        keywords: 'office white collar manager professional technician clerical skilled occupation nso', file: 'econ-whitecollar.json',
+        loadFile: () => import('@/lib/map-data/nso/econ-whitecollar.json'),
+        format: pct1('% of employed'),
+      }),
+      nsoMetric({
+        id: 'econ-steady-work', label: 'Working 6 months or more a year', unit: '% of employed', log: false, polarity: 'good',
+        keywords: 'steady work months seasonal employment year round nso', file: 'econ-steady-work.json',
+        loadFile: () => import('@/lib/map-data/nso/econ-steady-work.json'),
+        format: pct1('% of employed'),
+      }),
+      {
+        id: 'agri-employment', label: 'Employment in agriculture', unit: '% of employed', level: 'district', log: false, polarity: 'neutral',
+        keywords: 'farm farming agriculture farmer crop livestock employed work nso',
+        defaultVariant: 'total',
+        variants: [
+          nsoVariant('total', 'Total', () => import('@/lib/map-data/nso/agri-employment-total.json')),
+          nsoVariant('female', 'Female', () => import('@/lib/map-data/nso/agri-employment-female.json')),
+          nsoVariant('male', 'Male', () => import('@/lib/map-data/nso/agri-employment-male.json')),
+        ],
+        valueFor: () => null,
+        format: pct1('% of employed'),
+      },
+    ],
+  },
+  {
+    id: 'agriculture',
+    title: 'Agriculture',
+    sub: 'Crops, livestock, milk and meat from MoALD FY 2081/82 district tables',
+    sources: [
+      { href: 'https://opendatanepal.com/dataset/statistical-information-on-nepalese-agriculture-data-package-fy-2064-65-2081-82-bs-2007-08', label: 'MoALD via OpenDataNepal ↗' },
+    ],
+    years: ['2081/82'],
+    metrics: [
+      {
+        id: 'cereal-production', label: 'Cereal production', unit: 'MT harvested', level: 'district', log: true, polarity: 'neutral',
+        keywords: 'cereal paddy rice maize wheat millet production harvest ton agriculture moald',
+        defaultVariant: 'total',
+        variants: [
+          nsoVariant('total', 'All cereals', () => import('@/lib/map-data/agriculture/cereal-production.json')),
+          nsoVariant('paddy', 'Paddy', () => import('@/lib/map-data/agriculture/prod-paddy.json')),
+          nsoVariant('maize', 'Maize', () => import('@/lib/map-data/agriculture/prod-maize.json')),
+          nsoVariant('wheat', 'Wheat', () => import('@/lib/map-data/agriculture/prod-wheat.json')),
+          nsoVariant('millet', 'Millet', () => import('@/lib/map-data/agriculture/prod-millet.json')),
+        ],
+        valueFor: () => null,
+        format: v => `${formatNum(v)} MT`,
+      },
+      {
+        id: 'cereal-yield', label: 'Cereal yield', unit: 'MT per hectare', level: 'district', log: false, polarity: 'good',
+        keywords: 'yield productivity per hectare paddy rice maize wheat millet agriculture moald',
+        defaultVariant: 'paddy',
+        variants: [
+          nsoVariant('paddy', 'Paddy', () => import('@/lib/map-data/agriculture/paddy-yield.json')),
+          nsoVariant('maize', 'Maize', () => import('@/lib/map-data/agriculture/yield-maize.json')),
+          nsoVariant('wheat', 'Wheat', () => import('@/lib/map-data/agriculture/yield-wheat.json')),
+          nsoVariant('millet', 'Millet', () => import('@/lib/map-data/agriculture/yield-millet.json')),
+        ],
+        valueFor: () => null,
+        format: v => `${v.toFixed(2)} MT per hectare`,
+      },
+      {
+        id: 'livestock', label: 'Livestock by species', unit: 'head', level: 'district', log: true, polarity: 'neutral',
+        keywords: 'livestock cattle buffalo goat sheep pigs animals heads agriculture moald',
+        defaultVariant: 'total',
+        variants: [
+          nsoVariant('total', 'All livestock', () => import('@/lib/map-data/agriculture/livestock-total.json')),
+          nsoVariant('goat', 'Goats', () => import('@/lib/map-data/agriculture/livestock-goat.json')),
+          nsoVariant('cattle', 'Cattle', () => import('@/lib/map-data/agriculture/livestock-cattle.json')),
+          nsoVariant('buffalo', 'Buffaloes', () => import('@/lib/map-data/agriculture/livestock-buffalo.json')),
+          nsoVariant('sheep', 'Sheep', () => import('@/lib/map-data/agriculture/livestock-sheep.json')),
+          nsoVariant('pigs', 'Pigs', () => import('@/lib/map-data/agriculture/livestock-pigs.json')),
+        ],
+        valueFor: () => null,
+        format: v => `${formatNum(v)} head`,
+      },
+      {
+        id: 'milk-production', label: 'Milk production', unit: 'MT', level: 'district', log: true, polarity: 'neutral',
+        keywords: 'milk dairy cow buffalo production agriculture moald',
+        defaultVariant: 'total',
+        variants: [
+          nsoVariant('total', 'All milk', () => import('@/lib/map-data/agriculture/milk-total.json')),
+          nsoVariant('cow', 'Cow milk', () => import('@/lib/map-data/agriculture/milk-cow.json')),
+          nsoVariant('buffalo', 'Buffalo milk', () => import('@/lib/map-data/agriculture/milk-buffalo.json')),
+        ],
+        valueFor: () => null,
+        format: v => `${formatNum(v)} MT`,
+      },
+      {
+        id: 'meat-production', label: 'Meat production', unit: 'MT', level: 'district', log: true, polarity: 'neutral',
+        keywords: 'meat buffalo chicken pork mutton chevon goat production agriculture moald',
+        defaultVariant: 'total',
+        variants: [
+          nsoVariant('total', 'All meat', () => import('@/lib/map-data/agriculture/meat-total.json')),
+          nsoVariant('buffalo', 'Buffalo meat', () => import('@/lib/map-data/agriculture/meat-buffalo.json')),
+          nsoVariant('chicken', 'Chicken meat', () => import('@/lib/map-data/agriculture/meat-chicken.json')),
+          nsoVariant('chevon', 'Chevon', () => import('@/lib/map-data/agriculture/meat-chevon.json')),
+          nsoVariant('pork', 'Pork', () => import('@/lib/map-data/agriculture/meat-pork.json')),
+          nsoVariant('mutton', 'Mutton', () => import('@/lib/map-data/agriculture/meat-mutton.json')),
+        ],
+        valueFor: () => null,
+        format: v => `${formatNum(v)} MT`,
+      },
+      nsoMetric({
+        id: 'potato-production', label: 'Potato production', unit: 'MT harvested', log: true, polarity: 'neutral',
+        keywords: 'potato production harvest agriculture moald', file: 'potato-production.json',
+        loadFile: () => import('@/lib/map-data/agriculture/potato-production.json'),
+        format: v => `${formatNum(v)} MT`,
+      }),
+      nsoMetric({
+        id: 'oilseed-production', label: 'Oilseed production', unit: 'MT harvested', log: true, polarity: 'neutral',
+        keywords: 'oilseed mustard rapeseed production agriculture moald', file: 'oilseed-production.json',
+        loadFile: () => import('@/lib/map-data/agriculture/oilseed-production.json'),
+        format: v => `${formatNum(v)} MT`,
+      }),
+      nsoMetric({
+        id: 'egg-production', label: 'Egg production', unit: 'thousand eggs', log: true, polarity: 'neutral',
+        keywords: 'egg eggs laying hens ducks poultry production agriculture moald', file: 'egg-production.json',
+        loadFile: () => import('@/lib/map-data/agriculture/egg-production.json'),
+        format: v => `${formatNum(v)} thousand eggs`,
+      }),
+    ],
+  },
+  {
+    id: 'police',
+    title: 'Police and safety',
+    sub: 'Nepal Police via OpenDataNepal and CID Magazine, province level; crime rows cover FY 2079/80–2080/81',
+    sources: [
+      { href: 'https://cid.nepalpolice.gov.np/media/filer_public/79/d1/79d1a25d-4a13-4444-9c22-98f079bfc9b2/cid_magazine_2082.pdf#page=33', label: 'Nepal Police CID Magazine 2082, p. 19 ↗' },
+      { href: 'https://opendatanepal.com/dataset/suicide-and-cyber-crime-data-package-fy-2070-71-2081-82-bs-2013-14-2024-25-ad', label: 'Nepal Police via OpenDataNepal ↗' },
+    ],
+    years: ['2079/80', '2080/81', '2081/82'],
+    metrics: [
+      {
+        id: 'suicideCases', label: 'Suicide cases registered', unit: 'cases', level: 'province', log: true, polarity: 'bad', keywords: 'death suicide died cases registered',
+        valueFor: policeValue(p => p.suicideCases),
+        format: v => `${formatNum(v)} cases`,
+      },
+      {
+        id: 'cyberCases', label: 'Cyber-crime applications', unit: 'applications', level: 'province', log: true, polarity: 'bad', keywords: 'online fraud cyber internet crime applications complaints',
+        valueFor: policeValue(p => p.cyberApplications),
+        format: v => `${formatNum(v)} applications`,
+      },
+      {
+        id: 'cyberCourt', label: 'Cyber-crime court cases', unit: 'court cases', level: 'province', log: true, polarity: 'bad', keywords: 'court cyber cases registered prosecution',
+        valueFor: policeValue(p => p.cyberCourtCases),
+        format: v => `${formatNum(v)} court cases`,
+      },
+      {
+        id: 'registeredCrimeCases', label: 'Crime cases registered', unit: 'cases', level: 'province', log: true, polarity: 'bad', keywords: 'police crime cases registered cid offenses', years: [...POLICE_CRIME_YEARS],
+        valueFor: (name, year) => policeCrimeCases(name, year),
+        format: v => `${formatNum(v)} cases`,
+      },
+    ],
+  },
+]
+
+const DATA_RAMPS: Record<DataMetric['polarity'], [number, number, number][]> = {
+  neutral: [
+    [254, 249, 195], [253, 230, 138], [245, 158, 11], [234, 88, 12], [185, 28, 28], [127, 29, 29],
+  ],
+  bad: [
+    [254, 249, 195], [253, 230, 138], [245, 158, 11], [234, 88, 12], [185, 28, 28], [127, 29, 29],
+  ],
+  good: [
+    [217, 249, 157], [190, 242, 100], [132, 204, 22], [101, 163, 13], [63, 98, 18], [54, 83, 20],
+  ],
+}
+export const DATA_GRADIENTS: Record<DataMetric['polarity'], string> = {
+  neutral: 'linear-gradient(90deg, #fef9c3, #fde68a, #f59e0b, #ea580c, #b91c1c, #7f1d1d)',
+  bad: 'linear-gradient(90deg, #fef9c3, #fde68a, #f59e0b, #ea580c, #b91c1c, #7f1d1d)',
+  good: 'linear-gradient(90deg, #d9f99d, #bef264, #84cc16, #65a30d, #3f6212, #365314)',
+}
+
+export function dataColor(metric: DataMetric, v: number, lo: number, hi: number): string {
+  const t = metric.log
+    ? (Math.log(Math.max(1, v)) - Math.log(Math.max(1, lo))) / Math.max(0.0001, Math.log(Math.max(1, hi)) - Math.log(Math.max(1, lo)))
+    : (v - lo) / Math.max(0.0001, hi - lo)
+  const ramp = DATA_RAMPS[metric.polarity]
+  const x = Math.min(1, Math.max(0, t)) * (ramp.length - 1)
+  const i = Math.min(ramp.length - 2, Math.floor(x))
+  const f = x - i
+  const a = ramp[i]
+  const b = ramp[i + 1]
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)}, ${Math.round(a[1] + (b[1] - a[1]) * f)}, ${Math.round(a[2] + (b[2] - a[2]) * f)})`
+}

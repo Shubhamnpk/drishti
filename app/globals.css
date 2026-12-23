@@ -3156,6 +3156,38 @@ mark.sp-mark {
 }
 @keyframes inspectorIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
+/* Data catalog (inspector drawer): rows, chips, search */
+.atlas-data-folder { border-radius: 8px; transition: background .15s; }
+.atlas-data-folder:hover { background: var(--bg-sunken); }
+.atlas-data-chip {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 99px;
+  font-size: .6rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--border-light); background: transparent; color: var(--text-secondary);
+  transition: background .15s, color .15s, border-color .15s;
+}
+.atlas-data-chip:hover { border-color: var(--accent); color: var(--text); }
+.atlas-data-chip.is-active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 800; }
+.atlas-data-metric {
+  display: flex; align-items: center; gap: 7px; width: 100%; min-height: 36px; padding: .45rem .55rem;
+  border-radius: 8px; border: 1px solid transparent; background: transparent; cursor: pointer; text-align: left;
+  transition: background .15s, border-color .15s;
+}
+.atlas-data-metric:hover { background: var(--bg-sunken); }
+.atlas-data-metric.is-active { background: var(--accent-light, rgba(13,124,95,.1)); border-color: var(--accent); }
+.atlas-data-metric.is-active:hover { background: var(--accent-light, rgba(13,124,95,.14)); }
+.atlas-data-folder:focus-visible, .atlas-data-chip:focus-visible, .atlas-data-metric:focus-visible,
+.atlas-data-clear:focus-visible, .atlas-data-link:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.atlas-data-clear {
+  display: inline-flex; align-items: center; gap: 3px; min-height: 28px; padding: 3px 9px; border-radius: 99px;
+  border: 1px solid var(--border-light); background: var(--bg-elevated); color: var(--text-secondary);
+  font-size: .58rem; font-weight: 700; cursor: pointer; flex-shrink: 0; transition: color .15s, border-color .15s;
+}
+.atlas-data-clear:hover { color: var(--text); border-color: var(--accent); }
+.atlas-data-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.atlas-data-search:focus { border-color: var(--accent) !important; background: var(--bg-elevated) !important; }
+
 /* Attribution bar */
 .atlas-attribution {
   position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);

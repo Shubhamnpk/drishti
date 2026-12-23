@@ -3,616 +3,616 @@
     "name": "Achham",
     "areaSqKm": 1700.1,
     "censusYear": "2021",
-    "population": 227725,
-    "households": 49567,
-    "literacy": 72.5
+    "population": 228852,
+    "households": 49595,
+    "literacy": 72.6
   },
   {
     "name": "Arghakhanchi",
     "areaSqKm": 1239.1,
     "censusYear": "2021",
-    "population": 176427,
-    "households": 48449,
+    "population": 177086,
+    "households": 48465,
     "literacy": 80
   },
   {
     "name": "Baglung",
     "areaSqKm": 1835.9,
     "censusYear": "2021",
-    "population": 247130,
-    "households": 64096,
-    "literacy": 79.8
+    "population": 249211,
+    "households": 64153,
+    "literacy": 80
   },
   {
     "name": "Baitadi",
     "areaSqKm": 1492.5,
     "censusYear": "2021",
-    "population": 241425,
-    "households": 49407,
-    "literacy": 76.7
+    "population": 242157,
+    "households": 49428,
+    "literacy": 76.8
   },
   {
     "name": "Bajhang",
     "areaSqKm": 3458.6,
     "censusYear": "2021",
-    "population": 188729,
-    "households": 38025,
+    "population": 189085,
+    "households": 38048,
     "literacy": 70.5
   },
   {
     "name": "Bajura",
     "areaSqKm": 2297.7,
     "censusYear": "2021",
-    "population": 137732,
-    "households": 28041,
-    "literacy": 71.1
+    "population": 138523,
+    "households": 28065,
+    "literacy": 71.2
   },
   {
     "name": "Banke",
     "areaSqKm": 1880.5,
     "censusYear": "2021",
-    "population": 597299,
-    "households": 129234,
-    "literacy": 73.2
+    "population": 603194,
+    "households": 129307,
+    "literacy": 73.4
   },
   {
     "name": "Bara",
     "areaSqKm": 1272.5,
     "censusYear": "2021",
-    "population": 761256,
-    "households": 131179,
-    "literacy": 64.4
+    "population": 763137,
+    "households": 131240,
+    "literacy": 64.5
   },
   {
     "name": "Bardiya",
     "areaSqKm": 2000.7,
     "censusYear": "2021",
-    "population": 457612,
-    "households": 106285,
-    "literacy": 76.7
+    "population": 459900,
+    "households": 106326,
+    "literacy": 76.9
   },
   {
     "name": "Bhaktapur",
     "areaSqKm": 123.1,
     "censusYear": "2021",
-    "population": 427060,
-    "households": 108406,
-    "literacy": 87.9
+    "population": 432132,
+    "households": 108503,
+    "literacy": 88
   },
   {
     "name": "Bhojpur",
     "areaSqKm": 1523.6,
     "censusYear": "2021",
-    "population": 156611,
-    "households": 38580,
-    "literacy": 78.7
+    "population": 157923,
+    "households": 38631,
+    "literacy": 78.9
   },
   {
-    "name": "Chitwan",
+    "name": "Chitawan",
     "areaSqKm": 2240,
     "censusYear": "2021",
-    "population": 711277,
-    "households": 179167,
-    "literacy": 83.6
+    "population": 719859,
+    "households": 179345,
+    "literacy": 83.7
   },
   {
     "name": "Dadeldhura",
     "areaSqKm": 1502.1,
     "censusYear": "2021",
-    "population": 138538,
-    "households": 31172,
-    "literacy": 78
+    "population": 139602,
+    "households": 31193,
+    "literacy": 78.2
   },
   {
     "name": "Dailekh",
     "areaSqKm": 1484,
     "censusYear": "2021",
-    "population": 251647,
-    "households": 54594,
-    "literacy": 75.4
+    "population": 252313,
+    "households": 54610,
+    "literacy": 75.5
   },
   {
     "name": "Dang",
     "areaSqKm": 3058.5,
     "censusYear": "2021",
-    "population": 670352,
-    "households": 162266,
-    "literacy": 81.3
+    "population": 674993,
+    "households": 162316,
+    "literacy": 81.4
   },
   {
     "name": "Darchula",
     "areaSqKm": 2339.6,
     "censusYear": "2021",
-    "population": 132226,
-    "households": 28381,
-    "literacy": 77.6
+    "population": 133310,
+    "households": 28417,
+    "literacy": 77.8
   },
   {
     "name": "Dhading",
     "areaSqKm": 1906.7,
     "censusYear": "2021",
-    "population": 323704,
-    "households": 83622,
-    "literacy": 72.2
+    "population": 325710,
+    "households": 83642,
+    "literacy": 72.4
   },
   {
     "name": "Dhankuta",
     "areaSqKm": 898.7,
     "censusYear": "2021",
-    "population": 148730,
-    "households": 37616,
-    "literacy": 81.1
+    "population": 150599,
+    "households": 37648,
+    "literacy": 81.4
   },
   {
     "name": "Dhanusa",
     "areaSqKm": 1188.7,
     "censusYear": "2021",
-    "population": 865032,
-    "households": 177091,
-    "literacy": 65.1
+    "population": 867747,
+    "households": 177143,
+    "literacy": 65.2
   },
   {
     "name": "Dolakha",
     "areaSqKm": 2146.7,
     "censusYear": "2021",
-    "population": 171278,
-    "households": 49493,
-    "literacy": 72.1
+    "population": 172767,
+    "households": 49538,
+    "literacy": 72.3
   },
   {
     "name": "Dolpa",
     "areaSqKm": 7944.7,
     "censusYear": "2021",
-    "population": 42164,
-    "households": 9380,
-    "literacy": 66.5
+    "population": 42774,
+    "households": 9398,
+    "literacy": 67
   },
   {
     "name": "Doti",
     "areaSqKm": 2050.4,
     "censusYear": "2021",
-    "population": 201778,
-    "households": 45140,
-    "literacy": 70.3
+    "population": 204831,
+    "households": 45182,
+    "literacy": 70.7
   },
   {
     "name": "Gorkha",
     "areaSqKm": 3646.1,
     "censusYear": "2021",
-    "population": 248287,
-    "households": 71729,
-    "literacy": 72.1
+    "population": 251027,
+    "households": 71826,
+    "literacy": 72.4
   },
   {
     "name": "Gulmi",
     "areaSqKm": 1107.9,
     "censusYear": "2021",
-    "population": 245874,
-    "households": 66100,
+    "population": 246494,
+    "households": 66125,
     "literacy": 80.3
   },
   {
     "name": "Humla",
     "areaSqKm": 6007.3,
     "censusYear": "2021",
-    "population": 53884,
-    "households": 11204,
-    "literacy": 62.8
+    "population": 55394,
+    "households": 11228,
+    "literacy": 63.8
   },
   {
     "name": "Ilam",
     "areaSqKm": 1685.3,
     "censusYear": "2021",
-    "population": 278128,
-    "households": 70501,
-    "literacy": 83.3
+    "population": 279534,
+    "households": 70532,
+    "literacy": 83.4
   },
   {
     "name": "Jajarkot",
     "areaSqKm": 2222.1,
     "censusYear": "2021",
-    "population": 188301,
-    "households": 37453,
-    "literacy": 75.3
+    "population": 189360,
+    "households": 37466,
+    "literacy": 75.5
   },
   {
     "name": "Jhapa",
     "areaSqKm": 1603.8,
     "censusYear": "2021",
-    "population": 992796,
-    "households": 245019,
+    "population": 998054,
+    "households": 245142,
     "literacy": 82.8
   },
   {
     "name": "Jumla",
     "areaSqKm": 2553.8,
     "censusYear": "2021",
-    "population": 117268,
-    "households": 24422,
-    "literacy": 69.9
+    "population": 118349,
+    "households": 24438,
+    "literacy": 70.2
   },
   {
     "name": "Kailali",
     "areaSqKm": 3285.5,
     "censusYear": "2021",
-    "population": 899558,
-    "households": 195872,
-    "literacy": 77.5
+    "population": 904666,
+    "households": 195957,
+    "literacy": 77.6
   },
   {
     "name": "Kalikot",
     "areaSqKm": 1639.7,
     "censusYear": "2021",
-    "population": 144828,
-    "households": 26770,
-    "literacy": 72.6
+    "population": 145292,
+    "households": 26779,
+    "literacy": 72.7
   },
   {
     "name": "Kanchanpur",
     "areaSqKm": 1617.6,
     "censusYear": "2021",
-    "population": 511026,
-    "households": 111167,
-    "literacy": 79.5
+    "population": 513757,
+    "households": 111217,
+    "literacy": 79.6
   },
   {
     "name": "Kapilbastu",
     "areaSqKm": 1651.1,
     "censusYear": "2021",
-    "population": 678685,
-    "households": 121861,
-    "literacy": 71.6
+    "population": 682961,
+    "households": 121946,
+    "literacy": 71.8
   },
   {
     "name": "Kaski",
     "areaSqKm": 2084.8,
     "censusYear": "2021",
-    "population": 589534,
-    "households": 160416,
-    "literacy": 87.6
+    "population": 600051,
+    "households": 160651,
+    "literacy": 87.7
   },
   {
     "name": "Kathmandu",
     "areaSqKm": 413.5,
     "censusYear": "2021",
-    "population": 1994555,
-    "households": 542892,
-    "literacy": 89.1
+    "population": 2041587,
+    "households": 544867,
+    "literacy": 89.2
   },
   {
     "name": "Kavrepalanchok",
     "areaSqKm": 1393.8,
     "censusYear": "2021",
-    "population": 358722,
-    "households": 91330,
-    "literacy": 75.3
+    "population": 364039,
+    "households": 91428,
+    "literacy": 75.7
   },
   {
     "name": "Khotang",
     "areaSqKm": 1589.2,
     "censusYear": "2021",
-    "population": 173920,
-    "households": 41720,
-    "literacy": 75.8
+    "population": 175298,
+    "households": 41750,
+    "literacy": 76
   },
   {
     "name": "Lalitpur",
     "areaSqKm": 396.7,
     "censusYear": "2021",
-    "population": 543311,
-    "households": 140130,
-    "literacy": 88
+    "population": 551667,
+    "households": 140367,
+    "literacy": 88.1
   },
   {
     "name": "Lamjung",
     "areaSqKm": 1662.7,
     "censusYear": "2021",
-    "population": 154330,
-    "households": 44074,
-    "literacy": 77.3
+    "population": 155852,
+    "households": 44170,
+    "literacy": 77.5
   },
   {
     "name": "Mahottari",
     "areaSqKm": 1000.8,
     "censusYear": "2021",
-    "population": 705912,
-    "households": 137886,
-    "literacy": 59.7
+    "population": 706994,
+    "households": 137902,
+    "literacy": 59.8
   },
   {
     "name": "Makwanpur",
     "areaSqKm": 2443.4,
     "censusYear": "2021",
-    "population": 458494,
-    "households": 105620,
-    "literacy": 77.5
+    "population": 466073,
+    "households": 105792,
+    "literacy": 77.8
   },
   {
     "name": "Manang",
     "areaSqKm": 2321.1,
     "censusYear": "2021",
-    "population": 4938,
-    "households": 1547,
-    "literacy": 75.1
+    "population": 5658,
+    "households": 1572,
+    "literacy": 78.4
   },
   {
     "name": "Morang",
     "areaSqKm": 1822.3,
     "censusYear": "2021",
-    "population": 1141971,
-    "households": 272160,
-    "literacy": 78.5
+    "population": 1148156,
+    "households": 272283,
+    "literacy": 78.6
   },
   {
     "name": "Mugu",
     "areaSqKm": 3233.1,
     "censusYear": "2021",
-    "population": 63858,
-    "households": 12430,
-    "literacy": 67.7
+    "population": 64549,
+    "households": 12439,
+    "literacy": 68.1
   },
   {
     "name": "Mustang",
     "areaSqKm": 3564.1,
     "censusYear": "2021",
-    "population": 11326,
-    "households": 3606,
-    "literacy": 68.2
+    "population": 14452,
+    "households": 3674,
+    "literacy": 75.1
   },
   {
     "name": "Myagdi",
     "areaSqKm": 2285.1,
     "censusYear": "2021",
-    "population": 104770,
-    "households": 28766,
-    "literacy": 79.4
+    "population": 107033,
+    "households": 28830,
+    "literacy": 79.7
   },
   {
     "name": "Nawalparasi East",
     "areaSqKm": 1426.1,
     "censusYear": "2021",
-    "population": 376192,
-    "households": 93850,
-    "literacy": 82.3
+    "population": 378079,
+    "households": 93925,
+    "literacy": 82.4
   },
   {
     "name": "Nawalparasi West",
     "areaSqKm": 726.3,
     "censusYear": "2021",
-    "population": 383750,
-    "households": 82709,
-    "literacy": 77.8
+    "population": 386868,
+    "households": 82738,
+    "literacy": 78
   },
   {
     "name": "Nuwakot",
     "areaSqKm": 1193,
     "censusYear": "2021",
-    "population": 260648,
-    "households": 68646,
-    "literacy": 68.7
+    "population": 263391,
+    "households": 68679,
+    "literacy": 69.1
   },
   {
     "name": "Okhaldhunga",
     "areaSqKm": 1076.1,
     "censusYear": "2021",
-    "population": 138989,
-    "households": 34286,
-    "literacy": 73.8
+    "population": 139552,
+    "households": 34294,
+    "literacy": 73.9
   },
   {
     "name": "Palpa",
     "areaSqKm": 1462.1,
     "censusYear": "2021",
-    "population": 241951,
-    "households": 64991,
-    "literacy": 83.5
+    "population": 245027,
+    "households": 65049,
+    "literacy": 83.7
   },
   {
     "name": "Panchthar",
     "areaSqKm": 1247.7,
     "censusYear": "2021",
-    "population": 171047,
-    "households": 42437,
-    "literacy": 82.1
+    "population": 172400,
+    "households": 42495,
+    "literacy": 82.3
   },
   {
     "name": "Parbat",
     "areaSqKm": 541.7,
     "censusYear": "2021",
-    "population": 130151,
-    "households": 36112,
-    "literacy": 80
+    "population": 130887,
+    "households": 36137,
+    "literacy": 80.1
   },
   {
     "name": "Parsa",
     "areaSqKm": 1406.6,
     "censusYear": "2021",
-    "population": 651290,
-    "households": 113013,
+    "population": 654471,
+    "households": 113080,
     "literacy": 69.1
   },
   {
     "name": "Pyuthan",
     "areaSqKm": 1320.8,
     "censusYear": "2021",
-    "population": 230679,
-    "households": 56195,
-    "literacy": 80
+    "population": 232019,
+    "households": 56203,
+    "literacy": 80.1
   },
   {
     "name": "Ramechhap",
     "areaSqKm": 1564.1,
     "censusYear": "2021",
-    "population": 169035,
-    "households": 46466,
-    "literacy": 67.9
+    "population": 170302,
+    "households": 46489,
+    "literacy": 68.1
   },
   {
     "name": "Rasuwa",
     "areaSqKm": 1500.8,
     "censusYear": "2021",
-    "population": 45475,
-    "households": 11131,
-    "literacy": 68.7
+    "population": 46689,
+    "households": 11140,
+    "literacy": 69.6
   },
   {
     "name": "Rautahat",
     "areaSqKm": 1038.2,
     "censusYear": "2021",
-    "population": 813269,
-    "households": 137025,
-    "literacy": 57.7
+    "population": 813573,
+    "households": 137032,
+    "literacy": 57.8
   },
   {
     "name": "Rolpa",
     "areaSqKm": 1885,
     "censusYear": "2021",
-    "population": 233343,
-    "households": 52206,
-    "literacy": 75.5
+    "population": 234793,
+    "households": 52221,
+    "literacy": 75.6
   },
   {
     "name": "Rukum East",
     "areaSqKm": 1682,
     "censusYear": "2021",
-    "population": 56671,
-    "households": 12878,
-    "literacy": 71.3
+    "population": 56786,
+    "households": 12886,
+    "literacy": 71.4
   },
   {
     "name": "Rukum West",
     "areaSqKm": 1213.1,
     "censusYear": "2021",
-    "population": 165460,
-    "households": 37290,
-    "literacy": 75.5
+    "population": 166740,
+    "households": 37303,
+    "literacy": 75.7
   },
   {
     "name": "Rupandehi",
     "areaSqKm": 1304.6,
     "censusYear": "2021",
-    "population": 1112589,
-    "households": 238171,
-    "literacy": 81.1
+    "population": 1121957,
+    "households": 238320,
+    "literacy": 81.2
   },
   {
     "name": "Salyan",
     "areaSqKm": 1880,
     "censusYear": "2021",
-    "population": 237387,
-    "households": 54672,
-    "literacy": 77.2
+    "population": 238515,
+    "households": 54701,
+    "literacy": 77.3
   },
   {
     "name": "Sankhuwasabha",
     "areaSqKm": 3469.6,
     "censusYear": "2021",
-    "population": 154743,
-    "households": 39118,
-    "literacy": 79.3
+    "population": 158041,
+    "households": 39173,
+    "literacy": 79.7
   },
   {
     "name": "Saptari",
     "areaSqKm": 1281.3,
     "censusYear": "2021",
-    "population": 704359,
-    "households": 146816,
-    "literacy": 67.6
+    "population": 706255,
+    "households": 146854,
+    "literacy": 67.7
   },
   {
     "name": "Sarlahi",
     "areaSqKm": 1263.4,
     "censusYear": "2021",
-    "population": 860251,
-    "households": 164824,
-    "literacy": 60.2
+    "population": 862470,
+    "households": 164893,
+    "literacy": 60.3
   },
   {
     "name": "Sindhuli",
     "areaSqKm": 2484.2,
     "censusYear": "2021",
-    "population": 297099,
-    "households": 69317,
-    "literacy": 72.3
+    "population": 300026,
+    "households": 69364,
+    "literacy": 72.6
   },
   {
     "name": "Sindhupalchok",
     "areaSqKm": 2490.8,
     "censusYear": "2021",
-    "population": 260345,
-    "households": 71697,
-    "literacy": 67.8
+    "population": 262624,
+    "households": 71773,
+    "literacy": 68
   },
   {
     "name": "Siraha",
     "areaSqKm": 1139.3,
     "censusYear": "2021",
-    "population": 739328,
-    "households": 148549,
+    "population": 739953,
+    "households": 148571,
     "literacy": 65.1
   },
   {
     "name": "Solukhumbu",
     "areaSqKm": 3354.1,
     "censusYear": "2021",
-    "population": 102987,
-    "households": 26239,
-    "literacy": 76.6
+    "population": 104851,
+    "households": 26319,
+    "literacy": 76.9
   },
   {
     "name": "Sunsari",
     "areaSqKm": 1191.9,
     "censusYear": "2021",
-    "population": 921246,
-    "households": 212407,
-    "literacy": 78
+    "population": 926962,
+    "households": 212545,
+    "literacy": 78.1
   },
   {
     "name": "Surkhet",
     "areaSqKm": 2485.6,
     "censusYear": "2021",
-    "population": 410407,
-    "households": 97822,
-    "literacy": 82.5
+    "population": 415126,
+    "households": 97893,
+    "literacy": 82.7
   },
   {
     "name": "Syangja",
     "areaSqKm": 1037.7,
     "censusYear": "2021",
-    "population": 252064,
-    "households": 68923,
-    "literacy": 81.6
+    "population": 253024,
+    "households": 68959,
+    "literacy": 81.7
   },
   {
     "name": "Tanahu",
     "areaSqKm": 1572.1,
     "censusYear": "2021",
-    "population": 317799,
-    "households": 88513,
-    "literacy": 81.4
+    "population": 321153,
+    "households": 88583,
+    "literacy": 81.6
   },
   {
     "name": "Taplejung",
     "areaSqKm": 3631.8,
     "censusYear": "2021",
-    "population": 119450,
-    "households": 27776,
-    "literacy": 82.1
+    "population": 120590,
+    "households": 27798,
+    "literacy": 82.2
   },
   {
     "name": "Terhathum",
     "areaSqKm": 670.5,
     "censusYear": "2021",
-    "population": 88279,
-    "households": 21845,
+    "population": 88731,
+    "households": 21857,
     "literacy": 81.9
   },
   {
     "name": "Udayapur",
     "areaSqKm": 2296.8,
     "censusYear": "2021",
-    "population": 339189,
-    "households": 81051,
-    "literacy": 77.1
+    "population": 340721,
+    "households": 81089,
+    "literacy": 77.2
   }
 ]
