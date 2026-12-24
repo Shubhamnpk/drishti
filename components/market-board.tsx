@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BrokerAvatar } from '@/components/broker-avatar'
 import { cn } from '@/lib/utils'
-import { cutoffIsoDate, fmtIsoDate, fmtIsoShort, fmtIsoStamp } from '@/lib/date-series'
+import { cutoffIsoDate, fmtIsoDate, fmtIsoStamp } from '@/lib/date-series'
 import {
   Activity,
   ArrowDownRight,
@@ -22,7 +22,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react'
-import { LineChart } from '@/components/charts'
+import { MarketChart, MarketRangeSelector, rangeMarketPoints, type MarketRangeSelection } from '@/components/market-chart-system'
 import { EconomyModal, type EconomyModalData } from '@/components/economy-modal'
 import { DataTable, useTableSort, type DataTableColumn } from '@/components/data-table'
 import { formatNpr, formatNum } from '@/lib/currency'
@@ -55,7 +55,6 @@ type Row = NepseStock & { sector: string; fund: boolean }
 type SortKey = 'symbol' | 'company' | 'sector' | 'ltp' | 'change' | 'volume' | 'turnover' | 'cap' | 'trades'
 type SizeKey = 'turnover' | 'marketCap'
 type HeatMode = 'sector' | 'mixed'
-type IndexRangeKey = '1M' | '3M' | '6M' | '1Y' | '3Y' | '5Y'
 
 const SORT_KINDS: Record<SortKey, SortKind> = {
   symbol: 'text',
@@ -80,15 +79,6 @@ const SORT_ACCESSORS: Record<SortKey, (row: Row) => string | number | null | und
   cap: row => row.marketCap,
   trades: row => row.trades,
 }
-
-const INDEX_RANGES: { key: IndexRangeKey; days: number }[] = [
-  { key: '1M', days: 30 },
-  { key: '3M', days: 90 },
-  { key: '6M', days: 182 },
-  { key: '1Y', days: 365 },
-  { key: '3Y', days: 1095 },
-  { key: '5Y', days: 1825 },
-]
 
 function marketSessionLabel(isOpen: boolean | null, now: Date | null): string {
   if (isOpen === null) return 'Market status unavailable'
@@ -159,7 +149,6 @@ function stockHref(stock: { symbol: string; fund?: boolean }): string {
 
 const fmtDate = (iso?: string) => fmtIsoDate(iso)
 const fmtStamp = fmtIsoStamp
-const shortDay = (iso?: string) => fmtIsoShort(iso, true)
 const cutoffDate = cutoffIsoDate
 
 function signed(value: number, digits = 2): string {
@@ -296,7 +285,9 @@ export function MarketBoard({
   const [heatSector, setHeatSector] = useState('All')
   const [heatMode, setHeatMode] = useState<HeatMode>('sector')
   const [sizeBy, setSizeBy] = useState<SizeKey>('turnover')
-  const [indexRange, setIndexRange] = useState<IndexRangeKey>('1Y')
+  const [indexRange, setIndexRange] = useState<MarketRangeSelection>('1Y')
+  const [indexCustomStart, setIndexCustomStart] = useState('')
+  const [indexCustomEnd, setIndexCustomEnd] = useState('')
   const [marketNow, setMarketNow] = useState<Date | null>(null)
   const [hover, setHover] = useState<Row | null>(null)
   const [query, setQuery] = useState('')
@@ -493,8 +484,9 @@ export function MarketBoard({
   ]
 
   const maxMove = Math.max(1, ...topGainers.slice(0, 6).map(stock => Math.abs(stock.percentChange ?? 0)), ...topLosers.slice(0, 6).map(stock => Math.abs(stock.percentChange ?? 0)))
-  const historyMax = Math.max(1, ...history.map(day => day.turnover))
-  const historyAverage = history.length ? history.reduce((sum, day) => sum + day.turnover, 0) / history.length : 0
+  const activityHistory = history.slice(-30)
+  const historyMax = Math.max(1, ...activityHistory.map(day => day.turnover))
+  const historyAverage = activityHistory.length ? activityHistory.reduce((sum, day) => sum + day.turnover, 0) / activityHistory.length : 0
   const asOf = history.length ? history[history.length - 1].date : ''
 
   const chartHistory = useMemo<NepseIndexPoint[]>(() => {
@@ -505,13 +497,18 @@ export function MarketBoard({
   }, [indexHistory, headline, asOf])
 
   const visibleIndex = useMemo(() => {
-    if (!chartHistory.length) return []
-    const latest = chartHistory[chartHistory.length - 1].date
-    const days = INDEX_RANGES.find(item => item.key === indexRange)?.days ?? 365
-    const cutoff = cutoffDate(latest, days)
-    const slice = cutoff ? chartHistory.filter(point => point.date >= cutoff) : chartHistory
-    return slice.length > 1 ? slice : chartHistory.slice(-2)
-  }, [chartHistory, indexRange])
+    return rangeMarketPoints(chartHistory, indexRange, indexCustomStart, indexCustomEnd)
+  }, [chartHistory, indexRange, indexCustomStart, indexCustomEnd])
+
+  const indexChartData = useMemo(() => {
+    const volumeByDate = new Map(history.map(day => [day.date, day.volume]))
+    return visibleIndex.map((point, index) => ({
+      date: point.date,
+      value: point.close,
+      volume: volumeByDate.get(point.date),
+      volumeUp: index === 0 || point.close >= visibleIndex[index - 1]!.close,
+    }))
+  }, [history, visibleIndex])
 
   const rangeFirst = visibleIndex[0]?.close ?? 0
   const rangeLast = visibleIndex[visibleIndex.length - 1]?.close ?? 0
@@ -746,23 +743,24 @@ export function MarketBoard({
                     <span className="status-dot" /> {marketSessionLabel(isOpen, marketNow)}
                   </span>
                 </div>
-                <div style={{ display: 'flex', gap: '.2rem', flexWrap: 'wrap' }}>
-                  {INDEX_RANGES.map(item => (
-                    <button key={item.key} type="button" onClick={() => setIndexRange(item.key)} style={pillStyle(indexRange === item.key)}>
-                      {item.key}
-                    </button>
-                  ))}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '.35rem', flexWrap: 'wrap' }}>
+                  <MarketRangeSelector
+                    value={indexRange}
+                    onChange={setIndexRange}
+                    minDate={chartHistory[0]?.date}
+                    maxDate={chartHistory[chartHistory.length - 1]?.date}
+                    onCustomRange={(start, end) => { setIndexCustomStart(start); setIndexCustomEnd(end) }}
+                  />
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '.5rem', marginBottom: '.1rem' }}>
                 <strong className={rangeUp ? 'positive' : 'negative'} style={{ fontSize: '.7rem' }}>{signed(rangePct)}% over {indexRange}</strong>
                 <span style={{ fontSize: '.56rem', color: 'var(--text-tertiary)' }}>{visibleIndex.length} sessions</span>
               </div>
-              <LineChart
-                data={visibleIndex.map(point => ({ year: point.date, value: point.close, label: shortDay(point.date) }))}
+              <MarketChart
+                data={indexChartData}
                 color={rangeUp ? 'var(--accent)' : 'var(--danger)'}
                 height={185}
-                yAxis
                 formatValue={value => value.toFixed(0)}
               />
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.56rem', color: 'var(--text-tertiary)', marginTop: '.15rem' }}>
@@ -955,9 +953,9 @@ export function MarketBoard({
         <div className="panel">
           <div className="panel-head">
             <div>
-              <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Last {history.length || 30} sessions</p>
+              <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Last {activityHistory.length || 30} sessions</p>
               <h3>Market activity</h3>
-              <p className="muted">Daily turnover, {fmtDate(history[0]?.date)} &ndash; {fmtDate(asOf)}.</p>
+              <p className="muted">Daily turnover, {fmtDate(activityHistory[0]?.date)} &ndash; {fmtDate(asOf)}.</p>
             </div>
             <div style={{ textAlign: 'right' }}>
               <span style={{ display: 'block', fontSize: '.56rem', textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--text-tertiary)' }}>Average</span>
@@ -965,7 +963,7 @@ export function MarketBoard({
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 150, marginTop: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: 1 }}>
-            {history.map(day => (
+            {activityHistory.map(day => (
               <div
                 key={day.date}
                 title={`${fmtDate(day.date)} · ${formatNpr(day.turnover)} · ${formatNum(day.volume)} shares · ${formatNum(day.trades)} trades`}
@@ -980,7 +978,7 @@ export function MarketBoard({
             ))}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '.35rem', fontSize: '.56rem', color: 'var(--text-tertiary)' }}>
-            <span>{fmtDate(history[0]?.date)}</span>
+            <span>{fmtDate(activityHistory[0]?.date)}</span>
             <span>{asOf ? `Latest ${fmtDate(asOf)}` : ''}</span>
           </div>
         </div>

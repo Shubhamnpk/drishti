@@ -20,7 +20,7 @@ import {
   Phone,
   TrendingUp,
 } from 'lucide-react'
-import { LineChart } from '@/components/charts'
+import { MarketChart, MarketRangeSelector, rangeMarketPoints, type MarketRange, type MarketRangeSelection } from '@/components/market-chart-system'
 import { DataTable, SortableTh, useTableSort, type DataTableColumn } from '@/components/data-table'
 import { sortRows, type SortKind } from '@/lib/table-sort'
 import { formatNpr, formatNum } from '@/lib/currency'
@@ -55,15 +55,6 @@ type Props = {
   floorSheet: NepseFloorSheetSummary | null
 }
 
-const RANGES = [
-  { key: '1W', days: 7 },
-  { key: '1M', days: 30 },
-  { key: '3M', days: 90 },
-  { key: '6M', days: 182 },
-  { key: '1Y', days: 365 },
-  { key: 'Max', days: null },
-] as const
-
 const PERIODS = [
   { label: '1 week', days: 7 },
   { label: '1 month', days: 30 },
@@ -73,7 +64,7 @@ const PERIODS = [
   { label: '5 years', days: null },
 ] as const
 
-type RangeKey = (typeof RANGES)[number]['key']
+type RangeKey = MarketRangeSelection
 type DataTab = 'financials' | 'dividends' | 'floor' | 'news'
 type PeerSortKey = 'symbol' | 'company' | 'ltp' | 'change' | 'turnover'
 
@@ -169,10 +160,6 @@ function samplePoints(points: NepsePricePoint[], limit = 720): NepsePricePoint[]
   if (points.length <= limit) return points
   const step = (points.length - 1) / (limit - 1)
   return Array.from({ length: limit }, (_, index) => points[Math.round(index * step)])
-}
-
-function rangeLabel(date: string, range: RangeKey): string {
-  return fmtIsoShort(date, range === 'Max')
 }
 
 function reportOrder(report: NepseReport): number {
@@ -316,7 +303,9 @@ function PositionBar({ label, low, high, value, tone }: {
 }
 
 export function StockDetail({ stock, sector, history, peers, profile, rank, financials, dividends, disclosures, floorSheet }: Props) {
-  const [range, setRange] = useState<RangeKey>('3M')
+  const [range, setRange] = useState<RangeKey>('1M')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
   const [dataTab, setDataTab] = useState<DataTab>('financials')
   const [aboutOpen, setAboutOpen] = useState(false)
   const [focusPrice, setFocusPrice] = useState<number | null>(null)
@@ -337,9 +326,8 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
 
   const chartHistory = fullHistory ?? history
 
-  const pickRange = (next: RangeKey) => {
-    setRange(next)
-    if (next !== 'Max' || fullHistory || maxLoading) return
+  const loadFullHistory = () => {
+    if (fullHistory || maxLoading) return
     setMaxLoading(true)
     fetch(`/api/market/stock/${encodeURIComponent(stock.symbol)}/history`)
       .then(res => (res.ok ? res.json() : null))
@@ -350,13 +338,22 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
       .finally(() => setMaxLoading(false))
   }
 
+  const pickRange = (next: RangeKey) => {
+    setRange(next)
+    if (next !== '1W' && next !== '1M' && next !== 'Custom') loadFullHistory()
+  }
+
   const selected = useMemo(() => {
-    const days = RANGES.find(item => item.key === range)?.days ?? null
-    return pointsFor(chartHistory, days)
-  }, [chartHistory, range])
+    return rangeMarketPoints(chartHistory, range, customStart, customEnd)
+  }, [chartHistory, range, customStart, customEnd])
 
   const chartPoints = useMemo(() => samplePoints(selected), [selected])
-  const volumePoints = useMemo(() => samplePoints(chartPoints, 72), [chartPoints])
+  const chartData = useMemo(() => chartPoints.map((point, index) => ({
+    date: point.date,
+    value: point.close,
+    volume: point.volume,
+    volumeUp: index === 0 || point.close >= chartPoints[index - 1]!.close,
+  })), [chartPoints])
   const selectedFirst = selected[0]?.close ?? 0
   const selectedLast = selected[selected.length - 1]?.close ?? 0
   const selectedPct = selectedFirst > 0 ? ((selectedLast - selectedFirst) / selectedFirst) * 100 : 0
@@ -371,7 +368,6 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
 
   const dayLow = Math.min(stock.low || price, price)
   const dayHigh = Math.max(stock.high || price, price)
-  const maxVolume = Math.max(1, ...chartPoints.map(point => point.volume))
   const asOf = latest?.date ?? ''
   const turnover = stock.turnover ?? 0
   const volume = stock.volume ?? 0
@@ -500,13 +496,14 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                 <p className="muted" style={{ margin: '.15rem 0 0', fontSize: '.6rem' }}>Loading the full archive…</p>
               )}
             </div>
-            <div style={{ display: 'flex', gap: '.25rem', flexWrap: 'wrap' }}>
-              {RANGES.map(item => (
-                <button key={item.key} type="button" onClick={() => pickRange(item.key)} style={pillStyle(range === item.key)}>
-                  {item.key}
-                </button>
-              ))}
-            </div>
+            <MarketRangeSelector
+              value={range}
+              onChange={pickRange}
+              minDate={chartHistory[0]?.date}
+              maxDate={chartHistory[chartHistory.length - 1]?.date}
+              onOpenCustom={loadFullHistory}
+              onCustomRange={(start, end) => { setCustomStart(start); setCustomEnd(end) }}
+            />
           </div>
 
           {selected.length > 1 ? (
@@ -515,37 +512,14 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                 <strong className={selectedUp ? 'positive' : 'negative'} style={{ fontSize: '1.2rem', letterSpacing: '-.03em' }}>{signed(selectedPct)}%</strong>
                 <span style={{ fontSize: '.66rem', color: 'var(--text-tertiary)' }}>{fmtDate(selected[0].date)} – {fmtDate(selected[selected.length - 1].date)}</span>
               </div>
-              <div style={{ marginTop: '.35rem' }}>
-                <LineChart
-                  data={chartPoints.map(point => ({ year: point.date, value: point.close, label: rangeLabel(point.date, range) }))}
-                  color={selectedUp ? 'var(--accent)' : 'var(--danger)'}
-                  height={225}
-                  yAxis
-                  showDelta
-                  onHover={setFocusPrice}
-                  formatValue={value => formatNpr(value)}
-                />
+              <div style={{ marginTop: '.2rem' }}>
+                <MarketChart data={chartData} color={selectedUp ? '#138568' : '#dc4c64'} height={225} onHover={setFocusPrice} formatValue={formatNpr} />
               </div>
               <div className="stock-chart-stats">
                 <div><span>Range return</span><strong className={selectedUp ? 'positive' : 'negative'}>{signed(selectedPct)}%</strong></div>
                 <div><span>Range high</span><strong>{formatNpr(selectedHigh)}</strong></div>
                 <div><span>Range low</span><strong>{formatNpr(selectedLow)}</strong></div>
                 <div><span>Sessions</span><strong>{selected.length}</strong></div>
-              </div>
-              <div style={{ marginTop: '1rem' }}>
-                <div className="stock-volume-head">
-                  <span className="stock-card-label">Daily volume</span>
-                  <span className="stock-volume-summary">{volumePoints.length} sessions · {formatNum(maxVolume)} peak shares</span>
-                </div>
-                <div className="stock-volume-bars" role="img" aria-label={`Share volume across ${volumePoints.length} sampled sessions in the ${range} range`}>
-                  {volumePoints.map(point => (
-                    <span
-                      key={point.date}
-                      title={`${fmtDate(point.date)} · ${formatNum(point.volume)} shares · ${formatNpr(point.turnover)} traded`}
-                      style={{ height: `${Math.max(3, (point.volume / maxVolume) * 100)}%` }}
-                    />
-                  ))}
-                </div>
               </div>
             </>
           ) : (

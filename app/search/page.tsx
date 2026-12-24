@@ -10,6 +10,7 @@ import {
 import { companies, projects, companySlug, projectSlug, sources } from '@/lib/data'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
 import { FEDERAL_AGENCIES, generateDistrictAgencies, generateProvincialAgencies } from '@/lib/government-agencies'
+import { normalizeSearchText, rankSearchFields } from '@/lib/search-ranking'
 
 type Kind = 'company' | 'project' | 'province' | 'district' | 'palika' | 'stock' | 'dataset' | 'source' | 'agency'
 type FilterKind = Kind | 'all'
@@ -61,6 +62,19 @@ const KIND_PLURAL: Record<Kind, string> = {
   agency:   'Agencies',
 }
 
+const BENTO_WIDE_KINDS = new Set<Kind>(['agency', 'project', 'dataset', 'source'])
+const KIND_INTENT_TERMS: Partial<Record<Kind, string[]>> = {
+  agency: ['agency', 'agencies', 'government', 'ministry', 'ministries', 'department', 'office', 'authority', 'dao', 'dpo', 'cdo'],
+  province: ['province', 'provinces'],
+  district: ['district', 'districts'],
+  palika: ['municipality', 'municipalities', 'metropolitan', 'palika', 'ward', 'local unit', 'rural municipality'],
+  stock: ['stock', 'stocks', 'share', 'shares', 'scrip', 'ticker', 'nepse', 'listed security'],
+  company: ['company', 'companies', 'firm', 'firms', 'business', 'businesses'],
+  project: ['project', 'projects', 'procurement', 'contract', 'contracts', 'development project'],
+  dataset: ['dataset', 'datasets', 'data', 'csv', 'statistics'],
+  source: ['source', 'sources', 'publisher', 'publishers', 'data source'],
+}
+
 const TABS: { key: FilterKind; label: string }[] = [
   { key: 'all',      label: 'All' },
   { key: 'agency',   label: 'Agencies' },
@@ -98,21 +112,24 @@ const CAT_CARDS: [Kind, string, string, string][] = [
 ]
 
 function normalize(value: string): string {
-  return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  return normalizeSearchText(value)
 }
 
 function scoreHit(hit: Hit, query: string): number {
-  const label      = normalize(hit.label)
-  const terms      = normalize(`${hit.terms ?? ''} ${hit.sub}`)
-  const searchable = `${label} ${terms}`
-  if (label === query)                                                       return 130
-  if (label.startsWith(query))                                               return 115
-  if (label.split(' ').some(w => w.startsWith(query)))                      return 100
-  if (label.includes(query))                                                 return 90
-  const words = query.split(' ').filter(Boolean)
-  if (words.length > 1 && words.every(w => searchable.includes(w)))         return 75
-  if (terms.includes(query))                                                 return 65
-  return 0
+  const relevance = rankSearchFields(query, [
+    { text: hit.label, weight: 1 },
+    { text: `${hit.terms ?? ''} ${hit.sub}`, weight: 0.42 },
+  ])
+  if (relevance === 0) return 0
+  const normalizedQuery = normalize(query)
+  const queryTokens = new Set(normalizedQuery.split(' ').filter(Boolean))
+  const expressesKind = (KIND_INTENT_TERMS[hit.kind] ?? []).some(term => {
+    const normalizedTerm = normalize(term)
+    return normalizedTerm.includes(' ')
+      ? normalizedQuery.includes(normalizedTerm)
+      : queryTokens.has(normalizedTerm)
+  })
+  return relevance + (expressesKind ? 180 : 0)
 }
 
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -281,7 +298,7 @@ function SearchInner() {
   const grouped = useMemo(() => {
     if (tab !== 'all') return null
     const groups: Partial<Record<Kind, Hit[]>> = {}
-    for (const hit of results) {
+    for (const hit of results.slice(1)) {
       if (!groups[hit.kind]) groups[hit.kind] = []
       groups[hit.kind]!.push(hit)
     }
@@ -443,18 +460,33 @@ function SearchInner() {
                 )}
               </div>
             ) : tab === 'all' && grouped ? (
-              /* grouped */
-              <div className="sp-groups">
-                {(Object.entries(grouped) as [Kind, Hit[]][]).map(([kind, hits]) => (
-                  <section key={kind} className="sp-group">
+              <div className="sp-bento-results">
+                <section className="sp-bento-best">
+                  <header className="sp-all-section-head">
+                    <span className="sp-best-mark"><Search size={12} /> Best match</span>
+                    <span>Closest result to your search</span>
+                  </header>
+                  <ul className="sp-list">
+                    <HitRow hit={results[0]!} query={displayQuery} featured />
+                  </ul>
+                </section>
+                    {(Object.entries(grouped) as [Kind, Hit[]][]).sort(([kindA, hitsA], [kindB, hitsB]) => {
+                      const relevanceDifference = scoreHit(hitsB[0]!, displayQuery) - scoreHit(hitsA[0]!, displayQuery)
+                      const wideDifference = Number(BENTO_WIDE_KINDS.has(kindB)) - Number(BENTO_WIDE_KINDS.has(kindA))
+                      return relevanceDifference || wideDifference
+                    }).map(([kind, hits]) => (
+                  <section key={kind} className={`sp-bento-card sp-bento-${kind}`}>
                     <header className="sp-group-head">
                       <span className={`sp-group-dot sp-dot-${kind}`} aria-hidden="true" />
                       <span className="sp-group-label">{KIND_PLURAL[kind]}</span>
                       <span className="sp-group-count">{hits.length}</span>
                     </header>
                     <ul className="sp-list">
-                      {hits.map(hit => <HitRow key={hit.id} hit={hit} query={displayQuery} />)}
+                      {hits.slice(0, 3).map(hit => <HitRow key={hit.id} hit={hit} query={displayQuery} />)}
                     </ul>
+                    {hits.length > 3 && <button type="button" className="sp-bento-more" onClick={() => setTab(kind)}>
+                      See all {KIND_PLURAL[kind].toLowerCase()} <span>({hits.length})</span><ChevronRight size={13} />
+                    </button>}
                   </section>
                 ))}
               </div>
@@ -472,8 +504,8 @@ function SearchInner() {
   )
 }
 
-function HitRow({ hit, query }: { hit: Hit; query: string }) {
-  const cls = `sp-hit sp-hit-${hit.kind}${hit.stock ? ' has-stock' : ''}${hit.external ? ' is-ext' : ''}`
+function HitRow({ hit, query, featured = false }: { hit: Hit; query: string; featured?: boolean }) {
+  const cls = `sp-hit sp-hit-${hit.kind}${hit.stock ? ' has-stock' : ''}${hit.external ? ' is-ext' : ''}${featured ? ' is-featured' : ''}`
 
   const inner = (
     <>

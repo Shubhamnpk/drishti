@@ -4,6 +4,7 @@ import { searchDatasets } from '@/lib/opendatanepal'
 import { fetchNepseStocks } from '@/lib/nepse'
 import { formatNpr } from '@/lib/currency'
 import { searchGovernmentAgencies } from '@/lib/government-agencies'
+import { normalizeSearchText, rankSearchFields } from '@/lib/search-ranking'
 
 // GET only, cacheable: results are per-query-key, so the CDN stores one entry
 // per `?q=`. Stock prices go stale in hours anyway; dropping `force-dynamic`
@@ -21,22 +22,15 @@ type SearchHit = {
 }
 
 function normalize(value: string): string {
-  return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  return normalizeSearchText(value)
 }
 
 function stockScore(query: string, stock: { symbol: string; companyName: string; sector?: string; asset_type?: string }): number {
-  const symbol = normalize(stock.symbol)
-  const name = normalize(stock.companyName)
-  const details = normalize(`${stock.sector ?? ''} ${stock.asset_type ?? ''}`)
-  if (symbol === query) return 130
-  if (symbol.startsWith(query)) return 120
-  if (name === query) return 115
-  if (name.startsWith(query)) return 105
-  if (symbol.includes(query)) return 95
-  if (name.includes(query)) return 85
-  if (details.includes(query)) return 35
-  const words = query.split(' ').filter(Boolean)
-  return words.length > 1 && words.every(word => `${symbol} ${name} ${details}`.includes(word)) ? 65 : 0
+  return rankSearchFields(query, [
+    { text: stock.symbol, weight: 1.55 },
+    { text: stock.companyName, weight: 1.2 },
+    { text: `${stock.sector ?? ''} ${stock.asset_type ?? ''}`, weight: 0.35 },
+  ])
 }
 
 export async function GET(request: Request) {

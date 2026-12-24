@@ -308,10 +308,11 @@ function indexShard(month: string, forceRefresh = false) {
 }
 
 /** Daily closes for several archive series in one pass over the monthly shards. */
-export async function fetchNepseIndexHistories(monthsBack = 12, seriesKeys = ['NEPSE'], forceRefresh = false): Promise<Record<string, NepseIndexPoint[]>> {
+export async function fetchNepseIndexHistories(monthsBack: number | 'all' = 12, seriesKeys = ['NEPSE'], forceRefresh = false): Promise<Record<string, NepseIndexPoint[]>> {
   try {
     const man = await indexManifest(forceRefresh)
-    const months = (man?.availableMonths ?? []).slice(-monthsBack)
+    const availableMonths = man?.availableMonths ?? []
+    const months = monthsBack === 'all' ? availableMonths : availableMonths.slice(-monthsBack)
     const shards: IndexShard[] = []
     for (let start = 0; start < months.length; start += 24) {
       const loaded = await Promise.all(months.slice(start, start + 24).map(month => indexShard(month, forceRefresh)))

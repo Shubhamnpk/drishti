@@ -281,8 +281,7 @@ export function OpenEndFunds({
           title="Constituent NAV performance"
           subtitle="Equal-weighted across every open-end scheme, rebased to 10 (face value) · tracks the SIP universe, not NEPSE"
           emptyMessage="Not enough NAV history is published to build the index yet."
-          footnote="SMA = simple moving average of the equal-weighted daily NAV series. Source: Capitals mirror of AMC NAV disclosures."
-          allowMax
+          footnote="Source: Capitals mirror of AMC NAV disclosures."
           headerAction={viewToggle}
         />
       ) : (

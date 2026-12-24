@@ -1,4 +1,5 @@
 import { DISTRICTS, LOCAL_UNITS, PROVINCES, type DistrictDef, type LocalUnitDef, type ProvinceDef } from './geo-constants'
+import { normalizeSearchText, rankSearchFields } from './search-ranking'
 
 export type AgencyLevel = 'federal' | 'provincial' | 'district' | 'palika'
 
@@ -1025,7 +1026,7 @@ export function getAgenciesByPlace(
 }
 
 export function searchGovernmentAgencies(query: string, limit = 50): GovernmentAgency[] {
-  const q = normalize(query)
+  const q = normalizeSearchText(query)
   if (!q) {
     return [
       ...FEDERAL_AGENCIES.slice(0, 15),
@@ -1034,26 +1035,15 @@ export function searchGovernmentAgencies(query: string, limit = 50): GovernmentA
     ]
   }
 
-  const terms = q.split(' ').filter(Boolean)
   const results: { agency: GovernmentAgency; score: number }[] = []
 
   function check(agency: GovernmentAgency) {
-    const text = normalize(
-      `${agency.name} ${agency.nameNe} ${agency.acronym ?? ''} ${agency.category} ${agency.categoryLabel} ${agency.province ?? ''} ${agency.district ?? ''} ${agency.palika ?? ''} ${agency.address} ${agency.services.join(' ')} ${agency.description}`
-    )
-
-    let score = 0
-    if (agency.acronym && normalize(agency.acronym) === q) score += 150
-    if (normalize(agency.name) === q) score += 120
-    if (normalize(agency.nameNe) === q) score += 120
-    if (normalize(agency.name).startsWith(q)) score += 90
-    if (text.includes(q)) score += 60
-
-    let termMatches = 0
-    for (const term of terms) {
-      if (text.includes(term)) termMatches++
-    }
-    score += termMatches * 20
+    const score = rankSearchFields(q, [
+      { text: agency.acronym ?? '', weight: 1.6 },
+      { text: agency.name, weight: 1.25 },
+      { text: agency.nameNe, weight: 1.1 },
+      { text: `${agency.category} ${agency.categoryLabel} ${agency.province ?? ''} ${agency.district ?? ''} ${agency.palika ?? ''} ${agency.address} ${agency.services.join(' ')} ${agency.description}`, weight: 0.4 },
+    ])
 
     if (score > 0) {
       results.push({ agency, score })
@@ -1072,7 +1062,7 @@ export function searchGovernmentAgencies(query: string, limit = 50): GovernmentA
   // If query mentions a district name or district keyword, evaluate matching districts
   for (const dist of DISTRICTS) {
     const distNorm = normalize(dist.name)
-    if (q.includes(distNorm) || terms.some(t => distNorm.includes(t)) || q.includes('dao') || q.includes('dpo') || q.includes('district') || q.includes('cdo') || q.includes('court') || q.includes('malpot') || q.includes('napi') || q.includes('hospital')) {
+    if (q.includes(distNorm) || q.includes('dao') || q.includes('dpo') || q.includes('district') || q.includes('cdo') || q.includes('court') || q.includes('malpot') || q.includes('napi') || q.includes('hospital')) {
       for (const ag of generateDistrictAgencies(dist)) check(ag)
     }
   }
@@ -1080,7 +1070,7 @@ export function searchGovernmentAgencies(query: string, limit = 50): GovernmentA
   // 4. Check Palika matches
   for (const unit of LOCAL_UNITS) {
     const unitNorm = normalize(unit.name)
-    if (q.includes(unitNorm) || terms.some(t => t.length > 3 && unitNorm.includes(t))) {
+    if (q.includes(unitNorm) || unitNorm.split(' ').some(token => token.length > 3 && q.includes(token))) {
       for (const ag of generatePalikaAgencies(unit)) check(ag)
     }
   }

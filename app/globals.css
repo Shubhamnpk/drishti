@@ -1942,11 +1942,25 @@ details.place-fold.panel { padding: .85rem 1.1rem; }
 }
 
 /* ── Grouped sections ── */
-.sp-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 1.8rem;
-}
+.sp-bento-results { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: dense; gap: .75rem; }
+.sp-bento-best { min-width: 0; padding: .8rem; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border)); border-radius: 14px; background: color-mix(in srgb, var(--accent) 5%, var(--bg-elevated)); }
+.sp-all-section-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0 0 .55rem; color: var(--text-tertiary); font-size: .62rem; }
+.sp-best-mark { display: inline-flex; align-items: center; gap: .3rem; color: var(--accent); font-size: .69rem; font-weight: 750; }
+.sp-bento-best .sp-hit.is-featured { border-color: color-mix(in srgb, var(--accent) 24%, var(--border-light)); background: var(--bg-elevated); }
+.sp-bento-best .sp-hit.is-featured:hover { border-color: var(--accent); }
+.sp-bento-card { display: flex; min-width: 0; flex-direction: column; padding: .75rem; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--bg-elevated) 88%, transparent); }
+.sp-bento-card .sp-group-head { margin-bottom: .5rem; }
+.sp-bento-card .sp-list { gap: .32rem; }
+.sp-bento-card .sp-hit { grid-template-columns: minmax(0, 1fr) auto; gap: .22rem .5rem; padding: .52rem .58rem; border-radius: 9px; }
+.sp-bento-card .sp-kind { grid-column: 1 / -1; grid-row: 1; }
+.sp-bento-card .sp-hit-body { grid-column: 1; grid-row: 2; }
+.sp-bento-card .sp-hit-caret { grid-column: 2; grid-row: 2; }
+.sp-bento-card .sp-hit.has-stock .sp-stock { grid-column: 2; grid-row: 1 / span 2; min-width: 76px; }
+.sp-bento-card .sp-hit.has-stock .sp-kind { grid-column: 1; grid-row: 1; }
+.sp-bento-card .sp-hit.has-stock .sp-hit-body { grid-column: 1; grid-row: 2; }
+.sp-bento-more { display: inline-flex; align-items: center; align-self: flex-start; gap: .2rem; margin-top: auto; padding: .55rem .15rem .05rem; border: 0; background: transparent; color: var(--accent); font: inherit; font-size: .65rem; font-weight: 700; cursor: pointer; }
+.sp-bento-more span { color: var(--text-tertiary); font-weight: 600; }
+.sp-bento-more:hover { text-decoration: underline; }
 .sp-group-head {
   display: flex;
   align-items: center;
@@ -2334,14 +2348,21 @@ mark.sp-mark {
   .sp-cat-body strong { font-size: .88rem; }
   .sp-cat-body small { font-size: .71rem; }
   .sp-meta { margin-bottom: 1.3rem; font-size: .83rem; }
-  .sp-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
-  .sp-group { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--bg-elevated) 88%, transparent); }
-  .sp-group-head { margin-bottom: .8rem; }
+  .sp-bento-results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; align-items: stretch; }
+  .sp-bento-best { grid-column: 1 / -1; padding: 1rem; }
+  .sp-bento-card { padding: .85rem; }
+  .sp-bento-card.sp-bento-project, .sp-bento-card.sp-bento-dataset, .sp-bento-card.sp-bento-source { grid-column: span 2; }
   .sp-list { gap: .45rem; }
   .sp-hit { grid-template-columns: 92px minmax(0, 1fr) auto; padding: .72rem .8rem; border-radius: 10px; }
   .sp-kind { font-size: .59rem; }
   .sp-hit-label { font-size: .84rem; }
   .sp-hit-sub { font-size: .7rem; }
+}
+
+@media (min-width: 1100px) {
+  .sp-bento-results { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sp-bento-best { grid-column: 1 / -1; }
+  .sp-bento-card.sp-bento-agency, .sp-bento-card.sp-bento-project, .sp-bento-card.sp-bento-dataset, .sp-bento-card.sp-bento-source { grid-column: span 2; }
 }
 
 [data-theme="dark"] .sp-root {
@@ -3990,6 +4011,27 @@ mark.sp-mark {
 .stock-position-labels { display: flex; justify-content: space-between; margin-top: .32rem; color: var(--text-tertiary); font-size: .54rem; font-variant-numeric: tabular-nums; }
 .stock-chart-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(250px, .6fr); gap: .75rem; margin-bottom: .75rem; }
 .stock-chart-grid > .panel { display: flex; flex-direction: column; }
+.market-chart-range-picker { position: relative; display: flex; align-items: center; }
+.market-chart-ranges { display: flex; flex-wrap: wrap; gap: .25rem; }
+.market-chart-shell { position: relative; width: 100%; }
+.market-chart-indicator-control { position: relative; z-index: 3; display: flex; justify-content: flex-end; min-height: 28px; margin-bottom: .15rem; }
+.market-chart-indicator-control > button { display: inline-flex; align-items: center; gap: .28rem; min-height: 25px; padding: .2rem .45rem; border: 1px solid var(--border-light); border-radius: 6px; background: var(--bg-sunken); color: var(--text-secondary); font: inherit; font-size: .58rem; font-weight: 700; cursor: pointer; }
+.market-chart-indicator-popover { position: absolute; top: calc(100% + .2rem); right: 0; display: grid; gap: .35rem; min-width: 110px; padding: .45rem; border: 1px solid var(--border-light); border-radius: 7px; background: var(--bg-elevated); box-shadow: var(--shadow-md); }
+.market-chart-indicator-popover label { display: flex; align-items: center; gap: .35rem; color: var(--text-secondary); font-size: .6rem; font-weight: 650; cursor: pointer; }
+.market-chart-indicator-popover input { width: 12px; height: 12px; margin: 0; accent-color: var(--accent); }
+.market-chart-indicator-popover label > span { width: 10px; height: 2px; border-radius: 2px; }
+.market-chart-custom-range { position: absolute; top: calc(100% + .35rem); right: 0; z-index: 20; display: grid; gap: .55rem; min-width: max-content; padding: .55rem; border: 1px solid var(--border-light); border-radius: 8px; background: var(--bg-elevated); box-shadow: var(--shadow-md); }
+.market-chart-extra-ranges, .market-chart-custom-fields { display: flex; flex-wrap: wrap; align-items: end; gap: .35rem; }
+.market-chart-extra-ranges { padding-bottom: .45rem; border-bottom: 1px solid var(--border-light); }
+.market-chart-extra-ranges button { min-height: 28px; padding: .28rem .5rem; border: 1px solid var(--border-light); border-radius: 6px; background: var(--bg-sunken); color: var(--text-secondary); font: inherit; font-size: .6rem; font-weight: 700; cursor: pointer; }
+.market-chart-extra-ranges button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.market-chart-custom-range label { display: grid; gap: .15rem; color: var(--text-tertiary); font-size: .56rem; font-weight: 700; }
+.market-chart-custom-range input { min-height: 28px; padding: .2rem .35rem; border: 1px solid var(--border-light); border-radius: 5px; background: var(--bg-sunken); color: var(--text-primary); font: inherit; font-size: .62rem; }
+.market-chart-custom-fields > button { min-height: 28px; padding: .25rem .5rem; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: #fff; font: inherit; font-size: .62rem; font-weight: 700; cursor: pointer; }
+.market-chart-custom-fields > button:disabled { opacity: .5; cursor: not-allowed; }
+.market-chart-ranges button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 28px; padding: .28rem .55rem; border: 1px solid var(--border-light); border-radius: 7px; background: var(--bg-sunken); color: var(--text-secondary); font: inherit; font-size: .62rem; font-weight: 700; cursor: pointer; }
+.market-chart-ranges button[aria-pressed="true"], .market-chart-ranges button.is-active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.market-chart-ranges button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stock-chart-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-top: .55rem; padding-top: .55rem; border-top: 1px solid var(--border-light); }
 .stock-chart-stats span { display: block; color: var(--text-tertiary); font-size: .53rem; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; }
 .stock-chart-stats strong { display: block; margin-top: .12rem; font-size: .67rem; font-variant-numeric: tabular-nums; }
