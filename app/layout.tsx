@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import { Inter, Noto_Sans_Devanagari } from 'next/font/google'
 import { ThemeProvider } from '@/components/theme-provider'
 import { AccessibilityProvider } from '@/components/accessibility'
@@ -84,11 +85,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${inter.variable} ${devanagari.variable}`} suppressHydrationWarning>
       <body className="antialiased">
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{var p=JSON.parse(localStorage.getItem('drishti:a11y:v1')||'null');if(p){var d=document.documentElement;if(p.textScale&&p.textScale!==100)d.setAttribute('data-a11y-scale',p.textScale);if(p.lineSpacing&&p.lineSpacing!=='normal')d.setAttribute('data-a11y-line',p.lineSpacing);if(p.letterSpacingWide)d.setAttribute('data-a11y-tracking','wide');if(p.highContrast)d.setAttribute('data-a11y-contrast','high');if(p.underlineLinks)d.setAttribute('data-a11y-links','underline');if(p.reduceMotion)d.setAttribute('data-a11y-motion','reduce');if(p.enhancedFocus)d.setAttribute('data-a11y-focus','enhanced');}}catch(e){}`,
-          }}
-        />
+        <Script id="a11y-preferences" strategy="beforeInteractive">
+          {`try{var p=JSON.parse(localStorage.getItem('drishti:a11y:v1')||'null');if(p){var d=document.documentElement;if(p.textScale&&p.textScale!==100)d.setAttribute('data-a11y-scale',p.textScale);if(p.lineSpacing&&p.lineSpacing!=='normal')d.setAttribute('data-a11y-line',p.lineSpacing);if(p.letterSpacingWide)d.setAttribute('data-a11y-tracking','wide');if(p.highContrast)d.setAttribute('data-a11y-contrast','high');if(p.underlineLinks)d.setAttribute('data-a11y-links','underline');if(p.reduceMotion)d.setAttribute('data-a11y-motion','reduce');if(p.enhancedFocus)d.setAttribute('data-a11y-focus','enhanced');}}catch(e){}`}
+        </Script>
         <WebsiteStructuredData />
         <ServiceWorkerRegister />
         <AccessibilityProvider>

@@ -30,6 +30,8 @@ type Props = {
   nso?: NsoAreaExtra | null
   /** Place name used in the NSO chart modal and its downloads. */
   placeLabel?: string
+  /** Optional on-demand topic explorer for the selected province or district. */
+  topicDetails?: React.ReactNode
   /** Called every time the collapsed pyramid is opened; the caller fetches
    *  `vulnerability` on first call and ignores repeats. */
   onExpand?: () => void
@@ -73,7 +75,7 @@ export function MiniBar({ label, value, color }: { label: string; value: number 
  * The age pyramid is collapsed by default and toggles open when clicking the
  * top header or population split progress bar.
  */
-export function AgeStructurePanel({ male, female, censusYear, ageBands, ariaLabel, vulnerability, nso, placeLabel, onExpand }: Props) {
+export function AgeStructurePanel({ male, female, censusYear, ageBands, ariaLabel, vulnerability, nso, placeLabel, topicDetails, onExpand }: Props) {
   const sexTotal = male + female
   const ageMax = ageBands.reduce((max, band) => Math.max(max, band.male + band.female), 0)
   const hasPyramid = ageBands.length > 0 && ageMax > 0
@@ -262,6 +264,7 @@ export function AgeStructurePanel({ male, female, censusYear, ageBands, ariaLabe
           </p>
         </div>
       )}
+      {topicDetails}
     </details>
   )
 }

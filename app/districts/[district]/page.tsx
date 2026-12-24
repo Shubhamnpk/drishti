@@ -21,6 +21,7 @@ import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/li
 import { pm25Band } from '@/lib/condition'
 import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
 import { AgeStructurePanel } from '@/components/age-structure-panel'
+import { OnDemandNsoTopics } from '@/components/national-population-details'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { DistrictLeadersPanel } from '@/components/leadership-strip'
@@ -213,6 +214,7 @@ export default function DistrictPage() {
         vulnerability={vuln}
         nso={nso}
         placeLabel={`${district.name} district`}
+        topicDetails={<OnDemandNsoTopics codes={{ province: nsoProvinceCodeForName(province) ?? undefined, district: nsoDistrictCode(district.slug) ?? undefined }} placeLabel={`${district.name} district`} />}
         onExpand={() => {
           // On demand only: both Census 2021 extras load when the age section
           // is first opened, each once per district.

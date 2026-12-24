@@ -227,18 +227,25 @@ export type NsoNationalMore = {
   absent: unknown
 }
 
-/** Extra national census topics loaded only when the Nepal population panel opens. */
-export async function fetchNsoNationalMore(): Promise<NsoNationalMore | null> {
+/** Extra census topics for Nepal, a province or a district. */
+export async function fetchNsoAreaMore(codes: { province?: number; district?: number; municipality?: number } = {}): Promise<NsoNationalMore | null> {
+  const q = qs(codes)
+  const endpoint = (path: string) => q ? `${path}?${q}` : path
   const [householdHighlight, household, economic, fertility, migration, absent] = await Promise.all([
-    getNso<unknown>('/household/highlight'),
-    getNso<unknown>('/household'),
-    getNso<unknown>('/economic'),
-    getNso<unknown>('/fertility'),
-    getNso<unknown>('/migration'),
-    getNso<unknown>('/absent'),
+    getNso<unknown>(endpoint('/household/highlight')),
+    getNso<unknown>(endpoint('/household')),
+    getNso<unknown>(endpoint('/economic')),
+    getNso<unknown>(endpoint('/fertility')),
+    getNso<unknown>(endpoint('/migration')),
+    getNso<unknown>(endpoint('/absent')),
   ])
   if (![householdHighlight, household, economic, fertility, migration, absent].some(Boolean)) return null
   return { household: { highlight: householdHighlight, detail: household }, economic, fertility, migration, absent }
+}
+
+/** National alias retained for the Nepal overview page. */
+export function fetchNsoNationalMore(): Promise<NsoNationalMore | null> {
+  return fetchNsoAreaMore()
 }
 
 export type NsoPalikaExtra = {

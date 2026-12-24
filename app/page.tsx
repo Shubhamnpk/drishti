@@ -2,12 +2,12 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, CircleAlert, CloudSun, Coins, Database, FileText, FolderKanban, Fuel, Globe2, Landmark, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CalendarDays, CircleAlert, CloudSun, Coins, Database, FileText, FolderKanban, Fuel, Globe2, Landmark, TrendingDown, TrendingUp } from 'lucide-react'
 import { StatusBadge } from '@/components/shared'
 import { companies, projects, parseBudgetCr, projectProgressLabel, sources } from '@/lib/data'
 import { fetchUsdNprSeries } from '@/lib/nrb'
 import { fetchNepseIndex, fetchNepseStocks } from '@/lib/nepse'
-import { nptTime12 } from '@/lib/calendar'
+import { BS_MONTHS_EN, bsToday, nptTime12 } from '@/lib/calendar'
 import { isNptDay } from '@/lib/time'
 import { formatNpr, formatNprExact, formatNprRate, formatNprText } from '@/lib/currency'
 import { fetchWbProjectCount } from '@/lib/api'
@@ -109,6 +109,7 @@ export default function HomePage() {
   })
   const [isDay, setIsDay] = useState(true)
   const [now, setNow] = useState(() => new Date())
+  const nepaliToday = bsToday()
 
   useEffect(() => {
     setIsDay(isNptDay())
@@ -219,6 +220,12 @@ export default function HomePage() {
           <div className="hero-meta">
             <span className="live-dot" />
             <strong>{nptTime12(now)} NPT</strong>
+            <span>·</span>
+            <Link href="/calendar" className="hero-date-link" aria-label="Open Nepali calendar">
+              <CalendarDays size={13} aria-hidden="true" />
+              <strong>{nepaliToday.y} {BS_MONTHS_EN[nepaliToday.m]} {nepaliToday.d} BS</strong>
+              <ArrowUpRight size={12} aria-hidden="true" />
+            </Link>
             <span>·</span>
             <span>Source publication dates are shown on the registry</span>
             <span>·</span>

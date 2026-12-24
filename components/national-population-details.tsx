@@ -5,7 +5,7 @@ import { ChevronDown, Maximize2 } from 'lucide-react'
 import { NsoChartModal, NsoTopChart, colorFor } from '@/components/nso-top-chart'
 import { MiniBar, NsoStatCard, ShareBar } from '@/components/age-structure-panel'
 import { BarChart } from '@/components/charts'
-import { fetchNsoAreaExtra, fetchNsoNationalMore, fetchNsoNationalPopulation, type NsoAreaExtra, type NsoNationalMore, type NsoNationalPopulation } from '@/lib/nso-census'
+import { fetchNsoAreaExtra, fetchNsoAreaMore, fetchNsoNationalPopulation, type NsoAreaExtra, type NsoNationalMore, type NsoNationalPopulation } from '@/lib/nso-census'
 import { formatNum } from '@/lib/currency'
 
 const nf = new Intl.NumberFormat('en-IN')
@@ -229,14 +229,14 @@ function CensusBarChart({ title, block, mode = 'count', limit = 7, sortByValue =
   </section>
 }
 
-function CensusDonutChart({ title, block, household = false }: { title: string; block: CensusChartBlock | null; household?: boolean }) {
+function CensusDonutChart({ title, block, household = false, placeLabel = 'Nepal' }: { title: string; block: CensusChartBlock | null; household?: boolean; placeLabel?: string }) {
   // Published shares win; blocks that only carry counts get shares computed
   // from those counts, so a distribution can always render as a pie.
   const rows = chartRows(block, 'count').filter(row => row.value > 0)
   const total = rows.reduce((sum, row) => sum + row.value, 0)
   const items = rows.map(row => ({ label: row.label, pct: row.share > 0 ? row.share : total > 0 ? (row.value / total) * 100 : 0, count: row.value })).filter(row => row.pct > 0)
   if (!items.length) return null
-  return <NsoTopChart title={title} items={items} placeLabel="Nepal" countUnit={household ? 'households' : 'people'} size={132} showSummary={!household} />
+  return <NsoTopChart title={title} items={items} placeLabel={placeLabel} countUnit={household ? 'households' : 'people'} size={132} showSummary={!household} />
 }
 
 function findPath(value: unknown, keys: string[]): CensusChartBlock | null {
@@ -426,11 +426,146 @@ function MigrationFlowDiagram({ flows }: { flows: Flow[] }) {
   </section>
 }
 
-export function NationalPopulationDetails({ hdi }: { hdi: number | null }) {
+function CensusTopics({ more, placeLabel }: { more: NsoNationalMore; placeLabel: string }) {
   const [topic, setTopic] = useState<TopicKey>('homes')
+  return (
+    <>
+        {more && <section className="mt-6" aria-label="Census topics">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <h3 className="text-sm font-semibold">Living, work and movement</h3>
+            <div role="tablist" aria-label="Population topics" className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-sunken p-1">
+              {TOPICS.map(item => <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={topic === item.key}
+                onClick={() => setTopic(item.key)}
+                className={topic === item.key
+                  ? 'rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white shadow-sm'
+                  : 'rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground'}
+              >{item.label}</button>)}
+            </div>
+          </div>
+          <p className="mt-2.5 text-[11px] text-muted-foreground">{TOPICS.find(item => item.key === topic)?.hint}</p>
+
+          {topic === 'homes' && <div className="mt-3">
+            <HouseholdSummary data={more.household.highlight} />
+            <div className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <CensusDonutChart placeLabel={placeLabel} household title="Housing ownership" block={findBlock(more.household, 'ownership')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Toilet facilities" block={findBlock(more.household, 'toiletUsedTypes')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Cooking fuel" block={findBlock(more.household, 'cookingFuelTypes')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Drinking water source" block={findBlock(more.household, 'mainSourceOfDrinkingWater')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Lighting source" block={findBlock(more.household, 'sourceOfLighting')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Household amenities" block={findBlock(more.household, 'householdAmenities')} />
+            </div>
+            <div className="mt-5">
+            <Appendix label="More housing, utilities and household indicators">
+              <CensusDonutChart placeLabel={placeLabel} household title="Foundation material" block={findBlock(more.household, 'foundationOfHouses')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Outer wall material" block={findBlock(more.household, 'outerwallOfHouse')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Roof material" block={findBlock(more.household, 'roofOfHouse')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Floor material" block={findBlock(more.household, 'floorOfHouse')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Women&apos;s ownership of fixed assets" block={findBlock(more.household, 'femaleOwnershipOfFixedAsset')} />
+              <CensusDonutChart placeLabel={placeLabel} household title="Residential and other buildings" block={findBlock(more.household, 'numberOfBuilding')} />
+              <CensusDonutChart placeLabel={placeLabel} title="Household deaths by cause" block={findBlock(more.household, 'householdDeathByCauseOfDeath')} />
+              <CensusDonutChart placeLabel={placeLabel} title="Absent household members by sex" block={findPath(findBlock(more.household, 'abroadAbsenteePopulation'), ['bySex'])} />
+              <CensusDonutChart placeLabel={placeLabel} title="Members absent elsewhere in Nepal by sex" block={findPath(findBlock(more.household, 'countryAbsenteePopulation'), ['bySex'])} />
+              <CensusDonutChart placeLabel={placeLabel} title="Deaths in the last 12 months, by sex" block={findPath(findBlock(more.household, 'numberOfDeathsInLast12Months'), ['distributionOfDeathBySex'])} />
+              <CensusBarChart title="Households reporting a death" block={findPath(findBlock(more.household, 'numberOfDeathsInLast12Months'), ['percentHouseholdDeathAgainstTotalHouseholdDeath'])} limit={2} />
+            </Appendix>
+            </div>
+          </div>}
+
+          {topic === 'work' && <div className="mt-3">
+            <CensusBarChart title="Employment status · share by sex" block={findBlock(more.economic, 'economicActiveType')} mode="sex" />
+            <div className="mt-5 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <CensusDonutChart placeLabel={placeLabel} title="Occupation groups" block={findBlock(more.economic, 'majorOccupation')} />
+              <CensusDonutChart placeLabel={placeLabel} title="Economic sector" block={findBlock(more.economic, 'sector')} />
+              <CensusDonutChart placeLabel={placeLabel} title="Employment arrangement" block={findBlock(more.economic, 'employmentStats')} />
+            </div>
+            <div className="mt-5">
+            <Appendix label="More employment breakdowns">
+              <CensusBarChart title="Months worked · share by sex" block={findBlock(more.economic, 'workMonth')} mode="sex" />
+              <CensusBarChart title="Industry" block={findBlock(more.economic, 'industry')} limit={8} />
+              <CensusBarChart title="Reasons for not working" block={findBlock(more.economic, 'reason')} limit={8} />
+              <CensusBarChart title="Economic activity" block={findBlock(more.economic, 'economicType')} limit={5} />
+              <CensusBarChart title="Usually active population" block={findBlock(more.economic, 'activeInactivePopulation')} mode="sex" />
+            </Appendix>
+            </div>
+          </div>}
+
+          {topic === 'migration' && <div className="mt-3">
+            {migrationFlows(more.migration).length > 0 && <MigrationFlowDiagram flows={migrationFlows(more.migration)} />}
+            <div className="mt-5 grid items-start gap-4 lg:grid-cols-3">
+              <CensusDonutChart placeLabel={placeLabel} title="Former place of residence" block={findBlock(more.migration, 'migrantPopulationByFormerPlaceOfResidence')} />
+              <div className="lg:col-span-2"><CensusBarChart title="Reason for migration · share by sex" block={findBlock(more.migration, 'migrantPopulationByReason')} mode="sex" limit={6} /></div>
+            </div>
+            <div className="mt-5">
+            <Appendix label="More migration breakdowns">
+              <CensusColumnChart title="Time in current location" block={findBlock(more.migration, 'migrantPopulationByDurationResidingInCurrentLocation')} ascending limit={6} />
+              <CensusDonutChart placeLabel={placeLabel} title="Foreign-born residents by origin" block={findBlock(more.migration, 'foreignBornPopulationByCountryOfBirth')} />
+              <CensusDonutChart placeLabel={placeLabel} title="International migration by former region" block={findBlock(more.migration, 'internationalMigrantPopulationByFormerRegionOfResidence')} />
+            </Appendix>
+            </div>
+          </div>}
+
+          {topic === 'abroad' && <div className="mt-3">
+            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <CensusDonutChart placeLabel={placeLabel} title="Destination region" block={findBlock(more.absent, 'absentPopulationByCountry')} />
+              <CensusBarChart title="Reason for absence · share by sex" block={findBlock(more.absent, 'absentPopulationByReason')} mode="sex" limit={7} />
+              <CensusBarChart title="Age groups of absent people" block={findBlock(more.absent, 'absentAgeGroupPopulationBySex')} mode="sex" limit={7} sortByValue={false} />
+            </div>
+            <div className="mt-5">
+            <Appendix label="More about people abroad">
+              <CensusColumnChart title="Age at departure" block={findBlock(more.absent, 'absentPopulationByAgeAtDeparture')} ascending limit={7} />
+              <CensusBarChart title="Education level" block={findBlock(more.absent, 'absentPopulationByLevelOfEducation')} limit={7} />
+            </Appendix>
+            </div>
+          </div>}
+
+          {topic === 'family' && <div className="mt-3 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <FertilityByChildrenChart block={findBlock(more.fertility, 'everMarriedFemalePopulationByNumberOfChildrenEverBorn')} />
+            <CensusColumnChart title="Children ever born, alive and deceased" block={findBlock(more.fertility, 'reportedChildrenStatusBySex')} />
+            <CensusColumnChart title="Children born alive by age group" block={findBlock(more.fertility, 'childrenBornAlive')} ascending />
+            <Appendix label="More fertility breakdowns" className="sm:col-span-2 lg:col-span-3">
+              <CensusBarChart title="Children ever born by literacy" block={findBlock(more.fertility, 'numberOfChildrenBornByLiteracyStatus')} limit={7} />
+              <CensusColumnChart title="Ever born, alive and died by age group" block={findBlock(more.fertility, 'childrenEverBornAliveDied')} ascending limit={7} />
+              <CensusColumnChart title="Women with children born alive by age group" block={findBlock(more.fertility, 'everMarriedFemaleWithChildrenBornAlive')} ascending limit={7} />
+              <CensusBarChart title="Children ever born by occupation" block={findBlock(more.fertility, 'numberOfCebByOccupation')} limit={7} />
+              <CensusBarChart title="Children deceased by occupation" block={findBlock(more.fertility, 'numberOfDeadChildrenByOccupation')} limit={7} />
+              <CensusBarChart title="Children alive by occupation" block={findBlock(more.fertility, 'numberOfAliveChildrenBornByOccupation')} limit={7} />
+              <CensusBarChart title="Children ever born by industry" block={findBlock(more.fertility, 'numberOfCebByIndustry')} limit={7} />
+              <CensusBarChart title="Children deceased by industry" block={findBlock(more.fertility, 'numberOfDeadChildrenByIndustry')} limit={7} />
+              <CensusBarChart title="Children alive by industry" block={findBlock(more.fertility, 'numberOfChildrenBornAliveByIndustry')} limit={7} />
+              <CensusBarChart title="Children ever born by reason inactive" block={findBlock(more.fertility, 'numberOfChildrenEverBornByInactiveReason')} limit={7} />
+              <CensusBarChart title="Children deceased by reason inactive" block={findBlock(more.fertility, 'numberOfDeadChildrenByInactiveReason')} limit={7} />
+              <CensusBarChart title="Children alive by reason inactive" block={findBlock(more.fertility, 'numberOfBornAliveChildrenByInactiveReason')} limit={7} />
+            </Appendix>
+          </div>}
+        </section>}
+    </>
+  )
+}
+
+export function OnDemandNsoTopics({ codes, placeLabel }: { codes: { province?: number; district?: number; municipality?: number }; placeLabel: string }) {
+  const [more, setMore] = useState<NsoNationalMore | null | undefined>(undefined)
+  const requested = useRef(false)
+  const load = () => {
+    if (requested.current) return
+    requested.current = true
+    void fetchNsoAreaMore(codes).then(setMore).catch(() => setMore(null))
+  }
+  return <details className="mt-4 rounded-xl border border-border p-3" onToggle={event => { if (event.currentTarget.open) load() }}>
+    <summary className="cursor-pointer text-xs font-semibold">Explore more Census details</summary>
+    <p className="mt-1 text-[11px] text-muted-foreground">Households, work, migration, people abroad and family indicators for {placeLabel}.</p>
+    {more === undefined && <p className="mt-3 text-xs text-muted-foreground">Loading NSO Census details…</p>}
+    {more && <CensusTopics more={more} placeLabel={placeLabel} />}
+    {more === null && <p className="mt-3 text-xs text-muted-foreground">Additional NSO census details are currently unavailable.</p>}
+  </details>
+}
+
+export function NationalPopulationDetails({ hdi }: { hdi: number | null }) {
   const [population, setPopulation] = useState<NsoNationalPopulation | null | undefined>(undefined)
   const [nso, setNso] = useState<NsoAreaExtra | null | undefined>(undefined)
-  const [more, setMore] = useState<NsoNationalMore | null | undefined>(undefined)
   const requested = useRef(false)
 
   const load = () => {
@@ -438,7 +573,6 @@ export function NationalPopulationDetails({ hdi }: { hdi: number | null }) {
     requested.current = true
     void fetchNsoNationalPopulation().then(setPopulation).catch(() => setPopulation(null))
     void fetchNsoAreaExtra().then(setNso).catch(() => setNso(null))
-    void fetchNsoNationalMore().then(setMore).catch(() => setMore(null))
   }
 
   // Same age-ratio line the shared AgeStructurePanel shows beside the pyramid
@@ -593,120 +727,7 @@ export function NationalPopulationDetails({ hdi }: { hdi: number | null }) {
           </div>
         )}
         {nso === null && <p className="mt-3 text-sm text-muted-foreground">Some detailed NSO community indicators are currently unavailable.</p>}
-        {more === undefined && <p className="mt-3 text-sm text-muted-foreground">Loading migration, household and work indicators…</p>}
-        {more && <section className="mt-6" aria-label="Census topics">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-            <h3 className="text-sm font-semibold">Living, work and movement</h3>
-            <div role="tablist" aria-label="Population topics" className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-sunken p-1">
-              {TOPICS.map(item => <button
-                key={item.key}
-                type="button"
-                role="tab"
-                aria-selected={topic === item.key}
-                onClick={() => setTopic(item.key)}
-                className={topic === item.key
-                  ? 'rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white shadow-sm'
-                  : 'rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground'}
-              >{item.label}</button>)}
-            </div>
-          </div>
-          <p className="mt-2.5 text-[11px] text-muted-foreground">{TOPICS.find(item => item.key === topic)?.hint}</p>
-
-          {topic === 'homes' && <div className="mt-3">
-            <HouseholdSummary data={more.household.highlight} />
-            <div className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CensusDonutChart household title="Housing ownership" block={findBlock(more.household, 'ownership')} />
-              <CensusDonutChart household title="Toilet facilities" block={findBlock(more.household, 'toiletUsedTypes')} />
-              <CensusDonutChart household title="Cooking fuel" block={findBlock(more.household, 'cookingFuelTypes')} />
-              <CensusDonutChart household title="Drinking water source" block={findBlock(more.household, 'mainSourceOfDrinkingWater')} />
-              <CensusDonutChart household title="Lighting source" block={findBlock(more.household, 'sourceOfLighting')} />
-              <CensusDonutChart household title="Household amenities" block={findBlock(more.household, 'householdAmenities')} />
-            </div>
-            <div className="mt-5">
-            <Appendix label="More housing, utilities and household indicators">
-              <CensusDonutChart household title="Foundation material" block={findBlock(more.household, 'foundationOfHouses')} />
-              <CensusDonutChart household title="Outer wall material" block={findBlock(more.household, 'outerwallOfHouse')} />
-              <CensusDonutChart household title="Roof material" block={findBlock(more.household, 'roofOfHouse')} />
-              <CensusDonutChart household title="Floor material" block={findBlock(more.household, 'floorOfHouse')} />
-              <CensusDonutChart household title="Women&apos;s ownership of fixed assets" block={findBlock(more.household, 'femaleOwnershipOfFixedAsset')} />
-              <CensusDonutChart household title="Residential and other buildings" block={findBlock(more.household, 'numberOfBuilding')} />
-              <CensusDonutChart title="Household deaths by cause" block={findBlock(more.household, 'householdDeathByCauseOfDeath')} />
-              <CensusDonutChart title="Absent household members by sex" block={findPath(findBlock(more.household, 'abroadAbsenteePopulation'), ['bySex'])} />
-              <CensusDonutChart title="Members absent elsewhere in Nepal by sex" block={findPath(findBlock(more.household, 'countryAbsenteePopulation'), ['bySex'])} />
-              <CensusDonutChart title="Deaths in the last 12 months, by sex" block={findPath(findBlock(more.household, 'numberOfDeathsInLast12Months'), ['distributionOfDeathBySex'])} />
-              <CensusBarChart title="Households reporting a death" block={findPath(findBlock(more.household, 'numberOfDeathsInLast12Months'), ['percentHouseholdDeathAgainstTotalHouseholdDeath'])} limit={2} />
-            </Appendix>
-            </div>
-          </div>}
-
-          {topic === 'work' && <div className="mt-3">
-            <CensusBarChart title="Employment status · share by sex" block={findBlock(more.economic, 'economicActiveType')} mode="sex" />
-            <div className="mt-5 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CensusDonutChart title="Occupation groups" block={findBlock(more.economic, 'majorOccupation')} />
-              <CensusDonutChart title="Economic sector" block={findBlock(more.economic, 'sector')} />
-              <CensusDonutChart title="Employment arrangement" block={findBlock(more.economic, 'employmentStats')} />
-            </div>
-            <div className="mt-5">
-            <Appendix label="More employment breakdowns">
-              <CensusBarChart title="Months worked · share by sex" block={findBlock(more.economic, 'workMonth')} mode="sex" />
-              <CensusBarChart title="Industry" block={findBlock(more.economic, 'industry')} limit={8} />
-              <CensusBarChart title="Reasons for not working" block={findBlock(more.economic, 'reason')} limit={8} />
-              <CensusBarChart title="Economic activity" block={findBlock(more.economic, 'economicType')} limit={5} />
-              <CensusBarChart title="Usually active population" block={findBlock(more.economic, 'activeInactivePopulation')} mode="sex" />
-            </Appendix>
-            </div>
-          </div>}
-
-          {topic === 'migration' && <div className="mt-3">
-            {migrationFlows(more.migration).length > 0 && <MigrationFlowDiagram flows={migrationFlows(more.migration)} />}
-            <div className="mt-5 grid items-start gap-4 lg:grid-cols-3">
-              <CensusDonutChart title="Former place of residence" block={findBlock(more.migration, 'migrantPopulationByFormerPlaceOfResidence')} />
-              <div className="lg:col-span-2"><CensusBarChart title="Reason for migration · share by sex" block={findBlock(more.migration, 'migrantPopulationByReason')} mode="sex" limit={6} /></div>
-            </div>
-            <div className="mt-5">
-            <Appendix label="More migration breakdowns">
-              <CensusColumnChart title="Time in current location" block={findBlock(more.migration, 'migrantPopulationByDurationResidingInCurrentLocation')} ascending limit={6} />
-              <CensusDonutChart title="Foreign-born residents by origin" block={findBlock(more.migration, 'foreignBornPopulationByCountryOfBirth')} />
-              <CensusDonutChart title="International migration by former region" block={findBlock(more.migration, 'internationalMigrantPopulationByFormerRegionOfResidence')} />
-            </Appendix>
-            </div>
-          </div>}
-
-          {topic === 'abroad' && <div className="mt-3">
-            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CensusDonutChart title="Destination region" block={findBlock(more.absent, 'absentPopulationByCountry')} />
-              <CensusBarChart title="Reason for absence · share by sex" block={findBlock(more.absent, 'absentPopulationByReason')} mode="sex" limit={7} />
-              <CensusBarChart title="Age groups of absent people" block={findBlock(more.absent, 'absentAgeGroupPopulationBySex')} mode="sex" limit={7} sortByValue={false} />
-            </div>
-            <div className="mt-5">
-            <Appendix label="More about people abroad">
-              <CensusColumnChart title="Age at departure" block={findBlock(more.absent, 'absentPopulationByAgeAtDeparture')} ascending limit={7} />
-              <CensusBarChart title="Education level" block={findBlock(more.absent, 'absentPopulationByLevelOfEducation')} limit={7} />
-            </Appendix>
-            </div>
-          </div>}
-
-          {topic === 'family' && <div className="mt-3 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <FertilityByChildrenChart block={findBlock(more.fertility, 'everMarriedFemalePopulationByNumberOfChildrenEverBorn')} />
-            <CensusColumnChart title="Children ever born, alive and deceased" block={findBlock(more.fertility, 'reportedChildrenStatusBySex')} />
-            <CensusColumnChart title="Children born alive by age group" block={findBlock(more.fertility, 'childrenBornAlive')} ascending />
-            <Appendix label="More fertility breakdowns" className="sm:col-span-2 lg:col-span-3">
-              <CensusBarChart title="Children ever born by literacy" block={findBlock(more.fertility, 'numberOfChildrenBornByLiteracyStatus')} limit={7} />
-              <CensusColumnChart title="Ever born, alive and died by age group" block={findBlock(more.fertility, 'childrenEverBornAliveDied')} ascending limit={7} />
-              <CensusColumnChart title="Women with children born alive by age group" block={findBlock(more.fertility, 'everMarriedFemaleWithChildrenBornAlive')} ascending limit={7} />
-              <CensusBarChart title="Children ever born by occupation" block={findBlock(more.fertility, 'numberOfCebByOccupation')} limit={7} />
-              <CensusBarChart title="Children deceased by occupation" block={findBlock(more.fertility, 'numberOfDeadChildrenByOccupation')} limit={7} />
-              <CensusBarChart title="Children alive by occupation" block={findBlock(more.fertility, 'numberOfAliveChildrenBornByOccupation')} limit={7} />
-              <CensusBarChart title="Children ever born by industry" block={findBlock(more.fertility, 'numberOfCebByIndustry')} limit={7} />
-              <CensusBarChart title="Children deceased by industry" block={findBlock(more.fertility, 'numberOfDeadChildrenByIndustry')} limit={7} />
-              <CensusBarChart title="Children alive by industry" block={findBlock(more.fertility, 'numberOfChildrenBornAliveByIndustry')} limit={7} />
-              <CensusBarChart title="Children ever born by reason inactive" block={findBlock(more.fertility, 'numberOfChildrenEverBornByInactiveReason')} limit={7} />
-              <CensusBarChart title="Children deceased by reason inactive" block={findBlock(more.fertility, 'numberOfDeadChildrenByInactiveReason')} limit={7} />
-              <CensusBarChart title="Children alive by reason inactive" block={findBlock(more.fertility, 'numberOfBornAliveChildrenByInactiveReason')} limit={7} />
-            </Appendix>
-          </div>}
-        </section>}
-        {more === null && <p className="mt-3 text-sm text-muted-foreground">Migration, household and work details are currently unavailable from NSO.</p>}
+        <OnDemandNsoTopics codes={{}} placeLabel="Nepal" />
         <p className="mt-3 text-[11px] text-muted-foreground">Census indicators: National Statistics Office (NSO), 2021. HDI is a population-weighted estimate from district vulnerability records and is shown separately from the Census.</p>
       </div>
     </details>

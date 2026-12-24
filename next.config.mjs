@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Next's dev compression stream can accumulate `drain` listeners while
+  // streaming responses, producing noisy MaxListenersExceededWarning logs.
+  // Keep compression enabled for production, where the server/CDN serves users.
+  compress: process.env.NODE_ENV === 'production',
   async headers() {
     return [
       {

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BrokerAvatar } from '@/components/broker-avatar'
 import { cn } from '@/lib/utils'
 import { cutoffIsoDate, fmtIsoDate, fmtIsoStamp } from '@/lib/date-series'
@@ -286,6 +286,8 @@ export function MarketBoard({
   const [heatMode, setHeatMode] = useState<HeatMode>('sector')
   const [sizeBy, setSizeBy] = useState<SizeKey>('turnover')
   const [indexRange, setIndexRange] = useState<MarketRangeSelection>('1Y')
+  const [fullIndexHistory, setFullIndexHistory] = useState<NepseIndexPoint[] | null>(null)
+  const [indexHistoryLoading, setIndexHistoryLoading] = useState(false)
   const [indexCustomStart, setIndexCustomStart] = useState('')
   const [indexCustomEnd, setIndexCustomEnd] = useState('')
   const [marketNow, setMarketNow] = useState<Date | null>(null)
@@ -297,6 +299,18 @@ export function MarketBoard({
   const [indexModal, setIndexModal] = useState<EconomyModalData | null>(null)
   const heatRef = useRef<HTMLDivElement | null>(null)
   const [heatBox, setHeatBox] = useState({ width: 0, height: 0 })
+
+  const loadFullIndexHistory = useCallback(() => {
+    if (fullIndexHistory || indexHistoryLoading) return
+    setIndexHistoryLoading(true)
+    fetch('/api/market/index-history')
+      .then(response => response.ok ? response.json() : null)
+      .then((payload: { history?: NepseIndexPoint[] } | null) => {
+        if (payload?.history?.length) setFullIndexHistory(payload.history)
+      })
+      .catch(() => {})
+      .finally(() => setIndexHistoryLoading(false))
+  }, [fullIndexHistory, indexHistoryLoading])
 
   useEffect(() => {
     const updateClock = () => setMarketNow(new Date())
@@ -490,11 +504,12 @@ export function MarketBoard({
   const asOf = history.length ? history[history.length - 1].date : ''
 
   const chartHistory = useMemo<NepseIndexPoint[]>(() => {
-    if (!headline || !indexHistory.length) return indexHistory
-    const latest = indexHistory[indexHistory.length - 1]
-    if (asOf && asOf > latest.date) return [...indexHistory, { date: asOf, close: headline.close }]
-    return indexHistory
-  }, [indexHistory, headline, asOf])
+    const source = fullIndexHistory?.length ? fullIndexHistory : indexHistory
+    if (!headline || !source.length) return source
+    const latest = source[source.length - 1]
+    if (asOf && asOf > latest.date) return [...source, { date: asOf, close: headline.close }]
+    return source
+  }, [fullIndexHistory, indexHistory, headline, asOf])
 
   const visibleIndex = useMemo(() => {
     return rangeMarketPoints(chartHistory, indexRange, indexCustomStart, indexCustomEnd)
@@ -746,11 +761,16 @@ export function MarketBoard({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '.35rem', flexWrap: 'wrap' }}>
                   <MarketRangeSelector
                     value={indexRange}
-                    onChange={setIndexRange}
+                    onChange={next => {
+                      setIndexRange(next)
+                      if (next === 'Max' || next === '10Y') loadFullIndexHistory()
+                    }}
                     minDate={chartHistory[0]?.date}
                     maxDate={chartHistory[chartHistory.length - 1]?.date}
+                    onOpenCustom={loadFullIndexHistory}
                     onCustomRange={(start, end) => { setIndexCustomStart(start); setIndexCustomEnd(end) }}
                   />
+                  {indexHistoryLoading && <span className="muted" style={{ fontSize: '.55rem' }}>Loading full history…</span>}
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '.5rem', marginBottom: '.1rem' }}>

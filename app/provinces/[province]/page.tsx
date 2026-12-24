@@ -25,6 +25,7 @@ import {
 import { pm25Band } from '@/lib/condition'
 import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
 import { AgeStructurePanel } from '@/components/age-structure-panel'
+import { OnDemandNsoTopics } from '@/components/national-population-details'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { SortableTh, TableShell, useTableSort } from '@/components/data-table'
@@ -409,6 +410,7 @@ export default function ProvincePage() {
         vulnerability={vuln}
         nso={nso}
         placeLabel={`${province.name} Province`}
+        topicDetails={<OnDemandNsoTopics codes={{ province: nsoProvinceCodeForSlug(slug) ?? undefined }} placeLabel={`${province.name} Province`} />}
         onExpand={() => {
           // On demand only: NSO detail loads in one province call when the age
           // section is first opened; vulnerability below follows the same rule.

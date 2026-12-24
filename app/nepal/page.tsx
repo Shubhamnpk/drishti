@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import {
-  ArrowLeft, ArrowRight, Banknote, Beef, Bird, Building2, CalendarDays, ChartLine, ChevronDown, Clock3, Compass,
-  Construction, Database, ExternalLink, FileText, Flag, Flower2, GraduationCap, HeartPulse, Home, Landmark, Leaf,
-  Languages, Map as MapIcon, MapPin, Maximize2, Mountain, Music2, Newspaper, Palette, Phone, ScrollText,
-  Shield, Trophy, TrendingUp, TriangleAlert, Users,
+  ArrowLeft, ArrowRight, Building2, CalendarDays, ChartLine, ChevronDown, Compass,
+  Construction, Database, ExternalLink, FileText, Flag, GraduationCap, HeartPulse, Home, Landmark, Leaf,
+  Map as MapIcon, MapPin, Maximize2, Mountain, Newspaper, ScrollText,
+  Shield, TrendingUp, TriangleAlert, Users,
 } from 'lucide-react'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
 import {
@@ -24,11 +24,10 @@ import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { NepalTallyChips } from '@/components/nepal-tally-chips'
 import { NepalMap } from '@/components/nepal-map-lazy'
 import { pageMetadata } from '@/lib/seo'
-import { NPR_CODE } from '@/lib/currency'
-import { NepalFlag } from '@/components/language-flags'
 import { districtFacts } from '@/lib/district-facts'
 import { districtVital } from '@/lib/district-vital'
 import { NationalPopulationDetails } from '@/components/national-population-details'
+import { NepalOverviewDetails } from '@/components/nepal-overview-details'
 
 export const metadata = pageMetadata({
   title: 'Nepal',
@@ -45,24 +44,6 @@ const nf = new Intl.NumberFormat('en-IN')
 const CENSUS_POPULATION = 29164578
 const CENSUS_LITERACY_RATE = 76.2
 const CENSUS_DENSITY = 198
-
-const COUNTRY_BASICS = [
-  { label: 'Official language', value: 'Nepali', icon: Languages },
-  { label: 'Currency', value: `Nepalese rupee (${NPR_CODE})`, icon: Banknote },
-  { label: 'Time zone', value: 'Nepal Time · UTC+5:45', icon: Clock3 },
-  { label: 'Calling code', value: '+977', icon: Phone },
-] as const
-
-const NATIONAL_SYMBOLS = [
-  { label: 'National flag', value: 'Crimson double-pennon', icon: null },
-  { label: 'National anthem', value: 'Sayaun Thunga Phool Ka', icon: Music2 },
-  { label: 'National emblem', value: 'Coat of arms', icon: Shield },
-  { label: 'National animal', value: 'Cow', icon: Beef },
-  { label: 'National bird', value: 'Danphe · Himalayan monal', icon: Bird },
-  { label: 'National flower', value: 'Rhododendron · Lali Gurans', icon: Flower2 },
-  { label: 'National colour', value: 'Crimson', icon: Palette },
-  { label: 'National sport', value: 'Volleyball', icon: Trophy },
-] as const
 
 /** Life expectancy is not a Census 2021 key figure, so it comes from the WHO
  *  Global Health Observatory series instead (both sexes, Nepal). */
@@ -276,42 +257,7 @@ export default async function NepalPage() {
         />
       </div>
 
-      <section aria-label="Nepal at a glance and national symbols" className="mb-3 rounded-xl border border-border-light bg-bg-elevated p-4 shadow-sm sm:p-5">
-        <div className="grid gap-5 lg:grid-cols-[1fr_1.5fr] lg:gap-0">
-          <div className="lg:pr-6">
-            <h2 id="nepal-basics-title" className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-tight text-text">
-              <Compass size={15} className="text-accent" /> Nepal at a glance
-            </h2>
-            <dl className="divide-y divide-border-light">
-              {COUNTRY_BASICS.map(({ label, value, icon: Icon }) => (
-                <div key={label} className="flex items-baseline justify-between gap-3 py-1.5">
-                  <dt className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-text-secondary">
-                    <Icon size={13} className="shrink-0 text-accent" aria-hidden="true" />
-                    <span className="truncate">{label}</span>
-                  </dt>
-                  <dd className="shrink-0 text-right text-xs font-semibold text-text">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div className="border-t border-border-light pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-            <h2 id="nepal-symbols-title" className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-tight text-text">
-              <Flag size={15} className="text-accent" /> National symbols
-            </h2>
-            <dl className="grid grid-cols-2 gap-x-4">
-              {NATIONAL_SYMBOLS.map(({ label, value, icon: Icon }) => (
-                <div key={label} className="min-w-0 py-1.5">
-                  <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.07em] text-text-tertiary">
-                    {Icon ? <Icon size={12} className="shrink-0 text-accent" aria-hidden="true" /> : <NepalFlag size={16} />}
-                    <span className="truncate">{label}</span>
-                  </dt>
-                  <dd className="mt-0.5 text-xs font-medium leading-snug text-text">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      </section>
+      <NepalOverviewDetails />
 
       {/* Head of State + Head of Government, side by side, with a simple organogram */}
       <section className="panel nepal-government" aria-labelledby="nepal-government-title">

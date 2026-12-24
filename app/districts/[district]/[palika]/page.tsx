@@ -16,6 +16,7 @@ import { PROVINCE_INFO } from '@/lib/province-info'
 import type { PalikaCensus } from '@/lib/bipad'
 import { fetchNsoPalikaExtra, nsoDistrictCode, nsoMunicipalityCode, nsoProvinceCodeForName, type NsoPalikaExtra } from '@/lib/nso-census'
 import { NsoTopChart } from '@/components/nso-top-chart'
+import { OnDemandNsoTopics } from '@/components/national-population-details'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
 import { pm25Band } from '@/lib/condition'
 import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
@@ -290,6 +291,14 @@ export default function PalikaPage() {
             <p className="muted" style={{ fontSize: '.68rem', margin: '.6rem 0 0' }}>
               Official NSO Census 2021 figures for this local unit. Household figures combine NSO ward tables. The chart preview shows the top five groups; hover (or tap) a slice or its list row for the count behind the share, and click a chart to open every published group with downloads.
             </p>
+            <OnDemandNsoTopics
+              codes={{
+                province: nsoProvinceCodeForName(province) ?? undefined,
+                district: nsoDistrictCode(district.slug) ?? undefined,
+                municipality: nsoMunicipalityCode(district.slug, palika.slug) ?? undefined,
+              }}
+              placeLabel={`${palika.name}, ${district.name}`}
+            />
           </div>
         )}
       </details>

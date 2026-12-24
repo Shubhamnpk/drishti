@@ -36,7 +36,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
     fetchNepseMarketStatus(forceRefresh),
     fetchNepseTopStocks(forceRefresh),
     fetchNepseMarketHistory(234, forceRefresh),
-    fetchNepseIndexHistories('all', NEPSE_INDEX_SERIES_KEYS, forceRefresh),
+    fetchNepseIndexHistories(60, NEPSE_INDEX_SERIES_KEYS, forceRefresh),
     fetchNepseSectorMap(forceRefresh),
     fetchUpcomingIpos(forceRefresh),
     fetchNepseDividendHistory(forceRefresh),
