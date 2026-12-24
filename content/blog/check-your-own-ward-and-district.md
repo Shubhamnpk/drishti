@@ -25,7 +25,7 @@ relatedRoutes:
 
 Most people know who the Prime Minister is. Fewer people can quickly name the deputy chair of their rural municipality, check the literacy rate in their district, or find out which infrastructure projects are budgeted nearby.
 
-Those records are public, of course. They are just buried in three different portals that rarely talk to each other. On Drishti, we stitched them together so every place in Nepal has one readable page.
+Those records are public, of course. They are just buried in three different portals that rarely talk to each other. On Drishti, we stitched them together so ==every place in Nepal has one readable page.==
 
 ## Start from the quickest door
 

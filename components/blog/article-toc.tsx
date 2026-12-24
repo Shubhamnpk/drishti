@@ -35,17 +35,23 @@ export function ArticleToc({ headings }: { headings: TocHeading[] }) {
 
   return (
     <>
-      <nav className="blog-toc" aria-label="On this page">
-        <p className="blog-toc-title">On this page</p>
-        <ol className="blog-toc-list">
+      <nav className="hidden rounded-2xl border border-border bg-bg-elevated p-4 lg:block" aria-label="On this page">
+        <p className="mb-3 text-[0.65rem] font-bold uppercase tracking-[0.12em] text-text-tertiary">
+          On this page
+        </p>
+        <ol className="flex flex-col gap-1">
           {headings.map(heading => {
             const active = heading.id === activeId
             return (
-              <li key={heading.id} className={heading.level === 3 ? 'is-sub' : undefined}>
+              <li key={heading.id} className={heading.level === 3 ? 'pl-3' : undefined}>
                 <a
                   href={`#${heading.id}`}
-                  className={active ? 'is-active' : undefined}
                   aria-current={active ? 'true' : undefined}
+                  className={
+                    active
+                      ? 'block border-l-2 border-accent py-1 pl-2.5 text-[0.78rem] font-semibold leading-snug text-accent transition-colors'
+                      : 'block border-l-2 border-transparent py-1 pl-2.5 text-[0.78rem] leading-snug text-text-secondary transition-colors hover:border-border hover:text-text'
+                  }
                 >
                   {heading.text}
                 </a>
@@ -55,15 +61,20 @@ export function ArticleToc({ headings }: { headings: TocHeading[] }) {
         </ol>
       </nav>
 
-      <details className="blog-toc-mobile">
-        <summary>
-          <List size={15} aria-hidden="true" />
+      <details className="mb-2 rounded-xl border border-border bg-bg-elevated px-4 py-3 lg:hidden">
+        <summary className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-text">
+          <List className="size-4 text-accent" aria-hidden="true" />
           <span>On this page</span>
         </summary>
-        <ol className="blog-toc-list">
+        <ol className="mt-3 flex flex-col gap-1.5 border-t border-border-light pt-3">
           {headings.map(heading => (
-            <li key={heading.id} className={heading.level === 3 ? 'is-sub' : undefined}>
-              <a href={`#${heading.id}`}>{heading.text}</a>
+            <li key={heading.id} className={heading.level === 3 ? 'pl-3' : undefined}>
+              <a
+                href={`#${heading.id}`}
+                className="block py-0.5 text-xs text-text-secondary transition-colors hover:text-accent"
+              >
+                {heading.text}
+              </a>
             </li>
           ))}
         </ol>

@@ -183,7 +183,7 @@ function ReleaseNotes({ body }: { body: string | null }) {
       [&_ul]:my-[0.45rem] [&_ul]:list-disc [&_ul]:space-y-[0.3rem] [&_ul]:pl-[1.1rem]
       [&_ol]:my-[0.45rem] [&_ol]:list-decimal [&_ol]:space-y-[0.3rem] [&_ol]:pl-[1.1rem]
       [&_li]:pl-[0.15rem] [&_li]:leading-[1.65]
-      [&_strong]:font-semibold [&_strong]:text-ink
+      [&_strong]:font-bold [&_strong]:text-ink
       [&_em]:italic
       [&_a]:inline-flex [&_a]:items-center [&_a]:gap-0.5 [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2
       [&_code]:rounded [&_code]:bg-sunken [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.92em] [&_code]:text-ink

@@ -30,8 +30,14 @@ pnpm-debug.log*
 # OS metadata
 .DS_Store
 Thumbs.db
+# Private/internal docs
+docs/AGENTS.md
 docs/apis.md
-AGENTS.md
+docs/accessibility-plan.md
+docs/local-leadership-v2-format.md
+docs/map-rendering-research-*.md
+docs/project-image-research-workflow.md
 build.log
 server.log
 components/document-preview-modal.tsx
+ 

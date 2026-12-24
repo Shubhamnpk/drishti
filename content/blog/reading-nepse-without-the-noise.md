@@ -31,7 +31,7 @@ We built **[/market](/market)** to keep the useful parts of a trading day on one
 
 The main NEPSE index number can hide what happened inside a session. A few heavy commercial banks can drag the index red while hydropower and microfinance quietly trade briskly.
 
-On `/market`, the squarified sector heatmap sizes every box by turnover across 583 symbols in 16 sectors. One glance tells you:
+On `/market`, ==the squarified sector heatmap sizes every box by turnover across 583 symbols in 16 sectors.== One glance tells you:
 
 - Which sectors actually pulled the money today
 - Where the green and red are concentrated

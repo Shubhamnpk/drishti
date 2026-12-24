@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Inter, Noto_Sans_Devanagari } from 'next/font/google'
 import { ThemeProvider } from '@/components/theme-provider'
+import { AccessibilityProvider } from '@/components/accessibility'
 import { DocumentViewerProvider } from '@/components/document-viewer-provider'
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
@@ -11,6 +12,7 @@ import { STN, SITE_URL } from '@/lib/site'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
+const devanagari = Noto_Sans_Devanagari({ subsets: ['devanagari'], variable: '--font-devanagari' })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -80,19 +82,26 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${devanagari.variable}`} suppressHydrationWarning>
       <body className="antialiased">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var p=JSON.parse(localStorage.getItem('drishti:a11y:v1')||'null');if(p){var d=document.documentElement;if(p.textScale&&p.textScale!==100)d.setAttribute('data-a11y-scale',p.textScale);if(p.lineSpacing&&p.lineSpacing!=='normal')d.setAttribute('data-a11y-line',p.lineSpacing);if(p.letterSpacingWide)d.setAttribute('data-a11y-tracking','wide');if(p.highContrast)d.setAttribute('data-a11y-contrast','high');if(p.underlineLinks)d.setAttribute('data-a11y-links','underline');if(p.reduceMotion)d.setAttribute('data-a11y-motion','reduce');if(p.enhancedFocus)d.setAttribute('data-a11y-focus','enhanced');}}catch(e){}`,
+          }}
+        />
         <WebsiteStructuredData />
         <ServiceWorkerRegister />
-        <ThemeProvider>
-          <DocumentViewerProvider>
-            <div className="app-shell">
-              <Header />
-              {children}
-              <Footer />
-            </div>
-          </DocumentViewerProvider>
-        </ThemeProvider>
+        <AccessibilityProvider>
+          <ThemeProvider>
+            <DocumentViewerProvider>
+              <div className="app-shell">
+                <Header />
+                {children}
+                <Footer />
+              </div>
+            </DocumentViewerProvider>
+          </ThemeProvider>
+        </AccessibilityProvider>
       </body>
     </html>
   )

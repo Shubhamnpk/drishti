@@ -25,7 +25,7 @@ relatedRoutes:
 
 Most maps of Nepal give you one thing: roads, or borders, or weather radar. When you want to compare where the rain is falling against which highway is blocked, or see which districts have the highest literacy rate next to their hydropower plants, you usually end up switching between three apps and squinting.
 
-We built the **National Atlas** at **[/map](/map)** so those questions live on one full-screen canvas. There is no account needed and no plugin to install. Here is what is actually inside it and how to get the most out of it.
+We built the **National Atlas** at **[/map](/map)** so those questions live on one full-screen canvas. ==There is no account needed and no plugin to install.== Here is what is actually inside it and how to get the most out of it.
 
 ## Start with the three main controls
 
@@ -73,7 +73,7 @@ Click any district or palika to pull up its summary panel, census snapshot, and 
 
 ## The Data Catalog: shading all 77 districts
 
-One feature many first-time visitors miss is the **Data Catalog** inside the atlas. Instead of dropping pins, it shades Nepal's 7 provinces or 77 districts like a choropleth map using official multi-year tables.
+One feature many first-time visitors miss is the **Data Catalog** inside the atlas. Instead of dropping pins, it ==shades Nepal's 7 provinces or 77 districts like a choropleth map== using official multi-year tables.
 
 Right now the catalog organizes datasets into six folders:
 

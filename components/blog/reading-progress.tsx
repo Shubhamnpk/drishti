@@ -27,8 +27,11 @@ export function ReadingProgress() {
   }, [])
 
   return (
-    <div className="blog-progress-track" aria-hidden="true">
-      <div className="blog-progress-bar" style={{ width: `${progress}%` }} />
+    <div className="pointer-events-none fixed left-0 right-0 top-16 z-40 h-0.5 bg-transparent" aria-hidden="true">
+      <div
+        className="h-full bg-accent transition-[width] duration-75 ease-linear"
+        style={{ width: `${progress}%` }}
+      />
     </div>
   )
 }

@@ -21,7 +21,7 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { LineChart } from '@/components/charts'
-import { DataTable, useTableSort, type DataTableColumn } from '@/components/data-table'
+import { DataTable, SortableTh, useTableSort, type DataTableColumn } from '@/components/data-table'
 import { sortRows, type SortKind } from '@/lib/table-sort'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { formatFiscalYearLabel } from '@/lib/fiscal-year'
@@ -36,6 +36,7 @@ import type {
   NepseDisclosure,
   NepseDividendRecord,
   NepseFloorSheetSummary,
+  NepseFloorSheetTrade,
   NepseReport,
   NepseStock,
 } from '@/lib/types'
@@ -90,6 +91,29 @@ const PEER_SORT_ACCESSORS: Record<PeerSortKey, (stock: NepseStock) => string | n
   ltp: stock => stock.ltp,
   change: stock => stock.percentChange,
   turnover: stock => stock.turnover,
+}
+
+type FinSortKey = 'period' | 'eps' | 'pe' | 'profit' | 'qoq' | 'netWorth'
+type DivSortKey = 'fiscalYear' | 'bonus' | 'cash' | 'total' | 'announced'
+type FloorSortKey = 'time' | 'shares' | 'rate' | 'amount'
+
+const FIN_SORT_KINDS: Record<FinSortKey, SortKind> = { period: 'number', eps: 'number', pe: 'number', profit: 'number', qoq: 'number', netWorth: 'number' }
+const DIV_SORT_KINDS: Record<DivSortKey, SortKind> = { fiscalYear: 'text', bonus: 'number', cash: 'number', total: 'number', announced: 'text' }
+const FLOOR_SORT_KINDS: Record<FloorSortKey, SortKind> = { time: 'text', shares: 'number', rate: 'number', amount: 'number' }
+
+const DIV_SORT_ACCESSORS: Record<DivSortKey, (row: NepseDividendRecord) => string | number | null | undefined> = {
+  fiscalYear: row => row.fiscalYear,
+  bonus: row => row.bonus,
+  cash: row => row.cash,
+  total: row => row.total,
+  announced: row => row.announce,
+}
+
+const FLOOR_SORT_ACCESSORS: Record<FloorSortKey, (trade: NepseFloorSheetTrade) => string | number | null | undefined> = {
+  time: trade => trade.time,
+  shares: trade => trade.qty,
+  rate: trade => trade.rate,
+  amount: trade => trade.amount,
 }
 
 const SECTOR_LABELS: Record<string, string> = {
@@ -300,6 +324,9 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
   const [fullHistory, setFullHistory] = useState<NepsePricePoint[] | null>(null)
   const [maxLoading, setMaxLoading] = useState(false)
   const { sort: peerSort, toggleSort: togglePeerSort } = useTableSort<PeerSortKey>({ key: 'turnover', dir: -1 }, PEER_SORT_KINDS)
+  const { sort: finSort, toggleSort: toggleFinSort } = useTableSort<FinSortKey>({ key: 'period', dir: 0 }, FIN_SORT_KINDS)
+  const { sort: divSort, toggleSort: toggleDivSort } = useTableSort<DivSortKey>({ key: 'announced', dir: 0 }, DIV_SORT_KINDS)
+  const { sort: floorSort, toggleSort: toggleFloorSort } = useTableSort<FloorSortKey>({ key: 'amount', dir: 0 }, FLOOR_SORT_KINDS)
   const latest = history[history.length - 1] ?? null
   const price = stock.ltp > 0 ? stock.ltp : (latest?.close ?? 0)
   const previousClose = stock.open > 0 ? stock.open : (history.length > 1 ? history[history.length - 2].close : price)
@@ -364,6 +391,16 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
   const latestDividend = dividends[0] ?? null
   const fyGroups = [...groupReportsByFy(reports)].reverse()
   const sortedPeers = sortRows(peers, peerSort, PEER_SORT_ACCESSORS)
+  const finSortAccessors: Record<FinSortKey, (report: NepseReport) => string | number | null | undefined> = {
+    period: report => reportOrder(report),
+    eps: report => report.eps,
+    pe: report => report.pe,
+    profit: report => report.profit,
+    qoq: report => quarterChanges.get(report)?.percent ?? null,
+    netWorth: report => report.net_worth_per_share,
+  }
+  const sortedDividends = sortRows(dividends, divSort, DIV_SORT_ACCESSORS)
+  const sortedTrades = floorSheet ? sortRows(floorSheet.largest, floorSort, FLOOR_SORT_ACCESSORS) : []
   const peerColumns: DataTableColumn<NepseStock, PeerSortKey>[] = [
     {
       key: 'symbol', label: 'Symbol', align: 'left',
@@ -685,7 +722,7 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                 </div>
                 <div className="stock-fy-groups">
                   {fyGroups.map(group => {
-                    const rows = [...(group.annual ? [group.annual] : []), ...group.quarters]
+                    const rows = sortRows([...(group.annual ? [group.annual] : []), ...group.quarters], finSort, finSortAccessors)
                     return (
                       <details
                         key={group.fy}
@@ -716,7 +753,15 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                         <div style={{ overflowX: 'auto' }}>
                           <table className="stock-data-table">
                             <thead>
-                              <tr><th>Period</th><th>EPS</th><th>P/E</th><th>Profit</th><th>QoQ</th><th>Net worth</th><th>Source</th></tr>
+                              <tr>
+                                <SortableTh label="Period" column="period" sort={finSort} onSort={toggleFinSort} align="left" />
+                                <SortableTh label="EPS" column="eps" sort={finSort} onSort={toggleFinSort} />
+                                <SortableTh label="P/E" column="pe" sort={finSort} onSort={toggleFinSort} />
+                                <SortableTh label="Profit" column="profit" sort={finSort} onSort={toggleFinSort} />
+                                <SortableTh label="QoQ" column="qoq" sort={finSort} onSort={toggleFinSort} />
+                                <SortableTh label="Net worth" column="netWorth" sort={finSort} onSort={toggleFinSort} />
+                                <th scope="col">Source</th>
+                              </tr>
                             </thead>
                             <tbody>
                               {rows.map((report, index) => {
@@ -756,7 +801,7 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                   })}
                 </div>
                 <p className="muted" style={{ margin: '.35rem 0 0', fontSize: '.55rem', lineHeight: 1.45 }}>
-                  QoQ compares quarter-only profit with the previous quarter. NEPSE reports profit year to date, so Q4 is the full-year total. A PDF source opens the filing on NEPSE.
+                  QoQ compares quarter-only profit with the previous quarter. NEPSE reports profit year to date, so Q4 is the full-year total. A PDF source opens the filing on NEPSE. Click a column heading to sort.
                 </p>
               </>
             ) : (
@@ -777,10 +822,16 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                 <div style={{ overflowX: 'auto' }}>
                   <table className="stock-data-table">
                     <thead>
-                      <tr><th>Fiscal year</th><th>Bonus</th><th>Cash</th><th>Total</th><th>Announced</th></tr>
+                      <tr>
+                        <SortableTh label="Fiscal year" column="fiscalYear" sort={divSort} onSort={toggleDivSort} align="left" />
+                        <SortableTh label="Bonus" column="bonus" sort={divSort} onSort={toggleDivSort} />
+                        <SortableTh label="Cash" column="cash" sort={divSort} onSort={toggleDivSort} />
+                        <SortableTh label="Total" column="total" sort={divSort} onSort={toggleDivSort} />
+                        <SortableTh label="Announced" column="announced" sort={divSort} onSort={toggleDivSort} />
+                      </tr>
                     </thead>
                     <tbody>
-                      {dividends.map((row, index) => (
+                      {sortedDividends.map((row, index) => (
                         <tr key={`${row.fiscalYear}-${row.announce}-${index}`}>
                           <td>{row.fiscalYear || 'N/A'}</td>
                           <td>{pctText(row.bonus)}</td>
@@ -834,10 +885,15 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                 <div style={{ overflowX: 'auto' }}>
                   <table className="stock-data-table">
                     <thead>
-                      <tr><th>Time</th><th>Shares</th><th>Rate</th><th>Amount</th></tr>
+                      <tr>
+                        <SortableTh label="Time" column="time" sort={floorSort} onSort={toggleFloorSort} align="left" />
+                        <SortableTh label="Shares" column="shares" sort={floorSort} onSort={toggleFloorSort} />
+                        <SortableTh label="Rate" column="rate" sort={floorSort} onSort={toggleFloorSort} />
+                        <SortableTh label="Amount" column="amount" sort={floorSort} onSort={toggleFloorSort} />
+                      </tr>
                     </thead>
                     <tbody>
-                      {floorSheet.largest.map((trade, index) => (
+                      {sortedTrades.map((trade, index) => (
                         <tr key={`${trade.time}-${index}`}>
                           <td>{trade.time}</td>
                           <td>{formatNum(trade.qty)}</td>

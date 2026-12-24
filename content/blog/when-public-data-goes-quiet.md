@@ -27,7 +27,7 @@ When a public portal stops responding, the easiest thing for a web app to do is 
 
 That is also the fastest way to mislead a reader.
 
-A zero means "we checked and nothing was there." An outage means "we could not check." Those two statements are completely different, especially when someone is looking at disaster casualties, earthquake feeds, or a company's profit.
+==A zero means "we checked and nothing was there." An outage means "we could not check."== Those two statements are completely different, especially when someone is looking at disaster casualties, earthquake feeds, or a company's profit.
 
 ## What breaks in the real world
 

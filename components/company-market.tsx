@@ -5,6 +5,8 @@ import { TrendingUp, TrendingDown, ExternalLink, Activity, ChevronDown, LineChar
 import { LineChart } from '@/components/charts'
 import { StatusBadge } from '@/components/shared'
 import { FilingDocuments } from '@/components/filing-documents'
+import { SortableTh } from '@/components/data-table'
+import { nextSort, type SortState } from '@/lib/table-sort'
 import type { PickerDocument } from '@/components/document-picker-modal'
 import { documentName } from '@/lib/nepse-document'
 import {
@@ -413,6 +415,19 @@ function YearRow({ year, financials }: { year: FinancialYear; financials: Compan
     .filter(period => columns.some(column => periodTable.get(period)!.has(column.slot)))
     .sort((a, b) => quarterRank(b) - quarterRank(a))
   const [openPeriod, setOpenPeriod] = useState<string | null>(null)
+  const [periodSort, setPeriodSort] = useState<SortState<string>>({ key: 'period', dir: 0 })
+  const periodValue = (period: string) =>
+    periodSort.key === 'period'
+      ? quarterRank(period)
+      : parseMoney(periodTable.get(period)?.get(periodSort.key as FinancialSlot)?.value.value)
+  const sortedPeriods = periodSort.dir === 0 ? periods : [...periods].sort((a, b) => {
+    const av = periodValue(a)
+    const bv = periodValue(b)
+    if (av == null && bv == null) return 0
+    if (av == null) return 1
+    if (bv == null) return -1
+    return (av - bv) * periodSort.dir
+  })
   const filingsFor = (period: string) => year.filings.filter(filing => filing.quarter === period)
   const sourcesFor = (period: string) => {
     const seen = new Map<string, FinancialValue>()
@@ -463,17 +478,17 @@ function YearRow({ year, financials }: { year: FinancialYear; financials: Compan
         )}
         {columns.length > 0 && periods.length > 0 && (
           <div style={{ overflowX: 'auto', marginTop: '.6rem' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.7rem' }}>
+            <table className="quarter-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.7rem' }}>
               <thead>
                 <tr className="text-tertiary" style={{ textAlign: 'left', fontSize: '.6rem', letterSpacing: '.06em', textTransform: 'uppercase' }}>
-                  <th style={{ padding: '.4rem .55rem', fontWeight: 600 }}>Period</th>
+                  <SortableTh label="Period" column="period" sort={periodSort} onSort={key => setPeriodSort(current => nextSort(current, key, 'number'))} align="left" />
                   {columns.map(column => (
-                    <th key={column.slot} style={{ padding: '.4rem .55rem', fontWeight: 600, textAlign: 'right' }}>{column.label}</th>
+                    <SortableTh key={column.slot} label={column.label} column={column.slot} sort={periodSort} onSort={key => setPeriodSort(current => nextSort(current, key, 'number'))} />
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {periods.map(period => {
+                {sortedPeriods.map(period => {
                   const cells = periodTable.get(period)!
                   const filings = filingsFor(period)
                   const sources = sourcesFor(period)
@@ -544,7 +559,7 @@ function YearRow({ year, financials }: { year: FinancialYear; financials: Compan
               </tbody>
             </table>
             <p className="text-tertiary" style={{ margin: '.35rem 0 0', fontSize: '.57rem', lineHeight: 1.45 }}>
-              Click a quarter to see its source and filing. Where a change is shown, it compares that measure with the previous quarter. A figure marked * is reported year to date; its change uses the quarter-only amount, that total minus the previous quarter's running total.
+              Click a quarter to see its source and filing, or click a column heading to sort. Where a change is shown, it compares that measure with the previous quarter. A figure marked * is reported year to date; its change uses the quarter-only amount, that total minus the previous quarter's running total.
             </p>
           </div>
         )}

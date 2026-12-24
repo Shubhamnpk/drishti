@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Activity, ArrowDownRight, ArrowLeft, ArrowUpRight, Building2, ExternalLink, Landmark, MapPin, Phone, Star } from 'lucide-react'
+import { BrokerAvatar } from '@/components/broker-avatar'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { fmtIsoDate } from '@/lib/date-series'
 import type { NepseBroker, NepseBrokerActivity } from '@/lib/nepse'
@@ -83,35 +84,43 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
       </div>
 
       <div className="stock-hero panel">
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', flexWrap: 'wrap' }}>
-            <span className="stock-sector-pill">Broker #{broker.memberCode}</span>
-            {broker.membershipType && <span className="stock-meta-chip">{broker.membershipType}</span>}
-            {broker.isDealer && <span className="stock-meta-chip">Dealer</span>}
-            {broker.branchCount > 0 && <span className="stock-meta-chip">{broker.branchCount} {broker.branchCount === 1 ? 'branch' : 'branches'}</span>}
+        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+          <div className="relative shrink-0">
+            <BrokerAvatar broker={broker} className="h-12 w-12 rounded-2xl text-base sm:h-16 sm:w-16 sm:text-xl" />
+            <span className="absolute -bottom-1.5 -right-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-[.55rem] font-bold text-primary-foreground shadow-[0_0_0_2px_var(--bg-elevated)]">
+              #{broker.memberCode}
+            </span>
           </div>
 
-          <h1 style={{ margin: '.5rem 0 0', fontSize: 'clamp(1.6rem, 3.2vw, 2.3rem)', letterSpacing: '-.045em', lineHeight: 1.05 }}>{broker.memberName}</h1>
-          <p style={{ margin: '.25rem 0 0', color: 'var(--text-secondary)', fontSize: '.8rem' }}>
-            NEPSE member broker {broker.memberCode}
-            {broker.districts.length ? ` · ${broker.districts.join(', ')}` : ''}
-          </p>
-          <p className="muted" style={{ marginTop: '.32rem' }}>
-            Latest session {activity ? fmtDate(activity.date) : 'N/A'} · ranked #{rank.byTurnover30d} of {rank.of} active members by 30-day turnover
-          </p>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {broker.membershipType && <span className="stock-meta-chip">{broker.membershipType}</span>}
+              {broker.isDealer && <span className="stock-meta-chip">Dealer</span>}
+              {broker.branchCount > 0 && <span className="stock-meta-chip">{broker.branchCount} {broker.branchCount === 1 ? 'branch' : 'branches'}</span>}
+            </div>
 
-          <div className="stock-day-grid">
-            {[
-              { label: '30-day turnover', value: formatNpr(broker.turnover30d) },
-              { label: 'Session value (gross)', value: formatNpr(sessionTurnover) },
-              { label: 'Contracts today', value: activity ? formatNum(activity.contracts) : 'N/A' },
-              { label: 'Coverage', value: broker.districts.length ? `${broker.districts.length} ${broker.districts.length === 1 ? 'district' : 'districts'}` : 'N/A' },
-            ].map(item => (
-              <div key={item.label}>
-                <span>{item.label}</span>
-                <strong>{item.value}</strong>
-              </div>
-            ))}
+            <h1 style={{ margin: '.45rem 0 0', fontSize: 'clamp(1.5rem, 3vw, 2.2rem)', letterSpacing: '-.045em', lineHeight: 1.05 }}>{broker.memberName}</h1>
+            <p style={{ margin: '.25rem 0 0', color: 'var(--text-secondary)', fontSize: '.8rem' }}>
+              NEPSE member broker {broker.memberCode}
+              {broker.districts.length ? ` · ${broker.districts.join(', ')}` : ''}
+            </p>
+            <p className="muted" style={{ marginTop: '.32rem' }}>
+              Latest session {activity ? fmtDate(activity.date) : 'N/A'} · ranked #{rank.byTurnover30d} of {rank.of} active members by 30-day turnover
+            </p>
+
+            <div className="stock-day-grid">
+              {[
+                { label: '30-day turnover', value: formatNpr(broker.turnover30d) },
+                { label: 'Avg / session', value: formatNpr(broker.turnover30d / 30) },
+                { label: 'Session value (gross)', value: formatNpr(sessionTurnover) },
+                { label: 'Contracts today', value: activity ? formatNum(activity.contracts) : 'N/A' },
+              ].map(item => (
+                <div key={item.label}>
+                  <span>{item.label}</span>
+                  <strong>{item.value}</strong>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -191,20 +200,15 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
             <Building2 size={16} style={{ color: 'var(--text-tertiary)' }} />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.7rem', marginTop: '.75rem' }}>
-            {broker.imageUrl
-              ? <img src={broker.imageUrl} alt={`${broker.memberName} logo`} width={48} height={48} loading="lazy" style={{ borderRadius: 10, background: 'var(--bg-sunken)', objectFit: 'contain', padding: 4 }} />
-              : <span style={{ display: 'grid', placeItems: 'center', width: 48, height: 48, borderRadius: 10, background: 'var(--bg-sunken)', fontWeight: 750, color: 'var(--accent)' }}>{broker.memberName.slice(0, 2).toUpperCase()}</span>}
-            <div style={{ minWidth: 0 }}>
-              <strong style={{ display: 'block', fontSize: '.72rem' }}>{broker.memberName}</strong>
-              {broker.rating ? (
-                <span className="broker-rating" style={{ marginTop: '.15rem' }}>
-                  <Star size={11} aria-hidden />
-                  <strong>{broker.rating.averageRating.toFixed(2)}</strong>
-                  <span className="muted">from {broker.rating.totalRatings} ratings</span>
-                </span>
-              ) : <span className="muted" style={{ fontSize: '.58rem' }}>No member rating yet</span>}
-            </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
+            {broker.rating ? (
+              <span className="broker-rating">
+                <Star size={12} aria-hidden />
+                <strong>{broker.rating.averageRating.toFixed(2)}</strong>
+                <span className="text-tertiary">from {broker.rating.totalRatings} {broker.rating.totalRatings === 1 ? 'rating' : 'ratings'}</span>
+              </span>
+            ) : <span className="text-[.62rem] text-tertiary">No community rating yet</span>}
+            <span className="text-[.55rem] text-tertiary">ShareHub member feedback</span>
           </div>
 
           <div className="stock-snapshot">

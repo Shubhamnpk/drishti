@@ -1136,6 +1136,94 @@ export async function fetchNepseCompanyProfiles(): Promise<NepseCompanyProfile[]
 let finCache: Promise<NepseCompanyFinancial[]> | null = null
 let profileCache: Promise<NepseCompanyProfile[]> | null = null
 
+const REPORT_FIELDS = ['pe', 'eps', 'paid_up_capital', 'profit', 'revenue', 'net_worth_per_share'] as const
+
+function reportCompleteness(report: NepseReport): number {
+  return REPORT_FIELDS.filter(field => report[field] != null && Number.isFinite(report[field])).length
+}
+
+/** Newest document first key: submitted date, then the upload path itself. */
+function reportRecency(report: NepseReport): string {
+  let best = ''
+  for (const doc of report.documents ?? []) {
+    const key = `${doc.submitted_date ?? ''}|${doc.path}`
+    if (key > best) best = key
+  }
+  return best
+}
+
+function rankReports(reports: NepseReport[]): NepseReport[] {
+  return [...reports].sort((a, b) =>
+    reportCompleteness(b) - reportCompleteness(a) || reportRecency(b).localeCompare(reportRecency(a)))
+}
+
+/** Fill blank fields and union documents from a duplicate copy into the keeper. */
+function mergeReportInto(keeper: NepseReport, source: NepseReport): void {
+  for (const field of REPORT_FIELDS) {
+    if (keeper[field] == null && source[field] != null) keeper[field] = source[field]
+  }
+  keeper.fy_nepali ??= source.fy_nepali
+  if (source.documents?.length) {
+    const seen = new Set((keeper.documents ?? []).map(doc => doc.path))
+    keeper.documents = [...(keeper.documents ?? []), ...source.documents.filter(doc => !seen.has(doc.path))]
+  }
+}
+
+/**
+ * The mirror is append-only scrape output: companies re-upload the same filing
+ * (new timestamped PDF, sometimes re-parsed figures), and some copies land
+ * under the wrong fiscal year. Collapse both shapes to one report per period
+ * here so every consumer sees one row per quarter, with every copy's PDF kept.
+ * Cross-year clones carry identical EPS and profit to the paisa, which two
+ * real years apart essentially never do; the earliest fiscal year owns them.
+ */
+function dedupeReports(reports: NepseReport[]): NepseReport[] {
+  const dropped = new Set<NepseReport>()
+  const clones = new Map<string, NepseReport[]>()
+  for (const report of reports) {
+    if (report.eps == null || report.profit == null || report.profit === 0) continue
+    const key = `${report.type}|${report.quarter}|${report.eps}|${report.profit}`
+    const group = clones.get(key)
+    if (group) group.push(report)
+    else clones.set(key, [report])
+  }
+  for (const group of clones.values()) {
+    if (new Set(group.map(report => report.fy)).size < 2) continue
+    // Earliest fiscal year owns the clone; rankReports breaks ties within it.
+    const earliest = [...group].map(report => report.fy).sort()[0]
+    const owner = rankReports(group.filter(report => report.fy === earliest))[0]
+    for (const report of group) {
+      if (report === owner) continue
+      dropped.add(report)
+      mergeReportInto(owner, report)
+    }
+  }
+
+  const periods = new Map<string, NepseReport[]>()
+  for (const report of reports) {
+    if (dropped.has(report)) continue
+    const key = `${report.fy}|${report.quarter}|${report.type}`
+    const group = periods.get(key)
+    if (group) group.push(report)
+    else periods.set(key, [report])
+  }
+  const mergedByWinner = new Map<NepseReport, NepseReport>()
+  for (const group of periods.values()) {
+    if (group.length < 2) continue
+    const [winner, ...rest] = rankReports(group)
+    const merged: NepseReport = { ...winner, documents: winner.documents ? [...winner.documents] : undefined }
+    for (const copy of rest) mergeReportInto(merged, copy)
+    mergedByWinner.set(group[0], merged)
+    for (const copy of group.slice(1)) dropped.add(copy)
+  }
+  const out: NepseReport[] = []
+  for (const report of reports) {
+    if (dropped.has(report) && !mergedByWinner.has(report)) continue
+    out.push(mergedByWinner.get(report) ?? report)
+  }
+  return out
+}
+
 /** 307 symbols with quarterly + annual reports. 5.6MB file — module-cached
  *  so SPA navigation never re-downloads it. Shape: {symbol, reports[]}. */
 export async function fetchNepseCompanyFinancials(): Promise<NepseCompanyFinancial[]> {
@@ -1147,7 +1235,7 @@ export async function fetchNepseCompanyFinancials(): Promise<NepseCompanyFinanci
         .filter(r => r.symbol)
         .map(r => ({
           symbol: String(r.symbol ?? ''),
-          reports: (r.reports ?? []).map(q => ({
+          reports: dedupeReports((r.reports ?? []).map(q => ({
             type: String(q.type ?? ''),
             quarter: String(q.quarter ?? ''),
             fy: String(q.fy ?? ''),
@@ -1166,7 +1254,7 @@ export async function fetchNepseCompanyFinancials(): Promise<NepseCompanyFinanci
                   }))
                   .filter(doc => doc.path)
               : undefined,
-          })),
+          }))),
         })),
     )
   }

@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { BrokerAvatar } from '@/components/broker-avatar'
+import { cn } from '@/lib/utils'
 import { cutoffIsoDate, fmtIsoDate, fmtIsoShort, fmtIsoStamp } from '@/lib/date-series'
 import {
   Activity,
@@ -998,10 +1000,6 @@ export function MarketBoard({
           </div>
           <div className="mood-factors">
             <div>
-              <span>Advances / declines</span>
-              <strong><span className="positive">{advance}</span> / <span className="negative">{decline}</span></strong>
-            </div>
-            <div>
               <span>5-session move</span>
               <strong className={momentumPct >= 0 ? 'positive' : 'negative'}>{signed(momentumPct)}%</strong>
             </div>
@@ -1157,49 +1155,68 @@ function filteredRows(rows: Row[], sector: string, query: string): Row[] {
 }
 
 function BrokerPanel({ brokers }: { brokers: NepseBroker[] }) {
-  const [expanded, setExpanded] = useState(false)
-  const visible = expanded ? brokers : brokers.slice(0, 8)
+  const top = brokers.slice(0, 10)
+  const total30d = brokers.reduce((sum, broker) => sum + broker.turnover30d, 0)
+  const topTurnover = top[0]?.turnover30d ?? 0
+
   return (
     <div className="panel" style={{ padding: '1rem 1.1rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem' }}>
+      <div className="flex items-start justify-between gap-2">
         <div>
           <p className="eyebrow" style={{ marginBottom: '.1rem' }}>30-day turnover</p>
-          <h3 style={{ fontSize: '1rem' }}>Top brokers</h3>
+          <h3 className="text-base font-bold">Top brokers</h3>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '.55rem' }}>
-          <Link href="/market/floor-sheet" className="text-button" style={{ padding: 0, fontSize: '.56rem' }}>
-            Floor sheet
-          </Link>
-          <Link href="/market/brokers" className="text-button" style={{ padding: 0, fontSize: '.56rem' }}>
-            All brokers <ArrowUpRight size={11} />
-          </Link>
-        </div>
+        <Link href="/market/brokers" className="inline-flex items-center gap-0.5 pt-1 text-[.56rem] font-semibold text-primary hover:text-accent-hover">
+          All {brokers.length} <ArrowUpRight size={11} />
+        </Link>
       </div>
-      <div style={{ marginTop: '.45rem', maxHeight: expanded ? 'min(380px, 46vh)' : undefined, overflowY: expanded ? 'auto' : undefined }}>
-        {brokers.length === 0 && <span style={{ fontSize: '.66rem', color: 'var(--text-tertiary)' }}>Broker rankings are unavailable.</span>}
-        {visible.map((broker, index) => (
-          <Link
-            key={broker.memberCode}
-            href={`/market/brokers/${broker.memberCode}`}
-            title={`${broker.memberName} · ${broker.latestTurnover ? `${formatNpr(broker.latestTurnover)} in the latest session` : 'no session turnover'}`}
-            style={{ display: 'grid', gridTemplateColumns: '18px minmax(0, 1fr) auto', alignItems: 'center', gap: '.45rem', padding: '.42rem .3rem', borderTop: index === 0 ? 0 : '1px solid var(--border-light)', color: 'inherit', textDecoration: 'none' }}
-          >
-            <span style={{ fontSize: '.56rem', fontWeight: 700, color: 'var(--text-tertiary)' }}>{index + 1}</span>
-            <span style={{ minWidth: 0, fontSize: '.66rem', fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{broker.memberName}</span>
-            <strong style={{ fontSize: '.66rem', whiteSpace: 'nowrap' }}>{formatNpr(broker.turnover30d)}</strong>
-          </Link>
-        ))}
+
+      <div className="mt-2 grid">
+        {top.length === 0 && <span className="text-[.66rem] text-tertiary">Broker rankings are unavailable.</span>}
+        {top.map((broker, index) => {
+          const width = topTurnover > 0 ? Math.max(4, (broker.turnover30d / topTurnover) * 100) : 0
+          const share = total30d > 0 ? (broker.turnover30d / total30d) * 100 : 0
+          return (
+            <Link
+              key={broker.memberCode}
+              href={`/market/brokers/${broker.memberCode}`}
+              title={`${broker.memberName} · ${formatNpr(broker.turnover30d)} over 30 days · latest session ${formatNpr(broker.latestTurnover)}`}
+              className={cn(
+                'grid grid-cols-[18px_22px_minmax(0,1fr)_auto] items-center gap-1.5 rounded-md px-1 py-1.5 text-inherit no-underline transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none',
+                index > 0 && 'border-t border-border-light',
+              )}
+            >
+              <span className={cn(
+                'grid h-[18px] w-[18px] place-items-center rounded-full border text-[.52rem] font-bold tabular-nums',
+                index < 3 ? 'border-transparent bg-accent-light text-primary' : 'border-border-light bg-muted text-tertiary',
+              )}>
+                {index + 1}
+              </span>
+              <BrokerAvatar broker={broker} className="h-[22px] w-[22px] rounded-md text-[.5rem]" />
+              <span className="grid min-w-0 gap-0.5">
+                <span className="truncate text-[.64rem] font-semibold leading-tight">{broker.memberName}</span>
+                <span className="block h-[3px] overflow-hidden rounded-full bg-muted">
+                  <span className="block h-full rounded-full bg-primary/75" style={{ width: `${width}%` }} />
+                </span>
+              </span>
+              <span className="grid justify-items-end gap-px text-right tabular-nums">
+                <strong className="whitespace-nowrap text-[.63rem]">{formatNpr(broker.turnover30d)}</strong>
+                <small className="whitespace-nowrap text-[.49rem] text-tertiary">{share.toFixed(1)}% share</small>
+              </span>
+            </Link>
+          )
+        })}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem', marginTop: '.5rem' }}>
-        <p style={{ margin: '0 .3rem', fontSize: '.56rem', color: 'var(--text-tertiary)' }}>
-          {brokers.length > 8 ? (expanded ? `All ${brokers.length} active brokers` : `Top 8 of ${brokers.length} active brokers`) : 'Ranked by reported 30-day turnover.'}
-        </p>
-        {brokers.length > 8 && (
-          <button type="button" className="text-button" style={{ padding: 0, fontSize: '.58rem' }} onClick={() => setExpanded(value => !value)}>
-            {expanded ? 'Show top 8' : 'Expand'}
-          </button>
-        )}
-      </div>
+
+      <Link
+        href="/market/brokers"
+        className="mt-2 flex items-center justify-center gap-1 rounded-lg border border-border-light bg-muted px-2 py-1.5 text-[.6rem] font-bold text-primary no-underline transition-colors hover:border-primary/40 hover:bg-accent-light focus-visible:outline-none"
+      >
+        View all {brokers.length} brokers <ArrowUpRight size={11} />
+      </Link>
+      <p className="mt-2 text-[.54rem] leading-relaxed text-tertiary">
+        Top 10 of {brokers.length} active members · ranked by reported 30-day turnover. Open any broker for its latest session flow.
+      </p>
     </div>
   )
 }

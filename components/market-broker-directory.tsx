@@ -2,18 +2,23 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, Building2, Landmark, MapPin, Search, Star } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Building2, Crown, Landmark, MapPin, Search, Star } from 'lucide-react'
+import { BrokerAvatar } from '@/components/broker-avatar'
 import { DataTable, useTableSort, type DataTableColumn } from '@/components/data-table'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { sortRows, type SortKind } from '@/lib/table-sort'
+import { cn } from '@/lib/utils'
 import type { NepseBroker } from '@/lib/nepse'
 
-type SortKey = 'broker' | 'turnover30d' | 'session' | 'branches' | 'coverage' | 'rating'
+type SortKey = 'broker' | 'turnover30d' | 'session' | 'avg' | 'branches' | 'coverage' | 'rating'
+type Metric = '30d' | 'session'
+type Place = 1 | 2 | 3
 
 const SORT_KINDS: Record<SortKey, SortKind> = {
   broker: 'text',
   turnover30d: 'number',
   session: 'number',
+  avg: 'number',
   branches: 'number',
   coverage: 'text',
   rating: 'number',
@@ -23,21 +28,77 @@ const SORT_ACCESSORS: Record<SortKey, (broker: NepseBroker) => string | number |
   broker: broker => broker.memberName,
   turnover30d: broker => broker.turnover30d,
   session: broker => broker.latestTurnover,
+  avg: broker => broker.turnover30d / 30,
   branches: broker => broker.branchCount,
   coverage: broker => broker.districts.join(', '),
   rating: broker => broker.rating?.averageRating ?? null,
 }
 
+const PODIUM_STYLE: Record<Place, { card: string; rank: string; base: string }> = {
+  1: {
+    card: 'border-amber-400/45 bg-amber-300/10',
+    rank: 'bg-amber-600',
+    base: 'h-11 border-amber-400/40 bg-amber-300/20 text-amber-700 sm:h-16 dark:text-amber-300',
+  },
+  2: {
+    card: 'border-slate-400/35 bg-slate-300/10',
+    rank: 'bg-slate-500',
+    base: 'h-7 border-slate-400/35 bg-slate-300/20 text-slate-600 sm:h-11 dark:text-slate-300',
+  },
+  3: {
+    card: 'border-orange-400/35 bg-orange-300/10',
+    rank: 'bg-orange-700',
+    base: 'h-5 border-orange-400/35 bg-orange-300/20 text-orange-700 sm:h-8 dark:text-orange-300',
+  },
+}
+
+const METRIC_LABEL: Record<Metric, string> = {
+  '30d': '30-day turnover',
+  session: 'latest session turnover',
+}
+
+function metricValue(broker: NepseBroker, metric: Metric): number {
+  return metric === '30d' ? broker.turnover30d : broker.latestTurnover
+}
+
 export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
   const [query, setQuery] = useState('')
-  const { sort, toggleSort } = useTableSort<SortKey>({ key: 'turnover30d', dir: -1 }, SORT_KINDS)
+  const [metric, setMetric] = useState<Metric>('30d')
+  const { sort, setSort, toggleSort } = useTableSort<SortKey>({ key: 'turnover30d', dir: -1 }, SORT_KINDS)
 
   const total30d = brokers.reduce((sum, broker) => sum + broker.turnover30d, 0)
   const totalSession = brokers.reduce((sum, broker) => sum + broker.latestTurnover, 0)
+  const max30d = Math.max(1, ...brokers.map(broker => broker.turnover30d))
+  const maxSession = Math.max(1, ...brokers.map(broker => broker.latestTurnover))
   const branches = brokers.reduce((sum, broker) => sum + broker.branchCount, 0)
   const districts = new Set(brokers.flatMap(broker => broker.districts))
   const dealers = brokers.filter(broker => broker.isDealer).length
   const rated = brokers.filter(broker => broker.rating)
+
+  const ranked = useMemo(
+    () => [...brokers].sort((a, b) => metricValue(b, metric) - metricValue(a, metric)),
+    [brokers, metric],
+  )
+  const ranked30d = useMemo(
+    () => [...brokers].sort((a, b) => b.turnover30d - a.turnover30d),
+    [brokers],
+  )
+
+  const podiumItems = ranked.length >= 3
+    ? [{ broker: ranked[1], place: 2 as Place }, { broker: ranked[0], place: 1 as Place }, { broker: ranked[2], place: 3 as Place }]
+    : ranked.map((broker, index) => ({ broker, place: (index + 1) as Place }))
+  const podiumColumns = podiumItems.length >= 3 ? 'grid-cols-3' : podiumItems.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
+
+  const top5Sum = ranked30d.slice(0, 5).reduce((sum, broker) => sum + broker.turnover30d, 0)
+  const top10Sum = ranked30d.slice(0, 10).reduce((sum, broker) => sum + broker.turnover30d, 0)
+  const next5Sum = top10Sum - top5Sum
+  const restSum = Math.max(0, total30d - top10Sum)
+  const shareOfTotal = (value: number) => total30d > 0 ? (value / total30d) * 100 : 0
+
+  const selectMetric = (next: Metric) => {
+    setMetric(next)
+    setSort({ key: next === '30d' ? 'turnover30d' : 'session', dir: -1 })
+  }
 
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -56,9 +117,14 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
       label: 'Broker',
       align: 'left',
       render: broker => (
-        <Link href={`/market/brokers/${broker.memberCode}`} className="market-company-link" style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem' }}>
-          <strong style={{ color: 'var(--text)' }}>{broker.memberName}</strong>
-          <span className="stock-meta-chip">#{broker.memberCode}</span>
+        <Link href={`/market/brokers/${broker.memberCode}`} className="group inline-flex items-center gap-2 text-inherit no-underline">
+          <BrokerAvatar broker={broker} className="h-8 w-8 text-[.6rem]" />
+          <span className="grid min-w-0 text-left">
+            <strong className="text-[.68rem] transition-colors group-hover:text-primary">{broker.memberName}</strong>
+            <small className="text-[.54rem] text-tertiary">
+              #{broker.memberCode}{broker.isDealer ? ' · Dealer' : ''}{broker.rating ? ` · ★ ${broker.rating.averageRating.toFixed(1)}` : ''}
+            </small>
+          </span>
         </Link>
       ),
     },
@@ -66,19 +132,35 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
       key: 'turnover30d',
       label: '30-day turnover',
       render: broker => (
-        <span>
-          <strong>{formatNpr(broker.turnover30d)}</strong>
-          <span className="data-table-sub">{total30d > 0 ? `${(broker.turnover30d / total30d * 100).toFixed(1)}% of ranked` : ''}</span>
+        <span className="grid justify-items-end gap-1">
+          <strong className="text-[.68rem]">{formatNpr(broker.turnover30d)}</strong>
+          <span className="block h-1 w-[88px] overflow-hidden rounded-full bg-muted">
+            <span className="block h-full rounded-full bg-primary/75" style={{ width: `${Math.max(3, (broker.turnover30d / max30d) * 100)}%` }} />
+          </span>
+          <span className="text-[.53rem] text-tertiary">{total30d > 0 ? `${shareOfTotal(broker.turnover30d).toFixed(1)}% of reported` : ''}</span>
         </span>
       ),
     },
     {
       key: 'session',
-      label: 'Session (gross)',
+      label: 'Latest session',
       render: broker => (
-        <span>
-          {formatNpr(broker.latestTurnover)}
-          <span className="data-table-sub">{totalSession > 0 ? `${(broker.latestTurnover / totalSession * 100).toFixed(1)}% of gross` : ''}</span>
+        <span className="grid justify-items-end gap-1">
+          <strong className="text-[.68rem]">{formatNpr(broker.latestTurnover)}</strong>
+          <span className="block h-1 w-[88px] overflow-hidden rounded-full bg-muted">
+            <span className="block h-full rounded-full bg-primary/45" style={{ width: `${Math.max(3, (broker.latestTurnover / maxSession) * 100)}%` }} />
+          </span>
+          <span className="text-[.53rem] text-tertiary">{totalSession > 0 ? `${(broker.latestTurnover / totalSession * 100).toFixed(1)}% of gross` : ''}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'avg',
+      label: 'Avg / session',
+      render: broker => (
+        <span className="grid justify-items-end gap-0.5">
+          <strong className="text-[.68rem]">{formatNpr(broker.turnover30d / 30)}</strong>
+          <span className="text-[.53rem] text-tertiary">30d spread</span>
         </span>
       ),
     },
@@ -92,28 +174,30 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
       label: 'Coverage',
       align: 'left',
       render: broker => broker.districts.length
-        ? <span className="broker-districts">{broker.districts.join(', ')}</span>
-        : <span className="muted">Not listed</span>,
+        ? <span className="block max-w-[250px] truncate text-secondary">{broker.districts.join(', ')}</span>
+        : <span className="text-tertiary">Not listed</span>,
     },
     {
       key: 'rating',
       label: 'Rating',
       render: broker => broker.rating
         ? (
-          <span className="broker-rating">
-            <Star size={11} aria-hidden />
+          <span className="inline-flex items-center gap-1 text-[.6rem] tabular-nums">
+            <Star size={11} aria-hidden className="text-amber-500" />
             <strong>{broker.rating.averageRating.toFixed(1)}</strong>
-            <span className="muted">({broker.rating.totalRatings})</span>
+            <span className="text-tertiary">({broker.rating.totalRatings})</span>
           </span>
         )
-        : <span className="muted">N/A</span>,
+        : <span className="text-tertiary">N/A</span>,
     },
   ]
 
   return (
     <div className="content-wrap">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', margin: '1rem 0 .8rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
-        <Link href="/market" aria-label="Back to market" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', color: 'inherit', textDecoration: 'none' }}><ArrowLeft size={14} /> Market</Link>
+      <div className="mb-3 mt-4 flex items-center gap-2 text-[.68rem] text-tertiary">
+        <Link href="/market" aria-label="Back to market" className="inline-flex items-center gap-1 text-inherit no-underline hover:text-foreground">
+          <ArrowLeft size={14} /> Market
+        </Link>
         <span>/</span>
         <span>Brokers</span>
       </div>
@@ -139,6 +223,87 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
         </div>
       </section>
 
+      <section className="relative mb-3 overflow-hidden rounded-[var(--radius-lg)] border border-border-light bg-card px-4 py-4 shadow-sm sm:px-5">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--accent-light),transparent_68%)] opacity-70" />
+        <div className="relative flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Broker podium</p>
+            <h2 className="m-0 text-[1.05rem] font-bold tracking-tight">Leading members</h2>
+            <p className="mt-0.5 text-[.62rem] text-muted-foreground">
+              Top three by {METRIC_LABEL[metric]} · switch the metric to re-rank the podium
+            </p>
+          </div>
+          <div role="group" aria-label="Podium metric" className="inline-flex items-center gap-0.5 rounded-full border border-border-light bg-muted p-0.5">
+            {(['30d', 'session'] as Metric[]).map(value => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={metric === value}
+                onClick={() => selectMetric(value)}
+                className={cn(
+                  'rounded-full px-3 py-1 text-[.58rem] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                  metric === value ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {value === '30d' ? '30 days' : 'Latest session'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {podiumItems.length > 0 ? (
+          <div className={cn('relative mx-auto mt-4 grid max-w-[880px] items-end gap-1.5 sm:mt-5 sm:gap-4', podiumColumns)}>
+            {podiumItems.map(({ broker, place }) => {
+              const style = PODIUM_STYLE[place]
+              const meta = [
+                broker.districts.slice(0, 2).join(', '),
+                broker.branchCount ? `${broker.branchCount} ${broker.branchCount === 1 ? 'branch' : 'branches'}` : '',
+              ].filter(Boolean).join(' · ')
+              return (
+                <Link
+                  key={broker.memberCode}
+                  href={`/market/brokers/${broker.memberCode}`}
+                  className="group flex min-w-0 flex-col items-center text-inherit no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  title={`${broker.memberName} · ${formatNpr(metricValue(broker, metric))} ${METRIC_LABEL[metric]}`}
+                >
+                  <div className={cn(
+                    'flex w-full flex-col items-center rounded-2xl border px-1.5 py-3 text-center shadow-sm transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-md sm:px-3 sm:py-4',
+                    style.card,
+                  )}>
+                    <div className="relative">
+                      {place === 1 && <Crown size={14} aria-hidden className="absolute -left-2.5 -top-3 text-amber-500" />}
+                      <BrokerAvatar broker={broker} className="h-10 w-10 rounded-xl text-sm sm:h-14 sm:w-14 sm:text-base" />
+                      <span className={cn(
+                        'absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full text-[.55rem] font-extrabold text-white shadow-[0_0_0_2px_var(--bg-elevated)]',
+                        style.rank,
+                      )}>
+                        {place}
+                      </span>
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-[.66rem] font-bold leading-tight sm:text-[.72rem]">{broker.memberName}</p>
+                    <p className="mt-0.5 hidden max-w-full truncate text-[.53rem] text-tertiary sm:block">{meta || `Broker #${broker.memberCode}`}</p>
+                    <p className="mt-1.5 text-[.82rem] font-bold leading-none tracking-tight tabular-nums sm:text-[1.02rem]">{formatNpr(metricValue(broker, metric))}</p>
+                    <p className="mt-1 text-[.5rem] text-muted-foreground tabular-nums sm:text-[.55rem]">
+                      {metric === '30d'
+                        ? `Latest session ${formatNpr(broker.latestTurnover)}`
+                        : `30d ${formatNpr(broker.turnover30d)}`}
+                    </p>
+                  </div>
+                  <div className={cn(
+                    'mt-1.5 flex w-full items-start justify-center rounded-t-xl border border-b-0 pt-1.5 text-[.9rem] font-extrabold tabular-nums',
+                    style.base,
+                  )}>
+                    {place}
+                  </div>
+                </Link>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="relative mt-3 text-[.66rem] text-tertiary">Broker rankings are unavailable.</p>
+        )}
+      </section>
+
       <section className="panel" id="brokers">
         <div className="panel-head" style={{ flexWrap: 'wrap', gap: '.7rem' }}>
           <div>
@@ -146,14 +311,14 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
             <h2 style={{ margin: 0, fontSize: '1.05rem' }}>All active member brokers</h2>
             <p className="muted">Ranked by reported 30-day turnover. Open any broker for its latest session buy and sell flow.</p>
           </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '.4rem', border: '1px solid var(--border)', borderRadius: 8, padding: '.45rem .6rem', background: 'var(--bg)' }}>
-            <Search size={13} style={{ color: 'var(--text-tertiary)' }} />
+          <label className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5">
+            <Search size={13} className="text-tertiary" aria-hidden />
             <input
               value={query}
               onChange={event => setQuery(event.target.value)}
               placeholder="Name, code or district"
               aria-label="Search brokers"
-              style={{ width: 190, border: 0, outline: 0, background: 'transparent', fontSize: '.68rem' }}
+              className="w-[190px] border-0 bg-transparent text-[.68rem] outline-none"
             />
           </label>
         </div>
@@ -164,41 +329,60 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
           sort={sort}
           onSort={toggleSort}
           rowKey={broker => String(broker.memberCode)}
-          minWidth={980}
+          minWidth={1120}
           showIndex
           empty="No brokers match this search."
         />
 
-        <p className="muted" style={{ margin: '.65rem 0 0', fontSize: '.6rem' }}>
-          {rows.length} of {brokers.length} brokers · turnover is the mirror's reported 30-day figure. Session figures count the buy and sell sides separately, so they run roughly twice the market's one-sided turnover.
+        <p className="mt-2.5 text-[.6rem] text-tertiary">
+          {rows.length} of {brokers.length} brokers · turnover is the mirror's reported 30-day figure, and latest session covers the most recent trading day. Session figures count the buy and sell sides separately, so they run roughly twice the market's one-sided turnover.
         </p>
       </section>
 
       <div className="lower-grid" style={{ marginTop: '.75rem' }}>
         <section className="panel" style={{ padding: '1rem 1.1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', marginBottom: '.55rem' }}>
-            <Landmark size={15} style={{ color: 'var(--text-tertiary)' }} />
-            <h2 style={{ margin: 0, fontSize: '.95rem' }}>Concentration</h2>
+          <div className="mb-2.5 flex items-center gap-1.5">
+            <Landmark size={15} className="text-tertiary" aria-hidden />
+            <h2 className="m-0 text-[.95rem] font-bold">Concentration</h2>
           </div>
-          <div style={{ display: 'grid', gap: '.55rem', fontSize: '.68rem' }}>
+
+          <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            <span className="block h-full bg-primary" style={{ width: `${shareOfTotal(top5Sum)}%` }} />
+            <span className="block h-full border-l border-card bg-primary/45" style={{ width: `${shareOfTotal(next5Sum)}%` }} />
+            <span className="block h-full border-l border-card bg-border" style={{ width: `${shareOfTotal(restSum)}%` }} />
+          </div>
+          <div className="mb-2.5 mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[.55rem] text-tertiary">
+            <span className="inline-flex items-center gap-1"><i className="inline-block h-[7px] w-[7px] rounded-sm bg-primary" /> Top 5 {shareOfTotal(top5Sum).toFixed(1)}%</span>
+            <span className="inline-flex items-center gap-1"><i className="inline-block h-[7px] w-[7px] rounded-sm bg-primary/45" /> Next 5 {shareOfTotal(next5Sum).toFixed(1)}%</span>
+            <span className="inline-flex items-center gap-1"><i className="inline-block h-[7px] w-[7px] rounded-sm bg-border" /> Others {shareOfTotal(restSum).toFixed(1)}%</span>
+          </div>
+
+          <div className="grid gap-2.5 text-[.68rem]">
             {[
-              { label: 'Top 5 share of 30-day turnover', value: total30d ? `${(brokers.slice(0, 5).reduce((sum, broker) => sum + broker.turnover30d, 0) / total30d * 100).toFixed(1)}%` : 'N/A' },
-              { label: 'Top 10 share of 30-day turnover', value: total30d ? `${(brokers.slice(0, 10).reduce((sum, broker) => sum + broker.turnover30d, 0) / total30d * 100).toFixed(1)}%` : 'N/A' },
+              { label: 'Top 5 share of 30-day turnover', value: total30d ? `${shareOfTotal(top5Sum).toFixed(1)}%` : 'N/A' },
+              { label: 'Top 10 share of 30-day turnover', value: total30d ? `${shareOfTotal(top10Sum).toFixed(1)}%` : 'N/A' },
               { label: 'Average 30-day turnover', value: brokers.length ? formatNpr(total30d / brokers.length) : 'N/A' },
-              { label: 'Busiest member', value: brokers[0]?.memberName ?? 'N/A' },
             ].map(item => (
-              <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', gap: '.75rem' }}>
-                <span className="muted">{item.label}</span>
-                <strong style={{ textAlign: 'right' }}>{item.value}</strong>
+              <div key={item.label} className="flex items-baseline justify-between gap-3">
+                <span className="text-muted-foreground">{item.label}</span>
+                <strong className="text-right tabular-nums">{item.value}</strong>
               </div>
             ))}
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-muted-foreground">Busiest member</span>
+              {ranked30d[0] ? (
+                <Link href={`/market/brokers/${ranked30d[0].memberCode}`} className="inline-flex items-center gap-1 text-right font-bold text-primary no-underline hover:underline">
+                  {ranked30d[0].memberName} <ArrowUpRight size={11} />
+                </Link>
+              ) : <strong>N/A</strong>}
+            </div>
           </div>
         </section>
 
         <section className="panel" style={{ padding: '1rem 1.1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', marginBottom: '.55rem' }}>
-            <MapPin size={15} style={{ color: 'var(--text-tertiary)' }} />
-            <h2 style={{ margin: 0, fontSize: '.95rem' }}>Where members are based</h2>
+          <div className="mb-2.5 flex items-center gap-1.5">
+            <MapPin size={15} className="text-tertiary" aria-hidden />
+            <h2 className="m-0 text-[.95rem] font-bold">Where members are based</h2>
           </div>
           <div style={{ display: 'grid', gap: '.4rem', fontSize: '.66rem' }}>
             {[...districts]
@@ -213,7 +397,7 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
                 </div>
               ))}
           </div>
-          <p className="muted" style={{ margin: '.55rem 0 0', fontSize: '.58rem' }}>
+          <p className="mt-2 text-[.58rem] text-tertiary">
             A member can operate in more than one district, so counts overlap.
           </p>
         </section>
@@ -225,30 +409,30 @@ export function MarketBrokerDirectory({ brokers }: { brokers: NepseBroker[] }) {
             <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Going deeper</p>
             <h3>Browse by sector and security</h3>
           </div>
-          <Building2 size={16} style={{ color: 'var(--text-tertiary)' }} />
+          <Building2 size={16} className="text-tertiary" aria-hidden />
         </div>
         <div className="grid-auto" style={{ marginTop: '.7rem' }}>
           {[
             { href: '/market', title: 'Market board', text: 'Every listed security, the heatmap and the day\u2019s movers' },
+            { href: '/market/floor-sheet', title: 'Floor sheet', text: 'Every matched contract with broker, rate and value filters' },
             { href: '/market/sector/Hydro%20Power', title: 'Hydropower sector', text: 'Constituents, breadth and turnover for the largest group' },
-            { href: '/market/sector/Commercial%20Banks', title: 'Commercial banks', text: 'The bank constituents that move the index most' },
           ].map(item => (
             <Link
               key={item.href}
               href={item.href}
-              style={{ display: 'block', padding: '.7rem .8rem', borderRadius: 10, background: 'var(--bg-sunken)', color: 'inherit', textDecoration: 'none' }}
+              className="block rounded-[10px] bg-muted px-3 py-2.5 text-inherit no-underline transition-colors hover:bg-accent-light"
             >
-              <strong style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.4rem', fontSize: '.7rem' }}>
+              <strong className="flex items-center justify-between gap-1.5 text-[.7rem]">
                 {item.title} <ArrowUpRight size={12} />
               </strong>
-              <span style={{ display: 'block', marginTop: '.2rem', color: 'var(--text-secondary)', fontSize: '.6rem', lineHeight: 1.5 }}>{item.text}</span>
+              <span className="mt-0.5 block text-[.6rem] leading-relaxed text-secondary">{item.text}</span>
             </Link>
           ))}
         </div>
       </div>
 
-      <p className="muted" style={{ margin: '.8rem 0 0', fontSize: '.6rem', lineHeight: 1.6 }}>
-        Source: YONepse mirror of NEPSE and ShareHub member profiles, refreshed hourly. Turnover figures are reported by the mirror and may lag the official close. Informational only, not investment advice.
+      <p className="mt-3 text-[.6rem] leading-relaxed text-tertiary">
+        Source: YONepse mirror of NEPSE and ShareHub member profiles, refreshed hourly. 30-day turnover and latest session figures are reported by the mirror and may lag the official close. Informational only, not investment advice.
       </p>
     </div>
   )

@@ -29,13 +29,24 @@ export function ShareButton({ title, url }: { title: string; url: string }) {
   }
 
   return (
-    <div className="blog-share-group">
-      <button type="button" className="blog-share-btn" onClick={copyLink} aria-label="Copy article link">
-        {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+    <div className="inline-flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={copyLink}
+        aria-label="Copy article link"
+        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-secondary transition-colors hover:border-accent hover:text-accent"
+      >
+        {copied ? <Check className="size-3.5 text-accent" aria-hidden="true" /> : <Link2 className="size-3.5" aria-hidden="true" />}
         <span>{copied ? 'Link copied' : 'Copy link'}</span>
       </button>
-      <button type="button" className="blog-share-btn icon-only" onClick={nativeShare} aria-label="Share article" title="Share">
-        <Share2 size={14} aria-hidden="true" />
+      <button
+        type="button"
+        onClick={nativeShare}
+        aria-label="Share article"
+        title="Share"
+        className="inline-flex items-center justify-center rounded-full border border-border bg-bg-elevated p-1.5 text-text-secondary transition-colors hover:border-accent hover:text-accent"
+      >
+        <Share2 className="size-3.5" aria-hidden="true" />
       </button>
     </div>
   )

@@ -27,7 +27,7 @@ If you have ever tried to look up a basic public fact about Nepal, you know how 
 
 Drishti exists because we got tired of doing that dance.
 
-It is a free, open-source website that gathers Nepal's public records into one place and keeps the link back to the original source right next to the number. No login wall, no ads, no subscription tier. The code sits on GitHub under an MIT licence.
+It is a free, open-source website that ==gathers Nepal's public records into one place and keeps the link back to the original source right next to the number.== No login wall, no ads, no subscription tier. The code sits on GitHub under an MIT licence.
 
 ## Who actually uses it
 
@@ -58,7 +58,7 @@ On the server side, Next.js fetches those sources on different schedules dependi
 | Tenders & procurement | e-GP (bolpatra.gov.np) & OCDS archive | Once a day |
 | Census & elected reps | NSO Census 2021, DataNepal & ECN snapshots | Static / on revision |
 
-When an upstream portal is slow or goes down, the page does not quietly fill in a fake zero. It says the feed is unavailable and moves on. That sounds like a small detail until you have seen a dashboard report "0 earthquakes" or "0 NPR revenue" because a server timed out.
+When an upstream portal is slow or goes down, ==the page does not quietly fill in a fake zero.== It says the feed is unavailable and moves on. That sounds like a small detail until you have seen a dashboard report "0 earthquakes" or "0 NPR revenue" because a server timed out.
 
 ## What you can open right now
 

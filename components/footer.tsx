@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { ArrowUp, ArrowUpRight, Bug, Tag } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { AppDownloadButton } from '@/components/app-download-button'
+import { AccessibilityFooterButton } from '@/components/accessibility'
 import { companies, projects, sources } from '@/lib/data'
 import { APP_VERSION } from '@/lib/site'
 
@@ -140,6 +141,7 @@ export function Footer() {
             <Link href="/releases" className="footer-version" aria-label={`Drishti version ${APP_VERSION}; open release notes`}>
               <Tag size={11} /> v{APP_VERSION}
             </Link>
+            <AccessibilityFooterButton />
             <button
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className="inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer text-[0.68rem] font-bold text-accent p-0 hover:underline"

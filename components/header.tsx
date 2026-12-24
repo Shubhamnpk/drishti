@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '@/components/theme-provider'
+import { AccessibilityHeaderButton, AccessibilityWideButton } from '@/components/accessibility'
 import { Logo } from '@/components/logo'
 
 type NavItem = { href: string; label: string; desc: string; icon: React.ComponentType<{ size?: number }> }
@@ -280,6 +281,8 @@ export function Header() {
             <Search size={17} />
           </Link>
 
+          <AccessibilityHeaderButton />
+
           <button className="theme-toggle" onClick={toggle} aria-label="Toggle theme" title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
@@ -356,6 +359,7 @@ export function Header() {
             </nav>
 
             <div className="mobile-drawer-foot">
+              <AccessibilityWideButton onDone={() => setMobileNav(false)} />
               <button className="theme-toggle wide" onClick={toggle}>
                 {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
                 <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>

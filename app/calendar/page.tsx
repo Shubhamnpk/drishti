@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, CalendarDays, Heart } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Heart } from 'lucide-react'
 import NepaliDate from 'nepali-date-converter'
 import {
   bsToday, bsMonthGrid, bsMonthAdRange, nextFiscalMilestones,
@@ -276,6 +276,9 @@ export default function CalendarPage() {
 
   return (
     <div className="content-wrap">
+      <p style={{ margin: '0 0 .5rem' }}>
+        <Link href="/" className="text-button"><ArrowLeft size={14} /> Back home</Link>
+      </p>
       <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)', fontWeight: 500, letterSpacing: '-.04em', margin: '0 0 .75rem', lineHeight: 1.05 }}>
         Nepal public calendar
       </h1>
@@ -558,17 +561,6 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      <div style={{ padding: '.9rem 1.1rem', background: 'var(--bg-elevated)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '.6rem', boxShadow: 'var(--shadow-sm)' }}>
-        <CalendarDays size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-        <p style={{ margin: 0, fontSize: '.62rem', color: 'var(--text-secondary)' }}>
-          <strong style={{ fontSize: '.74rem', color: 'var(--text)' }}>Market rhythm, not market advice.</strong><br />
-          NEPSE trades Monday–Friday 11:00–15:00 NPT · Sat–Sun weekend · Holidays: MOHA Rajpatra notice via @lacspace/nepal-holidays (covers BS 2083)
-        </p>
-      </div>
-
-      <p style={{ marginTop: '.75rem' }}>
-        <Link href="/" className="text-button"><ArrowLeft size={14} /> Back home</Link>
-      </p>
     </div>
   )
 }
