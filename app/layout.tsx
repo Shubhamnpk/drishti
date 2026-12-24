@@ -7,7 +7,7 @@ import { Footer } from '@/components/footer'
 import { WebsiteStructuredData } from '@/components/website-structured-data'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { OG_IMAGE } from '@/lib/seo'
-import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { STN, SITE_URL } from '@/lib/site'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
@@ -15,15 +15,15 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} · Nepal Public Data & Accountability`,
-    template: `%s | ${SITE_NAME}`,
+    default: `${STN} · Nepal Public Data & Accountability`,
+    template: `%s | ${STN}`,
   },
   description: 'Explore Nepal public data in one place: government company finances, infrastructure progress, NEPSE, procurement, weather, disasters and official source records.',
-  applicationName: SITE_NAME,
+  applicationName: STN,
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
-    title: SITE_NAME,
+    title: STN,
     statusBarStyle: 'black-translucent',
   },
   other: {
@@ -40,10 +40,10 @@ export const metadata: Metadata = {
     type: 'website',
     url: SITE_URL,
     locale: 'en_NP',
-    siteName: SITE_NAME,
+    siteName: STN,
     title: {
-      default: `${SITE_NAME} · Nepal Public Data & Accountability`,
-      template: `%s | ${SITE_NAME}`,
+      default: `${STN} · Nepal Public Data & Accountability`,
+      template: `%s | ${STN}`,
     },
     description: 'Explore Nepal public data, government company finances, infrastructure progress, markets and live environment feeds.',
     images: [OG_IMAGE],
@@ -51,8 +51,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: {
-      default: `${SITE_NAME} · Nepal Public Data & Accountability`,
-      template: `%s | ${SITE_NAME}`,
+      default: `${STN} · Nepal Public Data & Accountability`,
+      template: `%s | ${STN}`,
     },
     description: 'Explore Nepal public data, government company finances, infrastructure progress, markets and live environment feeds.',
     images: [OG_IMAGE.url],

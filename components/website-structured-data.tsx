@@ -1,10 +1,10 @@
-import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { STN, SITE_URL } from '@/lib/site'
 
 const websiteData = {
   '@type': 'WebSite',
   '@id': `${SITE_URL}/#website`,
   url: `${SITE_URL}/`,
-  name: SITE_NAME,
+  name: STN,
   alternateName: 'Drishti Nepal',
   description: 'Open public data and civic intelligence for Nepal.',
   inLanguage: 'en',
@@ -14,12 +14,12 @@ const websiteData = {
 const organizationData = {
   '@type': 'Organization',
   '@id': `${SITE_URL}/#organization`,
-  name: SITE_NAME,
+  name: STN,
   url: `${SITE_URL}/`,
   logo: {
     '@type': 'ImageObject',
     url: `${SITE_URL}/icon-512.png`,
-    caption: `${SITE_NAME} logo`,
+    caption: `${STN} logo`,
   },
   description:
     'Drishti is an open public data and civic intelligence platform that brings Nepal government records, infrastructure, market and environment data into one place, with every figure traced back to its source.',

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { DISTRICTS, LOCAL_UNITS } from '@/lib/geo-constants'
 import { pageMetadata } from '@/lib/seo'
-import { SITE_NAME } from '@/lib/site'
+import { STN } from '@/lib/site'
 
 export function generateStaticParams() {
   return LOCAL_UNITS.flatMap((unit) => {
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ district:
     // The page beneath this layout is a client component, so the root title
     // template ("%s | Drishti") never reaches it and all 753 palika tabs showed
     // an unbranded title. Set it absolutely instead.
-    title: { absolute: `${palika.name}, ${district.name} District | ${SITE_NAME}` },
+    title: { absolute: `${palika.name}, ${district.name} District | ${STN}` },
   }
 }
 

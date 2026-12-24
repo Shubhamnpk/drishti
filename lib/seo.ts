@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
-import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { STN, SITE_URL } from '@/lib/site'
 
 /** Brand mark used whenever a page has no share-specific image. */
 export const OG_IMAGE = {
   url: '/icon-512.png',
   width: 512,
   height: 512,
-  alt: `${SITE_NAME} logo`,
+  alt: `${STN} logo`,
 }
 
 type PageMetadataInput = {
@@ -56,7 +56,7 @@ export function pageMetadata({ title, description, path, noindex = false, image,
     openGraph: {
       type: 'website',
       url,
-      siteName: SITE_NAME,
+      siteName: STN,
       locale: 'en_NP',
       // The root layout's openGraph.title template appends " | Drishti", so
       // pass the plain title here and let Next apply the brand once.

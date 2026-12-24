@@ -7,6 +7,7 @@ import { fetchBills } from '@/lib/parliament'
 import { resolveCompanyFinancials } from '@/lib/financials'
 import { SITE_URL } from '@/lib/site'
 import { PARTY_GROUPS } from '@/lib/leadership'
+import { getAllPosts } from '@/lib/blog'
 
 /** Live feeds move, so the sitemap is refreshed a few times a day. */
 export const revalidate = 21600
@@ -52,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/', 1, 'daily'],
     ['/market', 0.8, 'daily'],
     ['/news', 0.8, 'daily'],
+    ['/blog', 0.7, 'weekly'],
     ['/nepal', 0.8, 'daily'],
     ['/bills', 0.8, 'daily'],
     ['/environment', 0.8, 'daily'],
@@ -165,5 +167,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ? billsFeed.value.map(bill => entry(`/bills/${bill.id}`, 0.6, 'daily', parseRecordDate(bill.registeredDate)))
       : []
 
-  return [...core, ...places, ...entities, ...market, ...brokers, ...funds, ...bills]
+  const blogPosts = getAllPosts().map(post =>
+    entry(`/blog/${post.slug}`, 0.6, 'monthly', parseRecordDate(post.updated ?? post.date)),
+  )
+
+  return [...core, ...blogPosts, ...places, ...entities, ...market, ...brokers, ...funds, ...bills]
 }

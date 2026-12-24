@@ -3,7 +3,7 @@
 import {
   ChevronDown, Menu, Search, Sun, Moon, X, ArrowRight, TrendingUp, Building2,
   BarChart3, Map, MapPin, Construction, FileText, CloudSun, AlertTriangle,
-  Calendar, Flag, Home, Info, Network, Newspaper, ScrollText, Vote,
+  Calendar, Flag, Home, Info, Network, Newspaper, ScrollText, Vote, BookOpen,
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -234,6 +234,10 @@ export function Header() {
             News
           </Link>
 
+          <Link href="/blog" className={isActive('/blog') ? 'nav-link active' : 'nav-link'} aria-current={isActive('/blog') ? 'page' : undefined} onClick={() => { setOpenMenu(null); setMobileNav(false) }}>
+            Blog
+          </Link>
+
           <Link
             href="/about"
             className={isActive('/about') ? 'nav-link active' : 'nav-link'}
@@ -342,6 +346,9 @@ export function Header() {
               ))}
               <Link href="/news" className={isActive('/news') ? 'active' : ''} onClick={() => setMobileNav(false)}>
                 <Newspaper size={17} /><span>News</span>
+              </Link>
+              <Link href="/blog" className={isActive('/blog') ? 'active' : ''} onClick={() => setMobileNav(false)}>
+                <BookOpen size={17} /><span>Blog</span>
               </Link>
               <Link href="/about" className={isActive('/about') ? 'active' : ''} onClick={() => setMobileNav(false)}>
                 <Info size={17} /><span>About</span>

@@ -1434,7 +1434,7 @@ export function NationalMap() {
     const folder = DATA_FOLDERS.find(f => f.id === folderId)
     return dataYearByFolder[folderId] ?? folder?.years.at(-1) ?? ''
   }
-  const [dataFolderOpen, setDataFolderOpen] = useState<Record<string, boolean>>({ census: true })
+  const [dataFolderOpen, setDataFolderOpen] = useState<Record<string, boolean>>({ 'women-safety': true })
   const [roadBlocks, setRoadBlocks] = useState<BipadRoadBlock[]>([])
   const [roadSel, setRoadSel] = useState<BipadRoadBlock | null>(null)
   const [highwaySel, setHighwaySel] = useState<{ ref: string; name?: string } | null>(null)
@@ -2537,18 +2537,26 @@ export function NationalMap() {
    *  Clicking the active metric again turns the shade off. NSO files are
    *  imported on first pick; wait for that before shading. */
   const dataPickSeq = useRef(0)
+  const clearDataMetric = () => {
+    dataPickSeq.current += 1
+    setDataMetricId(null)
+    setYearMenuOpen(false)
+    setDataFolderOpen({ 'women-safety': true })
+  }
   const pickDataMetric = (id: string) => {
     setYearMenuOpen(false)
     if (dataMetricId === id) {
-      dataPickSeq.current += 1
-      setDataMetricId(null)
+      clearDataMetric()
       return
     }
     const metric = DATA_FOLDERS.flatMap(f => f.metrics).find(m => m.id === id)
     if (!metric) return
-    if (metric.years?.length) {
-      const folder = DATA_FOLDERS.find(f => f.metrics.includes(metric))
-      if (folder) {
+    const folder = DATA_FOLDERS.find(f => f.metrics.includes(metric))
+    if (folder) {
+      // Lift the active category to the top and show only its open folder next
+      // time the drawer opens, so the current shade is the first thing seen.
+      setDataFolderOpen({ [folder.id]: true })
+      if (metric.years?.length) {
         const current = dataYearByFolder[folder.id] ?? folder.years.at(-1) ?? ''
         if (!metric.years.includes(current)) {
           const fallback = metric.years.at(-1) ?? current
@@ -2930,9 +2938,10 @@ export function NationalMap() {
           )}
           {provinceGeo && (
             <GeoJSON
-              key={`provinces-${province ?? 'all'}-${washOn}`}
+              key={`provinces-${province ?? 'all'}-${washOn}-${dataMetric ? 'data' : 'plain'}`}
               pane="shapes"
               data={provinceGeo as any}
+              interactive={!dataMetric}
               style={(f: any) => {
                 const id: number | undefined = f?.properties?.id
                 const isActive = province != null && id != null && PROVINCE_ID_TO_NAME[id] === province
@@ -2949,9 +2958,10 @@ export function NationalMap() {
           )}
           {province && districtFeatures.features.length > 0 && (
             <GeoJSON
-              key={`districts-${province}-${washOn}`}
+              key={`districts-${province}-${washOn}-${dataMetric ? dataMetric.id : 'plain'}`}
               pane="borders"
               data={districtFeatures as any}
+              interactive={!dataMetric}
               style={(f: any) => districtStyle(f, district)}
               onEachFeature={makeDistrictEach(pickDistrict, washOn) as any}
             />
@@ -2982,8 +2992,16 @@ export function NationalMap() {
                   ? (f?.properties?.id != null ? PROVINCE_ID_TO_NAME[f.properties.id] : '')
                   : (f?.properties?._district ?? '')
                 const v = name ? dataMetric.valueFor(name, dataMetricYear) : null
-                l.bindTooltip(`${name} · ${dataMetric.label}${dataFolder && dataFolder.years.length > 1 ? ` (${dataMetricYear})` : ''}: ${v != null ? dataMetric.format(v) : 'not published'}`, { sticky: true, direction: 'top' })
-                l.on('click', () => { if (dataMetric.level === 'province') selectProvince(name); else pickDistrict(name) })
+                l.bindTooltip(`${name} · ${dataMetric.label}${dataFolder && dataFolder.years.length > 1 ? ` (${dataFolder.fy ? 'FY ' : ''}${dataMetricYear})` : ''}: ${v != null ? dataMetric.format(v) : 'not published'}`, { sticky: true, direction: 'top' })
+                l.on('click', () => {
+                  if (dataMetric.level === 'province') {
+                    selectProvince(name)
+                    return
+                  }
+                  const picked = districtsRef.current.find(item => item.name === name)
+                  if (picked) selectProvince(picked.province)
+                  pickDistrict(name)
+                })
               }}
             />
           )}
@@ -3644,10 +3662,15 @@ export function NationalMap() {
               alignItems: 'center',
               gap: 5,
             }}
-            title={dataMetric ? `Data · shading: ${dataMetric.label}` : 'Data maps: census, police and wellbeing'}
+            title={dataMetric ? `Data maps · shading: ${dataMetric.label}` : 'Data maps: census, economy, agriculture and safety'}
           >
             <SlidersHorizontal size={14} className={isInspectorOpen ? 'text-accent' : 'text-secondary'} />
-            <span>Data{dataMetric ? ' · on' : ''}</span>
+            {dataMetric ? (
+              <>
+                <span className="atlas-data-topbar-short">Data · on</span>
+                <span className="atlas-data-topbar-long">Data · {dataMetric.label}</span>
+              </>
+            ) : 'Data'}
           </button>
 
           {/* Active data year, outside the drawer: flip years without reopening Data */}
@@ -3656,10 +3679,10 @@ export function NationalMap() {
               <button type="button" onClick={() => setYearMenuOpen(o => !o)}
                 className="atlas-topbar-pill text-accent"
                 aria-expanded={yearMenuOpen} aria-haspopup="menu"
-                aria-label={`Data year ${dataFolder.id.startsWith('police') ? `FY ${dataMetricYear}` : dataMetricYear}, click to change year`}
-                title={`Data year: ${dataFolder.title} ${dataFolder.id.startsWith('police') ? `FY ${dataMetricYear}` : dataMetricYear}`}
+                aria-label={`Data year ${dataFolder.fy ? `FY ${dataMetricYear}` : dataMetricYear}, click to change year`}
+                title={`Data year: ${dataFolder.title} ${dataFolder.fy ? `FY ${dataMetricYear}` : dataMetricYear}`}
                 style={{ fontSize: '.68rem', fontWeight: 800, cursor: 'pointer', border: '1.5px solid var(--accent)', height: 34, padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--bg-elevated)' }}>
-                {dataFolder.id.startsWith('police') ? `FY ${dataMetricYear}` : dataMetricYear}
+                {dataFolder.fy ? `FY ${dataMetricYear}` : dataMetricYear}
                 <ChevronDown size={12} style={{ transform: yearMenuOpen ? 'rotate(180deg)' : undefined, transition: 'transform .15s ease' }} />
               </button>
               {yearMenuOpen && (
@@ -3675,7 +3698,7 @@ export function NationalMap() {
                         onClick={() => { setDataYearByFolder(cur => ({ ...cur, [dataFolder.id]: y })); setYearMenuOpen(false) }}
                         style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '.42rem .5rem', borderRadius: 8, border: 'none', background: activeYear ? 'var(--bg-sunken)' : 'transparent', cursor: 'pointer', textAlign: 'left', fontSize: '.7rem', fontWeight: activeYear ? 800 : 600, color: 'var(--text)' }}>
                         <span style={{ width: 14, flexShrink: 0 }}>{activeYear && <Check size={13} className="text-accent" />}</span>
-                        {dataFolder.id.startsWith('police') ? `FY ${y}` : y}
+                        {dataFolder.fy ? `FY ${y}` : y}
                       </button>
                     )
                   })}
@@ -4800,7 +4823,7 @@ export function NationalMap() {
             // Active heat wash scale on the same row as the distance scale
             // bar, with true current lo/hi and a direction hint.
             const wash = dataMetric && dataRange
-              ? { label: `${dataMetric.label}${dataFolder && dataFolder.years.length > 1 ? ` · FY ${dataMetricYear}` : ''}`, grad: DATA_GRADIENTS[dataMetric.polarity], lo: dataMetric.format(dataRange.lo), hi: dataMetric.format(dataRange.hi), hint: dataMetric.polarity === 'good' ? 'higher is better' : dataMetric.polarity === 'bad' ? 'lower is better' : '', title: 'Snapshot statistic shaded from the Data drawer' }
+              ? { label: `${dataMetric.label}${dataFolder && dataFolder.years.length > 1 ? ` · ${dataFolder.fy ? 'FY ' : ''}${dataMetricYear}` : ''}`, grad: DATA_GRADIENTS[dataMetric.polarity], lo: dataMetric.format(dataRange.lo), hi: dataMetric.format(dataRange.hi), hint: dataMetric.polarity === 'good' ? 'higher is better' : dataMetric.polarity === 'bad' ? 'lower is better' : '', title: 'Snapshot statistic shaded from the Data drawer' }
               : layers.rain && rainHeat.length
                 ? { label: 'Rain 24 h', grad: RAIN_HEAT_GRADIENT, lo: '0 mm', hi: `${Math.max(...rainHeat.map(g => g.mm)).toFixed(1)} mm`, hint: '', title: 'Rain-gauge heat field: daily accumulation, gauges reading in the last 48 h. Grey tick means dry.' }
                 : layers.pm25 && pm25Heat.length
@@ -5021,90 +5044,92 @@ export function NationalMap() {
         {BASEMAPS[basemap].attribution} · Drishti v2 · BIPAD · DHM · USGS{mapMode === '3d' ? ' · Terrain: Mapzen / SRTM (USGS), AWS Open Data' : ''}{mapMode === '3d' && layers.roads ? ' · Roads: OpenFreeMap / OpenStreetMap' : ''}
       </div>
 
-      {/* Slide-over Inspector Drawer for Hydro capacity & Projects List */}
-      {isInspectorOpen && (
-        <aside className="atlas-inspector">
-          <div style={{ padding: '.9rem 1rem', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-            <div>
-              <p className="eyebrow" style={{ margin: 0 }}>DATA</p>
-              <strong style={{ fontSize: '1.05rem', display: 'block', marginTop: 2 }}>
-                {district ? `${district} District` : province ? `${province} Province` : 'Nepal Overview'}
-              </strong>
-              <p style={{ margin: '2px 0 0', fontSize: '.64rem' }} className="text-secondary">
-                {dataMetric ? `Shading: ${dataMetric.label}` : 'Census, police and wellbeing snapshots'}
+      {/* Slide-over Inspector: data maps first, open district profile below */}
+      {isInspectorOpen && (() => {
+        const href = district
+          ? (districtSlugOf(district) ? `/districts/${districtSlugOf(district)}` : null)
+          : province
+            ? (provinceSlugOf(province) ? `/provinces/${provinceSlugOf(province)}` : null)
+            : null
+        return (
+        <aside className="atlas-inspector" aria-label="Data maps">
+          <div className="atlas-inspector-head">
+            <span className="atlas-inspector-icon" aria-hidden><SlidersHorizontal size={15} /></span>
+            <div className="atlas-inspector-heading">
+              <strong className="atlas-inspector-title">Data maps</strong>
+              <p className="atlas-inspector-place">
+                <MapPin size={11} aria-hidden />
+                {district ? `${district} district` : province ? `${province} province` : 'Nepal overview'}
               </p>
-              {(() => {
-                const href = district
-                  ? (districtSlugOf(district) ? `/districts/${districtSlugOf(district)}` : null)
-                  : province
-                    ? (provinceSlugOf(province) ? `/provinces/${provinceSlugOf(province)}` : null)
-                    : null
-                if (!href) return null
-                return (
-                  <Link href={href} style={{ display: 'inline-block', marginTop: 4, fontSize: '.66rem', fontWeight: 800, color: 'var(--accent)' }}>
-                    Open {district ? 'district' : 'province'} page →
-                  </Link>
-                )
-              })()}
+              {href && (
+                <Link href={href} className="atlas-inspector-open">
+                  Open {district ? 'district' : 'province'} page →
+                </Link>
+              )}
             </div>
             <button
               onClick={() => setIsInspectorOpen(false)}
-              aria-label="Close inspector"
-              style={{ fontSize: '.9rem', fontWeight: 700, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-tertiary)', padding: 4 }}
+              aria-label="Close data maps"
+              className="atlas-inspector-close"
             >
-              ✕
+              <X size={16} aria-hidden />
             </button>
           </div>
 
-          <div style={{ flex: 1, overflowY: 'auto', padding: '.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div className="atlas-inspector-body">
             <DataCatalogPanel
               folders={DATA_FOLDERS}
               dataMetric={dataMetricBase}
               dataMetricId={dataMetricId}
               activeVariantId={activeVariantId}
+              dataRange={dataRange}
               dataQuery={dataQuery}
               onQueryChange={setDataQuery}
               folderOpen={dataFolderOpen}
-              onToggleFolder={id => setDataFolderOpen(cur => ({ ...cur, [id]: !(cur[id] ?? true) }))}
+              onToggleFolder={id => {
+                const activeFolderId = dataFolder?.id ?? null
+                setDataFolderOpen(cur => ({ ...cur, [id]: !(cur[id] ?? (id === activeFolderId)) }))
+              }}
               yearForFolder={yearForFolder}
               onSetYear={(id, y) => setDataYearByFolder(cur => ({ ...cur, [id]: y }))}
               onPickMetric={id => { pickDataMetric(id); setIsInspectorOpen(false) }}
               onPickVariant={pickDataVariant}
-              onClear={() => { dataPickSeq.current += 1; setDataMetricId(null); setYearMenuOpen(false) }}
+              onClear={clearDataMetric}
             />
             {district && (() => {
               const prof = districtId != null ? profiles[districtId] : undefined
               const risk = districtId != null ? quakeRisk[districtId] : undefined
               if (!prof && !risk) return null
               return (
-                <div className="panel" style={{ padding: '.8rem', margin: 0 }}>
-                  <span style={{ fontSize: '.56rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">
+                <section className="atlas-inspector-section">
+                  <p className="atlas-inspector-section-title">
                     District profile{prof ? ` · census ${prof.censusYear}` : ''}
-                  </span>
-                  <div style={{ marginTop: '.5rem', display: 'flex', flexDirection: 'column', gap: '.3rem' }}>
+                  </p>
+                  <div className="atlas-inspector-stats">
                     {[
                       ['Population', prof ? prof.population.toLocaleString('en-US') : 'N/A'],
                       ['Households', prof ? prof.households.toLocaleString('en-US') : 'N/A'],
                       ['Literate (5+)', prof?.literacy != null ? `${prof.literacy.toFixed(0)}%` : 'N/A'],
                       ['Seismic risk score', risk ? `${risk.riskScore.toFixed(1)} (national rank ${risk.rank})` : 'N/A'],
                     ].map(([label, val]) => (
-                      <div key={label} style={{ display: 'flex', alignItems: 'baseline', gap: '.4rem', fontSize: '.68rem' }}>
-                        <span style={{ flex: 1 }} className="text-secondary">{label}</span>
-                        <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{val}</strong>
+                      <div key={label} className="atlas-inspector-stat">
+                        <span>{label}</span>
+                        <strong>{val}</strong>
                       </div>
                     ))}
                   </div>
                   {prof && (
-                    <p className="muted" style={{ fontSize: '.58rem', margin: '.45rem 0 0' }}>
+                    <p className="atlas-inspector-note">
                       {prof.units} palika rows summed here, Census {prof.censusYear}, computed, not published. NDRRMA seismic ranking.
                     </p>
                   )}
-                </div>
+                </section>
               )
             })()}
           </div>
         </aside>
-      )}
+        )
+      })()}
     </>
   )
 }
