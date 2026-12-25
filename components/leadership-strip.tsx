@@ -131,7 +131,7 @@ function LeadersSkeleton({ tally = true }: { tally?: boolean }) {
 function PartyBadge({ lines }: { lines: string[] }) {
   if (!lines.length) return null
   return (
-    <span className="rep-party">
+    <span className="rep-party" lang="ne">
       {lines.map((line, i) => (
         <span key={i}>{line}</span>
       ))}
@@ -159,7 +159,7 @@ function VoteCount({ person }: { person: FeedPerson }) {
 function PersonLink({ person }: { person: { id: string; nameNe: string | null; name: string | null } }) {
   return (
     <Link href={`/leadership/${person.id}`} className="rep-name-link">
-      <strong>{person.nameNe || person.name || 'n/a'}</strong>
+      <strong lang={person.nameNe ? 'ne' : undefined}>{person.nameNe || person.name || 'n/a'}</strong>
     </Link>
   )
 }
@@ -254,7 +254,7 @@ export function LocalLeadershipCard({
               </div>
               <div className="rep-person">
                 <Link href={`/leadership/${record.head.id}`} className="rep-name-link">
-                  <strong>{record.head.nameNe || record.head.name || 'n/a'}</strong>
+                  <strong lang={record.head.nameNe ? 'ne' : undefined}>{record.head.nameNe || record.head.name || 'n/a'}</strong>
                 </Link>
                 {record.head.name && <small>{record.head.name}</small>}
                 <PartyBadge lines={record.head.partyLines} />
@@ -264,7 +264,7 @@ export function LocalLeadershipCard({
               <div className="rep-runner">
                 {record.head.runnerUp?.[0] ? (
                   <>
-                    <span>Runner-up: {record.head.runnerUp[0].nameNe || record.head.runnerUp[0].name}</span>
+                    <span>Runner-up: <span lang={record.head.runnerUp[0].nameNe ? 'ne' : undefined}>{record.head.runnerUp[0].nameNe || record.head.runnerUp[0].name}</span></span>
                     <small>{record.head.runnerUp[0].party}</small>
                   </>
                 ) : (
@@ -281,7 +281,7 @@ export function LocalLeadershipCard({
                 </div>
                 <div className="rep-person">
                   <Link href={`/leadership/${record.deputy.id}`} className="rep-name-link">
-                    <strong>{record.deputy.nameNe || record.deputy.name || 'n/a'}</strong>
+                    <strong lang={record.deputy.nameNe ? 'ne' : undefined}>{record.deputy.nameNe || record.deputy.name || 'n/a'}</strong>
                   </Link>
                   {record.deputy.name && <small>{record.deputy.name}</small>}
                   <PartyBadge lines={record.deputy.partyLines} />

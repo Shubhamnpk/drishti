@@ -38,10 +38,14 @@ export default function ProjectsPage() {
     const params = new URLSearchParams(window.location.search)
     const provinceParam = params.get('province')
     const districtParam = params.get('district')
+    const statusParam = params.get('status')
     if (provinceParam && (provinceParam === 'National' || (PROVINCES as readonly string[]).includes(provinceParam))) {
       setProvinceFilter(provinceParam)
     }
     if (districtParam) setDistrictFilter(districtParam)
+    if (statusParam && (STATUS_FILTERS as readonly string[]).includes(statusParam)) {
+      setStatusFilter(statusParam as (typeof STATUS_FILTERS)[number])
+    }
 
     let cancelled = false
     fetchWbProjectCount().then(n => { if (!cancelled && n > 0) setWbCount(n) }).catch(() => {})

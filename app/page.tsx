@@ -1,18 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, CalendarDays, CircleAlert, CloudSun, Coins, Database, FileText, FolderKanban, Fuel, Globe2, Landmark, TrendingDown, TrendingUp } from 'lucide-react'
-import { StatusBadge } from '@/components/shared'
-import { companies, projects, parseBudgetCr, projectProgressLabel, sources } from '@/lib/data'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { Activity, ArrowRight, ArrowUpRight, CalendarDays, CloudSun, Database, FileText, FolderKanban, Globe2, Landmark, MapPin, Search, TrendingDown, TrendingUp } from 'lucide-react'
+import { companies, projects, parseBudgetCr, sources } from '@/lib/data'
 import { fetchUsdNprSeries } from '@/lib/nrb'
 import { fetchNepseIndex, fetchNepseStocks } from '@/lib/nepse'
 import { BS_MONTHS_EN, bsToday, nptTime12 } from '@/lib/calendar'
-import { isNptDay } from '@/lib/time'
-import { formatNpr, formatNprExact, formatNprRate, formatNprText } from '@/lib/currency'
+import { formatNpr, formatNprExact, formatNprRate } from '@/lib/currency'
 import { fetchWbProjectCount } from '@/lib/api'
 import type { CommodityPrices } from '@/lib/commodity-prices'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
+import { HomeProvinceMap } from '@/components/home-province-map'
 
 // ── Everything below is computed from tracked records + live feeds. ──
 // No hardcoded totals: if the dataset grows, the homepage follows.
@@ -27,18 +27,51 @@ const statusCount = (s: string) => projects.filter(p => p.status === s).length
 const statusPct = (s: string) => Math.round((statusCount(s) / projects.length) * 100)
 const provinceCount = new Set(projects.map(p => p.province).filter(p => p !== 'National')).size
 
+type ProjectStatus = 'Completed' | 'On track' | 'At risk' | 'Delayed'
+const projectProgressSegments: { status: ProjectStatus; color: string; className: string }[] = [
+  { status: 'Completed', color: 'var(--primary)', className: 'navy' },
+  { status: 'On track', color: 'var(--accent)', className: 'green' },
+  { status: 'At risk', color: 'var(--warning)', className: 'amber' },
+  { status: 'Delayed', color: 'var(--danger)', className: 'red' },
+]
+
 const operating = companies.filter(c => c.operatingStatus === 'Operating')
 const profitCount = operating.filter(c => c.resultType === 'up').length
 const lossCount = operating.filter(c => c.resultType === 'down').length
 
-const signalProject = projects.find(p => p.status === 'Delayed')
-const signalCompany = companies.find(c => c.operatingStatus === 'Operating' && c.resultType === 'down')
+type HomeSignal = {
+  id: string
+  title: string
+  detail: string
+  date: string
+  href: string
+  kind: string
+}
 
-// Donut segments (degrees) from live status shares: completed+on-track, at-risk, delayed
-const donutA = ((statusCount('Completed') + statusCount('On track')) / projects.length) * 360
-const donutB = donutA + (statusCount('At risk') / projects.length) * 360
+// Donut segments follow the same status counts as the project directory.
+let donutCursor = 0
 const donutStyle = {
-  background: `conic-gradient(var(--accent) 0deg ${donutA}deg, var(--warning) ${donutA}deg ${donutB}deg, var(--danger) ${donutB}deg 360deg)`,
+  background: `conic-gradient(${projectProgressSegments.map(segment => {
+    const start = donutCursor
+    donutCursor += projects.length ? (statusCount(segment.status) / projects.length) * 360 : 0
+    return `${segment.color} ${start}deg ${donutCursor}deg`
+  }).join(', ')})`,
+}
+
+function projectStatusAtPointer(event: ReactMouseEvent<HTMLButtonElement>): ProjectStatus | null {
+  const bounds = event.currentTarget.getBoundingClientRect()
+  const x = event.clientX - bounds.left - bounds.width / 2
+  const y = event.clientY - bounds.top - bounds.height / 2
+  const radius = Math.hypot(x, y)
+  if (radius < bounds.width * 0.2 || radius > bounds.width / 2) return null
+
+  const angle = (Math.atan2(y, x) * 180 / Math.PI + 90 + 360) % 360
+  let edge = 0
+  for (const segment of projectProgressSegments) {
+    edge += projects.length ? (statusCount(segment.status) / projects.length) * 360 : 0
+    if (angle < edge) return segment.status
+  }
+  return projectProgressSegments.at(-1)?.status ?? null
 }
 
 type Live = {
@@ -76,24 +109,8 @@ function pctDirection(pct: number | null): boolean | undefined {
   return pct > 0
 }
 
-function ChipPct({ pct }: { pct: number | null }) {
-  const text = fmtPctText(pct)
-  if (!text) return null
-  const dir = pctDirection(pct)
-  const cls = dir === undefined ? '' : dir ? ' is-up' : ' is-down'
-  return <span className={`chip-pct${cls}`}>{text}</span>
-}
-
-const STARS = [
-  { l: '6%', t: '12%', s: 2, d: '0s' }, { l: '16%', t: '30%', s: 1.5, d: '-.8s' },
-  { l: '28%', t: '10%', s: 2.5, d: '-1.6s' }, { l: '40%', t: '24%', s: 1.5, d: '-.4s' },
-  { l: '52%', t: '8%', s: 2, d: '-2.1s' }, { l: '64%', t: '28%', s: 1.5, d: '-1.2s' },
-  { l: '76%', t: '12%', s: 2, d: '-.6s' }, { l: '86%', t: '34%', s: 1.5, d: '-1.9s' },
-  { l: '12%', t: '52%', s: 1.5, d: '-1s' }, { l: '34%', t: '44%', s: 2, d: '-2.4s' },
-  { l: '58%', t: '52%', s: 1.5, d: '-.2s' }, { l: '80%', t: '58%', s: 2, d: '-1.5s' },
-]
-
 export default function HomePage() {
+  const router = useRouter()
   const [live, setLive] = useState<Live>({
     rate: null,
     ratePct: null,
@@ -107,17 +124,33 @@ export default function HomePage() {
     petrol: null,
     petrolPct: null,
   })
-  const [isDay, setIsDay] = useState(true)
   const [now, setNow] = useState(() => new Date())
+  const [signals, setSignals] = useState<HomeSignal[]>([])
+  const [hoveredProjectStatus, setHoveredProjectStatus] = useState<ProjectStatus | null>(null)
   const nepaliToday = bsToday()
 
   useEffect(() => {
-    setIsDay(isNptDay())
     const t = setInterval(() => {
-      setIsDay(isNptDay())
       setNow(new Date())
     }, 30000)
     return () => clearInterval(t)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const loadSignals = async () => {
+      try {
+        const response = await fetch('/api/home-signals')
+        if (!response.ok) return
+        const payload = await response.json() as { signals?: HomeSignal[] }
+        if (!cancelled && Array.isArray(payload.signals)) setSignals(payload.signals)
+      } catch {
+        // Keep the section quiet if a public source is unavailable.
+      }
+    }
+    void loadSignals()
+    const timer = setInterval(() => { void loadSignals() }, 300_000)
+    return () => { cancelled = true; clearInterval(timer) }
   }, [])
 
   useEffect(() => {
@@ -190,9 +223,68 @@ export default function HomePage() {
 
   return (
     <div className="content-wrap">
-      {/* ── Live ticker tape ── */}
+      {/* ── Discover Nepal ── */}
+      <section className="home-hero">
+        <div className="home-hero-copy">
+          <p className="home-hero-kicker"><span /> Independent public data for Nepal</p>
+          <h1>Understand Nepal through public data.</h1>
+          <p className="home-hero-lede">Explore the places, public decisions, projects, markets, and environmental signals shaping the country.</p>
+          <form className="home-hero-search" action="/search" role="search">
+            <Search size={19} aria-hidden="true" />
+            <input type="search" name="q" aria-label="Search Drishti" placeholder="Search places, agencies, projects, companies…" />
+            <button type="submit">Search <ArrowRight size={15} /></button>
+          </form>
+          <nav className="home-hero-topics" aria-label="Explore Drishti">
+            <Link href="/provinces"><MapPin size={15} /> Places</Link>
+            <Link href="/agencies"><Landmark size={15} /> Government</Link>
+            <Link href="/projects"><FolderKanban size={15} /> Projects</Link>
+            <Link href="/environment"><CloudSun size={15} /> Environment</Link>
+            <Link href="/economy"><Globe2 size={15} /> Economy</Link>
+          </nav>
+          <div className="home-hero-meta">
+            <span className="live-dot" /> Public records and live indicators
+            <span className="home-hero-meta-divider" />
+            <Link href="/calendar" className="hero-date-link" aria-label="Open Nepali calendar">
+              <CalendarDays size={13} aria-hidden="true" />
+              <strong>{nepaliToday.y} {BS_MONTHS_EN[nepaliToday.m]} {nepaliToday.d} BS</strong>
+              <ArrowUpRight size={12} aria-hidden="true" />
+            </Link>
+            <span className="home-hero-clock">{nptTime12(now)} NPT</span>
+          </div>
+        </div>
+
+        <aside className="home-hero-snapshot" aria-label="A snapshot of Nepal today">
+          <HomeProvinceMap />
+          <div className="home-map-record">
+            <div className="home-map-story">
+              <span className="home-snapshot-label">LATEST PUBLIC RECORD</span>
+              {signals[0] ? (
+                <Link href={signals[0].href} className="home-snapshot-story">
+                  <strong>{signals[0].title}</strong>
+                  <span>{signals[0].kind} · {signals[0].detail}</span>
+                </Link>
+              ) : (
+                <Link href="/news" className="home-snapshot-story">
+                  <strong>Follow the latest from Nepal&apos;s public institutions</strong>
+                  <span>Government updates, legislation, and public projects</span>
+                </Link>
+              )}
+            </div>
+            <div className="home-map-now">
+              <Link href="/environment" aria-label={`Kathmandu weather, ${live.temp != null ? `${live.temp.toFixed(1)} degrees` : 'latest conditions'}`}>
+                <CloudSun size={16} /><span><small>KATHMANDU</small><strong>{live.temp != null ? `${live.temp.toFixed(1)}°` : 'Weather'}</strong></span>
+              </Link>
+              <Link href="/market" aria-label={`NEPSE market index, ${live.nepse ? live.nepse.v.toFixed(2) : 'latest data'}`}>
+                <TrendingUp size={16} /><span><small>NEPSE</small><strong>{live.nepse ? live.nepse.v.toFixed(2) : 'Market'}</strong></span>
+              </Link>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      {/* ── Live figures ── */}
       {tape.length > 0 && (
-        <div className="ticker" aria-hidden={false}>
+        <div className="ticker" aria-label="Live and recently published figures">
           <div className="ticker-track">
             {loop.map((t, i) => (
               <Link key={i} href={t.href} className="ticker-item">
@@ -204,119 +296,30 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* ── Hero ── */}
-      <section className="hero">
-        <div>
-          <p className="eyebrow">NEPAL · PUBLIC DATA, MADE CLEAR</p>
-          <h1>Where does the nation&apos;s money go?</h1>
-          <p className="lede">
-            Drishti follows every rupee through Nepal&apos;s government-owned companies and public
-            infrastructure - from annual reports to live markets, weather to Earthquake.
-          </p>
-          <div className="hero-cta">
-            <Link href="/companies" className="cta-primary">Explore companies <ArrowRight size={15} /></Link>
-            <Link href="/projects" className="cta-ghost">Track projects <ArrowUpRight size={15} /></Link>
-          </div>
-          <div className="hero-meta">
-            <span className="live-dot" />
-            <strong>{nptTime12(now)} NPT</strong>
-            <span>·</span>
-            <Link href="/calendar" className="hero-date-link" aria-label="Open Nepali calendar">
-              <CalendarDays size={13} aria-hidden="true" />
-              <strong>{nepaliToday.y} {BS_MONTHS_EN[nepaliToday.m]} {nepaliToday.d} BS</strong>
-              <ArrowUpRight size={12} aria-hidden="true" />
-            </Link>
-            <span>·</span>
-            <span>Source publication dates are shown on the registry</span>
-            <span>·</span>
-            <span>Official sources indexed · tape figures are live where marked</span>
-          </div>
-        </div>
-        <aside className={`hero-visual${isDay ? '' : ' night'}`} aria-label="Live Nepal snapshot">
-          {isDay ? (
-            <div className="sun" />
-          ) : (
-            <>
-              <div className="moon" />
-              {STARS.map((s, i) => (
-                <span key={i} className="star" style={{ left: s.l, top: s.t, width: s.s, height: s.s, animationDelay: s.d }} />
-              ))}
-            </>
-          )}
-          <svg className="ridge" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0,90 L50,55 L95,78 L150,35 L210,70 L265,30 L320,66 L370,45 L400,60 L400,120 L0,120 Z" fill="rgba(6,40,32,.55)" />
-            <path d="M0,100 L70,72 L140,92 L220,60 L300,88 L400,74 L400,120 L0,120 Z" fill="rgba(4,26,21,.7)" />
-          </svg>
-          <Link href="/market" className="chip chip-1" aria-label="NEPSE index — open market board">
-            <TrendingUp size={16} style={{ color: 'var(--accent)' }} />
-            <div>
-              <small>NEPSE</small>
-              <span className="chip-val">
-                <strong>{live.nepse ? live.nepse.v.toFixed(2) : '-'}</strong>
-                {live.nepse && <ChipPct pct={live.nepse.pct} />}
-              </span>
-            </div>
-          </Link>
-          <Link href="/economy#prices" className="chip chip-2" aria-label="USD to NPR exchange rate — open economy prices section">
-            <Globe2 size={16} style={{ color: 'var(--accent)' }} />
-            <div>
-              <small>USD / NPR · NRB</small>
-              <span className="chip-val">
-                <strong>{live.rate ? formatNprRate(live.rate) : '-'}</strong>
-                {live.rate != null && <ChipPct pct={live.ratePct} />}
-              </span>
-            </div>
-          </Link>
-          <Link href="/economy#everyday" className="chip chip-4" aria-label="Gold price per tola — open everyday prices section">
-            <Coins size={16} style={{ color: '#c8952a' }} />
-            <div>
-              <small>Gold · Tola</small>
-              <span className="chip-val">
-                <strong>{live.gold != null ? formatNprExact(live.gold) : '-'}</strong>
-                {live.gold != null && <ChipPct pct={live.goldPct} />}
-              </span>
-            </div>
-          </Link>
-          <Link href="/economy#everyday" className="chip chip-5" aria-label="Petrol price per litre — open everyday prices section">
-            <Fuel size={16} style={{ color: '#e11d48' }} />
-            <div>
-              <small>Petrol · Litre</small>
-              <span className="chip-val">
-                <strong>{live.petrol != null ? formatNprExact(live.petrol) : '-'}</strong>
-                {live.petrol != null && <ChipPct pct={live.petrolPct} />}
-              </span>
-            </div>
-          </Link>
-          <Link href="/environment" className="chip chip-3" aria-label="Kathmandu weather and PM2.5 — open environment page">
-            <CloudSun size={16} style={{ color: 'var(--accent)' }} />
-            <div><small>Kathmandu · PM2.5</small><strong>{live.temp != null ? `${live.temp.toFixed(1)}°C` : '-'}{live.pm25 != null ? ` · ${live.pm25.toFixed(0)}` : ''}</strong></div>
-          </Link>
-        </aside>
-      </section>
-
       {/* ── KPI cards ── */}
       <section className="metric-grid">
-        <article className="metric-card accent">
+        <Link href="/companies" className="metric-card accent no-underline text-inherit">
           <Database size={18} /><p>Entities tracked</p><strong>{trackedTotal}</strong><span>{companies.length} enterprises · {projects.length} projects</span>
-        </article>
-        <article className="metric-card">
+        </Link>
+        <Link href="/projects" className="metric-card no-underline text-inherit">
           <FolderKanban size={18} /><p>Project value tracked</p><strong>{fmtBudgetCr(totalBudgetCr)}</strong>
           <span className="positive"><TrendingUp size={14} /> {live.wbCount ? `${live.wbCount} World Bank projects co-financed` : 'Sum of published budgets'}</span>
-        </article>
-        <article className="metric-card">
+        </Link>
+        <Link href="/market" className="metric-card no-underline text-inherit">
           <Landmark size={18} /><p>NEPSE index</p><strong>{live.nepse ? live.nepse.v.toFixed(2) : '-'}</strong>
           {live.nepse
             ? <span className={live.nepse.chg >= 0 ? 'positive' : 'negative'}>{live.nepse.chg >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />} {live.nepse.chg >= 0 ? '+' : ''}{live.nepse.chg.toFixed(2)} today</span>
             : <span>Live when market feeds answer</span>}
-        </article>
-        <article className="metric-card">
+        </Link>
+        <Link href="/economy#prices" className="metric-card no-underline text-inherit">
           <Globe2 size={18} /><p>Dollar rate today</p><strong>{live.rate ? formatNprRate(live.rate) : '-'}</strong>
           <span>{live.rate ? 'NRB official fixing' : 'Fetching NRB feed…'}</span>
-        </article>
+        </Link>
       </section>
 
       {/* ── Trend + Signals ── */}
       <section className="feature-grid">
+        <div className="grid content-start gap-3 min-w-0">
         <article className="panel">
           <div className="panel-head">
             <div><p className="eyebrow">COMPANY FINANCES</p><h3>Who reported a profit?</h3><p className="muted">{operating.length} operating enterprises · latest published results</p></div>
@@ -347,39 +350,73 @@ export default function HomePage() {
         </article>
 
         <article className="panel">
-          <div className="panel-head">
-            <div><p className="eyebrow">WHAT NEEDS A CLOSER LOOK</p><h3>Signals from the latest records</h3></div>
-            <CircleAlert style={{ color: 'var(--danger)' }} size={20} />
-          </div>
-          {signalProject && (
-            <div className="signal"><div className="signal-number">01</div><div><strong>{signalProject.name}</strong><p>Physical progress {projectProgressLabel(signalProject)} · target {formatNprText(signalProject.target)}.</p><StatusBadge status={signalProject.status} /></div></div>
-          )}
-          {signalCompany && (
-            <div className="signal"><div className="signal-number">02</div><div><strong>{signalCompany.name}</strong><p>{formatNprText(signalCompany.result)} · {signalCompany.year}.</p><StatusBadge status={signalCompany.operatingStatus} /></div></div>
-          )}
-          <Link href="/projects" className="panel-link">See all signals <ArrowUpRight size={14} /></Link>
-        </article>
-      </section>
-
-      {/* ── Projects + Environment + Sources ── */}
-      <section className="lower-grid-3">
-        <article className="panel">
           <div className="section-heading">
             <div><p className="eyebrow">PUBLIC PROJECTS</p><h2>Progress at a glance</h2></div>
             <Link href="/projects" className="text-button">All projects <ArrowUpRight size={14} /></Link>
           </div>
           <div className="progress-overview">
-            <div className="donut" style={donutStyle}><span><strong>{projects.length}</strong><small>projects</small></span></div>
+            <button
+              type="button"
+              className={`donut${hoveredProjectStatus ? ' is-hovered' : ''}`}
+              style={donutStyle}
+              onPointerMove={event => setHoveredProjectStatus(projectStatusAtPointer(event))}
+              onPointerLeave={() => setHoveredProjectStatus(null)}
+              onClick={event => {
+                const status = projectStatusAtPointer(event)
+                if (status) router.push(`/projects?status=${encodeURIComponent(status)}#tracker`)
+              }}
+              aria-label={hoveredProjectStatus
+                ? `${hoveredProjectStatus}: ${statusCount(hoveredProjectStatus)} projects, ${statusPct(hoveredProjectStatus)} percent. Click to filter the project directory.`
+                : 'Project status chart. Hover a segment to see its count, then click to filter the project directory.'}
+              title={hoveredProjectStatus
+                ? `${hoveredProjectStatus} · ${statusCount(hoveredProjectStatus)} projects · click to filter`
+                : 'Hover a segment for its status and click to open matching projects'}
+            >
+              <span aria-hidden="true">
+                <strong>{hoveredProjectStatus ? statusCount(hoveredProjectStatus) : projects.length}</strong>
+                <small>{hoveredProjectStatus ?? 'projects'}</small>
+              </span>
+            </button>
             <div className="progress-list">
-              <div><span><i className="legend-dot navy" />Completed</span><strong>{statusCount('Completed')} <small>{statusPct('Completed')}%</small></strong></div>
-              <div><span><i className="legend-dot green" />On track</span><strong>{statusCount('On track')} <small>{statusPct('On track')}%</small></strong></div>
-              <div><span><i className="legend-dot amber" />At risk</span><strong>{statusCount('At risk')} <small>{statusPct('At risk')}%</small></strong></div>
-              <div><span><i className="legend-dot red" />Delayed</span><strong>{statusCount('Delayed')} <small>{statusPct('Delayed')}%</small></strong></div>
+              {projectProgressSegments.map(segment => (
+                <Link
+                  key={segment.status}
+                  href={`/projects?status=${encodeURIComponent(segment.status)}#tracker`}
+                  className="flex items-center justify-between gap-6 no-underline text-inherit"
+                  onMouseEnter={() => setHoveredProjectStatus(segment.status)}
+                  onMouseLeave={() => setHoveredProjectStatus(null)}
+                >
+                  <span><i className={`legend-dot ${segment.className}`} />{segment.status}</span>
+                  <strong>{statusCount(segment.status)} <small>{statusPct(segment.status)}%</small></strong>
+                </Link>
+              ))}
             </div>
           </div>
           <div className="location-strip"><Globe2 size={16} /><span>Projects across <strong>{provinceCount} provinces</strong></span><Link href="/projects">Explore tracker <ArrowUpRight size={13} /></Link></div>
         </article>
+        </div>
 
+        <article className="panel">
+          <div className="panel-head">
+            <div><p className="eyebrow">RECENT ACTIVITY</p><h3>What changed</h3></div>
+            <Activity style={{ color: 'var(--accent)' }} size={20} />
+          </div>
+          {signals.length ? signals.slice(0, 4).map(signal => {
+            const date = new Date(signal.date)
+            const dateLabel = Number.isFinite(date.getTime())
+              ? new Intl.DateTimeFormat('en-NP', { month: 'short', day: 'numeric', timeZone: 'Asia/Kathmandu' }).format(date)
+              : signal.date
+            const inner = <><div className="signal-number" aria-hidden="true">{signal.kind.slice(0, 1)}</div><div><strong>{signal.title}</strong><p>{signal.detail}</p><small className="text-tertiary">{signal.kind} · {dateLabel}</small></div></>
+            return signal.href.startsWith('http')
+              ? <a className="signal no-underline text-inherit" key={signal.id} href={signal.href} target="_blank" rel="noreferrer">{inner}</a>
+              : <Link className="signal no-underline text-inherit" key={signal.id} href={signal.href}>{inner}</Link>
+          }) : <p className="muted" style={{ margin: '.8rem 0 1rem', fontSize: '.75rem' }}>Checking government updates, bills and tracked records…</p>}
+          <Link href="/news" className="panel-link">Browse recent news and records <ArrowUpRight size={14} /></Link>
+        </article>
+      </section>
+
+      {/* ── Environment + Sources ── */}
+      <section className="lower-grid">
         <article className="panel sky-panel">
           <div className="section-heading">
             <div><p className="eyebrow">LIVE ENVIRONMENT</p><h2>Sky over Kathmandu</h2></div>

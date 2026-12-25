@@ -1,0 +1,1062 @@
+{
+  "AH02": {
+    "ref": "AH02",
+    "name": "Asian Highway AH2 (Singapore)"
+  },
+  "AH42": {
+    "ref": "AH42",
+    "name": "Asian Highway AH42"
+  },
+  "F02": {
+    "ref": "F02",
+    "name": "Damak — Gaurigunj"
+  },
+  "F03": {
+    "ref": "F03",
+    "name": "Bhardaha — Hanumannagar — Rajbiraj"
+  },
+  "F04": {
+    "ref": "F04",
+    "name": "Rupani — Rajbiraj"
+  },
+  "F08": {
+    "ref": "F08",
+    "name": "Bardaghat — Pratappur — Surajpur"
+  },
+  "F09": {
+    "ref": "F09",
+    "name": "Sunawal — Parasi"
+  },
+  "F100": {
+    "ref": "F100",
+    "name": null
+  },
+  "F101": {
+    "ref": "F101",
+    "name": null
+  },
+  "F102": {
+    "ref": "F102",
+    "name": null
+  },
+  "F103": {
+    "ref": "F103",
+    "name": null
+  },
+  "F104": {
+    "ref": "F104",
+    "name": null
+  },
+  "F105": {
+    "ref": "F105",
+    "name": null
+  },
+  "F106": {
+    "ref": "F106",
+    "name": null
+  },
+  "F107": {
+    "ref": "F107",
+    "name": null
+  },
+  "F108": {
+    "ref": "F108",
+    "name": null
+  },
+  "F109": {
+    "ref": "F109",
+    "name": null
+  },
+  "F11": {
+    "ref": "F11",
+    "name": null
+  },
+  "F110": {
+    "ref": "F110",
+    "name": null
+  },
+  "F111": {
+    "ref": "F111",
+    "name": null
+  },
+  "F112": {
+    "ref": "F112",
+    "name": null
+  },
+  "F113": {
+    "ref": "F113",
+    "name": null
+  },
+  "F114": {
+    "ref": "F114",
+    "name": null
+  },
+  "F115": {
+    "ref": "F115",
+    "name": null
+  },
+  "F116": {
+    "ref": "F116",
+    "name": null
+  },
+  "F117": {
+    "ref": "F117",
+    "name": null
+  },
+  "F118": {
+    "ref": "F118",
+    "name": null
+  },
+  "F119": {
+    "ref": "F119",
+    "name": null
+  },
+  "F12": {
+    "ref": "F12",
+    "name": "Chanauta — Krishnanagar"
+  },
+  "F120": {
+    "ref": "F120",
+    "name": null
+  },
+  "F121": {
+    "ref": "F121",
+    "name": null
+  },
+  "F122": {
+    "ref": "F122",
+    "name": null
+  },
+  "F124": {
+    "ref": "F124",
+    "name": null
+  },
+  "F126": {
+    "ref": "F126",
+    "name": null
+  },
+  "F127": {
+    "ref": "F127",
+    "name": null
+  },
+  "F128": {
+    "ref": "F128",
+    "name": null
+  },
+  "F129": {
+    "ref": "F129",
+    "name": null
+  },
+  "F131": {
+    "ref": "F131",
+    "name": null
+  },
+  "F136": {
+    "ref": "F136",
+    "name": null
+  },
+  "F137": {
+    "ref": "F137",
+    "name": null
+  },
+  "F138": {
+    "ref": "F138",
+    "name": null
+  },
+  "F139": {
+    "ref": "F139",
+    "name": null
+  },
+  "F142": {
+    "ref": "F142",
+    "name": null
+  },
+  "F143": {
+    "ref": "F143",
+    "name": null
+  },
+  "F144": {
+    "ref": "F144",
+    "name": null
+  },
+  "F145": {
+    "ref": "F145",
+    "name": null
+  },
+  "F148": {
+    "ref": "F148",
+    "name": null
+  },
+  "F149": {
+    "ref": "F149",
+    "name": null
+  },
+  "F150": {
+    "ref": "F150",
+    "name": null
+  },
+  "F151": {
+    "ref": "F151",
+    "name": null
+  },
+  "F153": {
+    "ref": "F153",
+    "name": null
+  },
+  "F154": {
+    "ref": "F154",
+    "name": null
+  },
+  "F155": {
+    "ref": "F155",
+    "name": null
+  },
+  "F157": {
+    "ref": "F157",
+    "name": null
+  },
+  "F158": {
+    "ref": "F158",
+    "name": null
+  },
+  "F159": {
+    "ref": "F159",
+    "name": null
+  },
+  "F16": {
+    "ref": "F16",
+    "name": "Bhurigaun — Dhodhari"
+  },
+  "F160": {
+    "ref": "F160",
+    "name": null
+  },
+  "F162": {
+    "ref": "F162",
+    "name": null
+  },
+  "F163": {
+    "ref": "F163",
+    "name": null
+  },
+  "F164": {
+    "ref": "F164",
+    "name": null
+  },
+  "F165": {
+    "ref": "F165",
+    "name": null
+  },
+  "F166": {
+    "ref": "F166",
+    "name": null
+  },
+  "F167": {
+    "ref": "F167",
+    "name": null
+  },
+  "F168": {
+    "ref": "F168",
+    "name": null
+  },
+  "F169": {
+    "ref": "F169",
+    "name": null
+  },
+  "F17": {
+    "ref": "F17",
+    "name": "Junga — Rajapur"
+  },
+  "F171": {
+    "ref": "F171",
+    "name": null
+  },
+  "F172": {
+    "ref": "F172",
+    "name": null
+  },
+  "F173": {
+    "ref": "F173",
+    "name": null
+  },
+  "F174": {
+    "ref": "F174",
+    "name": null
+  },
+  "F175": {
+    "ref": "F175",
+    "name": null
+  },
+  "F176": {
+    "ref": "F176",
+    "name": null
+  },
+  "F177": {
+    "ref": "F177",
+    "name": null
+  },
+  "F178": {
+    "ref": "F178",
+    "name": null
+  },
+  "F180": {
+    "ref": "F180",
+    "name": null
+  },
+  "F181": {
+    "ref": "F181",
+    "name": null
+  },
+  "F183": {
+    "ref": "F183",
+    "name": null
+  },
+  "F184": {
+    "ref": "F184",
+    "name": null
+  },
+  "F186": {
+    "ref": "F186",
+    "name": "Mirdi - Chitre - Bhimad Road"
+  },
+  "F187": {
+    "ref": "F187",
+    "name": null
+  },
+  "F188": {
+    "ref": "F188",
+    "name": null
+  },
+  "F189": {
+    "ref": "F189",
+    "name": null
+  },
+  "F19": {
+    "ref": "F19",
+    "name": "Bhainse — Bhimphedi"
+  },
+  "F190": {
+    "ref": "F190",
+    "name": null
+  },
+  "F191": {
+    "ref": "F191",
+    "name": null
+  },
+  "F192": {
+    "ref": "F192",
+    "name": null
+  },
+  "F193": {
+    "ref": "F193",
+    "name": null
+  },
+  "F194": {
+    "ref": "F194",
+    "name": null
+  },
+  "F196": {
+    "ref": "F196",
+    "name": null
+  },
+  "F197": {
+    "ref": "F197",
+    "name": "Aryabhanjyang-Rampur-Keladi"
+  },
+  "F198": {
+    "ref": "F198",
+    "name": null
+  },
+  "F199": {
+    "ref": "F199",
+    "name": null
+  },
+  "F20": {
+    "ref": "F20",
+    "name": "Palung — Kulekhani — Balaju bypass"
+  },
+  "F200": {
+    "ref": "F200",
+    "name": null
+  },
+  "F201": {
+    "ref": "F201",
+    "name": null
+  },
+  "F202": {
+    "ref": "F202",
+    "name": null
+  },
+  "F203": {
+    "ref": "F203",
+    "name": null
+  },
+  "F205": {
+    "ref": "F205",
+    "name": null
+  },
+  "F206": {
+    "ref": "F206",
+    "name": null
+  },
+  "F207": {
+    "ref": "F207",
+    "name": null
+  },
+  "F208": {
+    "ref": "F208",
+    "name": null
+  },
+  "F209": {
+    "ref": "F209",
+    "name": null
+  },
+  "F21": {
+    "ref": "F21",
+    "name": null
+  },
+  "F210": {
+    "ref": "F210",
+    "name": null
+  },
+  "F22": {
+    "ref": "F22",
+    "name": "Balkhu — Dachhinkali"
+  },
+  "F23": {
+    "ref": "F23",
+    "name": "Satdobato — Tikabhairab"
+  },
+  "F24": {
+    "ref": "F24",
+    "name": "Satdobato — Phulchoki"
+  },
+  "F25": {
+    "ref": "F25",
+    "name": "Maharajgunj — Budhanilkantha"
+  },
+  "F26": {
+    "ref": "F26",
+    "name": "Chabahil — Sankhu"
+  },
+  "F27": {
+    "ref": "F27",
+    "name": "Jorpati — Sundarijal"
+  },
+  "F28": {
+    "ref": "F28",
+    "name": null
+  },
+  "F29": {
+    "ref": "F29",
+    "name": "Banepa — Panauti — Khopasi"
+  },
+  "F30": {
+    "ref": "F30",
+    "name": "Panchkhal — Helambu"
+  },
+  "F32": {
+    "ref": "F32",
+    "name": null
+  },
+  "F34": {
+    "ref": "F34",
+    "name": null
+  },
+  "F36": {
+    "ref": "F36",
+    "name": null
+  },
+  "F37": {
+    "ref": "F37",
+    "name": "Bharatpur bypass"
+  },
+  "F38": {
+    "ref": "F38",
+    "name": "Fikkal — Pashupatinagar"
+  },
+  "F40": {
+    "ref": "F40",
+    "name": null
+  },
+  "F41": {
+    "ref": "F41",
+    "name": null
+  },
+  "F42": {
+    "ref": "F42",
+    "name": null
+  },
+  "F43": {
+    "ref": "F43",
+    "name": "Bartung — Tansen — Ridi — Tamghas"
+  },
+  "F45": {
+    "ref": "F45",
+    "name": "Lumbini — Taulihawa"
+  },
+  "F47": {
+    "ref": "F47",
+    "name": null
+  },
+  "F51": {
+    "ref": "F51",
+    "name": null
+  },
+  "F54": {
+    "ref": "F54",
+    "name": null
+  },
+  "F56": {
+    "ref": "F56",
+    "name": null
+  },
+  "F57": {
+    "ref": "F57",
+    "name": null
+  },
+  "F58": {
+    "ref": "F58",
+    "name": null
+  },
+  "F59": {
+    "ref": "F59",
+    "name": null
+  },
+  "F60": {
+    "ref": "F60",
+    "name": null
+  },
+  "F61": {
+    "ref": "F61",
+    "name": null
+  },
+  "F62": {
+    "ref": "F62",
+    "name": null
+  },
+  "F63": {
+    "ref": "F63",
+    "name": null
+  },
+  "F64": {
+    "ref": "F64",
+    "name": null
+  },
+  "F65": {
+    "ref": "F65",
+    "name": null
+  },
+  "F66": {
+    "ref": "F66",
+    "name": null
+  },
+  "F67": {
+    "ref": "F67",
+    "name": null
+  },
+  "F69": {
+    "ref": "F69",
+    "name": null
+  },
+  "F71": {
+    "ref": "F71",
+    "name": null
+  },
+  "F712": {
+    "ref": "F712",
+    "name": null
+  },
+  "F72": {
+    "ref": "F72",
+    "name": null
+  },
+  "F73": {
+    "ref": "F73",
+    "name": null
+  },
+  "F74": {
+    "ref": "F74",
+    "name": null
+  },
+  "F75": {
+    "ref": "F75",
+    "name": null
+  },
+  "F76": {
+    "ref": "F76",
+    "name": null
+  },
+  "F77": {
+    "ref": "F77",
+    "name": null
+  },
+  "F78": {
+    "ref": "F78",
+    "name": null
+  },
+  "F79": {
+    "ref": "F79",
+    "name": null
+  },
+  "F80": {
+    "ref": "F80",
+    "name": null
+  },
+  "F81": {
+    "ref": "F81",
+    "name": null
+  },
+  "F82": {
+    "ref": "F82",
+    "name": null
+  },
+  "F83": {
+    "ref": "F83",
+    "name": null
+  },
+  "F84": {
+    "ref": "F84",
+    "name": null
+  },
+  "F85": {
+    "ref": "F85",
+    "name": null
+  },
+  "F86": {
+    "ref": "F86",
+    "name": null
+  },
+  "F87": {
+    "ref": "F87",
+    "name": null
+  },
+  "F88": {
+    "ref": "F88",
+    "name": null
+  },
+  "F89": {
+    "ref": "F89",
+    "name": null
+  },
+  "F90": {
+    "ref": "F90",
+    "name": null
+  },
+  "F91": {
+    "ref": "F91",
+    "name": null
+  },
+  "F92": {
+    "ref": "F92",
+    "name": null
+  },
+  "F93": {
+    "ref": "F93",
+    "name": null
+  },
+  "F94": {
+    "ref": "F94",
+    "name": null
+  },
+  "F95": {
+    "ref": "F95",
+    "name": null
+  },
+  "F96": {
+    "ref": "F96",
+    "name": null
+  },
+  "F97": {
+    "ref": "F97",
+    "name": null
+  },
+  "F98": {
+    "ref": "F98",
+    "name": null
+  },
+  "F99": {
+    "ref": "F99",
+    "name": null
+  },
+  "H01": {
+    "ref": "H01",
+    "name": null
+  },
+  "H02": {
+    "ref": "H02",
+    "name": null
+  },
+  "H03": {
+    "ref": "H03",
+    "name": null
+  },
+  "H06": {
+    "ref": "H06",
+    "name": null
+  },
+  "H07": {
+    "ref": "H07",
+    "name": null
+  },
+  "H10": {
+    "ref": "H10",
+    "name": null
+  },
+  "H11": {
+    "ref": "H11",
+    "name": null
+  },
+  "H13": {
+    "ref": "H13",
+    "name": null
+  },
+  "H14": {
+    "ref": "H14",
+    "name": null
+  },
+  "H16": {
+    "ref": "H16",
+    "name": null
+  },
+  "H17": {
+    "ref": "H17",
+    "name": null
+  },
+  "H18": {
+    "ref": "H18",
+    "name": "Pushpa Lal Highway"
+  },
+  "H20": {
+    "ref": "H20",
+    "name": "Fast Track"
+  },
+  "NH1": {
+    "ref": "NH01",
+    "name": "Mahendra Highway"
+  },
+  "NH2": {
+    "ref": "NH02",
+    "name": "Mechi Highway"
+  },
+  "NH3": {
+    "ref": "NH03",
+    "name": "Pushpalal Mid Hill Highway"
+  },
+  "NH4": {
+    "ref": "NH04",
+    "name": null
+  },
+  "NH5": {
+    "ref": "NH05",
+    "name": "Postal Highway"
+  },
+  "NH6": {
+    "ref": "NH06",
+    "name": null
+  },
+  "NH7": {
+    "ref": "NH07",
+    "name": null
+  },
+  "NH8": {
+    "ref": "NH08",
+    "name": "Koshi Rajmarg"
+  },
+  "NH9": {
+    "ref": "NH09",
+    "name": "Madan Bhandari Highway"
+  },
+  "NH10": {
+    "ref": "NH10",
+    "name": null
+  },
+  "NH11": {
+    "ref": "NH11",
+    "name": null
+  },
+  "NH12": {
+    "ref": "NH12",
+    "name": null
+  },
+  "NH13": {
+    "ref": "NH13",
+    "name": "B.P. Rajmarg"
+  },
+  "NH14": {
+    "ref": "NH14",
+    "name": null
+  },
+  "NH15": {
+    "ref": "NH15",
+    "name": null
+  },
+  "NH16": {
+    "ref": "NH16",
+    "name": null
+  },
+  "NH17": {
+    "ref": "NH17",
+    "name": "Prithvi Highway"
+  },
+  "NH18": {
+    "ref": "NH18",
+    "name": "Pasang Lhamu Highway"
+  },
+  "NH19": {
+    "ref": "NH19",
+    "name": null
+  },
+  "NH20": {
+    "ref": "NH20",
+    "name": null
+  },
+  "NH21": {
+    "ref": "NH21",
+    "name": null
+  },
+  "NH22": {
+    "ref": "NH22",
+    "name": null
+  },
+  "NH23": {
+    "ref": "NH23",
+    "name": null
+  },
+  "NH24": {
+    "ref": "NH24",
+    "name": null
+  },
+  "NH25": {
+    "ref": "NH25",
+    "name": null
+  },
+  "NH26": {
+    "ref": "NH26",
+    "name": null
+  },
+  "NH27": {
+    "ref": "NH27",
+    "name": null
+  },
+  "NH28": {
+    "ref": "NH28",
+    "name": null
+  },
+  "NH29": {
+    "ref": "NH29",
+    "name": null
+  },
+  "NH30": {
+    "ref": "NH30",
+    "name": null
+  },
+  "NH31": {
+    "ref": "NH31",
+    "name": null
+  },
+  "NH32": {
+    "ref": "NH32",
+    "name": null
+  },
+  "NH327B": {
+    "ref": "NH327B",
+    "name": null
+  },
+  "NH33": {
+    "ref": "NH33",
+    "name": null
+  },
+  "NH34": {
+    "ref": "NH34",
+    "name": "Arniko Highway"
+  },
+  "NH35": {
+    "ref": "NH35",
+    "name": null
+  },
+  "NH36": {
+    "ref": "NH36",
+    "name": null
+  },
+  "NH37": {
+    "ref": "NH37",
+    "name": "Kanti Highway"
+  },
+  "NH38": {
+    "ref": "NH38",
+    "name": null
+  },
+  "NH39": {
+    "ref": "NH39",
+    "name": "Kathmandu Ring Road"
+  },
+  "NH40": {
+    "ref": "NH40",
+    "name": null
+  },
+  "NH41": {
+    "ref": "NH41",
+    "name": "Tribhuvan Highway"
+  },
+  "NH42": {
+    "ref": "NH42",
+    "name": "Trishuli Corridor"
+  },
+  "NH43": {
+    "ref": "NH43",
+    "name": null
+  },
+  "NH44": {
+    "ref": "NH44",
+    "name": null
+  },
+  "NH45": {
+    "ref": "NH45",
+    "name": null
+  },
+  "NH46": {
+    "ref": "NH46",
+    "name": null
+  },
+  "NH47": {
+    "ref": "NH47",
+    "name": "Siddhartha Highway"
+  },
+  "NH48": {
+    "ref": "NH48",
+    "name": null
+  },
+  "NH49": {
+    "ref": "NH49",
+    "name": null
+  },
+  "NH50": {
+    "ref": "NH50",
+    "name": null
+  },
+  "NH51": {
+    "ref": "NH51",
+    "name": null
+  },
+  "NH52": {
+    "ref": "NH52",
+    "name": null
+  },
+  "NH53": {
+    "ref": "NH53",
+    "name": null
+  },
+  "NH54": {
+    "ref": "NH54",
+    "name": null
+  },
+  "NH55": {
+    "ref": "NH55",
+    "name": "Rapti Highway"
+  },
+  "NH56": {
+    "ref": "NH56",
+    "name": null
+  },
+  "NH57": {
+    "ref": "NH57",
+    "name": null
+  },
+  "NH58": {
+    "ref": "NH58",
+    "name": "Karnali Highway"
+  },
+  "NH59": {
+    "ref": "NH59",
+    "name": null
+  },
+  "NH60": {
+    "ref": "NH60",
+    "name": null
+  },
+  "NH61": {
+    "ref": "NH61",
+    "name": null
+  },
+  "NH62": {
+    "ref": "NH62",
+    "name": null
+  },
+  "NH63": {
+    "ref": "NH63",
+    "name": null
+  },
+  "NH64": {
+    "ref": "NH64",
+    "name": null
+  },
+  "NH65": {
+    "ref": "NH65",
+    "name": null
+  },
+  "NH66": {
+    "ref": "NH66",
+    "name": null
+  },
+  "NH67": {
+    "ref": "NH67",
+    "name": null
+  },
+  "NH68": {
+    "ref": "NH68",
+    "name": null
+  },
+  "NH69": {
+    "ref": "NH69",
+    "name": null
+  },
+  "NH70": {
+    "ref": "NH70",
+    "name": null
+  },
+  "NH71": {
+    "ref": "NH71",
+    "name": null
+  },
+  "NH72": {
+    "ref": "NH72",
+    "name": null
+  },
+  "NH73": {
+    "ref": "NH73",
+    "name": null
+  },
+  "NH74": {
+    "ref": "NH74",
+    "name": null
+  },
+  "NH75": {
+    "ref": "NH75",
+    "name": null
+  },
+  "NH76": {
+    "ref": "NH76",
+    "name": null
+  },
+  "NH77": {
+    "ref": "NH77",
+    "name": null
+  },
+  "NH78": {
+    "ref": "NH78",
+    "name": null
+  },
+  "NH79": {
+    "ref": "NH79",
+    "name": null
+  },
+  "NH80": {
+    "ref": "NH80",
+    "name": null
+  },
+  "SH12": {
+    "ref": "SH12",
+    "name": null
+  }
+}

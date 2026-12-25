@@ -39,7 +39,7 @@ export function LeaderCard({ leader }: { leader: Leader }) {
       <LeaderAvatar leader={leader} />
       <span className="leader-card-body">
         <span className="leader-card-office">{leader.office}</span>
-        <strong>{leader.name}</strong>
+        <strong lang="ne">{leader.name}</strong>
         {leader.nameEn && leader.nameEn !== leader.name && <span className="leader-card-en">{leader.nameEn}</span>}
         <span className="leader-card-area">
           <MapPin size={11} /> {leader.area}
@@ -47,7 +47,7 @@ export function LeaderCard({ leader }: { leader: Leader }) {
         </span>
         <span className="leader-card-meta">
           {leader.party && (
-            <span className="rep-party" title={leader.party}>
+            <span className="rep-party" title={leader.party} lang="ne">
               {lines.map((line, i) => (
                 <span key={i}>{line}</span>
               ))}

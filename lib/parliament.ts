@@ -27,6 +27,10 @@ export type BillSummaryItem = {
   progressDone: number
   progressTotal: number
   sourceUrl: string
+  ministry?: string | null
+  presenter?: string | null
+  lastUpdatedDate?: string | null
+  lastUpdatedStage?: string | null
 }
 
 export type BillDocument = {
@@ -554,4 +558,70 @@ export async function fetchBillDetail(id: string): Promise<BillDetail | null> {
 /** Flat step list across all phases, in journey order. */
 export function billSteps(detail: BillDetail): BillStep[] {
   return detail.phases.flatMap(phase => phase.processes.flatMap(process => process.steps))
+}
+
+/**
+ * Latest dated legislative step that has been reached (`completed` or `current`),
+ * falling back to the bill's registration date when no step carries a date.
+ */
+export function billLatestUpdate(detail: BillDetail): { dateIso: string | null; stageTitle: string | null } {
+  const steps = billSteps(detail)
+  let bestDate: string | null = null
+  let bestStage: string | null = null
+  for (const step of steps) {
+    if (step.state !== 'completed' && step.state !== 'current') continue
+    if (!step.dateIso) continue
+    if (!bestDate || step.dateIso >= bestDate) {
+      bestDate = step.dateIso
+      bestStage = step.title
+    }
+  }
+  if (bestDate) return { dateIso: bestDate, stageTitle: bestStage }
+  return {
+    dateIso: detail.registeredDate,
+    stageTitle: detail.currentStageLabel,
+  }
+}
+
+/**
+ * Fetches the bills list enriched with per-bill ministry, presenter, and
+ * latest progressed step date from each bill's detail page (individually
+ * cached via Next.js `revalidate: 3600`). Gracefully keeps summary-only
+ * fields if an individual detail fetch fails.
+ */
+export async function fetchBillsEnriched(concurrency = 8): Promise<BillSummaryItem[]> {
+  const bills = await fetchBills()
+  if (bills.length === 0) return bills
+
+  const enriched = new Array<BillSummaryItem>(bills.length)
+  let cursor = 0
+
+  async function worker() {
+    while (cursor < bills.length) {
+      const index = cursor++
+      const item = bills[index]
+      const detail = await fetchBillDetail(item.id)
+      if (!detail) {
+        enriched[index] = {
+          ...item,
+          ministry: null,
+          presenter: null,
+          lastUpdatedDate: item.registeredDate,
+          lastUpdatedStage: item.currentStageLabel,
+        }
+        continue
+      }
+      const latest = billLatestUpdate(detail)
+      enriched[index] = {
+        ...item,
+        ministry: detail.ministry,
+        presenter: detail.presenter,
+        lastUpdatedDate: latest.dateIso ?? item.registeredDate,
+        lastUpdatedStage: latest.stageTitle ?? item.currentStageLabel,
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, bills.length) }, worker))
+  return enriched
 }

@@ -26,7 +26,6 @@ export const DEFAULT_A11Y_PREFS: A11yPrefs = {
 export const COMFORTABLE_READING_PRESET: Partial<A11yPrefs> = {
   textScale: 112,
   lineSpacing: 'relaxed',
-  underlineLinks: true,
 }
 
 export const HIGH_CONTRAST_PRESET: Partial<A11yPrefs> = {

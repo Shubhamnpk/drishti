@@ -39,15 +39,15 @@ const principles = [
 
 const cadence = [
   ['Currency', 'Nepal Rastra Bank official fixing', 'Hourly', true],
-  ['NEPSE market', 'NEPSE prices and indices via YONepse', 'Hourly', true],
+  ['NEPSE market', 'NEPSE prices and indices via YONepse', 'About every 5 minutes', true],
   ['Disasters and alerts', 'BIPAD portal, Ministry of Home Affairs', 'Hourly', true],
-  ['Weather, rainfall and rivers', 'Department of Hydrology and Meteorology', 'Twice daily', true],
-  ['Earthquakes', 'USGS earthquake catalogue', 'Every 15 minutes', true],
+  ['Weather, rainfall and rivers', 'DHM and Open-Meteo feeds', 'Hourly', true],
+  ['Earthquakes', 'USGS earthquake catalogue', 'Hourly', true],
   ['Macro indicators', 'World Bank Open Data, 36 Nepal series', 'Daily', false],
   ['Forecasts', 'IMF World Economic Outlook', 'Daily', false],
-  ['Procurement', 'OCDS and e-GP tender archive', 'Daily', false],
-  ['Census, places and local units', 'DataNepal mirror of CBS 2021 and ECN 2026', 'Static', false],
-  ['Enterprises and projects', 'Ministry of Finance and NPC reports', 'On publication', false],
+  ['Procurement', 'OCDS and e-GP tender archive', 'Every 24 hours', false],
+  ['Census, places and local units', 'Bundled administrative and published census records', 'When records are revised', false],
+  ['Enterprises and projects', 'Ministry of Finance, NPC and cited project sources', 'When records are revised', false],
 ] as const
 
 const faqs = [
@@ -57,11 +57,11 @@ const faqs = [
   },
   {
     q: 'Where does the data actually come from?',
-    a: 'From public endpoints and published documents: Nepal Rastra Bank, NEPSE, BIPAD, DHM, USGS, the World Bank, the IMF, DataNepal, Open Data Nepal and OCDS, among others. The full list with endpoints is in the source registry.',
+    a: 'From public endpoints and published documents: Nepal Rastra Bank, NEPSE, BIPAD, DHM, USGS, the World Bank, the IMF, Open Data Nepal and OCDS, among others. Some place, census, company and project records are curated snapshots. The source registry lists the publishers and endpoints.',
   },
   {
     q: 'How current is what I am looking at?',
-    a: 'It depends on the feed. Market, currency and disaster figures refresh hourly; weather twice a day; statistics move when the publisher revises them. The coverage table above sets out each family, and pages label live figures clearly.',
+    a: 'It depends on the feed. NEPSE data is cached for about five minutes, currency and most environment feeds for about an hour, and slower datasets are checked daily or when records are revised. The table above describes the app cache, not how often a publisher releases new information.',
   },
   {
     q: 'Can I reuse the data?',
@@ -101,6 +101,8 @@ const areas = [
   ['/places', 'Places in Nepal', 'Province, district and local unit profiles'],
   ['/environment', 'Environment', 'Weather, air quality, rivers and earthquakes'],
   ['/datasets', 'Open datasets', 'Searchable datasets from public data portals'],
+  ['/map', 'National map', 'Explore places, infrastructure and live conditions'],
+  ['/news', 'News and bills', 'Recent government updates and parliamentary activity'],
 ]
 
 export default function AboutPage() {
@@ -184,7 +186,7 @@ export default function AboutPage() {
         <div className="about-section-heading">
           <p className="eyebrow">COVERAGE AND FRESHNESS</p>
           <h2>What moves, and how often.</h2>
-          <p>Each family below is pulled from a public endpoint and cached on the server. Live figures refresh on the cadence shown; published records change only when the issuing body revises them.</p>
+          <p>Live feeds are cached before they reach the page. Other sections use curated records from cited documents and datasets, which change when those records are reviewed and updated.</p>
         </div>
         <div className="about-cadence">
           <div className="about-cadence-head" aria-hidden="true">
@@ -199,7 +201,7 @@ export default function AboutPage() {
           ))}
         </div>
         <p className="about-cadence-note">
-          Daily means the server re-checks the publisher once a day. On publication means the figure changes only when the issuing body releases a new report, so a census table can sit unchanged for years. A slow or unavailable publisher shows as an empty state, never as a zero. The <Link href="/sources">source registry</Link> lists every endpoint and its update time.
+          These intervals describe Drishti&apos;s cache or record review cycle, not the publisher&apos;s release schedule. A slow or unavailable publisher may leave an older cached value or an empty state. Bundled company, project, census and place records are curated snapshots, not continuously monitored feeds. The <Link href="/sources">source registry</Link> lists publishers and endpoints.
         </p>
       </section>
 

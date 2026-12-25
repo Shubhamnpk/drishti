@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { BillsBoard } from '@/components/bills-board'
-import { fetchBills } from '@/lib/parliament'
+import { fetchBillsEnriched } from '@/lib/parliament'
 import { pageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
@@ -13,6 +13,6 @@ export const metadata: Metadata = pageMetadata({
 export const revalidate = 3600
 
 export default async function BillsPage() {
-  const bills = await fetchBills()
+  const bills = await fetchBillsEnriched()
   return <BillsBoard bills={bills} />
 }

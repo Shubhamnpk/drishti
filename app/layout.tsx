@@ -13,7 +13,7 @@ import { STN, SITE_URL } from '@/lib/site'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
-const devanagari = Noto_Sans_Devanagari({ subsets: ['devanagari'], variable: '--font-devanagari' })
+const devanagari = Noto_Sans_Devanagari({ subsets: ['devanagari'], weight: 'variable', variable: '--font-devanagari' })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

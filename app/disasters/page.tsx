@@ -2,65 +2,236 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Activity, ArrowUpRight, Banknote, Flame, HandCoins, MapPin, PhoneCall, ShieldCheck, Wind, Waves } from 'lucide-react'
+import {
+  Activity,
+  AlertTriangle,
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpDown,
+  ArrowUpRight,
+  Banknote,
+  BellRing,
+  CheckCircle2,
+  Flame,
+  HandCoins,
+  LayoutDashboard,
+  MapPin,
+  PhoneCall,
+  Route,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Waves,
+  Wind,
+  X,
+} from 'lucide-react'
 import { BarChart, LineChart, ProgressRing } from '@/components/charts'
+import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { fmtIsoDate } from '@/lib/date-series'
 import {
-  fetchBipadBudgetActivities, fetchBipadFiscalYears, fetchBipadGeo, fetchBipadHazards,
-  fetchBipadIncidentProfile, fetchBipadIncidentRelief, fetchBipadIncidents, fetchBipadLossesByIds,
-  type BipadBudgetActivity, type BipadFiscalYear, type BipadGeo, type BipadHazard,
-  type BipadIncident, type BipadIncidentProfile, type BipadLoss, type BipadRelief,
+  fetchBipadAlerts,
+  fetchBipadBudgetActivities,
+  fetchBipadFiscalYears,
+  fetchBipadGeo,
+  fetchBipadHazards,
+  fetchBipadIncidentDetail,
+  fetchBipadIncidentPlace,
+  fetchBipadIncidentProfile,
+  fetchBipadIncidentRelief,
+  fetchBipadIncidents,
+  fetchBipadLossesByIds,
+  fetchBipadRoadBlocks,
+  type BipadAlert,
+  type BipadBudgetActivity,
+  type BipadFiscalYear,
+  type BipadGeo,
+  type BipadHazard,
+  type BipadIncident,
+  type BipadIncidentDetail,
+  type BipadIncidentPlace,
+  type BipadIncidentProfile,
+  type BipadLoss,
+  type BipadRelief,
+  type BipadRoadBlock,
 } from '@/lib/bipad'
 import { fetchNepalQuakes, type NepalQuake } from '@/lib/meteo'
 import { timeAgoLong } from '@/lib/time'
 
-const TH = {
-  textAlign: 'left' as const, padding: '.45rem .55rem', borderBottom: '1px solid var(--border)',
-  fontSize: '.56rem', letterSpacing: '.09em', textTransform: 'uppercase' as const, fontWeight: 700, whiteSpace: 'nowrap' as const,
-}
-const TD = { padding: '.5rem .55rem', borderBottom: '1px solid var(--border-light)', verticalAlign: 'top' as const }
-const NUM = { ...TD, textAlign: 'right' as const, fontVariantNumeric: 'tabular-nums' as const }
+type TabId = 'overview' | 'incidents' | 'alerts' | 'earthquakes' | 'relief' | 'budget'
+type SortDir = 'asc' | 'desc'
+type SortState = { key: string; dir: SortDir }
+type IncidentRow = BipadIncident & { lost?: BipadLoss }
+type ColumnDef = { key: string; label: string; align?: 'left' | 'right'; sortable?: boolean }
 
-/** How many recent incidents get their own loss record pulled in - one request each. */
-const INCIDENT_WINDOW = 50
-
+const INCIDENT_WINDOW = 60
+const PAGE_STEP = 20
 const fmtDate = (iso?: string | null): string => fmtIsoDate(iso, '-')
+const n = (v: number | null | undefined): string => (v == null ? '-' : formatNum(v))
 
-function Ledger({ head, children, minWidth = 720 }: { head: string[]; children: ReactNode; minWidth?: number }) {
-  return (
-    <div className="overflow-x-auto" style={{ marginTop: '.9rem' }}>
-      <table style={{ width: '100%', minWidth, borderCollapse: 'collapse', fontSize: '.7rem' }}>
-        <thead>
-          <tr>{head.map(h => <th key={h} className="text-tertiary" style={TH}>{h}</th>)}</tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  )
+function toggleSort(prev: SortState, key: string, defaultDir: SortDir = 'desc'): SortState {
+  if (prev.key === key) {
+    return { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+  }
+  return { key, dir: defaultDir }
+}
+
+function cmp(a: string | number | null | undefined, b: string | number | null | undefined, dir: SortDir): number {
+  const emptyA = a == null || a === ''
+  const emptyB = b == null || b === ''
+  if (emptyA && emptyB) return 0
+  if (emptyA) return 1
+  if (emptyB) return -1
+  const res = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b))
+  return dir === 'asc' ? res : -res
 }
 
 function HazardTag({ hazard }: { hazard?: BipadHazard }) {
   const color = hazard?.color ?? '#64748b'
   return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: '.3rem', whiteSpace: 'nowrap',
-      padding: '.12rem .42rem', borderRadius: 6, fontSize: '.6rem', fontWeight: 700,
-      color, background: `${color}1f`, border: `1px solid ${color}44`,
-    }}>
+    <span
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[0.64rem] font-semibold"
+      style={{ color, backgroundColor: `${color}1a`, border: `1px solid ${color}3d` }}
+    >
+      <span className="size-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
       {hazard?.titleEn ?? hazard?.title ?? 'Unclassified'}
     </span>
   )
 }
 
-const n = (v: number | null | undefined): string => (v == null ? '-' : formatNum(v))
+function RoadStatusBadge({ status }: { status?: string | null }) {
+  const s = (status ?? '').toUpperCase()
+  if (s === 'CLOSED') {
+    return <span className="inline-flex rounded-full bg-danger-light px-2.5 py-0.5 text-[0.62rem] font-bold uppercase text-danger">Closed</span>
+  }
+  if (s.includes('PARTIAL')) {
+    return <span className="inline-flex rounded-full bg-warning-light px-2.5 py-0.5 text-[0.62rem] font-bold uppercase text-warning">Partial</span>
+  }
+  if (s === 'OPEN') {
+    return <span className="inline-flex rounded-full bg-accent-light px-2.5 py-0.5 text-[0.62rem] font-bold uppercase text-accent">Open</span>
+  }
+  return <span className="inline-flex rounded-full bg-bg-sunken px-2.5 py-0.5 text-[0.62rem] font-semibold text-text-secondary">{status || 'Unknown'}</span>
+}
+
+function SortableTable({
+  columns,
+  sort,
+  onSort,
+  minWidthClass = 'min-w-[760px]',
+  children,
+}: {
+  columns: ColumnDef[]
+  sort: SortState
+  onSort: (key: string) => void
+  minWidthClass?: string
+  children: ReactNode
+}) {
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-border bg-bg-elevated shadow-sm">
+      <table className={`w-full border-collapse text-xs ${minWidthClass}`}>
+        <thead className="bg-bg-sunken/80">
+          <tr>
+            {columns.map(col => {
+              const active = sort.key === col.key
+              const sortable = col.sortable !== false
+              return (
+                <th
+                  key={col.key}
+                  className={`whitespace-nowrap border-b border-border px-3.5 py-3 text-[0.62rem] font-bold uppercase tracking-[0.08em] ${
+                    col.align === 'right' ? 'text-right' : 'text-left'
+                  }`}
+                >
+                  {sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => onSort(col.key)}
+                      className={`inline-flex items-center gap-1 uppercase tracking-[0.08em] transition-colors ${
+                        active ? 'text-accent' : 'text-text-tertiary hover:text-text'
+                      }`}
+                    >
+                      <span>{col.label}</span>
+                      {active ? (
+                        sort.dir === 'asc' ? (
+                          <ArrowUp className="size-3" aria-hidden="true" />
+                        ) : (
+                          <ArrowDown className="size-3" aria-hidden="true" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="size-3 opacity-45" aria-hidden="true" />
+                      )}
+                    </button>
+                  ) : (
+                    <span className="text-text-tertiary">{col.label}</span>
+                  )}
+                </th>
+              )
+            })}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border-light">{children}</tbody>
+      </table>
+    </div>
+  )
+}
+
+function LoadMoreBar({
+  shown,
+  total,
+  onMore,
+  onLess,
+}: {
+  shown: number
+  total: number
+  onMore: () => void
+  onLess?: () => void
+}) {
+  if (total === 0) return null
+  const remaining = total - shown
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <p className="text-xs text-text-tertiary">
+        Showing <strong className="font-semibold text-text">{shown}</strong> of <strong className="font-semibold text-text">{total}</strong> records
+      </p>
+      <div className="flex items-center gap-2">
+        {onLess && shown > PAGE_STEP && (
+          <button
+            type="button"
+            onClick={onLess}
+            className="rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-accent hover:text-text"
+          >
+            Show less
+          </button>
+        )}
+        {remaining > 0 && (
+          <button
+            type="button"
+            onClick={onMore}
+            className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
+          >
+            Load {Math.min(PAGE_STEP, remaining)} more
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export default function DisastersPage() {
+  const [activeTab, setActiveTab] = useState<TabId>('overview')
+  const [trendMode, setTrendMode] = useState<'deaths' | 'loss'>('deaths')
+  const [selectedIncident, setSelectedIncident] = useState<IncidentRow | null>(null)
+  const [incidentDetail, setIncidentDetail] = useState<BipadIncidentDetail | null>(null)
+  const [incidentPlace, setIncidentPlace] = useState<BipadIncidentPlace | null>(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+
   const [profile, setProfile] = useState<BipadIncidentProfile[]>([])
   const [hazards, setHazards] = useState<BipadHazard[]>([])
   const [incidents, setIncidents] = useState<BipadIncident[]>([])
   const [losses, setLosses] = useState<BipadLoss[]>([])
   const [lossesPending, setLossesPending] = useState(true)
+  const [alerts, setAlerts] = useState<BipadAlert[]>([])
+  const [roadblocks, setRoadblocks] = useState<BipadRoadBlock[]>([])
   const [relief, setRelief] = useState<BipadRelief[]>([])
   const [reliefCount, setReliefCount] = useState(0)
   const [districts, setDistricts] = useState<BipadGeo[]>([])
@@ -72,24 +243,54 @@ export default function DisastersPage() {
   const [quakes, setQuakes] = useState<NepalQuake[]>([])
   const [quakesLoading, setQuakesLoading] = useState(true)
 
+  // Incident filters, sort & pagination
   const [hazardFilter, setHazardFilter] = useState('all')
   const [verifiedOnly, setVerifiedOnly] = useState(false)
   const [query, setQuery] = useState('')
-  const [showAll, setShowAll] = useState(false)
-  const [showAllBudget, setShowAllBudget] = useState(false)
+  const [incidentSort, setIncidentSort] = useState<SortState>({ key: 'date', dir: 'desc' })
+  const [incidentLimit, setIncidentLimit] = useState(PAGE_STEP)
+
+  // Alerts & Roads filters, sort & pagination
+  const [roadStatusFilter, setRoadStatusFilter] = useState('all')
+  const [roadQuery, setRoadQuery] = useState('')
+  const [roadSort, setRoadSort] = useState<SortState>({ key: 'date', dir: 'desc' })
+  const [roadLimit, setRoadLimit] = useState(PAGE_STEP)
+
+  // Earthquake filters
+  const [minMag, setMinMag] = useState<number>(0)
+
+  // Relief filters, sort & pagination
+  const [reliefQuery, setReliefQuery] = useState('')
+  const [reliefFy, setReliefFy] = useState('all')
+  const [reliefSort, setReliefSort] = useState<SortState>({ key: 'date', dir: 'desc' })
+  const [reliefLimit, setReliefLimit] = useState(PAGE_STEP)
+
+  // Budget filters, sort & pagination
+  const [budgetQuery, setBudgetQuery] = useState('')
+  const [fundTypeFilter, setFundTypeFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [budgetSort, setBudgetSort] = useState<SortState>({ key: 'amount', dir: 'desc' })
+  const [budgetLimit, setBudgetLimit] = useState(PAGE_STEP)
+
+  useEscapeScrollLock(Boolean(selectedIncident), () => setSelectedIncident(null))
 
   useEffect(() => {
     let cancelled = false
-    void fetchNepalQuakes(12).then(rows => {
-      if (!cancelled) setQuakes(rows)
-    }).finally(() => {
-      if (!cancelled) setQuakesLoading(false)
-    })
+    void fetchNepalQuakes(24)
+      .then(rows => {
+        if (!cancelled) setQuakes(rows)
+      })
+      .finally(() => {
+        if (!cancelled) setQuakesLoading(false)
+      })
+
     async function load() {
-      const [p, hz, inc, rel, dist, muni, fy, bud] = await Promise.all([
+      const [p, hz, inc, al, rb, rel, dist, muni, fy, bud] = await Promise.all([
         fetchBipadIncidentProfile(),
         fetchBipadHazards(),
-        fetchBipadIncidents(INCIDENT_WINDOW, 'id,title,incident_on,hazard,loss,verified,data_source'),
+        fetchBipadIncidents(INCIDENT_WINDOW, 'id,title,incident_on,hazard,loss,verified,data_source,point'),
+        fetchBipadAlerts(20),
+        fetchBipadRoadBlocks(120),
         fetchBipadIncidentRelief(100),
         fetchBipadGeo('district', 100),
         fetchBipadGeo('municipality', 1000, 'id,title,district'),
@@ -100,6 +301,8 @@ export default function DisastersPage() {
       setProfile(p)
       setHazards(hz.results)
       setIncidents(inc.results)
+      setAlerts(al.results)
+      setRoadblocks(rb.results)
       setRelief(rel.results)
       setReliefCount(rel.count)
       setDistricts(dist.results)
@@ -108,14 +311,50 @@ export default function DisastersPage() {
       setBudget(bud.results)
       setBudgetCount(bud.count)
       setLoading(false)
-      const losses = await fetchBipadLossesByIds(inc.results.map(i => Number(i.loss)).filter(Boolean))
+
+      const lossRows = await fetchBipadLossesByIds(inc.results.map(i => Number(i.loss)).filter(Boolean))
       if (cancelled) return
-      setLosses(losses)
+      setLosses(lossRows)
       setLossesPending(false)
     }
-    load()
-    return () => { cancelled = true }
+
+    void load()
+    return () => {
+      cancelled = true
+    }
   }, [])
+
+  // Enrich clicked incident on demand from BIPAD detail + ward place APIs
+  useEffect(() => {
+    if (!selectedIncident) {
+      setIncidentDetail(null)
+      setIncidentPlace(null)
+      setDetailLoading(false)
+      return
+    }
+    let cancelled = false
+    setDetailLoading(true)
+    setIncidentDetail(null)
+    setIncidentPlace(null)
+
+    void fetchBipadIncidentDetail(selectedIncident.id)
+      .then(async detail => {
+        if (cancelled) return
+        setIncidentDetail(detail)
+        const wardId = detail?.wards?.[0]
+        if (wardId) {
+          const place = await fetchBipadIncidentPlace(wardId)
+          if (!cancelled) setIncidentPlace(place)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setDetailLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [selectedIncident])
 
   const hazardById = useMemo(() => new Map(hazards.map(h => [h.id, h])), [hazards])
   const lossById = useMemo(() => new Map(losses.map(l => [l.id, l])), [losses])
@@ -123,50 +362,169 @@ export default function DisastersPage() {
   const muniById = useMemo(() => new Map(municipalities.map(m => [m.id, m])), [municipalities])
   const fyById = useMemo(() => new Map(fiscalYears.map(f => [f.id, f])), [fiscalYears])
 
-  const rows = useMemo(() => incidents.map(i => ({ ...i, lost: lossById.get(Number(i.loss)) })), [incidents, lossById])
+  const rows: IncidentRow[] = useMemo(
+    () => incidents.map(i => ({ ...i, lost: lossById.get(Number(i.loss)) })),
+    [incidents, lossById],
+  )
 
   const hazardCounts = useMemo(() => {
     const m = new Map<number, number>()
-    for (const r of rows) { const id = Number(r.hazard); m.set(id, (m.get(id) ?? 0) + 1) }
+    for (const r of rows) {
+      const id = Number(r.hazard)
+      m.set(id, (m.get(id) ?? 0) + 1)
+    }
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [rows])
 
-  const orderedRows = useMemo(() => [...rows].sort((a, b) => (b.incidentOn ?? '').localeCompare(a.incidentOn ?? '')), [rows])
+  const orderedRows = useMemo(
+    () => [...rows].sort((a, b) => (b.incidentOn ?? '').localeCompare(a.incidentOn ?? '')),
+    [rows],
+  )
 
-  const filtered = useMemo(() => {
+  const filteredIncidents = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return orderedRows.filter(r =>
+    const filtered = orderedRows.filter(r =>
       (hazardFilter === 'all' || Number(r.hazard) === Number(hazardFilter)) &&
       (!verifiedOnly || r.verified) &&
       (!q || String(r.title ?? '').toLowerCase().includes(q)),
     )
-  }, [orderedRows, hazardFilter, verifiedOnly, query])
+    return [...filtered].sort((a, b) => {
+      switch (incidentSort.key) {
+        case 'hazard':
+          return cmp(hazardById.get(Number(a.hazard))?.titleEn, hazardById.get(Number(b.hazard))?.titleEn, incidentSort.dir)
+        case 'title':
+          return cmp(a.title, b.title, incidentSort.dir)
+        case 'deaths':
+          return cmp(a.lost?.peopleDeathCount, b.lost?.peopleDeathCount, incidentSort.dir)
+        case 'missing':
+          return cmp(a.lost?.peopleMissingCount, b.lost?.peopleMissingCount, incidentSort.dir)
+        case 'injured':
+          return cmp(a.lost?.peopleInjuredCount, b.lost?.peopleInjuredCount, incidentSort.dir)
+        case 'families':
+          return cmp(a.lost?.familyAffectedCount, b.lost?.familyAffectedCount, incidentSort.dir)
+        case 'houses':
+          return cmp(a.lost?.infrastructureDestroyedHouseCount, b.lost?.infrastructureDestroyedHouseCount, incidentSort.dir)
+        case 'loss':
+          return cmp(a.lost?.estimatedLoss, b.lost?.estimatedLoss, incidentSort.dir)
+        default:
+          return cmp(a.incidentOn, b.incidentOn, incidentSort.dir)
+      }
+    })
+  }, [orderedRows, hazardFilter, verifiedOnly, query, incidentSort, hazardById])
 
   const profileOrdered = useMemo(() => [...profile].sort((a, b) => a.year - b.year), [profile])
-  const series = useMemo(() => ({
-    incidents: profileOrdered.map(p => ({ year: String(p.year), value: p.values.incidentCount })),
-    deaths: profileOrdered.map(p => ({ year: String(p.year), value: p.values.peopleDeathCount })),
-    loss: profileOrdered.map(p => ({ year: String(p.year), value: p.values.estimatedTotalLoss || null })),
-    houses: profileOrdered.map(p => ({ year: String(p.year), value: p.values.totalInfrastructureDestroyedCount || null })),
-  }), [profileOrdered])
+  const series = useMemo(
+    () => ({
+      incidents: profileOrdered.map(p => ({ year: String(p.year), value: p.values.incidentCount })),
+      deaths: profileOrdered.map(p => ({ year: String(p.year), value: p.values.peopleDeathCount })),
+      loss: profileOrdered.map(p => ({ year: String(p.year), value: p.values.estimatedTotalLoss || null })),
+    }),
+    [profileOrdered],
+  )
 
   const ytd = profileOrdered[profileOrdered.length - 1] ?? null
-  const lastFull = useMemo(() => [...profileOrdered].reverse().find(p => p.year < new Date().getFullYear()) ?? null, [profileOrdered])
+  const lastFull = useMemo(
+    () => [...profileOrdered].reverse().find(p => p.year < new Date().getFullYear()) ?? null,
+    [profileOrdered],
+  )
 
-  const reliefRows = useMemo(() => relief.map(r => ({
-    ...r,
-    districtName: r.district != null ? districtById.get(r.district)?.title : undefined,
-    muniName: r.municipality != null ? muniById.get(r.municipality)?.title : undefined,
-    fyLabel: r.fiscalYear != null ? fyById.get(r.fiscalYear)?.titleEn : undefined,
-  })), [relief, districtById, muniById, fyById])
+  const filteredQuakes = useMemo(() => quakes.filter(q => q.mag >= minMag), [quakes, minMag])
+  const quakeStats = useMemo(() => {
+    if (!quakes.length) return { max: null as number | null, avgDepth: null as number | null }
+    const max = Math.max(...quakes.map(q => q.mag))
+    const depths = quakes.map(q => q.depthKm).filter((d): d is number => d != null)
+    const avgDepth = depths.length ? depths.reduce((s, d) => s + d, 0) / depths.length : null
+    return { max, avgDepth }
+  }, [quakes])
+
+  const closedRoadCount = useMemo(
+    () => roadblocks.filter(r => (r.status ?? '').toUpperCase() === 'CLOSED').length,
+    [roadblocks],
+  )
+
+  const filteredRoads = useMemo(() => {
+    const q = roadQuery.trim().toLowerCase()
+    const list = roadblocks.filter(r => {
+      const status = (r.status ?? '').toUpperCase()
+      if (roadStatusFilter !== 'all' && !status.includes(roadStatusFilter)) return false
+      if (!q) return true
+      return `${r.title ?? ''} ${r.location ?? ''} ${r.closureReason ?? ''} ${r.roadRefno ?? ''}`.toLowerCase().includes(q)
+    })
+    return [...list].sort((a, b) => {
+      switch (roadSort.key) {
+        case 'status':
+          return cmp(a.status, b.status, roadSort.dir)
+        case 'title':
+          return cmp(a.title, b.title, roadSort.dir)
+        case 'reason':
+          return cmp(a.closureReason, b.closureReason, roadSort.dir)
+        case 'district':
+          return cmp(
+            a.district != null ? districtById.get(a.district)?.title : '',
+            b.district != null ? districtById.get(b.district)?.title : '',
+            roadSort.dir,
+          )
+        default:
+          return cmp(a.dateRoadblockStart, b.dateRoadblockStart, roadSort.dir)
+      }
+    })
+  }, [roadblocks, roadStatusFilter, roadQuery, roadSort, districtById])
+
+  const reliefRows = useMemo(
+    () =>
+      relief.map(r => ({
+        ...r,
+        districtName: r.district != null ? districtById.get(r.district)?.title : undefined,
+        muniName: r.municipality != null ? muniById.get(r.municipality)?.title : undefined,
+        fyLabel: r.fiscalYear != null ? fyById.get(r.fiscalYear)?.titleEn : undefined,
+      })),
+    [relief, districtById, muniById, fyById],
+  )
+
+  const reliefFyOptions = useMemo(() => {
+    const seen = new Set<string>()
+    for (const r of reliefRows) if (r.fyLabel) seen.add(r.fyLabel)
+    return [...seen].sort().reverse()
+  }, [reliefRows])
+
+  const filteredRelief = useMemo(() => {
+    const q = reliefQuery.trim().toLowerCase()
+    const list = reliefRows.filter(r => {
+      if (reliefFy !== 'all' && r.fyLabel !== reliefFy) return false
+      if (!q) return true
+      return `${r.districtName ?? ''} ${r.muniName ?? ''} ${r.nameOfBeneficiary ?? ''}`.toLowerCase().includes(q)
+    })
+    return [...list].sort((a, b) => {
+      switch (reliefSort.key) {
+        case 'fy':
+          return cmp(a.fyLabel ?? a.fiscalYear, b.fyLabel ?? b.fiscalYear, reliefSort.dir)
+        case 'district':
+          return cmp(a.districtName, b.districtName, reliefSort.dir)
+        case 'muni':
+          return cmp(a.muniName, b.muniName, reliefSort.dir)
+        case 'beneficiary':
+          return cmp(a.nameOfBeneficiary, b.nameOfBeneficiary, reliefSort.dir)
+        case 'families':
+          return cmp(a.numberOfBeneficiaryFamily, b.numberOfBeneficiaryFamily, reliefSort.dir)
+        case 'amount':
+          return cmp(a.reliefAmountNpr, b.reliefAmountNpr, reliefSort.dir)
+        default:
+          return cmp(a.dateOfReliefDistribution, b.dateOfReliefDistribution, reliefSort.dir)
+      }
+    })
+  }, [reliefRows, reliefQuery, reliefFy, reliefSort])
 
   const reliefTotal = useMemo(() => {
-    const dates = reliefRows.map(r => r.dateOfReliefDistribution).filter((d): d is string => !!d).sort()
+    const dates = reliefRows.map(r => r.dateOfReliefDistribution).filter((d): d is string => Boolean(d)).sort()
+    const male = reliefRows.reduce((s, r) => s + (Number(r.totalMaleBenefited) || 0), 0)
+    const female = reliefRows.reduce((s, r) => s + (Number(r.totalFemaleBenefited) || 0), 0)
     return {
       amount: reliefRows.reduce((s, r) => s + (Number(r.reliefAmountNpr) || 0), 0),
       families: reliefRows.reduce((s, r) => s + (Number(r.numberOfBeneficiaryFamily) || 0), 0),
-      male: reliefRows.reduce((s, r) => s + (Number(r.totalMaleBenefited) || 0), 0),
-      female: reliefRows.reduce((s, r) => s + (Number(r.totalFemaleBenefited) || 0), 0),
+      male,
+      female,
+      malePct: male + female > 0 ? (male / (male + female)) * 100 : 0,
+      femalePct: male + female > 0 ? (female / (male + female)) * 100 : 0,
       from: dates[0] ?? null,
       to: dates[dates.length - 1] ?? null,
     }
@@ -177,7 +535,6 @@ export default function DisastersPage() {
     const spent = budget.reduce((s, b) => s + (Number(b.expenditure) || 0), 0)
     const fundTypes = new Map<string, { amount: number; count: number }>()
     const statuses = new Map<string, number>()
-    const donors = new Map<string, number>()
     for (const b of budget) {
       const key = b.fundType?.trim() || b.otherFundType?.trim() || 'Unspecified'
       const f = fundTypes.get(key) ?? { amount: 0, count: 0 }
@@ -186,371 +543,1285 @@ export default function DisastersPage() {
       fundTypes.set(key, f)
       const st = b.status?.trim() || 'No status recorded'
       statuses.set(st, (statuses.get(st) ?? 0) + 1)
-      if (b.donerOrganization) donors.set(b.donerOrganization, (donors.get(b.donerOrganization) ?? 0) + 1)
     }
     return {
-      total, spent,
+      total,
+      spent,
       pct: total > 0 ? (spent / total) * 100 : 0,
       unpriced: budget.filter(b => b.amount == null).length,
       noSpend: budget.filter(b => b.expenditure == null).length,
       fundTypes: [...fundTypes.entries()].sort((a, b) => b[1].amount - a[1].amount),
       statuses: [...statuses.entries()].sort((a, b) => b[1] - a[1]),
-      donors: [...donors.entries()].sort((a, b) => b[1] - a[1]),
     }
   }, [budget])
 
-  const budgetSorted = useMemo(() => [...budget].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0)), [budget])
-  const incidentRows = showAll ? filtered : filtered.slice(0, 25)
-  const budgetRows = showAllBudget ? budgetSorted : budgetSorted.slice(0, 25)
+  const filteredBudget = useMemo(() => {
+    const q = budgetQuery.trim().toLowerCase()
+    const list = budget.filter(b => {
+      const ft = b.fundType?.trim() || b.otherFundType?.trim() || 'Unspecified'
+      const st = b.status?.trim() || 'No status recorded'
+      if (fundTypeFilter !== 'all' && ft !== fundTypeFilter) return false
+      if (statusFilter !== 'all' && st !== statusFilter) return false
+      if (!q) return true
+      return `${b.activityName ?? ''} ${b.donerOrganization ?? ''} ${ft}`.toLowerCase().includes(q)
+    })
+    return [...list].sort((a, b) => {
+      const usedA = (Number(a.amount) || 0) > 0 ? (Number(a.expenditure) || 0) / Number(a.amount) : -1
+      const usedB = (Number(b.amount) || 0) > 0 ? (Number(b.expenditure) || 0) / Number(b.amount) : -1
+      switch (budgetSort.key) {
+        case 'activity':
+          return cmp(a.activityName, b.activityName, budgetSort.dir)
+        case 'funder':
+          return cmp(a.donerOrganization, b.donerOrganization, budgetSort.dir)
+        case 'fundType':
+          return cmp(a.fundType || a.otherFundType, b.fundType || b.otherFundType, budgetSort.dir)
+        case 'spend':
+          return cmp(Number(a.expenditure), Number(b.expenditure), budgetSort.dir)
+        case 'used':
+          return cmp(usedA, usedB, budgetSort.dir)
+        case 'status':
+          return cmp(a.status, b.status, budgetSort.dir)
+        case 'period':
+          return cmp(a.projectStartDate, b.projectStartDate, budgetSort.dir)
+        default:
+          return cmp(Number(a.amount) || null, Number(b.amount) || null, budgetSort.dir)
+      }
+    })
+  }, [budget, budgetQuery, fundTypeFilter, statusFilter, budgetSort])
+
+  const visibleIncidents = filteredIncidents.slice(0, incidentLimit)
+  const visibleRoads = filteredRoads.slice(0, roadLimit)
+  const visibleRelief = filteredRelief.slice(0, reliefLimit)
+  const visibleBudget = filteredBudget.slice(0, budgetLimit)
+
+  const tabs: { id: TabId; label: string; count?: number; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'incidents', label: 'Incidents', count: rows.length, icon: Flame },
+    { id: 'alerts', label: 'Roads & Alerts', count: roadblocks.length + alerts.length, icon: Route },
+    { id: 'earthquakes', label: 'Earthquakes', count: quakes.length, icon: Activity },
+    { id: 'relief', label: 'Relief', count: relief.length, icon: HandCoins },
+    { id: 'budget', label: 'DRR Budget', count: budget.length, icon: Banknote },
+  ]
+
+  const jumpToTab = (id: TabId) => {
+    setActiveTab(id)
+    if (typeof window !== 'undefined' && window.scrollY > 260) {
+      window.scrollTo({ top: 180, behavior: 'smooth' })
+    }
+  }
 
   return (
-    <div className="content-wrap">
-      <section className="disaster-hero">
-        <div className="disaster-hero-copy">
-          <p className="eyebrow">NATIONAL DISASTER MONITOR</p>
-          <h1>Disaster impact, relief and recovery</h1>
-          <p className="muted">Explore Nepal&apos;s official incident records, reported damage, relief distributions and local disaster-risk budgets in one place.</p>
-          <nav className="disaster-hero-links" aria-label="Disaster page sections">
-            <a href="#earthquakes">Recent earthquakes <ArrowUpRight size={13} /></a>
-            <a href="#incidents">Recent incidents <ArrowUpRight size={13} /></a>
-            <a href="#relief">Relief records <ArrowUpRight size={13} /></a>
-            <a href="#recovery">Recovery outlook <ArrowUpRight size={13} /></a>
-          </nav>
-        </div>
-        <aside className="disaster-hero-source">
-          <span className="disaster-live-dot" />
-          <span className="eyebrow">OFFICIAL DATA</span>
-          <strong>BIPAD · NDRRMA</strong>
-          <p>Records are read from the government portal and refreshed hourly. Dates and missing fields follow the source.</p>
-          <a href="https://bipadportal.gov.np" target="_blank" rel="noreferrer">Open BIPAD portal <ArrowUpRight size={13} /></a>
-        </aside>
-      </section>
-      <section className="panel" aria-label="Disaster reporting and response" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: '1rem', marginTop: '.75rem', background: 'linear-gradient(120deg, color-mix(in srgb, var(--accent) 7%, var(--bg-elevated)), var(--bg-elevated) 64%)' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '.75rem' }}>
-          <span style={{ display: 'grid', placeItems: 'center', width: 38, height: 38, flexShrink: 0, color: 'var(--accent)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 12 }}><PhoneCall size={18} /></span>
-          <div>
-            <p className="eyebrow" style={{ margin: '0 0 .2rem' }}>NEED TO REPORT AN EMERGENCY?</p>
-            <strong style={{ fontSize: '.9rem' }}>Contact Nepal&apos;s disaster response team</strong>
-            <p className="muted" style={{ margin: '.25rem 0 0', fontSize: '.68rem' }}>Call the NEOC toll-free line, or open BIPAD for official incident reporting and updates. Portal reporting may require sign-in.</p>
+    <main id="main-content" className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+      {/* Compact Command Header */}
+      <header className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-light px-2.5 py-0.5 text-[0.64rem] font-bold uppercase tracking-[0.08em] text-accent">
+              <span className="size-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true" />
+              Live · BIPAD &amp; USGS
+            </span>
+            <a
+              href="https://bipadportal.gov.np"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[0.68rem] font-medium text-text-tertiary transition-colors hover:text-accent"
+            >
+              bipadportal.gov.np <ArrowUpRight className="size-3" aria-hidden="true" />
+            </a>
           </div>
+          <h1 className="font-[family-name:var(--font-serif)] text-3xl font-medium leading-tight tracking-[-0.03em] text-text sm:text-4xl">
+            Disaster Monitor
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-text-secondary">
+            Official incident records, live alerts, highway closures, seismic activity, relief payouts, and DRR budgets in focused on-demand views.
+          </p>
         </div>
-        <div style={{ display: 'flex', gap: '.45rem', flexWrap: 'wrap' }}>
-          <a href="tel:1234" className="disaster-hero-links" style={{ margin: 0, padding: '.5rem .7rem', borderRadius: 999, background: 'var(--accent)', color: '#fff', fontWeight: 750, textDecoration: 'none', fontSize: '.7rem', alignItems: 'center' }}><PhoneCall size={13} /> Call 1234</a>
-          <a href="https://bipadportal.gov.np/" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', padding: '.5rem .7rem', border: '1px solid var(--border)', borderRadius: 999, color: 'var(--text)', background: 'var(--bg)', fontWeight: 700, textDecoration: 'none', fontSize: '.7rem' }}>Open BIPAD <ArrowUpRight size={13} /></a>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <a
+            href="tel:1234"
+            className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-accent-hover"
+          >
+            <PhoneCall className="size-3.5" aria-hidden="true" />
+            Emergency · Call 1234
+          </a>
+          <Link
+            href="/map?layer=earthquakes&view=2d"
+            className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent-light/50 px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:border-accent hover:bg-accent-light"
+          >
+            <MapPin className="size-3.5" aria-hidden="true" />
+            Hazard Map
+          </Link>
         </div>
-      </section>
-      {/* ── What NDRRMA recorded ── */}
-      <section className="panel">
-        <p className="eyebrow">BIPAD · NDRRMA DISASTER LEDGER</p>
-        <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.9rem', letterSpacing: '-.03em', margin: 0, fontWeight: 500 }}>
-          What Nepal recorded, reported and budgeted
-        </h2>
-        <p className="muted" style={{ maxWidth: 720 }}>
-          NDRRMA&apos;s BIPAD portal is the official record of disaster incidents, losses, relief and DRR budgets.
-          Annual totals and incident details come from NDRRMA&apos;s records. Tables show recent incident, relief and budget entries available through BIPAD.
-        </p>
-        <div className="metric-grid">
-          {[
-            { label: `Incidents recorded · ${ytd?.year ?? '-'}`, val: ytd ? formatNum(ytd.values.incidentCount) : '-', sub: ytd?.year === new Date().getFullYear() ? 'year to date, still accruing' : 'latest year available in the source' },
-            { label: `Deaths recorded · ${ytd?.year ?? '-'}`, val: ytd ? formatNum(ytd.values.peopleDeathCount) : '-', sub: `${ytd ? formatNum(ytd.values.peopleInjuredCount) : '-'} injured · ${ytd ? formatNum(ytd.values.peopleMissingCount) : '-'} missing` },
-            { label: `Estimated loss · ${lastFull?.year ?? '-'}`, val: lastFull ? formatNpr(lastFull.values.estimatedTotalLoss) : '-', sub: 'as reported in incident loss records' },
-            { label: `Houses destroyed · ${lastFull?.year ?? '-'}`, val: lastFull ? formatNum(lastFull.values.totalInfrastructureDestroyedCount) : '-', sub: 'infrastructure detail in incident records' },
-          ].map(c => (
-            <div key={c.label} className="metric-card">
-              <p>{c.label}</p>
-              <strong>{c.val}</strong>
-              <span>{c.sub}</span>
+      </header>
+
+      {/* Always-visible 4 KPI Snapshot */}
+      <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Headline figures">
+        <div className="rounded-2xl border border-accent/25 bg-accent p-4 text-white shadow-sm">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[0.72rem] font-medium text-white/80">Incidents · {ytd?.year ?? '-'}</p>
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/15 text-white">
+              <Flame className="size-3.5" aria-hidden="true" />
+            </span>
+          </div>
+          <strong className="mt-2 block text-2xl font-bold tracking-[-0.03em] tabular-nums">
+            {ytd ? formatNum(ytd.values.incidentCount) : '-'}
+          </strong>
+          <span className="mt-1 block text-[0.68rem] text-white/75">
+            {ytd?.year === new Date().getFullYear() ? 'Year to date, still accruing' : 'Latest source year'}
+          </span>
+        </div>
+
+        {[
+          {
+            label: `Deaths · ${ytd?.year ?? '-'}`,
+            val: ytd ? formatNum(ytd.values.peopleDeathCount) : '-',
+            sub: `${ytd ? formatNum(ytd.values.peopleInjuredCount) : '-'} injured · ${ytd ? formatNum(ytd.values.peopleMissingCount) : '-'} missing`,
+            icon: ShieldAlert,
+            tone: 'text-danger bg-danger-light',
+          },
+          {
+            label: `Estimated loss · ${lastFull?.year ?? '-'}`,
+            val: lastFull ? formatNpr(lastFull.values.estimatedTotalLoss) : '-',
+            sub: 'Summed NDRRMA loss records',
+            icon: Banknote,
+            tone: 'text-accent bg-accent-light',
+          },
+          {
+            label: `Houses destroyed · ${lastFull?.year ?? '-'}`,
+            val: lastFull ? formatNum(lastFull.values.totalInfrastructureDestroyedCount) : '-',
+            sub: 'Infrastructure detail reported',
+            icon: ShieldCheck,
+            tone: 'text-accent bg-accent-light',
+          },
+        ].map(card => {
+          const Icon = card.icon
+          return (
+            <div key={card.label} className="rounded-2xl border border-border bg-bg-elevated p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[0.72rem] font-medium text-text-secondary">{card.label}</p>
+                <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${card.tone}`}>
+                  <Icon className="size-3.5" aria-hidden="true" />
+                </span>
+              </div>
+              <strong className="mt-2 block text-2xl font-bold tracking-[-0.03em] text-text tabular-nums">
+                {card.val}
+              </strong>
+              <span className="mt-1 block text-[0.68rem] text-text-tertiary">{card.sub}</span>
             </div>
-          ))}
-        </div>
+          )
+        })}
       </section>
 
-      <section id="earthquakes" className="panel" style={{ marginTop: '.75rem' }}>
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">USGS · NEPAL · PAST TWO YEARS</p>
-            <h2>Recent earthquakes</h2>
-            <p className="muted">Magnitude, place and local time help put each event in context. Open an event on the national map to explore its location.</p>
-          </div>
-          <Activity style={{ color: 'var(--warning)' }} size={20} />
-        </div>
-        {quakes.length ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '.55rem', marginTop: '.85rem' }}>
-            {quakes.map(q => {
-              const date = new Date(q.time)
-              const dateLabel = date.toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kathmandu' })
-              const layer = new URLSearchParams({ lat: String(q.coordinates[1]), lon: String(q.coordinates[0]), zoom: '8', layer: 'earthquakes', view: '2d', from: '/disasters' })
-              return (
-                <article key={q.id} style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: '.65rem', padding: '.7rem', border: '1px solid var(--border-light)', borderRadius: 12, background: 'var(--bg)' }}>
-                  <strong style={{ minWidth: 54, color: q.mag >= 4.5 ? 'var(--danger)' : 'var(--warning)', fontSize: '1rem', fontVariantNumeric: 'tabular-nums' }}>M{q.mag.toFixed(1)}</strong>
-                  <div style={{ minWidth: 0 }}>
-                    <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '.72rem' }}>{q.place.replace(/, Nepal$/, '')}</strong>
-                    <span className="text-secondary" style={{ display: 'block', marginTop: '.16rem', fontSize: '.62rem' }}>{timeAgoLong(q.time)} · {dateLabel} NPT</span>
-                    <span className="text-tertiary" style={{ display: 'block', marginTop: '.12rem', fontSize: '.58rem' }}>{q.depthKm != null ? `${Math.round(q.depthKm)} km deep` : 'Depth unavailable'}</span>
+      {/* Sticky On-Demand Tab Bar */}
+      <nav
+        aria-label="Disaster views"
+        className="sticky top-16 z-30 -mx-4 mt-5 flex items-center gap-1.5 overflow-x-auto border-b border-border bg-bg/92 px-4 py-2.5 backdrop-blur-md sm:mx-0 sm:px-0"
+      >
+        {tabs.map(tab => {
+          const Icon = tab.icon
+          const active = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => jumpToTab(tab.id)}
+              aria-current={active ? 'page' : undefined}
+              className={
+                active
+                  ? 'inline-flex shrink-0 items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors'
+                  : 'inline-flex shrink-0 items-center gap-2 rounded-full border border-transparent px-4 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-light/50 hover:text-accent'
+              }
+            >
+              <Icon className="size-3.5" aria-hidden="true" />
+              <span>{tab.label}</span>
+              {typeof tab.count === 'number' && tab.count > 0 && (
+                <span
+                  className={
+                    active
+                      ? 'rounded-full bg-white/20 px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums'
+                      : 'rounded-full bg-bg-sunken px-1.5 py-0.5 text-[0.62rem] font-semibold text-text-tertiary tabular-nums'
+                  }
+                >
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </nav>
+
+      {/* ────────── OVERVIEW TAB ────────── */}
+      {activeTab === 'overview' && (
+        <div className="mt-5 space-y-5">
+          {/* Active alerts strip if present */}
+          {(alerts.length > 0 || closedRoadCount > 0) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/35 bg-warning-light/60 px-4 py-3">
+              <div className="flex items-center gap-2.5 text-xs">
+                <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
+                <span className="text-text">
+                  <strong>{alerts.length} active alert{alerts.length === 1 ? '' : 's'}</strong> and{' '}
+                  <strong>{closedRoadCount} closed highway event{closedRoadCount === 1 ? '' : 's'}</strong> reported on BIPAD.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => jumpToTab('alerts')}
+                className="inline-flex items-center gap-1 rounded-full bg-bg-elevated px-3 py-1 text-xs font-semibold text-accent shadow-xs transition-colors hover:bg-accent hover:text-white"
+              >
+                Inspect alerts &amp; roads <ArrowRight className="size-3" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* Charts + Live Quakes Bento */}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+            <div className="flex flex-col gap-4">
+              <article className="rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-accent">
+                      {profile.length || 16} years · {series.incidents[0]?.year ?? '2011'} to {ytd?.year ?? '2026'}
+                    </p>
+                    <h2 className="mt-0.5 font-[family-name:var(--font-serif)] text-xl font-medium tracking-[-0.02em] text-text">
+                      Incidents recorded per year
+                    </h2>
                   </div>
-                  <Link href={`/map?${layer.toString()}`} aria-label={`View M${q.mag.toFixed(1)} earthquake on the national map`} title="View on national map" style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, border: '1px solid var(--border)', borderRadius: 9, color: 'var(--accent)' }}><MapPin size={15} /></Link>
-                </article>
+                  <Flame className="size-4 text-accent" aria-hidden="true" />
+                </div>
+
+                {loading && !profile.length ? (
+                  <p className="mt-6 text-xs text-text-tertiary">Loading series...</p>
+                ) : series.incidents.length ? (
+                  <div className="mt-4">
+                    <BarChart data={series.incidents} color="var(--accent)" height={190} yAxis formatValue={formatNum} />
+                    {series.incidents.some(d => d.year === '2015') && (
+                      <p className="mt-2.5 text-[0.7rem] text-text-tertiary">
+                        2015 includes {series.incidents.find(d => d.year === '2015')?.value.toLocaleString()} incidents and{' '}
+                        {series.deaths.find(d => d.year === '2015')?.value.toLocaleString()} deaths. Latest year may be partial.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-6 text-xs text-text-tertiary">Series unavailable.</p>
+                )}
+              </article>
+
+              <article className="rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-text-tertiary">
+                      Same years · Same source
+                    </p>
+                    <h3 className="mt-0.5 font-[family-name:var(--font-serif)] text-lg font-medium text-text">
+                      {trendMode === 'deaths' ? 'Deaths per year' : 'Estimated loss per year'}
+                    </h3>
+                  </div>
+                  <div className="inline-flex rounded-full border border-border bg-bg-sunken p-0.5 text-[0.68rem] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setTrendMode('deaths')}
+                      className={trendMode === 'deaths' ? 'rounded-full bg-accent px-3 py-1 text-white shadow-xs' : 'rounded-full px-3 py-1 text-text-secondary hover:text-text'}
+                    >
+                      Deaths
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTrendMode('loss')}
+                      className={trendMode === 'loss' ? 'rounded-full bg-accent px-3 py-1 text-white shadow-xs' : 'rounded-full px-3 py-1 text-text-secondary hover:text-text'}
+                    >
+                      Est. loss
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  {trendMode === 'deaths' ? (
+                    <LineChart data={series.deaths} color="var(--danger)" height={135} title="Deaths per year" formatValue={formatNum} />
+                  ) : (
+                    <LineChart data={series.loss} color="var(--accent)" height={135} title="Estimated loss per year" formatValue={formatNpr} />
+                  )}
+                </div>
+              </article>
+            </div>
+
+            {/* Compact Live Earthquakes Panel */}
+            <aside className="flex flex-col rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-accent">USGS · Nepal</p>
+                  <h2 className="mt-0.5 font-[family-name:var(--font-serif)] text-xl font-medium text-text">
+                    Recent earthquakes
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => jumpToTab('earthquakes')}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+                >
+                  All ({quakes.length}) <ArrowRight className="size-3" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-4 flex-1 space-y-2.5">
+                {quakes.slice(0, 6).map(q => {
+                  const dateLabel = new Date(q.time).toLocaleString('en-GB', {
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true,
+                    timeZone: 'Asia/Kathmandu',
+                  })
+                  const params = new URLSearchParams({
+                    lat: String(q.coordinates[1]),
+                    lon: String(q.coordinates[0]),
+                    zoom: '8',
+                    layer: 'earthquakes',
+                    view: '2d',
+                    from: '/disasters',
+                  })
+                  return (
+                    <div
+                      key={q.id}
+                      className="flex items-center gap-3 rounded-xl border border-border-light bg-bg px-3 py-2.5 transition-colors hover:border-accent/35"
+                    >
+                      <span
+                        className={`grid w-12 shrink-0 place-items-center rounded-lg py-1.5 text-xs font-bold tabular-nums ${
+                          q.mag >= 4.5 ? 'bg-danger-light text-danger' : 'bg-warning-light text-warning'
+                        }`}
+                      >
+                        M{q.mag.toFixed(1)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <strong className="block truncate text-xs font-semibold text-text">
+                          {q.place.replace(/, Nepal$/, '')}
+                        </strong>
+                        <span className="mt-0.5 block text-[0.66rem] text-text-tertiary">
+                          {timeAgoLong(q.time)} · {dateLabel} NPT
+                        </span>
+                      </div>
+                      <Link
+                        href={`/map?${params.toString()}`}
+                        aria-label={`Open M${q.mag.toFixed(1)} earthquake on map`}
+                        className="grid size-8 shrink-0 place-items-center rounded-lg border border-border text-accent transition-colors hover:border-accent hover:bg-accent-light"
+                      >
+                        <MapPin className="size-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  )
+                })}
+                {!quakes.length && (
+                  <p className="py-8 text-center text-xs text-text-tertiary">
+                    {quakesLoading ? 'Loading recent earthquakes...' : 'No recent earthquakes returned.'}
+                  </p>
+                )}
+              </div>
+            </aside>
+          </div>
+
+          {/* Recovery in Focus Highlight */}
+          <section className="grid gap-5 rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-light/70 via-bg-elevated to-bg-elevated p-5 shadow-sm lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:p-6">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-[0.64rem] font-bold uppercase tracking-[0.12em] text-accent">
+                <Waves className="size-3.5" aria-hidden="true" />
+                Recovery in focus · Rasuwa-Bhotekoshi flood
+              </p>
+              <h2 className="mt-1 font-[family-name:var(--font-serif)] text-2xl font-medium tracking-[-0.02em] text-text">
+                Rebuilding needs extend well beyond emergency relief
+              </h2>
+              <p className="mt-2 max-w-3xl text-xs leading-relaxed text-text-secondary">
+                NDRRMA&apos;s rapid damage and needs assessment (11 Sep 2026) estimated damage and losses above {formatNpr(408_280_000_000)},
+                with {formatNpr(723_315_200_000)} needed for reconstruction, including {formatNpr(8_735_000_000)} for immediate relief.
+                These are planning estimates, not allocated or spent budgets.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold">
+                <a href="https://ndrrma.gov.np/en/news/239" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
+                  Assessment summary <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                </a>
+                <a href="https://ndrrma.gov.np/en/situation-report" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
+                  Situation reports <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+            <div className="rounded-xl border border-accent/25 bg-bg-elevated px-5 py-4 lg:text-right">
+              <span className="text-[0.62rem] font-bold uppercase tracking-[0.1em] text-accent">Est. recovery need</span>
+              <strong className="mt-1 block text-2xl font-bold tracking-[-0.03em] text-text tabular-nums">
+                {formatNpr(723_315_200_000)}
+              </strong>
+              <small className="mt-0.5 block text-[0.68rem] text-text-tertiary">2026 assessment</small>
+            </div>
+          </section>
+
+          {/* Latest Incidents Preview + Quick Jump Cards */}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+            <section className="rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-text-tertiary">Latest entries</p>
+                  <h2 className="font-[family-name:var(--font-serif)] text-xl font-medium text-text">Recent incidents</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => jumpToTab('incidents')}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+                >
+                  Open full ledger <ArrowRight className="size-3" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="divide-y divide-border-light">
+                {orderedRows.slice(0, 6).map(r => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setSelectedIncident(r)}
+                    className="flex w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-accent-light/30 sm:rounded-lg sm:px-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <HazardTag hazard={hazardById.get(Number(r.hazard))} />
+                        <span className="text-[0.66rem] text-text-tertiary">{fmtDate(r.incidentOn)}</span>
+                      </div>
+                      <strong className="block truncate text-xs font-semibold text-text">
+                        {String(r.title ?? '-')}
+                      </strong>
+                    </div>
+                    <div className="shrink-0 text-right tabular-nums">
+                      {(r.lost?.peopleDeathCount ?? 0) > 0 ? (
+                        <span className="block text-xs font-bold text-danger">{r.lost?.peopleDeathCount} dead</span>
+                      ) : (
+                        <span className="block text-xs text-text-tertiary">0 dead</span>
+                      )}
+                      <span className="block text-[0.66rem] text-text-tertiary">
+                        {r.lost?.estimatedLoss ? formatNpr(r.lost.estimatedLoss) : 'No loss fig.'}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+                {loading && !orderedRows.length && (
+                  <p className="py-8 text-center text-xs text-text-tertiary">Loading incidents...</p>
+                )}
+              </div>
+            </section>
+
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => jumpToTab('relief')}
+                className="group flex flex-1 flex-col justify-between rounded-2xl border border-border bg-bg-elevated p-5 text-left shadow-sm transition-all hover:border-accent/50 hover:shadow-md"
+              >
+                <div className="flex w-full items-start justify-between">
+                  <span className="grid size-9 place-items-center rounded-xl bg-accent-light text-accent">
+                    <HandCoins className="size-4" aria-hidden="true" />
+                  </span>
+                  <ArrowRight className="size-4 text-text-tertiary transition-transform group-hover:translate-x-1 group-hover:text-accent" aria-hidden="true" />
+                </div>
+                <div className="mt-4">
+                  <p className="text-[0.64rem] font-bold uppercase tracking-[0.1em] text-text-tertiary">Relief distributed</p>
+                  <strong className="mt-1 block text-2xl font-bold tracking-[-0.03em] text-text tabular-nums">
+                    {relief.length ? formatNpr(reliefTotal.amount) : '-'}
+                  </strong>
+                  <span className="mt-1 block text-xs text-text-secondary">
+                    {formatNum(reliefTotal.families)} families across {relief.length} loaded records
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => jumpToTab('budget')}
+                className="group flex flex-1 items-center justify-between gap-4 rounded-2xl border border-border bg-bg-elevated p-5 text-left shadow-sm transition-all hover:border-accent/50 hover:shadow-md"
+              >
+                <div>
+                  <p className="text-[0.64rem] font-bold uppercase tracking-[0.1em] text-text-tertiary">DRR Budget vs Spend</p>
+                  <strong className="mt-1 block text-2xl font-bold tracking-[-0.03em] text-text tabular-nums">
+                    {budget.length ? formatNpr(budgetStats.spent) : '-'}
+                  </strong>
+                  <span className="mt-1 block text-xs text-text-secondary">
+                    of {budget.length ? formatNpr(budgetStats.total) : '-'} budgeted ({budget.length} lines)
+                  </span>
+                </div>
+                <ProgressRing value={budgetStats.pct} size={74} color="var(--accent)" label={`${budgetStats.pct.toFixed(0)}%`} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ────────── INCIDENTS TAB ────────── */}
+      {activeTab === 'incidents' && (
+        <section className="mt-5 space-y-4" aria-label="Incident ledger">
+          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-bg-elevated p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-[family-name:var(--font-serif)] text-xl font-medium text-text">
+                Incident-by-incident ledger
+              </h2>
+              <p className="text-xs text-text-secondary">
+                Click column headers to sort, or click any row for full BIPAD detail. {lossesPending ? 'Still loading loss records...' : `${filteredIncidents.length} matching records.`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 rounded-full border border-border bg-bg px-3 py-1.5 text-text-tertiary focus-within:border-accent">
+                <Search className="size-3.5" aria-hidden="true" />
+                <input
+                  value={query}
+                  onChange={e => { setQuery(e.target.value); setIncidentLimit(PAGE_STEP) }}
+                  placeholder="Search title..."
+                  className="w-40 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
+                />
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-medium text-text-secondary">
+                <input
+                  type="checkbox"
+                  checked={verifiedOnly}
+                  onChange={e => { setVerifiedOnly(e.target.checked); setIncidentLimit(PAGE_STEP) }}
+                  className="accent-accent"
+                />
+                Verified only
+              </label>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => { setHazardFilter('all'); setIncidentLimit(PAGE_STEP) }}
+              className={
+                hazardFilter === 'all'
+                  ? 'rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white'
+                  : 'rounded-full border border-border bg-bg-elevated px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-accent'
+              }
+            >
+              All ({rows.length})
+            </button>
+            {hazardCounts.map(([id, count]) => {
+              const active = String(hazardFilter) === String(id)
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => { setHazardFilter(active ? 'all' : String(id)); setIncidentLimit(PAGE_STEP) }}
+                  className={
+                    active
+                      ? 'rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white'
+                      : 'rounded-full border border-border bg-bg-elevated px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-accent'
+                  }
+                >
+                  {hazardById.get(id)?.titleEn ?? hazardById.get(id)?.title ?? `Hazard ${id}`} ({count})
+                </button>
               )
             })}
           </div>
-        ) : <p className="muted" style={{ marginTop: '.8rem' }}>{quakesLoading ? 'Loading recent earthquakes…' : 'No recent earthquakes were returned for Nepal.'}</p>}
-        <p className="muted" style={{ marginTop: '.6rem', fontSize: '.62rem' }}>Earthquake catalogue: USGS. Times shown in Nepal Time; event records may be revised by the source.</p>
-      </section>
 
-      {/* ── 16 years ── */}
-      <section id="recovery" className="disaster-recovery panel">
-        <div className="disaster-recovery-icon"><Waves size={20} /></div>
-        <div className="disaster-recovery-body">
-          <p className="eyebrow">RECOVERY IN FOCUS · RASUWA–BHOTEKOSHI FLOOD</p>
-          <h2>Rebuilding needs extend well beyond emergency relief</h2>
-          <p className="muted">NDRRMA&apos;s rapid damage and needs assessment, published 11 September 2026, estimated damage and losses above {formatNpr(408_280_000_000)}. It estimated {formatNpr(723_315_200_000)} for recovery and reconstruction, including {formatNpr(8_735_000_000)} for immediate relief and short-term recovery over six months.</p>
-          <p className="disaster-recovery-note">These are assessment estimates for planning. They do not mean the money has been allocated, spent or delivered to affected households.</p>
-          <a href="https://ndrrma.gov.np/en/news/239" target="_blank" rel="noreferrer">Read NDRRMA&apos;s assessment summary <ArrowUpRight size={13} /></a>
-          <a href="https://ndrrma.gov.np/en/situation-report" target="_blank" rel="noreferrer">Browse official response situation reports <ArrowUpRight size={13} /></a>
-        </div>
-        <div className="disaster-recovery-figure">
-          <span>ESTIMATED RECOVERY NEED</span>
-          <strong>{formatNpr(723_315_200_000)}</strong>
-          <small>Rasuwa–Bhotekoshi flood · 2026 assessment</small>
-        </div>
-      </section>
+          {loading && !rows.length ? (
+            <p className="py-12 text-center text-xs text-text-tertiary">Loading incidents...</p>
+          ) : (
+            <>
+              <SortableTable
+                minWidthClass="min-w-[880px]"
+                sort={incidentSort}
+                onSort={key => setIncidentSort(prev => toggleSort(prev, key, key === 'title' || key === 'hazard' ? 'asc' : 'desc'))}
+                columns={[
+                  { key: 'date', label: 'Date' },
+                  { key: 'hazard', label: 'Hazard' },
+                  { key: 'title', label: 'Incident' },
+                  { key: 'deaths', label: 'Deaths', align: 'right' },
+                  { key: 'missing', label: 'Missing', align: 'right' },
+                  { key: 'injured', label: 'Injured', align: 'right' },
+                  { key: 'families', label: 'Families', align: 'right' },
+                  { key: 'houses', label: 'Houses', align: 'right' },
+                  { key: 'loss', label: 'Est. Loss', align: 'right' },
+                ]}
+              >
+                {visibleIncidents.map(r => (
+                  <tr
+                    key={r.id}
+                    onClick={() => setSelectedIncident(r)}
+                    className="cursor-pointer transition-colors hover:bg-accent-light/30"
+                  >
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-text-secondary">{fmtDate(r.incidentOn)}</td>
+                    <td className="px-3.5 py-2.5"><HazardTag hazard={hazardById.get(Number(r.hazard))} /></td>
+                    <td className="max-w-[300px] px-3.5 py-2.5">
+                      <strong className="block truncate font-semibold text-text">{String(r.title ?? '-')}</strong>
+                      <small className="inline-flex items-center gap-1 text-[0.62rem] text-text-tertiary">
+                        {r.verified && <CheckCircle2 className="size-3 text-accent" aria-hidden="true" />}
+                        {r.verified ? 'Verified' : 'Unverified'}
+                        {r.dataSource ? ` · ${r.dataSource}` : ''}
+                      </small>
+                    </td>
+                    <td className={`px-3.5 py-2.5 text-right tabular-nums ${(r.lost?.peopleDeathCount ?? 0) > 0 ? 'font-bold text-danger' : 'text-text-tertiary'}`}>
+                      {n(r.lost?.peopleDeathCount)}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.lost?.peopleMissingCount)}</td>
+                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.lost?.peopleInjuredCount)}</td>
+                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.lost?.familyAffectedCount)}</td>
+                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.lost?.infrastructureDestroyedHouseCount)}</td>
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-medium tabular-nums text-text">
+                      {r.lost?.estimatedLoss ? formatNpr(r.lost.estimatedLoss) : '-'}
+                    </td>
+                  </tr>
+                ))}
+                {!visibleIncidents.length && (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-10 text-center text-xs text-text-tertiary">
+                      No incidents match your filters.
+                    </td>
+                  </tr>
+                )}
+              </SortableTable>
 
-      <section className="feature-grid">
-        <article className="panel">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">{profile.length || 16} YEARS · {series.incidents[0]?.year ?? '2011'}–{ytd?.year ?? '2026'}</p>
-              <h2>Incidents recorded per year</h2>
-            </div>
-            <Flame style={{ color: 'var(--danger)' }} size={20} />
-          </div>
-          {loading && !profile.length ? <p className="muted">Loading…</p> : series.incidents.length ? (
-            <div style={{ marginTop: '.9rem' }}>
-              <BarChart data={series.incidents} color="var(--danger)" height={190} yAxis formatValue={formatNum} />
-              {series.incidents.some(d => d.year === '2015') && <p className="muted" style={{ marginTop: '.6rem' }}>
-                The 2015 series includes {series.incidents.find(d => d.year === '2015')?.value.toLocaleString()} recorded incidents and {series.deaths.find(d => d.year === '2015')?.value.toLocaleString()} deaths. The latest year may be incomplete.
-              </p>}
-            </div>
-          ) : <p className="muted">Series unavailable.</p>}
-        </article>
+              <LoadMoreBar
+                shown={visibleIncidents.length}
+                total={filteredIncidents.length}
+                onMore={() => setIncidentLimit(v => v + PAGE_STEP)}
+                onLess={() => setIncidentLimit(PAGE_STEP)}
+              />
+            </>
+          )}
+        </section>
+      )}
 
-        <article className="panel">
-          <div className="panel-head">
-            <div><p className="eyebrow">SAME YEARS · SAME SOURCE</p><h3>Deaths and reported loss</h3></div>
-            <ShieldCheck style={{ color: 'var(--accent)' }} size={20} />
-          </div>
-          <div style={{ display: 'grid', gap: '.9rem', marginTop: '.9rem' }}>
-            <LineChart data={series.deaths} color="var(--danger)" height={100} title="Deaths per year" formatValue={formatNum} />
-            <LineChart data={series.loss} color="var(--accent)" height={100} title="Estimated loss per year" formatValue={formatNpr} />
-          </div>
-          <p className="muted" style={{ marginTop: '.6rem' }}>
-            Loss is the summed damage estimate NDRRMA attached to that year&apos;s incidents - not a budget or a payout.
-          </p>
-        </article>
-      </section>
-
-      {/* ── Per-incident accountability ── */}
-      <section id="incidents" className="panel">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">INCIDENT-BY-INCIDENT · LATEST {incidents.length} SOURCE RECORDS</p>
-            <h2>What was recorded for each incident</h2>
-            <p className="muted">
-              Casualties and damage are read from the loss record NDRRMA attached to the incident{lossesPending ? ' - still loading' : ''}.
-              A dash means no figure was recorded for that incident.
-            </p>
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '.9rem' }}>
-          <select value={hazardFilter} onChange={e => setHazardFilter(e.target.value)}>
-            <option value="all">All hazards ({rows.length})</option>
-            {hazardCounts.map(([id, count]) => (
-              <option key={id} value={id}>{hazardById.get(id)?.titleEn ?? hazardById.get(id)?.title ?? `Hazard ${id}`} ({count})</option>
-            ))}
-          </select>
-          <input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Search incident title"
-            style={{ background: 'var(--bg-sunken)', border: 0, borderRadius: 6, padding: '.4rem .6rem', fontSize: '.7rem', minWidth: 190, color: 'var(--text)' }}
-          />
-          <label className="status-badge" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}>
-            <input type="checkbox" checked={verifiedOnly} onChange={e => setVerifiedOnly(e.target.checked)} />
-            Verified only
-          </label>
-        </div>
-        {loading && !rows.length ? <p className="muted" style={{ marginTop: '.75rem' }}>Loading…</p> : (
-          <>
-            <Ledger minWidth={880} head={['Date', 'Hazard', 'Incident', 'Deaths', 'Missing', 'Injured', 'Families affected', 'Houses destroyed', 'Estimated loss']}>
-              {incidentRows.map(r => (
-                <tr key={r.id}>
-                  <td style={TD}>{fmtDate(r.incidentOn)}</td>
-                  <td style={TD}><HazardTag hazard={hazardById.get(Number(r.hazard))} /></td>
-                  <td style={TD}>
-                    <strong style={{ display: 'block', fontWeight: 600 }}>{String(r.title ?? '-')}</strong>
-                    <small className="text-tertiary" style={{ fontSize: '.6rem' }}>
-                      {r.verified ? 'verified' : 'unverified'}{r.dataSource ? ` · ${r.dataSource}` : ''}
-                    </small>
-                  </td>
-                  <td style={{ ...NUM, color: (r.lost?.peopleDeathCount ?? 0) > 0 ? 'var(--danger)' : undefined }}>{n(r.lost?.peopleDeathCount)}</td>
-                  <td style={NUM}>{n(r.lost?.peopleMissingCount)}</td>
-                  <td style={NUM}>{n(r.lost?.peopleInjuredCount)}</td>
-                  <td style={NUM}>{n(r.lost?.familyAffectedCount)}</td>
-                  <td style={NUM}>{n(r.lost?.infrastructureDestroyedHouseCount)}</td>
-                  <td style={NUM}>{r.lost?.estimatedLoss ? formatNpr(r.lost.estimatedLoss) : '-'}</td>
-                </tr>
-              ))}
-              {!incidentRows.length && <tr><td colSpan={9} style={TD}><span className="muted">No incidents match this filter.</span></td></tr>}
-            </Ledger>
-            {filtered.length > 25 && (
-              <button className="panel-link" onClick={() => setShowAll(v => !v)} style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0, marginTop: '.6rem' }}>
-                {showAll ? 'Show fewer' : `Show all ${filtered.length}`}
-              </button>
-            )}
-          </>
-        )}
-      </section>
-
-      {/* ── Relief ── */}
-      <section id="relief" className="panel" style={{ marginTop: '.75rem' }}>
-        <div className="panel-head">
-          <div>
-            <p className="eyebrow">RELIEF DISTRIBUTED · {relief.length} OF {reliefCount} SOURCE RECORDS</p>
-            <h3>Relief money, recorded</h3>
-            <p className="muted">Every relief distribution BIPAD carries: who received it, when, how much, and the gender split recorded.</p>
-          </div>
-          <HandCoins style={{ color: 'var(--accent)' }} size={20} />
-        </div>
-        {loading && !relief.length ? <p className="muted" style={{ marginTop: '.75rem' }}>Loading…</p> : reliefRows.length ? (
-          <>
-            <div className="metric-grid" style={{ paddingBottom: 0 }}>
-              {[
-                { label: 'Relief in loaded records', val: formatNpr(reliefTotal.amount), sub: `${reliefRows.length} of ${reliefCount} BIPAD records` },
-                { label: 'Beneficiary families', val: formatNum(reliefTotal.families), sub: `${formatNum(reliefTotal.male)} male · ${formatNum(reliefTotal.female)} female recorded` },
-                { label: 'Window covered', val: fmtDate(reliefTotal.from), sub: `latest record ${fmtDate(reliefTotal.to)}` },
-                { label: `Loss reported · ${lastFull?.year ?? '-'}`, val: lastFull ? formatNpr(lastFull.values.estimatedTotalLoss) : '-', sub: 'incident loss records, all hazards, nationally' },
-              ].map(c => (
-                <div key={c.label} className="metric-card">
-                  <p>{c.label}</p>
-                  <strong>{c.val}</strong>
-                  <span>{c.sub}</span>
+      {/* ────────── ROADS & ALERTS TAB ────────── */}
+      {activeTab === 'alerts' && (
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
+          {/* Main column: Highways & Roadblocks first */}
+          <section aria-label="Highway roadblocks" className="min-w-0 space-y-3">
+            <div className="flex flex-col gap-3 rounded-2xl border border-border bg-bg-elevated p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-light text-accent">
+                  <Route className="size-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="font-[family-name:var(--font-serif)] text-xl font-medium text-text">Highways &amp; roadblocks</h2>
+                  <p className="text-xs text-text-secondary">
+                    Department of Roads blockage log via BIPAD ({closedRoadCount} closed). Click any header to sort.
+                  </p>
                 </div>
-              ))}
-            </div>
-            <Ledger minWidth={780} head={['Distributed', 'Fiscal year (BS)', 'District', 'Municipality', 'Beneficiary', 'Families', 'Amount', 'M / F recorded']}>
-              {reliefRows.map(r => (
-                <tr key={r.id}>
-                  <td style={TD}>{fmtDate(r.dateOfReliefDistribution)}</td>
-                  <td style={TD}>{r.fyLabel ?? r.fiscalYear ?? '-'}</td>
-                  <td style={TD}>{r.districtName ?? (r.district ?? '-')}</td>
-                  <td style={TD}>{r.muniName ?? (r.municipality ?? '-')}</td>
-                  <td style={TD}>{r.nameOfBeneficiary?.trim() || '-'}</td>
-                  <td style={NUM}>{n(r.numberOfBeneficiaryFamily)}</td>
-                  <td style={{ ...NUM, fontWeight: 600 }}>{r.reliefAmountNpr ? formatNpr(r.reliefAmountNpr) : '-'}</td>
-                  <td style={NUM}>{n(r.totalMaleBenefited)} / {n(r.totalFemaleBenefited)}</td>
-                </tr>
-              ))}
-            </Ledger>
-            <p className="muted" style={{ marginTop: '.7rem' }}>
-              These {reliefRows.length} records total {formatNpr(reliefTotal.amount)}, while the incident-loss figures NDRRMA published for{' '}
-              {lastFull?.year} alone total {lastFull ? formatNpr(lastFull.values.estimatedTotalLoss) : '-'}. The two are different things - one counts damage
-              NDRRMA recorded, the other counts distributions NDRRMA published to this portal - and relief is entered per distribution event, not per incident.
-            </p>
-          </>
-        ) : <p className="muted" style={{ marginTop: '.75rem' }}>No relief records published.</p>}
-      </section>
-
-      {/* ── DRR budget ── */}
-      <section className="panel" style={{ marginTop: '.75rem' }}>
-        <div className="panel-head">
-          <div>
-            <p className="eyebrow">DRR BUDGET LINES · {budget.length} OF {budgetCount} ACTIVITIES</p>
-            <h3>Disaster-risk-reduction budget vs spend</h3>
-            <p className="muted">Municipal DRR activities with the amount budgeted and the expenditure recorded against it.</p>
-          </div>
-          <Banknote style={{ color: 'var(--warning)' }} size={20} />
-        </div>
-        {loading && !budget.length ? <p className="muted" style={{ marginTop: '.75rem' }}>Loading…</p> : budget.length ? (
-          <>
-            <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flexWrap: 'wrap', marginTop: '1rem' }}>
-              <ProgressRing value={budgetStats.pct} size={92} color="var(--accent)" label={`${budgetStats.pct.toFixed(0)}% spent`} />
-              <div style={{ display: 'grid', gap: '.45rem', minWidth: 220 }}>
-                <div><span className="text-tertiary" style={{ fontSize: '.6rem', fontWeight: 700, letterSpacing: '.08em' }}>BUDGETED</span><strong style={{ display: 'block', fontSize: '1.15rem' }}>{formatNpr(budgetStats.total)}</strong></div>
-                <div><span className="text-tertiary" style={{ fontSize: '.6rem', fontWeight: 700, letterSpacing: '.08em' }}>RECORDED SPEND</span><strong style={{ display: 'block', fontSize: '1.15rem' }}>{formatNpr(budgetStats.spent)}</strong></div>
-                <small className="text-tertiary" style={{ fontSize: '.6rem' }}>
-                  {budgetStats.unpriced} line{budgetStats.unpriced === 1 ? '' : 's'} without an amount · {budgetStats.noSpend} with no expenditure recorded
-                </small>
               </div>
-              <div style={{ display: 'grid', gap: '.4rem', minWidth: 240, flex: 1 }}>
-                {budgetStats.fundTypes.map(([name, f]) => (
-                  <div key={name}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.64rem', marginBottom: '.2rem' }}>
-                      <span>{name} <span className="text-tertiary">· {f.count}</span></span>
-                      <strong>{formatNpr(f.amount)}</strong>
-                    </div>
-                    <div style={{ height: 6, borderRadius: 99, background: 'var(--bg-sunken)' }}>
-                      <div style={{ height: '100%', width: `${budgetStats.total > 0 ? (f.amount / budgetStats.total) * 100 : 0}%`, background: 'var(--accent)', borderRadius: 99 }} />
-                    </div>
-                  </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2 rounded-full border border-border bg-bg px-3 py-1.5 text-text-tertiary focus-within:border-accent">
+                  <Search className="size-3.5" aria-hidden="true" />
+                  <input
+                    value={roadQuery}
+                    onChange={e => { setRoadQuery(e.target.value); setRoadLimit(PAGE_STEP) }}
+                    placeholder="Search highway, location..."
+                    className="w-44 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
+                  />
+                </div>
+                {['all', 'CLOSED', 'PARTIAL', 'OPEN'].map(st => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => { setRoadStatusFilter(st); setRoadLimit(PAGE_STEP) }}
+                    className={
+                      roadStatusFilter === st
+                        ? 'rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white'
+                        : 'rounded-full border border-border bg-bg px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-accent'
+                    }
+                  >
+                    {st === 'all' ? 'All' : st.charAt(0) + st.slice(1).toLowerCase()}
+                  </button>
                 ))}
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', marginTop: '.9rem' }}>
-              {budgetStats.statuses.map(([name, count]) => (
-                <span key={name} className="status-badge" style={{ padding: '.25rem .5rem' }}>{name} · {count}</span>
-              ))}
-              {budgetStats.donors.map(([name, count]) => (
-                <span key={name} className="status-badge status-good" style={{ padding: '.25rem .5rem' }}>{name} · {count}</span>
-              ))}
-            </div>
-
-            <Ledger minWidth={840} head={['Activity', 'Funder', 'Fund type', 'Budgeted', 'Spend', 'Used', 'Status', 'Period']}>
-              {budgetRows.map(b => {
-                const amount = Number(b.amount) || 0
-                const spent = Number(b.expenditure) || 0
-                const pct = amount > 0 ? (spent / amount) * 100 : null
+            <SortableTable
+              minWidthClass="min-w-[700px]"
+              sort={roadSort}
+              onSort={key => setRoadSort(prev => toggleSort(prev, key, key === 'date' ? 'desc' : 'asc'))}
+              columns={[
+                { key: 'date', label: 'Started' },
+                { key: 'status', label: 'Status' },
+                { key: 'title', label: 'Highway / Section' },
+                { key: 'district', label: 'District' },
+                { key: 'reason', label: 'Reason' },
+                { key: 'map', label: 'Map', sortable: false },
+              ]}
+            >
+              {visibleRoads.map(r => {
+                const coords = r.point?.coordinates
+                const mapHref = coords
+                  ? `/map?${new URLSearchParams({ lat: String(coords[1]), lon: String(coords[0]), zoom: '10', layer: 'roads', view: '2d', from: '/disasters' }).toString()}`
+                  : null
                 return (
-                  <tr key={b.id}>
-                    <td style={{ ...TD, maxWidth: 380 }}>{b.activityName?.trim() || '-'}</td>
-                    <td style={TD}>{b.donerOrganization ?? '-'}</td>
-                    <td style={TD}>{b.fundType?.trim() || b.otherFundType?.trim() || '-'}</td>
-                    <td style={NUM}>{b.amount != null ? formatNpr(b.amount) : '-'}</td>
-                    <td style={NUM}>{b.expenditure != null ? formatNpr(b.expenditure) : '-'}</td>
-                    <td style={NUM}>{pct != null ? `${pct.toFixed(0)}%` : '-'}</td>
-                    <td style={TD}>{b.status?.trim() || '-'}</td>
-                    <td style={{ ...TD, whiteSpace: 'nowrap' }}>{fmtDate(b.projectStartDate)} → {fmtDate(b.projectEndDate)}</td>
+                  <tr key={r.id} className="hover:bg-accent-light/25">
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-text-secondary">{fmtDate(r.dateRoadblockStart)}</td>
+                    <td className="px-3.5 py-2.5"><RoadStatusBadge status={r.status} /></td>
+                    <td className="max-w-[260px] px-3.5 py-2.5">
+                      <strong className="block truncate font-semibold text-text">{r.title}</strong>
+                      <small className="block truncate text-[0.66rem] text-text-tertiary">{r.location || r.roadRefno || '-'}</small>
+                    </td>
+                    <td className="px-3.5 py-2.5 text-text-secondary">{r.district != null ? districtById.get(r.district)?.title ?? '-' : '-'}</td>
+                    <td className="max-w-[210px] px-3.5 py-2.5 text-text-secondary">{r.closureReason || '-'}</td>
+                    <td className="px-3.5 py-2.5">
+                      {mapHref ? (
+                        <Link href={mapHref} className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
+                          <MapPin className="size-3" aria-hidden="true" /> Pin
+                        </Link>
+                      ) : (
+                        <span className="text-text-tertiary">-</span>
+                      )}
+                    </td>
                   </tr>
                 )
               })}
-            </Ledger>
-            {budgetSorted.length > 25 && (
-              <button className="panel-link" onClick={() => setShowAllBudget(v => !v)} style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0, marginTop: '.6rem' }}>
-                {showAllBudget ? 'Show fewer' : `Show all ${budgetSorted.length}`}
+              {!visibleRoads.length && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-xs text-text-tertiary">
+                    {loading ? 'Loading highway roadblocks...' : 'No roadblock events match this filter.'}
+                  </td>
+                </tr>
+              )}
+            </SortableTable>
+
+            <LoadMoreBar
+              shown={visibleRoads.length}
+              total={filteredRoads.length}
+              onMore={() => setRoadLimit(v => v + PAGE_STEP)}
+              onLess={() => setRoadLimit(PAGE_STEP)}
+            />
+          </section>
+
+          {/* Right sticky sidebar: compact Active Alerts feed */}
+          <aside
+            aria-label="Active BIPAD alerts"
+            className="rounded-2xl border border-border bg-bg-elevated p-4 shadow-sm lg:sticky lg:top-[132px]"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2 border-b border-border-light pb-3">
+              <div className="flex items-center gap-2">
+                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-warning-light text-warning">
+                  <BellRing className="size-3.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-[family-name:var(--font-serif)] text-base font-medium leading-tight text-text">
+                    Active alerts
+                  </h3>
+                  <p className="text-[0.62rem] font-semibold uppercase tracking-[0.08em] text-text-tertiary">
+                    Live · BIPAD
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-warning-light px-2 py-0.5 text-[0.65rem] font-bold text-warning tabular-nums">
+                {alerts.length}
+              </span>
+            </div>
+
+            {alerts.length ? (
+              <div className="max-h-[540px] space-y-2 overflow-y-auto pr-1">
+                {alerts.map(a => {
+                  const coords = a.point?.coordinates
+                  const mapHref = coords
+                    ? `/map?${new URLSearchParams({ lat: String(coords[1]), lon: String(coords[0]), zoom: '9', layer: 'incidents', view: '2d', from: '/disasters' }).toString()}`
+                    : null
+                  const hasDemo = a.affectedDemography && (a.affectedDemography.householdCount > 0 || a.affectedDemography.maleCount > 0 || a.affectedDemography.femaleCount > 0)
+                  return (
+                    <article key={a.id} className="rounded-xl border border-border-light bg-bg p-3 transition-colors hover:border-warning/45">
+                      <div className="flex items-start justify-between gap-2">
+                        <strong className="text-xs font-semibold leading-snug text-text">
+                          {a.title}
+                        </strong>
+                        {mapHref && (
+                          <Link
+                            href={mapHref}
+                            aria-label={`Open alert ${a.title} on map`}
+                            className="grid size-6 shrink-0 place-items-center rounded-md border border-border text-accent transition-colors hover:border-accent hover:bg-accent-light"
+                          >
+                            <MapPin className="size-3" aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[0.64rem] text-text-tertiary">
+                        {a.createdOn ? `${timeAgoLong(a.createdOn)} · ${fmtDate(a.createdOn)}` : 'Date not listed'}
+                      </p>
+                      {hasDemo && a.affectedDemography && (
+                        <p className="mt-1.5 text-[0.64rem] font-medium text-text-secondary">
+                          {formatNum(a.affectedDemography.householdCount)} households · {formatNum(a.affectedDemography.maleCount)} M / {formatNum(a.affectedDemography.femaleCount)} F
+                        </p>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="py-6 text-center text-xs text-text-tertiary">
+                {loading ? 'Loading alerts...' : 'No active alerts right now.'}
+              </p>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {/* ────────── EARTHQUAKES TAB ────────── */}
+      {activeTab === 'earthquakes' && (
+        <section className="mt-5 space-y-4" aria-label="Recent earthquakes">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-border bg-bg-elevated p-4">
+              <p className="text-[0.68rem] font-medium text-text-tertiary">Events returned</p>
+              <strong className="mt-1 block text-2xl font-bold tabular-nums text-text">{quakes.length}</strong>
+            </div>
+            <div className="rounded-2xl border border-border bg-bg-elevated p-4">
+              <p className="text-[0.68rem] font-medium text-text-tertiary">Strongest magnitude</p>
+              <strong className={`mt-1 block text-2xl font-bold tabular-nums ${(quakeStats.max ?? 0) >= 4.5 ? 'text-danger' : 'text-warning'}`}>
+                {quakeStats.max != null ? `M${quakeStats.max.toFixed(1)}` : '-'}
+              </strong>
+            </div>
+            <div className="rounded-2xl border border-border bg-bg-elevated p-4">
+              <p className="text-[0.68rem] font-medium text-text-tertiary">Average depth</p>
+              <strong className="mt-1 block text-2xl font-bold tabular-nums text-text">
+                {quakeStats.avgDepth != null ? `${Math.round(quakeStats.avgDepth)} km` : '-'}
+              </strong>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {[0, 4, 4.5, 5].map(mag => (
+                <button
+                  key={mag}
+                  type="button"
+                  onClick={() => setMinMag(mag)}
+                  className={
+                    minMag === mag
+                      ? 'rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-white'
+                      : 'rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-xs font-medium text-text-secondary hover:border-accent hover:text-accent'
+                  }
+                >
+                  {mag === 0 ? 'All events' : `M${mag.toFixed(1)}+`}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-text-tertiary">Source: USGS catalogue · times in Nepal Time (NPT)</p>
+          </div>
+
+          {filteredQuakes.length ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredQuakes.map(q => {
+                const dateLabel = new Date(q.time).toLocaleString('en-GB', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true,
+                  timeZone: 'Asia/Kathmandu',
+                })
+                const params = new URLSearchParams({
+                  lat: String(q.coordinates[1]),
+                  lon: String(q.coordinates[0]),
+                  zoom: '8',
+                  layer: 'earthquakes',
+                  view: '2d',
+                  from: '/disasters',
+                })
+                return (
+                  <article key={q.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-bg-elevated p-4 shadow-sm transition-colors hover:border-accent/40">
+                    <div className="flex items-start justify-between gap-3">
+                      <span
+                        className={`rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums ${
+                          q.mag >= 4.5 ? 'bg-danger-light text-danger' : 'bg-warning-light text-warning'
+                        }`}
+                      >
+                        M{q.mag.toFixed(1)}
+                      </span>
+                      <Link
+                        href={`/map?${params.toString()}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-light/50 px-2.5 py-1 text-[0.68rem] font-semibold text-accent transition-colors hover:bg-accent hover:text-white"
+                      >
+                        <MapPin className="size-3" aria-hidden="true" /> Map
+                      </Link>
+                    </div>
+                    <div>
+                      <strong className="block text-sm font-semibold text-text">{q.place.replace(/, Nepal$/, '')}</strong>
+                      <p className="mt-1 text-[0.7rem] text-text-secondary">{timeAgoLong(q.time)} · {dateLabel} NPT</p>
+                      <p className="mt-0.5 text-[0.68rem] text-text-tertiary">
+                        {q.depthKm != null ? `${Math.round(q.depthKm)} km deep` : 'Depth unavailable'}
+                      </p>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-border p-10 text-center text-xs text-text-tertiary">
+              {quakesLoading ? 'Loading earthquakes...' : 'No earthquakes match this magnitude filter.'}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ────────── RELIEF TAB ────────── */}
+      {activeTab === 'relief' && (
+        <section className="mt-5 space-y-4" aria-label="Relief distributions">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-accent/25 bg-accent p-4 text-white">
+              <p className="text-[0.68rem] text-white/80">Relief in loaded records</p>
+              <strong className="mt-1 block text-2xl font-bold tabular-nums">{formatNpr(reliefTotal.amount)}</strong>
+              <span className="mt-0.5 block text-[0.66rem] text-white/75">{relief.length} of {reliefCount} BIPAD records</span>
+            </div>
+            <div className="rounded-2xl border border-border bg-bg-elevated p-4">
+              <p className="text-[0.68rem] text-text-tertiary">Beneficiary families</p>
+              <strong className="mt-1 block text-2xl font-bold tabular-nums text-text">{formatNum(reliefTotal.families)}</strong>
+              <span className="mt-0.5 block text-[0.66rem] text-text-tertiary">{formatNum(reliefTotal.male + reliefTotal.female)} people recorded</span>
+            </div>
+            <div className="rounded-2xl border border-border bg-bg-elevated p-4">
+              <p className="text-[0.68rem] text-text-tertiary">Gender split recorded</p>
+              <div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-bg-sunken">
+                <div className="bg-accent" style={{ width: `${reliefTotal.malePct}%` }} />
+                <div className="bg-warning" style={{ width: `${reliefTotal.femalePct}%` }} />
+              </div>
+              <div className="mt-1.5 flex justify-between text-[0.66rem] text-text-secondary">
+                <span>Male {formatNum(reliefTotal.male)}</span>
+                <span>Female {formatNum(reliefTotal.female)}</span>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-border bg-bg-elevated p-4">
+              <p className="text-[0.68rem] text-text-tertiary">Window covered</p>
+              <strong className="mt-1 block text-lg font-bold text-text">{fmtDate(reliefTotal.from)}</strong>
+              <span className="mt-0.5 block text-[0.66rem] text-text-tertiary">to {fmtDate(reliefTotal.to)}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-text-tertiary focus-within:border-accent">
+              <Search className="size-3.5" aria-hidden="true" />
+              <input
+                value={reliefQuery}
+                onChange={e => { setReliefQuery(e.target.value); setReliefLimit(PAGE_STEP) }}
+                placeholder="Search district, municipality, beneficiary..."
+                className="w-60 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
+              />
+            </div>
+            <select
+              value={reliefFy}
+              onChange={e => { setReliefFy(e.target.value); setReliefLimit(PAGE_STEP) }}
+              className="rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-xs font-medium text-text outline-none"
+              aria-label="Filter by fiscal year"
+            >
+              <option value="all">All fiscal years</option>
+              {reliefFyOptions.map(fy => (
+                <option key={fy} value={fy}>FY {fy}</option>
+              ))}
+            </select>
+          </div>
+
+          <SortableTable
+            minWidthClass="min-w-[820px]"
+            sort={reliefSort}
+            onSort={key => setReliefSort(prev => toggleSort(prev, key, key === 'amount' || key === 'families' || key === 'date' ? 'desc' : 'asc'))}
+            columns={[
+              { key: 'date', label: 'Distributed' },
+              { key: 'fy', label: 'Fiscal year (BS)' },
+              { key: 'district', label: 'District' },
+              { key: 'muni', label: 'Municipality' },
+              { key: 'beneficiary', label: 'Beneficiary' },
+              { key: 'families', label: 'Families', align: 'right' },
+              { key: 'amount', label: 'Amount', align: 'right' },
+              { key: 'mf', label: 'M / F', align: 'right', sortable: false },
+            ]}
+          >
+            {visibleRelief.map(r => (
+              <tr key={r.id} className="hover:bg-accent-light/25">
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-text-secondary">{fmtDate(r.dateOfReliefDistribution)}</td>
+                <td className="px-3.5 py-2.5 text-text-secondary">{r.fyLabel ?? r.fiscalYear ?? '-'}</td>
+                <td className="px-3.5 py-2.5 font-medium text-text">{r.districtName ?? (r.district ?? '-')}</td>
+                <td className="px-3.5 py-2.5 text-text-secondary">{r.muniName ?? (r.municipality ?? '-')}</td>
+                <td className="max-w-[220px] truncate px-3.5 py-2.5 text-text-secondary">{r.nameOfBeneficiary?.trim() || '-'}</td>
+                <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.numberOfBeneficiaryFamily)}</td>
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-semibold tabular-nums text-accent">
+                  {r.reliefAmountNpr ? formatNpr(r.reliefAmountNpr) : '-'}
+                </td>
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-right tabular-nums text-text-tertiary">
+                  {n(r.totalMaleBenefited)} / {n(r.totalFemaleBenefited)}
+                </td>
+              </tr>
+            ))}
+            {!visibleRelief.length && (
+              <tr>
+                <td colSpan={8} className="px-4 py-10 text-center text-xs text-text-tertiary">
+                  {loading ? 'Loading relief records...' : 'No relief records match this filter.'}
+                </td>
+              </tr>
+            )}
+          </SortableTable>
+
+          <LoadMoreBar
+            shown={visibleRelief.length}
+            total={filteredRelief.length}
+            onMore={() => setReliefLimit(v => v + PAGE_STEP)}
+            onLess={() => setReliefLimit(PAGE_STEP)}
+          />
+
+          <p className="text-[0.72rem] leading-relaxed text-text-tertiary">
+            These {reliefRows.length} relief entries total {formatNpr(reliefTotal.amount)}, while NDRRMA&apos;s published incident losses for {lastFull?.year ?? '-'} total{' '}
+            {lastFull ? formatNpr(lastFull.values.estimatedTotalLoss) : '-'}. Relief is logged per distribution event rather than per incident.
+          </p>
+        </section>
+      )}
+
+      {/* ────────── DRR BUDGET TAB ────────── */}
+      {activeTab === 'budget' && (
+        <section className="mt-5 space-y-4" aria-label="DRR budget activities">
+          <div className="grid gap-5 rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
+            <div className="flex items-center gap-5">
+              <ProgressRing value={budgetStats.pct} size={96} color="var(--accent)" label={`${budgetStats.pct.toFixed(0)}% spent`} />
+              <div className="space-y-2">
+                <div>
+                  <span className="text-[0.62rem] font-bold uppercase tracking-[0.08em] text-text-tertiary">Budgeted</span>
+                  <strong className="block text-xl font-bold tabular-nums text-text">{formatNpr(budgetStats.total)}</strong>
+                </div>
+                <div>
+                  <span className="text-[0.62rem] font-bold uppercase tracking-[0.08em] text-text-tertiary">Recorded spend</span>
+                  <strong className="block text-xl font-bold tabular-nums text-accent">{formatNpr(budgetStats.spent)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {budgetStats.fundTypes.slice(0, 6).map(([name, f]) => {
+                const active = fundTypeFilter === name
+                const pct = budgetStats.total > 0 ? (f.amount / budgetStats.total) * 100 : 0
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => { setFundTypeFilter(active ? 'all' : name); setBudgetLimit(PAGE_STEP) }}
+                    className={`rounded-xl border px-3 py-2.5 text-left transition-all ${
+                      active ? 'border-accent bg-accent-light/55' : 'border-border-light bg-bg hover:border-accent/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate font-medium text-text">{name} <span className="text-text-tertiary">· {f.count}</span></span>
+                      <strong className="shrink-0 tabular-nums text-text">{formatNpr(f.amount)}</strong>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-bg-sunken">
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-text-tertiary focus-within:border-accent">
+              <Search className="size-3.5" aria-hidden="true" />
+              <input
+                value={budgetQuery}
+                onChange={e => { setBudgetQuery(e.target.value); setBudgetLimit(PAGE_STEP) }}
+                placeholder="Search activity or funder..."
+                className="w-56 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
+              />
+            </div>
+            <select
+              value={statusFilter}
+              onChange={e => { setStatusFilter(e.target.value); setBudgetLimit(PAGE_STEP) }}
+              className="rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-xs font-medium text-text outline-none"
+              aria-label="Filter by status"
+            >
+              <option value="all">All statuses</option>
+              {budgetStats.statuses.map(([st, count]) => (
+                <option key={st} value={st}>{st} ({count})</option>
+              ))}
+            </select>
+            {(fundTypeFilter !== 'all' || statusFilter !== 'all' || budgetQuery) && (
+              <button
+                type="button"
+                onClick={() => { setFundTypeFilter('all'); setStatusFilter('all'); setBudgetQuery(''); setBudgetLimit(PAGE_STEP) }}
+                className="rounded-full bg-accent-light px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent hover:text-white"
+              >
+                Reset
               </button>
             )}
-            <p className="muted" style={{ marginTop: '.7rem' }}>
-              Largest lines first. {budgetStats.donors.length} distinct funders appear in the funder field - municipalities, NGOs and
-              mistyped or junk entries alike - so read the names as they were entered, not as a clean list.
-              {budgetStats.unpriced > 0 && ` ${budgetStats.unpriced} line${budgetStats.unpriced === 1 ? '' : 's'} carry no amount and`} {budgetStats.noSpend} have no expenditure recorded.
-              BIPAD&apos;s DRR budget module is a pilot, and the portal&apos;s separate budget-header resource still holds demo records, so only
-              activity rows are shown. Spend is what the reporting body entered against the line - not an audited figure.
-            </p>
-          </>
-        ) : <p className="muted" style={{ marginTop: '.75rem' }}>No budget lines published.</p>}
-      </section>
+          </div>
 
-      {/* ── Sources ── */}
-      <div style={{ padding: '.9rem 1.1rem', background: 'var(--bg-elevated)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '.6rem', boxShadow: 'var(--shadow-sm)', marginTop: '.75rem' }}>
-        <Wind size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-        <p style={{ margin: 0, fontSize: '.62rem', color: 'var(--text-secondary)' }}>
-          <strong style={{ fontSize: '.74rem', color: 'var(--text)' }}>Source: BIPAD / NDRRMA (bipadportal.gov.np), read live.</strong><br />
-          Incident records, loss detail, relief distributions and DRR budget lines are the government&apos;s published figures, reproduced unaltered - gaps and blanks included.
-        </p>
-      </div>
-      <p className="muted" style={{ marginTop: '.5rem', fontSize: '.62rem', display: 'flex', alignItems: 'center', gap: '.3rem' }}>
-        <ArrowUpRight size={12} /> District climate projections to 2100 are on the <Link href="/environment" className="panel-link" style={{ display: 'inline' }}>environment page</Link>.
-      </p>
-    </div>
+          <SortableTable
+            minWidthClass="min-w-[880px]"
+            sort={budgetSort}
+            onSort={key => setBudgetSort(prev => toggleSort(prev, key, key === 'amount' || key === 'spend' || key === 'used' ? 'desc' : 'asc'))}
+            columns={[
+              { key: 'activity', label: 'Activity' },
+              { key: 'funder', label: 'Funder' },
+              { key: 'fundType', label: 'Fund type' },
+              { key: 'amount', label: 'Budgeted', align: 'right' },
+              { key: 'spend', label: 'Spend', align: 'right' },
+              { key: 'used', label: 'Used', align: 'right' },
+              { key: 'status', label: 'Status' },
+              { key: 'period', label: 'Period' },
+            ]}
+          >
+            {visibleBudget.map(b => {
+              const amount = Number(b.amount) || 0
+              const spent = Number(b.expenditure) || 0
+              const pct = amount > 0 ? Math.min(100, (spent / amount) * 100) : null
+              return (
+                <tr key={b.id} className="hover:bg-accent-light/25">
+                  <td className="max-w-[320px] px-3.5 py-2.5 font-medium text-text">{b.activityName?.trim() || '-'}</td>
+                  <td className="max-w-[160px] truncate px-3.5 py-2.5 text-text-secondary">{b.donerOrganization ?? '-'}</td>
+                  <td className="px-3.5 py-2.5 text-text-secondary">{b.fundType?.trim() || b.otherFundType?.trim() || '-'}</td>
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right tabular-nums text-text">
+                    {b.amount != null ? formatNpr(b.amount) : '-'}
+                  </td>
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right tabular-nums text-accent font-medium">
+                    {b.expenditure != null ? formatNpr(b.expenditure) : '-'}
+                  </td>
+                  <td className="w-24 px-3.5 py-2.5 text-right">
+                    {pct != null ? (
+                      <div className="flex flex-col items-end gap-1">
+                        <span className="text-[0.68rem] font-semibold tabular-nums text-text">{pct.toFixed(0)}%</span>
+                        <div className="h-1.5 w-14 overflow-hidden rounded-full bg-bg-sunken">
+                          <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="text-text-tertiary">-</span>
+                    )}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-text-secondary">{b.status?.trim() || '-'}</td>
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-[0.68rem] text-text-tertiary">
+                    {fmtDate(b.projectStartDate)} to {fmtDate(b.projectEndDate)}
+                  </td>
+                </tr>
+              )
+            })}
+            {!visibleBudget.length && (
+              <tr>
+                <td colSpan={8} className="px-4 py-10 text-center text-xs text-text-tertiary">
+                  {loading ? 'Loading budget lines...' : 'No budget lines match this filter.'}
+                </td>
+              </tr>
+            )}
+          </SortableTable>
+
+          <LoadMoreBar
+            shown={visibleBudget.length}
+            total={filteredBudget.length}
+            onMore={() => setBudgetLimit(v => v + PAGE_STEP)}
+            onLess={() => setBudgetLimit(PAGE_STEP)}
+          />
+
+          <p className="text-[0.72rem] leading-relaxed text-text-tertiary">
+            {budget.length} of {budgetCount} pilot DRR budget activities loaded. {budgetStats.unpriced} line{budgetStats.unpriced === 1 ? '' : 's'} carry no amount and {budgetStats.noSpend} have no expenditure recorded. Spend reflects what the reporting body entered, not an audited figure.
+          </p>
+        </section>
+      )}
+
+      {/* Footer source note */}
+      <footer className="mt-8 flex flex-col gap-2 rounded-2xl border border-border bg-bg-elevated px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-2.5 text-xs text-text-secondary">
+          <Wind className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+          <p>
+            <strong className="text-text">Source: BIPAD / NDRRMA</strong> (bipadportal.gov.np) &amp; <strong className="text-text">USGS</strong>. Figures are reproduced unaltered, gaps and blanks included.
+          </p>
+        </div>
+        <Link href="/environment" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent hover:underline">
+          Climate projections <ArrowUpRight className="size-3.5" aria-hidden="true" />
+        </Link>
+      </footer>
+
+      {/* Incident Detail Slide-over Drawer (enriched on demand via BIPAD detail & ward APIs) */}
+      {selectedIncident && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Incident details"
+          onMouseDown={e => {
+            if (e.target === e.currentTarget) setSelectedIncident(null)
+          }}
+        >
+          <div className="flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-bg-elevated p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <HazardTag hazard={hazardById.get(Number(selectedIncident.hazard))} />
+              <button
+                type="button"
+                onClick={() => setSelectedIncident(null)}
+                aria-label="Close incident details"
+                className="grid size-8 place-items-center rounded-full bg-bg-sunken text-text-secondary transition-colors hover:bg-border hover:text-text"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <h2 className="mt-3 font-[family-name:var(--font-serif)] text-2xl font-medium leading-snug text-text">
+              {String(selectedIncident.title ?? 'Incident record')}
+            </h2>
+            {incidentDetail?.titleNe && (
+              <p className="mt-1 text-sm text-text-secondary">{incidentDetail.titleNe}</p>
+            )}
+            <p className="mt-1.5 text-xs text-text-tertiary">
+              {fmtDate(selectedIncident.incidentOn)} · {selectedIncident.verified ? 'Verified record' : 'Unverified record'}
+              {selectedIncident.dataSource ? ` · ${selectedIncident.dataSource}` : ''}
+            </p>
+
+            {/* Enriched location & cause from BIPAD detail endpoint */}
+            {(detailLoading || incidentPlace || incidentDetail?.cause || incidentDetail?.description) && (
+              <div className="mt-4 space-y-2 rounded-xl border border-accent/25 bg-accent-light/35 p-3.5 text-xs">
+                {detailLoading && <p className="text-text-tertiary">Loading full BIPAD record...</p>}
+                {incidentPlace && (
+                  <p className="text-text">
+                    <strong className="font-semibold">Location:</strong>{' '}
+                    {[incidentPlace.municipality, incidentPlace.ward ? `Ward ${incidentPlace.ward}` : null, incidentPlace.district].filter(Boolean).join(', ')}
+                  </p>
+                )}
+                {incidentDetail?.cause && (
+                  <p className="text-text-secondary">
+                    <strong className="font-semibold text-text">Cause:</strong> {incidentDetail.cause}
+                  </p>
+                )}
+                {incidentDetail?.description && (
+                  <p className="leading-relaxed text-text-secondary">{incidentDetail.description}</p>
+                )}
+              </div>
+            )}
+
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              {[
+                { label: 'Deaths', val: n(selectedIncident.lost?.peopleDeathCount), danger: (selectedIncident.lost?.peopleDeathCount ?? 0) > 0 },
+                { label: 'Missing', val: n(selectedIncident.lost?.peopleMissingCount) },
+                { label: 'Injured', val: n(selectedIncident.lost?.peopleInjuredCount) },
+                { label: 'Families affected', val: n(selectedIncident.lost?.familyAffectedCount) },
+                { label: 'Houses destroyed', val: n(selectedIncident.lost?.infrastructureDestroyedHouseCount) },
+                { label: 'Estimated loss', val: selectedIncident.lost?.estimatedLoss ? formatNpr(selectedIncident.lost.estimatedLoss) : '-' },
+              ].map(item => (
+                <div key={item.label} className="rounded-xl border border-border-light bg-bg p-3">
+                  <span className="block text-[0.64rem] font-medium uppercase tracking-[0.06em] text-text-tertiary">
+                    {item.label}
+                  </span>
+                  <strong className={`mt-1 block text-lg font-bold tabular-nums ${item.danger ? 'text-danger' : 'text-text'}`}>
+                    {item.val}
+                  </strong>
+                </div>
+              ))}
+            </div>
+
+            {selectedIncident.point?.coordinates && (
+              <Link
+                href={`/map?${new URLSearchParams({
+                  lat: String(selectedIncident.point.coordinates[1]),
+                  lon: String(selectedIncident.point.coordinates[0]),
+                  zoom: '10',
+                  layer: 'incidents',
+                  view: '2d',
+                  from: '/disasters',
+                }).toString()}`}
+                className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-full border border-accent/35 bg-accent-light/50 px-4 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-white"
+              >
+                <MapPin className="size-3.5" aria-hidden="true" />
+                Open location on National Map
+              </Link>
+            )}
+
+            <a
+              href="https://bipadportal.gov.np"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
+            >
+              Verify on BIPAD portal <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      )}
+    </main>
   )
 }

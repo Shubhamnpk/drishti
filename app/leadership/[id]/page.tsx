@@ -141,7 +141,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
           </>
         )}
         <span>/</span>
-        <strong>{leader.name}</strong>
+        <strong lang="ne">{leader.name}</strong>
       </nav>
 
       <section className="panel leader-profile">
@@ -161,12 +161,12 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
             {leader.office} · {leader.area}
             {leader.district && leader.district !== leader.area ? ` · ${leader.district}` : ''}
           </p>
-          <h1>{leader.name}</h1>
+          <h1 lang="ne">{leader.name}</h1>
           {leader.nameEn && leader.nameEn !== leader.name && <p className="leader-profile-en">{leader.nameEn}</p>}
           <div className="leader-profile-tags">
             {leader.party &&
               (partyHref ? (
-                <Link href={partyHref} className="rep-party" title={`${leader.party}: open party page`}>
+                <Link href={partyHref} className="rep-party" title={`${leader.party}: open party page`} lang="ne">
                   {lines.map((line, i) => (
                     <span key={i}>{line}</span>
                   ))}

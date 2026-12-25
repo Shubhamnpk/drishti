@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { loadHighway, prebuiltHighways, roadRefKey } from '@/lib/prebuilt-highways'
 import { ChevronDown, PersonStanding, RotateCcw, Send } from 'lucide-react'
 import type { ErrorEvent, Map as MapLibreMap, MapLayerMouseEvent, MapMouseEvent, GeoJSONSource, Marker } from 'maplibre-gl'
 
@@ -72,6 +73,8 @@ function roadRefVariants(ref: string): string[] {
 /** Highlight the selected highway and dim every other road. The bright layer
  *  rides on transportation_name (where ref lives, same trick as the 2D
  *  OsmRoads highlight); the base casing/lines dim by opacity case. */
+const activeGeometry = new WeakMap<GeoJSONSource, string>()
+
 function applyRoadSelection(map: MapLibreMap, ref: string | null | undefined, name: string | null | undefined, roadsVisible: boolean) {
   const parts: unknown[] = []
   for (const v of roadRefVariants(ref ?? '')) {
@@ -84,10 +87,34 @@ function applyRoadSelection(map: MapLibreMap, ref: string | null | undefined, na
   const match = parts.length ? ['any', ...parts] : null
   const clone = () => JSON.parse(JSON.stringify(match)) as unknown
   try {
+    const source = map.getSource('atlas-highway-file') as GeoJSONSource | undefined
+    const route = roadsVisible ? prebuiltHighways[roadRefKey(ref)] : undefined
+    if (source && activeGeometry.get(source) !== route?.ref) {
+      map.setLayoutProperty('atlas-highway-line', 'visibility', 'none')
+      activeGeometry.delete(source)
+      if (route) {
+        activeGeometry.set(source, route.ref)
+        void loadHighway(route.ref).then(feature => {
+          if (activeGeometry.get(source) !== route.ref || map.getSource('atlas-highway-file') !== source) return
+          source.setData(feature)
+          map.setLayoutProperty('atlas-highway-line', 'visibility', 'visible')
+          for (const id of ['atlas-road-selected', 'atlas-road-selected-glow']) map.setLayoutProperty(id, 'visibility', 'none')
+          let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity
+          for (const line of feature.geometry.coordinates) for (const [lng, lat] of line) {
+            west = Math.min(west, lng)
+            east = Math.max(east, lng)
+            south = Math.min(south, lat)
+            north = Math.max(north, lat)
+          }
+          map.fitBounds([[west, south], [east, north]], { padding: 48, maxZoom: 12, duration: 650, pitch: map.getPitch(), bearing: map.getBearing() })
+        }).catch(() => { if (activeGeometry.get(source) === route.ref) activeGeometry.delete(source) })
+      }
+    }
+    const fileVisible = route && map.getLayer('atlas-highway-line') && map.getLayoutProperty('atlas-highway-line', 'visibility') === 'visible'
     for (const id of ['atlas-road-selected', 'atlas-road-selected-glow']) {
       if (!map.getLayer(id)) continue
       map.setFilter(id, (match ?? ['==', ['get', 'class'], '__none__']) as never)
-      map.setLayoutProperty(id, 'visibility', roadsVisible && match ? 'visible' : 'none')
+      map.setLayoutProperty(id, 'visibility', roadsVisible && match && !fileVisible ? 'visible' : 'none')
     }
     if (map.getLayer('atlas-road-lines')) map.setPaintProperty('atlas-road-lines', 'line-opacity', match ? ['case', clone() as never, 0.98, 0.15] : 0.98)
     if (map.getLayer('atlas-road-casing')) map.setPaintProperty('atlas-road-casing', 'line-opacity', match ? ['case', clone() as never, 0.9, 0.28] : 0.88)
@@ -337,6 +364,9 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         if (!map.getLayer('atlas-pm25-point-markers')) map.addLayer({ id: 'atlas-pm25-point-markers', type: 'circle', source: 'atlas-pm25-heat', paint: { 'circle-color': ['coalesce', ['get', 'color'], '#22c55e'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 4.5, 14, 6], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': 0.94 } })
         if (!map.getLayer('atlas-clusters')) map.addLayer({ id: 'atlas-clusters', type: 'circle', source: 'atlas-points', filter: ['has', 'point_count'], paint: { 'circle-color': '#0d7c5f', 'circle-opacity': 0.9, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 15, 20, 19, 100, 23, 500, 28] } })
         if (!map.getLayer('atlas-cluster-count')) map.addLayer({ id: 'atlas-cluster-count', type: 'symbol', source: 'atlas-points', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } })
+        if (!map.getSource('atlas-selected-block')) map.addSource('atlas-selected-block', { type: 'geojson', data: { type: 'FeatureCollection', features: pointsRef.current.filter(f => f.properties.kind === 'road-selected') as never[] } })
+        if (!map.getLayer('atlas-selected-block-ring')) map.addLayer({ id: 'atlas-selected-block-ring', type: 'circle', source: 'atlas-selected-block', paint: { 'circle-radius': 14, 'circle-color': '#2563eb', 'circle-opacity': 0.18, 'circle-stroke-width': 3, 'circle-stroke-color': '#2563eb' } })
+        if (!map.getLayer('atlas-selected-block-dot')) map.addLayer({ id: 'atlas-selected-block-dot', type: 'circle', source: 'atlas-selected-block', paint: { 'circle-radius': 6, 'circle-color': '#2563eb', 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' } })
         if (!map.getLayer('atlas-points-layer')) map.addLayer({ id: 'atlas-points-layer', type: 'circle', source: 'atlas-points', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['coalesce', ['get', 'color'], '#2563eb'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['coalesce', ['get', 'size'], 4], 12, ['+', ['coalesce', ['get', 'size'], 4], 2]], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-opacity': 0.94 } })
         // Keep roads legible above translucent heat layers, with station dots and
         // the rest of the selectable feature markers rendered over the roads.
@@ -350,6 +380,22 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         if (map.getLayer('atlas-road-labels') && map.getLayer('atlas-labels')) map.moveLayer('atlas-road-labels', 'atlas-labels')
         if (map.getLayer('atlas-road-selected-glow') && map.getLayer('atlas-road-labels')) map.moveLayer('atlas-road-selected-glow', 'atlas-road-labels')
         if (map.getLayer('atlas-road-selected') && map.getLayer('atlas-road-labels')) map.moveLayer('atlas-road-selected', 'atlas-road-labels')
+        if (!map.getSource('atlas-highway-file')) map.addSource('atlas-highway-file', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0 })
+        if (!map.getLayer('atlas-highway-line')) map.addLayer({
+          id: 'atlas-highway-line', type: 'line', source: 'atlas-highway-file',
+          layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#f59e0b', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 3, 12, 6.5, 16, 10] },
+        }, 'atlas-road-labels')
+        // Keep report markers above every road highlight, with the selected
+        // blockage ring and dot above the other markers.
+        for (const id of [
+          'atlas-rain-point-markers', 'atlas-pm25-point-markers',
+          'atlas-clusters', 'atlas-cluster-count', 'atlas-points-layer',
+          'atlas-selected-block-ring', 'atlas-selected-block-dot',
+          'atlas-labels', 'atlas-admin-labels',
+        ]) {
+          if (map.getLayer(id)) map.moveLayer(id)
+        }
         applyRoadSelection(map, selRoadRef.current, selRoadNameRef.current, roadsRef.current)
         map.on('click', 'atlas-clusters', event => {
           const cluster = event.features?.[0]
@@ -813,7 +859,9 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
 
   useEffect(() => {
     const source = mapRef.current?.getSource('atlas-points') as GeoJSONSource | undefined
-    source?.setData({ type: 'FeatureCollection', features: points.filter(feature => feature.properties.kind !== 'rain' && feature.properties.kind !== 'pm25') as never[] })
+    source?.setData({ type: 'FeatureCollection', features: points.filter(feature => feature.properties.kind !== 'rain' && feature.properties.kind !== 'pm25' && feature.properties.kind !== 'road-selected') as never[] })
+    const selectedBlock = mapRef.current?.getSource('atlas-selected-block') as GeoJSONSource | undefined
+    selectedBlock?.setData({ type: 'FeatureCollection', features: points.filter(feature => feature.properties.kind === 'road-selected') as never[] })
     const rain = mapRef.current?.getSource('atlas-rain-heat') as GeoJSONSource | undefined
     rain?.setData({ type: 'FeatureCollection', features: points.filter(feature => feature.properties.kind === 'rain') as never[] })
     const pm25 = mapRef.current?.getSource('atlas-pm25-heat') as GeoJSONSource | undefined

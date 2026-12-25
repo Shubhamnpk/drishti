@@ -26,6 +26,7 @@ import { skyKind } from '@/lib/condition'
 import { skyMarkerSvg, quakePinSvg } from '@/lib/sky-svg'
 import { hazardPinSvg } from '@/lib/hazard-svg'
 import L from 'leaflet'
+import { prebuiltHighways, roadRefKey } from '@/lib/prebuilt-highways'
 import { fetchDhmForecast } from '@/lib/dhm'
 import { fetchBipadIncidents, fetchBipadRainStationsAll, fetchBipadRiverStationsAll, fetchBipadDistrictProfile, fetchBipadDistrictIds, fetchBipadQuakeRisk, fetchBipadRoadBlocks, fetchBipadPalikaCensus, fetchBipadDistrictVulnerability, fetchBipadHazards, fetchBipadIncidentDetail, fetchBipadLoss, fetchBipadIncidentPlace, type PalikaCensus } from '@/lib/bipad'
 import type { BipadIncident, BipadStation, DistrictProfile, DistrictVulnerability, BipadQuakeRisk, BipadRoadBlock, BipadHazard, BipadIncidentDetail, BipadLoss, BipadIncidentPlace } from '@/lib/bipad'
@@ -330,8 +331,6 @@ const roadBlocked = (r: BipadRoadBlock) => r.status === 'CLOSED' || r.status ===
 const roadClosed = (r: BipadRoadBlock) => r.status === 'CLOSED'
 
 /** "NH03" and "NH3" are the same highway — group labels and the DoR log on this key. */
-const roadRefKey = (s?: string | null) =>
-  (s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^NH0*(\d+)$/, 'NH$1')
 
 /** BIPAD's 24px line-art icons disappear at pin size, so incidents reuse the
  *  hydro/quake approach: a bold inline-SVG glyph on the hazard's own colour. */
@@ -1509,8 +1508,61 @@ export function NationalMap() {
   }
   const [dataFolderOpen, setDataFolderOpen] = useState<Record<string, boolean>>({ 'women-safety': true })
   const [roadBlocks, setRoadBlocks] = useState<BipadRoadBlock[]>([])
+  const [roadBlocksReady, setRoadBlocksReady] = useState(false)
+  const highwayOptions = useMemo(() => {
+    const groups = new Map<string, { ref: string; rows: BipadRoadBlock[] }>()
+    for (const [key, route] of Object.entries(prebuiltHighways)) {
+      if (route) groups.set(key, { ref: route.ref, rows: [] })
+    }
+    for (const row of roadBlocks) {
+      if (!row.roadRefno) continue
+      const key = roadRefKey(row.roadRefno)
+      const group = groups.get(key) ?? { ref: row.roadRefno, rows: [] }
+      group.rows.push(row)
+      groups.set(key, group)
+    }
+    return [...groups.values()].map(group => {
+      const names = new Map<string, number>()
+      for (const row of group.rows) {
+        if (row.title) names.set(row.title, (names.get(row.title) ?? 0) + 1)
+      }
+      return {
+        ref: group.ref,
+        name: prebuiltHighways[roadRefKey(group.ref)]?.name ?? [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+        active: group.rows.filter(roadBlocked).length,
+        events: group.rows.length,
+      }
+    }).sort((a, b) => b.active - a.active || a.ref.localeCompare(b.ref))
+  }, [roadBlocks])
   const [roadSel, setRoadSel] = useState<BipadRoadBlock | null>(null)
-  const [highwaySel, setHighwaySel] = useState<{ ref: string; name?: string } | null>(null)
+  const [highwaySel, setHighwaySel] = useState<{ ref: string; name?: string; bounds?: [[number, number], [number, number]] } | null>(null)
+  useEffect(() => {
+    if (!highwaySel) return
+    const bounds = L.latLngBounds([])
+    if (highwaySel.bounds) bounds.extend(highwaySel.bounds)
+    const key = roadRefKey(highwaySel.ref)
+    for (const row of roadBlocks) {
+      if ((highwaySel.bounds && prebuiltHighways[key]) || !row.point || roadRefKey(row.roadRefno) !== key) continue
+      bounds.extend([row.point.coordinates[1], row.point.coordinates[0]])
+    }
+    if (bounds.isValid()) {
+      if (bounds.getSouthWest().equals(bounds.getNorthEast())) {
+        const center = bounds.getCenter()
+        bounds.extend([center.lat - 0.12, center.lng - 0.12])
+        bounds.extend([center.lat + 0.12, center.lng + 0.12])
+      }
+      mapInstance?.flyToBounds(bounds, { padding: [48, 48], maxZoom: 12, duration: 0.8 })
+    } else {
+      mapInstance?.flyToBounds(NEPAL_BBOX, { padding: [40, 40], maxZoom: 7.2, duration: 0.8 })
+    }
+    if (!prebuiltHighways[key]) map3dRef.current?.fitBounds([[80.2, 26.2], [88.3, 30.4]], { padding: 40, maxZoom: 7.2, pitch: 0, bearing: 0, duration: 800 })
+  }, [highwaySel?.ref, highwaySel?.name, highwaySel?.bounds, roadBlocks])
+  const selectedHighwayReports = useMemo(() => roadBlocks
+    .filter(report => roadRefKey(report.roadRefno) === roadRefKey(highwaySel?.ref))
+    .sort((a, b) => Number(roadBlocked(b)) - Number(roadBlocked(a)) || (b.dateRoadblockStart ?? '').localeCompare(a.dateRoadblockStart ?? '')),
+    [roadBlocks, highwaySel?.ref])
+  const mappedRoadReports = useMemo(() => (highwaySel ? selectedHighwayReports : roadBlocks.filter(roadBlocked))
+    .filter(report => report.point), [roadBlocks, highwaySel?.ref, selectedHighwayReports])
   const [hwWiki, setHwWiki] = useState<{ key: string; data: HwWiki | null; loaded: boolean } | null>(null)
   useEffect(() => {
     const name = highwaySel?.name?.trim()
@@ -1600,8 +1652,55 @@ export function NationalMap() {
   const [parks, setParks] = useState<LocalMunicipality[]>([])
   const [allParks, setAllParks] = useState<LocalMunicipality[]>([])
   const [munisLoading, setMunisLoading] = useState(false)
+  const [mapMode, setMapMode] = useState<'2d' | '3d'>(initialMapView?.mapMode === '3d' ? '3d' : '2d')
   // Weather and roads stay off on open; their data is prefetched like the rest.
   const [layers, setLayers] = useState<Layers>(() => ({ projects: false, hydro: false, quakes: initialMapView?.quakeLayer === 'quakes' || initialMapView?.quakeLayer === 'all', quakesPast: initialMapView?.quakeLayer === 'quakesPast' || initialMapView?.quakeLayer === 'all', weather: false, incidents: false, parks: false, roads: false, rain: false, pm25: false, rivers: false, capitals: true }))
+  const highwayFocusLayersRef = useRef<Layers | null>(null)
+  useEffect(() => {
+    if (mapMode === '2d' && highwaySel) {
+      if (!highwayFocusLayersRef.current) {
+        highwayFocusLayersRef.current = layers
+        setProvince(null)
+        setDistrict(null)
+        setDistrictQuiet(false)
+        setMuniSel(null)
+        setWardSel(null)
+        setPendingPalika(null)
+        setPlacePin(null)
+        setDataMetricId(null)
+        setParkSel(null)
+        setStationSel(null)
+        setHydroSel(null)
+        setRiverSel(null)
+        setRainSel(null)
+        setIncidentSel(null)
+        setQuakeSel(null)
+      }
+      const focusLayers: Layers = {
+        projects: false,
+        hydro: false,
+        quakes: false,
+        quakesPast: false,
+        weather: false,
+        incidents: false,
+        parks: false,
+        roads: true,
+        rain: false,
+        pm25: false,
+        rivers: false,
+        capitals: false,
+      }
+      if (Object.keys(focusLayers).some(key => layers[key as keyof Layers] !== focusLayers[key as keyof Layers])) {
+        setLayers(focusLayers)
+      }
+      return
+    }
+    if (highwayFocusLayersRef.current) {
+      const previousLayers = highwayFocusLayersRef.current
+      highwayFocusLayersRef.current = null
+      setLayers(highwaySel ? { ...previousLayers, roads: true } : previousLayers)
+    }
+  }, [mapMode, highwaySel?.ref, highwaySel?.name, layers])
   const [parkSel, setParkSel] = useState<LocalMunicipality | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchFocused, setSearchFocused] = useState(false)
@@ -1732,7 +1831,6 @@ export function NationalMap() {
   const historySliderYear = historyYear ?? (historyAvail?.length ? Math.max(...historyAvail) : WAYBACK_YEARS[WAYBACK_YEARS.length - 1])
   // 2D is the default: Leaflet mounts instantly and the heavy MapLibre +
   // terrain stack loads only when someone actually tilts into 3D.
-  const [mapMode, setMapMode] = useState<'2d' | '3d'>(initialMapView?.mapMode === '3d' ? '3d' : '2d')
   const map3dRef = useRef<MapLibreMap | null>(null)
   // Zeroed whenever the view leaves 3D: 2D is always flat and north-up, so
   // re-entering 3D must open exactly like the 2D frame the user was just
@@ -2015,7 +2113,15 @@ export function NationalMap() {
     if (layers.rain) startFeed('rain', async () => { setRainStations(await fetchBipadRainStationsAll()) })
     if (layers.rivers) startFeed('rivers', async () => { setRiverStations(await fetchBipadRiverStationsAll()) })
     // Department of Roads blockage log: ~405 events over ~6 months, one request.
-    if (layers.roads) startFeed('roads', async () => { setRoadBlocks((await fetchBipadRoadBlocks()).results) })
+    // The Data inspector can load this register for the highway picker without
+    // turning every road overlay on first.
+    if (layers.roads || isInspectorOpen) startFeed('roads', async () => {
+      try {
+        setRoadBlocks((await fetchBipadRoadBlocks()).results)
+      } finally {
+        setRoadBlocksReady(true)
+      }
+    })
     if (layers.quakes || layers.quakesPast) startFeed('quakes', async () => { setQuakes(await fetchNepalQuakes()) })
     if (layers.weather) startFeed('weather', async () => {
       const f = await fetchDhmForecast()
@@ -2043,7 +2149,7 @@ export function NationalMap() {
       // (Koshi Tappu sits in Koshi + Madhesh) - keep one row per name.
       setAllParks([...new Map(results.flat().map(m => [m.name, m])).values()])
     })
-  }, [layers.hydro, layers.rain, layers.rivers, layers.roads, layers.quakes, layers.quakesPast, layers.weather, layers.incidents, layers.parks])
+  }, [layers.hydro, layers.rain, layers.rivers, layers.roads, layers.quakes, layers.quakesPast, layers.weather, layers.incidents, layers.parks, isInspectorOpen])
 
   // The regional PM2.5 model grid is optional; avoid its large multi-coordinate
   // request until the user turns that layer on. Keep a single in-flight request
@@ -2987,7 +3093,8 @@ export function NationalMap() {
   if (layers.quakesPast) for (const q of pastQuakes) addPoint('quake', q.id, `Past · M${q.mag.toFixed(1)} · ${q.place}`, q.coordinates[1], q.coordinates[0], '#b45309', 4 + Math.min(4, q.mag))
   if (layers.weather) for (const s of visibleStations) addPoint('weather', s.id, `${s.name}${s.condition ? ` · ${s.condition}` : ''}`, s.latitude, s.longitude, '#2563eb', 5)
   if (layers.incidents) for (const i of visibleIncidents) if (i.point) addPoint('incident', i.id, `${i.title}${i.hazard != null ? ` · ${hazards[i.hazard]?.title ?? 'Incident'}` : ''}`, i.point.coordinates[1], i.point.coordinates[0], '#7c3aed', 6)
-  if (layers.roads) for (const r of roadBlocks.filter(r => r.point && roadBlocked(r))) addPoint('road', r.id, `${r.roadRefno ?? 'Road'} · ${ROAD_STATUS[r.status ?? '']?.label ?? 'Blocked'} · ${r.location ?? r.title}`, r.point!.coordinates[1], r.point!.coordinates[0], ROAD_STATUS[r.status ?? '']?.color ?? '#dc2626', roadClosed(r) ? 7 : 5)
+  if (layers.roads) for (const r of mappedRoadReports) addPoint('road', r.id, `${r.roadRefno ?? 'Road'} · ${ROAD_STATUS[r.status ?? '']?.label ?? 'Blocked'} · ${r.location ?? r.title}`, r.point!.coordinates[1], r.point!.coordinates[0], ROAD_STATUS[r.status ?? '']?.color ?? '#dc2626', roadClosed(r) ? 7 : 5)
+  if (layers.roads && roadSel?.point) addPoint('road-selected', roadSel.id, roadSel.location || roadSel.title, roadSel.point.coordinates[1], roadSel.point.coordinates[0], '#2563eb', 9)
   if (layers.rain) for (const g of rainHeat) { const rgb = rainColor(g.mm); addPoint('rain', g.id, `${g.name} · ${g.mm.toFixed(1)} mm / 24 h`, g.lat, g.lon, `rgb(${rgb.join(',')})`, 5 + Math.min(3, g.mm / 15), Math.min(1, Math.max(0.08, g.mm / 100))) }
   if (layers.pm25) for (const p of pm25Heat) { const rgb = pm25Color(p.v); if (inScope(p.lat, p.lon)) addPoint('pm25', p.id, `Model PM2.5 · ${p.v.toFixed(1)} µg/m³`, p.lat, p.lon, `rgb(${rgb.join(',')})`, 4 + Math.min(4, p.v / 25), Math.min(1, Math.max(0.08, p.v / 100))) }
   if (layers.rivers) for (const s of visibleRivers) { const c = stationCoord(s); if (c) addPoint('river', s.id, `${s.title} · ${s.status ?? 'River station'}`, c[0], c[1], RIVER_LEVEL_COLOR[riverLevel(s)], 6) }
@@ -2997,13 +3104,18 @@ export function NationalMap() {
     for (const hq of districtHeadquarters) addPoint('capital', `district-${hq.district}`, `${hq.district} district HQ · ${hq.hq}`, hq.lat, hq.lng, '#64748b', 5)
   }
   return atlasPoints
-  }, [layers, projectPoints, inScope, hydro, hydroKinds, quakes, stations, incidents, hazards, roadBlocks, rainHeat, pm25Heat, riverStations, province, districtHeadquarters])
+  }, [layers, projectPoints, inScope, hydro, hydroKinds, quakes, stations, incidents, hazards, roadBlocks, mappedRoadReports, roadSel, rainHeat, pm25Heat, riverStations, province, districtHeadquarters])
 
   /** Open a blockage without losing its highway: the highway card stays
    *  underneath (synthesised from the ref when the pick came from a dot), so
    *  Back and Escape return to it instead of a bare map. */
   const openRoadBlock = (r: BipadRoadBlock) => {
     setRoadSel(r)
+    if (r.point) {
+      const [lng, lat] = r.point.coordinates
+      mapInstance?.flyTo([lat, lng], Math.max(mapInstance.getZoom(), 11), { duration: 0.6 })
+      map3dRef.current?.easeTo({ center: [lng, lat], zoom: Math.max(map3dRef.current.getZoom(), 11), duration: 600 })
+    }
     setRoadsOverview(false)
     if (r.roadRefno && roadRefKey(r.roadRefno) !== roadRefKey(highwaySel?.ref)) setHighwaySel({ ref: r.roadRefno })
   }
@@ -3125,6 +3237,7 @@ export function NationalMap() {
               active district's outline is never overpainted (the palika layer
               mounts later, so load order alone can't guarantee this). */}
           <Pane name="borders" style={{ zIndex: 430 }} />
+          <Pane name="selectedRoad" style={{ zIndex: 550 }} />
           <Pane name="points" style={{ zIndex: 620 }} />
           <Pane name="gps" style={{ zIndex: 700 }} />
           {placePin && (
@@ -3142,7 +3255,7 @@ export function NationalMap() {
               <Tooltip permanent direction="top" offset={[0, -10]}>{placePin.label}</Tooltip>
             </Marker>
           )}
-          {gpsPosition && (
+          {!highwaySel && gpsPosition && (
             <Marker
               pane="gps"
               position={[gpsPosition.lat, gpsPosition.lng]}
@@ -3161,7 +3274,11 @@ export function NationalMap() {
               selectedRef={highwaySel?.ref ?? roadSel?.roadRefno ?? null}
               color={highwaySel ? '#b45309' : ROAD_STATUS[roadSel?.status ?? '']?.color ?? '#dc2626'}
               outline={provinceGeo}
-              onSelectRef={(ref, name) => { setHighwaySel({ ref, name }); setRoadSel(null); setRoadsOverview(false) }}
+              pane="selectedRoad"
+              onSelectRef={(ref, name, bounds) => { setHighwaySel({ ref, name, bounds }); setRoadSel(null); setRoadsOverview(false) }}
+              onRouteBounds={(ref, bounds) => setHighwaySel(current =>
+                current && roadRefKey(current.ref) === roadRefKey(ref) ? { ...current, bounds } : current,
+              )}
             />
           )}
           {provinceGeo && (
@@ -3411,7 +3528,7 @@ export function NationalMap() {
               </Marker>
             )
           })}
-          {layers.roads && roadBlocks.filter(r => r.point && roadBlocked(r)).map(r => {
+          {layers.roads && mappedRoadReports.map(r => {
             const st = ROAD_STATUS[r.status ?? ''] ?? ROAD_STATUS.CLOSED
             const shut = roadClosed(r)
             return (
@@ -3419,11 +3536,12 @@ export function NationalMap() {
                 key={`rb-${r.id}`}
                 pane="points"
                 center={[r.point!.coordinates[1], r.point!.coordinates[0]]}
-                radius={shut ? 7 : 5}
-                pathOptions={{ color: '#ffffff', weight: 1, fillColor: st.color, fillOpacity: shut ? 0.95 : 0.8 }}
+                radius={roadSel?.id === r.id ? 10 : shut ? 7 : 5}
+                pathOptions={{ color: roadSel?.id === r.id ? '#2563eb' : '#ffffff', weight: roadSel?.id === r.id ? 4 : 1, fillColor: st.color, fillOpacity: 0.95 }}
                 eventHandlers={{ click: () => { if (roadSel?.id === r.id) setRoadSel(null); else openRoadBlock(r) } }}
               >
-                <Tooltip direction="top" offset={[0, -6]} permanent={shut}>
+                <Tooltip direction="top" offset={[0, -6]} permanent={shut || roadSel?.id === r.id}>
+                  {roadSel?.id === r.id && <strong>Selected · </strong>}
                   {shut
                     ? `${r.roadRefno ?? 'Road'} · closed`
                     : `${r.roadRefno ?? 'Road'} · ${st.label.toLowerCase()} · ${r.location ?? r.title}`}
@@ -4532,13 +4650,13 @@ export function NationalMap() {
       {highwaySel && layers.roads && !roadSel && (() => {
         const hw = highwaySel.ref
         const key = roadRefKey(hw)
-        const rows = key ? roadBlocks.filter(r => roadRefKey(r.roadRefno) === key) : []
+        const rows = selectedHighwayReports
         const active = rows.filter(roadBlocked)
         const closed = active.filter(roadClosed).length
         const partial = active.length - closed
         const names = new Map<string, number>()
         for (const r of active) if (r.title) names.set(r.title, (names.get(r.title) ?? 0) + 1)
-        const name = highwaySel.name ?? [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? (hw ? `Highway ${hw}` : 'Road')
+        const name = prebuiltHighways[key]?.name ?? highwaySel.name ?? [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? (hw ? `Highway ${hw}` : 'Road')
         // Where it runs: the log's own route title ("Naubise-Mugling-Pokhara")
         // plus every district the log has ever filed this highway under.
         const routeNames = new Map<string, number>()
@@ -4557,74 +4675,67 @@ export function NationalMap() {
         const cause = [...causes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
         const starts = active.map(r => r.dateRoadblockStart ?? '').filter(s => /^\d{4}-\d{2}-\d{2}/.test(s) && Number(s.slice(0, 4)) < 2100).sort()
         const latest = roadWhen(starts[starts.length - 1])
-        const list = [...active].sort((a, b) => (b.dateRoadblockStart ?? '').localeCompare(a.dateRoadblockStart ?? '')).slice(0, 5)
+        const list = rows
         return (
-          <div className="atlas-float atlas-station">
-            <button onClick={() => { setHighwaySel(null); setRoadsOverview(true) }}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: 0, marginBottom: '.45rem', background: 'none', border: 'none', cursor: 'pointer', fontSize: '.62rem', fontWeight: 700, color: 'var(--accent)' }}>
-              <ArrowLeft size={12} /> All highways
-            </button>
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
-              <div>
-                <p className="eyebrow" style={{ margin: 0 }}>HIGHWAY{hw ? ` · ${hw}` : ''}</p>
-                <strong style={{ fontSize: '.95rem', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{name}</strong>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: '.35rem', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.15rem .45rem', borderRadius: 99, background: `${closed ? '#dc2626' : partial ? '#f59e0b' : '#16a34a'}1f`, color: closed ? '#dc2626' : partial ? '#f59e0b' : '#16a34a' }}>
-                  <span style={{ width: 6, height: 6, borderRadius: 99, background: closed ? '#dc2626' : partial ? '#f59e0b' : '#16a34a' }} />
-                  {active.length ? `${closed} closed · ${partial} partial` : 'no live blockage'}
-                </span>
-              </div>
-              <button onClick={() => setHighwaySel(null)} aria-label="Close highway" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+          <div className="atlas-float atlas-station" aria-label="Highway details">
+            <div className="flex items-center justify-between gap-3">
+              <button onClick={() => { setHighwaySel(null); setRoadsOverview(true) }}
+                className="inline-flex items-center gap-1 text-[.65rem] font-semibold text-accent">
+                <ArrowLeft size={12} /> All highways
+              </button>
+              <button onClick={() => setHighwaySel(null)} aria-label="Close highway"
+                className="flex size-7 items-center justify-center rounded-full text-tertiary hover:bg-sunken hover:text-ink"><X size={15} /></button>
             </div>
-            <div style={{ marginTop: '.55rem', display: 'flex', flexDirection: 'column', gap: '.28rem', fontSize: '.66rem' }}>
-              {([
-                ...(routeText ? [['Route', routeText] as [string, string]] : []),
-                ['Length', lengthText],
-                ['Live blocks', String(active.length)],
-                ['Events in log', key ? `${rows.length} (last ~6 months)` : 'no log entry for this road'],
-                ['Runs through', hit.length ? `${hit.slice(0, 4).join(', ')}${hit.length > 4 ? ` +${hit.length - 4}` : ''}` : 'not given'],
-                ['Latest block', latest ?? 'not given'],
-                ['Main cause', cause ?? 'not recorded'],
-              ] as [string, string][]).map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', gap: '.5rem', alignItems: 'baseline' }}>
-                  <span style={{ width: 84, flexShrink: 0 }} className="text-tertiary">{k}</span>
-                  <span style={{ flex: 1 }}>{v}</span>
-                </div>
-              ))}
+            <div className="mt-2 flex items-start gap-2.5">
+              <span className="shrink-0 rounded-md border border-line-light bg-sunken px-2 py-1 text-xs font-bold text-accent">{hw}</span>
+              <h2 className="m-0 text-base font-semibold leading-snug tracking-tight">{name}</h2>
             </div>
-            {wikiBlurb && wiki?.data && (
-              <div style={{ marginTop: '.6rem', borderTop: '1px solid var(--border-light, #e7e5e4)', paddingTop: '.45rem' }}>
-                <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: '.52rem' }}>HIGHWAY DETAILS · WIKIPEDIA</p>
-                <p style={{ margin: 0, fontSize: '.63rem', lineHeight: 1.45 }} className="text-secondary">{wikiBlurb}</p>
-                <a href={`https://en.wikipedia.org/wiki/${encodeURIComponent(wiki.data.title)}`} target="_blank" rel="noreferrer"
-                  style={{ display: 'inline-block', marginTop: '.3rem', fontSize: '.6rem', fontWeight: 700, color: 'var(--accent)' }}>
-                  Read more on Wikipedia ↗
-                </a>
-              </div>
-            )}
-            {list.length > 0 && (
-              <div style={{ marginTop: '.6rem', borderTop: '1px solid var(--border-light, #e7e5e4)', paddingTop: '.45rem' }}>
-                <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: '.52rem' }}>BLOCKAGES ON THIS HIGHWAY</p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  {list.map(r => {
-                    const st = ROAD_STATUS[r.status ?? ''] ?? ROAD_STATUS.CLOSED
+            <p className={`my-2 text-[.65rem] font-medium ${closed ? 'text-red-600' : partial ? 'text-amber-600' : 'text-secondary'}`}>
+              {active.length ? `${closed} closed · ${partial} partially open` : 'No active blockage reported'}
+            </p>
+            <dl className="my-3 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-sunken p-3">
+              <div><dt className="text-[.6rem] text-tertiary">Total length</dt><dd className="m-0 mt-0.5 text-sm font-semibold">{lengthText}</dd></div>
+              <div><dt className="text-[.6rem] text-tertiary">Reports in log</dt><dd className="m-0 mt-0.5 text-sm font-semibold">{rows.length}<span className="ml-1 text-[.6rem] font-normal text-secondary">· {active.length} active</span></dd></div>
+            </dl>
+            {routeText && <p className="my-2 text-[.65rem] leading-relaxed text-secondary">{routeText}</p>}
+            <section className="border-t border-line-light py-3" aria-label="Highway reports">
+              <h3 className="mb-1.5 mt-0 text-xs font-semibold">Road reports</h3>
+              {!roadBlocksReady ? <p className="text-xs text-secondary">Loading road reports…</p>
+                : !list.length ? <p className="my-1 text-[.65rem] text-secondary">No reports in the available BIPAD log.</p>
+                : <div className="max-h-48 overflow-y-auto">
+                  {list.map(report => {
+                    const status = ROAD_STATUS[report.status ?? '']
                     return (
-                      <button key={r.id} onClick={() => openRoadBlock(r)}
-                        title={`Open ${r.location ?? r.title}`}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '2px 0', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '.63rem', color: 'var(--text)' }}>
-                        <span style={{ width: 6, height: 6, borderRadius: 99, background: st.color, flexShrink: 0 }} />
-                        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.location ?? r.title}</span>
-                        <span style={{ fontSize: '.55rem', color: st.color, fontWeight: 800, flexShrink: 0 }}>{st.label}</span>
+                      <button key={report.id} onClick={() => openRoadBlock(report)}
+                        title={report.closureReason || report.location || report.title}
+                        className="flex w-full items-center gap-2 rounded-md px-1.5 py-2 text-left text-[.65rem] transition-colors hover:bg-sunken">
+                        <span className={`size-1.5 shrink-0 rounded-full ${roadClosed(report) ? 'bg-red-500' : roadBlocked(report) ? 'bg-amber-500' : 'bg-green-600'}`} />
+                        <span className="min-w-0 flex-1 truncate">{report.location || report.title}</span>
+                        <span className="shrink-0 text-[.6rem] text-secondary">{status?.label ?? 'Unknown'}</span>
+                        <ChevronRight size={11} className="shrink-0 text-tertiary" />
                       </button>
                     )
                   })}
-                </div>
-              </div>
+                </div>}
+            </section>
+            <dl className="m-0 grid grid-cols-[5rem_1fr] gap-x-2 gap-y-2 border-t border-line-light py-3 text-[.65rem]">
+              {([
+                ['Log districts', hit.length ? hit.join(', ') : 'Not given'],
+                ['Latest block', latest ?? 'Not given'],
+                ['Main cause', cause ?? 'Not recorded'],
+              ] as [string, string][]).map(([label, value]) => (
+                <div key={label} className="contents"><dt className="text-tertiary">{label}</dt><dd className="m-0 leading-relaxed">{value}</dd></div>
+              ))}
+            </dl>
+            {wikiBlurb && wiki?.data && (
+              <details className="border-t border-line-light py-2 text-[.65rem]">
+                <summary className="cursor-pointer font-medium">About this highway</summary>
+                <p className="my-2 leading-relaxed text-secondary">{wikiBlurb}</p>
+                <a href={`https://en.wikipedia.org/wiki/${encodeURIComponent(wiki.data.title)}`} target="_blank" rel="noreferrer" className="font-medium text-accent">Wikipedia ↗</a>
+              </details>
             )}
-            <p style={{ margin: '.55rem 0 0', fontSize: '.6rem', fontWeight: 700, color: '#b45309' }}>
-              ━ {hw} alignment highlighted on the map
-            </p>
-            <p className="muted" style={{ fontSize: '.56rem', margin: '.35rem 0 0' }}>
-              DoR blockage log via BIPAD; alignment from OpenStreetMap; length and highway details from Wikipedia where published. Blockage history covers roughly six months, so “live blocks” is a snapshot, not a road condition.
+            <p className="mb-0 mt-1 border-t border-line-light pt-2 text-[.58rem] leading-relaxed text-tertiary">
+              Road reports from BIPAD. Report status may change. Districts reflect reported locations. Length from Wikipedia where available.
             </p>
           </div>
         )
@@ -4649,81 +4760,55 @@ export function NationalMap() {
         if (r.actualRepairTime && !shut) rows.push(['Actual repair', r.actualRepairTime])
         if (r.contactPerson) rows.push(['Roads contact', r.contactPerson])
         return (
-          <div className="atlas-float atlas-station">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '.9rem', marginBottom: '.45rem' }}>
-              {highwaySel && (
-                <button onClick={() => setRoadSel(null)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: '.62rem', fontWeight: 700, color: 'var(--accent)' }}>
-                  <ArrowLeft size={12} /> {r.roadRefno ?? 'Highway'} details
-                </button>
-              )}
-              <button onClick={() => { setRoadSel(null); setHighwaySel(null); setRoadsOverview(true) }}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: '.62rem', fontWeight: 700, color: 'var(--accent)' }}>
-                <ArrowLeft size={12} /> All highways
+          <div className="atlas-float atlas-station" aria-label="Road blockage details">
+            <div className="flex items-center justify-between gap-2">
+              <button onClick={() => { setRoadSel(null); if (!highwaySel) setRoadsOverview(true) }}
+                className="inline-flex items-center gap-1 text-[.65rem] font-semibold text-accent">
+                <ArrowLeft size={12} /> {highwaySel ? `${r.roadRefno ?? 'Highway'} details` : 'All highways'}
               </button>
+              <button onClick={() => setRoadSel(null)} aria-label="Close road block"
+                className="flex size-7 items-center justify-center rounded-full text-tertiary hover:bg-sunken"><X size={15} /></button>
             </div>
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
-              <div>
-                <p className="eyebrow" style={{ margin: 0 }}>ROAD BLOCK · {r.roadRefno ?? 'NEPAL'}</p>
-                <strong style={{ fontSize: '.95rem', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{r.title}</strong>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: '.35rem', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.15rem .45rem', borderRadius: 99, background: `${st.color}1f`, color: st.color }}>
-                  <span style={{ width: 6, height: 6, borderRadius: 99, background: st.color }} />
-                  {st.label}
-                </span>
+            <div className="mt-2 flex items-start gap-2">
+              <span className="shrink-0 rounded-md border border-line-light bg-sunken px-2 py-1 text-xs font-bold text-accent">{r.roadRefno ?? 'Road'}</span>
+              <h2 className="m-0 text-base font-semibold leading-snug">{r.location || r.title}</h2>
+            </div>
+            {r.location && r.title !== r.location && <p className="my-2 text-[.65rem] text-secondary">{r.title}</p>}
+            <div className="my-3 rounded-lg bg-sunken p-3">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                <span className={shut ? 'text-red-600' : roadBlocked(r) ? 'text-amber-600' : 'text-green-600'}>{st.label}</span>
+                {r.point && <span className="text-[.6rem] font-medium text-accent">Selected on map</span>}
               </div>
-              <button onClick={() => setRoadSel(null)} aria-label="Close road block" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+              <p className="mb-0 mt-1.5 text-xs leading-relaxed">{r.closureReason || 'Cause not recorded'}</p>
             </div>
-            <p style={{ margin: '.55rem 0 0', fontSize: '.7rem', fontWeight: 600 }}>
-              {r.closureReason ?? 'Cause not recorded'}
-            </p>
-            <div style={{ marginTop: '.5rem', display: 'flex', flexDirection: 'column', gap: '.28rem', fontSize: '.66rem' }}>
-              {rows.map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', gap: '.5rem', alignItems: 'baseline' }}>
-                  <span style={{ width: 86, flexShrink: 0 }} className="text-tertiary">{k}</span>
-                  <span style={{ flex: 1 }}>{v}</span>
-                </div>
+            <dl className="m-0 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2 border-t border-line-light py-3 text-[.65rem]">
+              {rows.map(([label, value]) => (
+                <div key={label} className="contents"><dt className="text-tertiary">{label}</dt><dd className="m-0 break-words leading-relaxed">{value}</dd></div>
               ))}
-            </div>
-            {r.effortsBeingMade && (
-              <p style={{ margin: '.55rem 0 0', fontSize: '.64rem' }} className="text-secondary">
-                <strong>Efforts:</strong> {r.effortsBeingMade}
-              </p>
+            </dl>
+            {(r.effortsBeingMade || r.remarks) && (
+              <section className="space-y-3 border-t border-line-light py-3 text-[.65rem]">
+                {r.effortsBeingMade && <div><h3 className="m-0 text-[.65rem] font-semibold">Work underway</h3><p className="mb-0 mt-1 leading-relaxed text-secondary">{r.effortsBeingMade}</p></div>}
+                {r.remarks && r.remarks.toLowerCase() !== (r.division ?? '').toLowerCase() && <div><h3 className="m-0 text-[.65rem] font-semibold">Report notes</h3><p className="mb-0 mt-1 leading-relaxed text-secondary">{r.remarks}</p></div>}
+              </section>
             )}
-            {r.remarks && r.remarks.toLowerCase() !== (r.division ?? '').toLowerCase() && (
-              <p style={{ margin: '.3rem 0 0', fontSize: '.62rem' }} className="text-secondary">
-                <strong>Remarks:</strong> {r.remarks}
-              </p>
-            )}
-            {r.images && r.images.length > 0 && (
-              <div style={{ marginTop: '.65rem', borderTop: '1px solid var(--border-light, #e7e5e4)', paddingTop: '.55rem' }}>
-                <p className="eyebrow" style={{ margin: '0 0 .35rem', fontSize: '.52rem' }}>SITE PHOTOS · {r.images.length}</p>
-                <div style={{ display: 'grid', gridTemplateColumns: r.images.length === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 4 }}>
-                  {r.images.map((u, i) => (
-                    <button key={`${u}-${i}`} type="button"
-                      onClick={() => setSitePhoto({ images: r.images!, index: i, title: r.title, sub: `${r.roadRefno ?? 'Road block'} · ${r.location ?? ''}` })}
-                      title={`View site photo ${i + 1} of ${r.images!.length}`}
-                      aria-label={`View site photo ${i + 1} of ${r.images!.length}`}
-                      className="bg-sunken"
-                      style={{ display: 'block', width: '100%', padding: 0, border: 'none', cursor: 'zoom-in', aspectRatio: r.images!.length === 1 ? '16 / 9' : '4 / 3', overflow: 'hidden', borderRadius: 6 }}>
-                      <img src={u} alt={`${r.title} site photo ${i + 1}`} loading="lazy" referrerPolicy="no-referrer"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            {!!r.images?.length && (
+              <section className="border-t border-line-light py-3">
+                <h3 className="mb-2 mt-0 text-xs font-semibold">Site photos <span className="font-normal text-tertiary">({r.images.length})</span></h3>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {r.images.map((url, index) => (
+                    <button key={`${url}-${index}`} type="button"
+                      onClick={() => setSitePhoto({ images: r.images!, index, title: r.title, sub: `${r.roadRefno ?? 'Road block'} · ${r.location ?? ''}` })}
+                      aria-label={`View site photo ${index + 1} of ${r.images!.length}`}
+                      className="aspect-[4/3] cursor-zoom-in overflow-hidden rounded-md bg-sunken">
+                      <img src={url} alt={`${r.title} site photo ${index + 1}`} loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
                     </button>
                   ))}
                 </div>
-                <button type="button"
-                  onClick={() => setSitePhoto({ images: r.images!, index: 0, title: r.title, sub: `${r.roadRefno ?? 'Road block'} · ${r.location ?? ''}` })}
-                  style={{ display: 'inline-block', marginTop: '.35rem', padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: '.6rem', fontWeight: 700, color: 'var(--accent)' }}>
-                  View {r.images.length} site photo{r.images.length === 1 ? '' : 's'}
-                </button>
-              </div>
+              </section>
             )}
-            {r.roadRefno && (
-              <p style={{ margin: '.55rem 0 0', fontSize: '.6rem', fontWeight: 700, color: st.color }}>
-                ━ {r.roadRefno} alignment highlighted on the map
-              </p>
-            )}
-            <p className="muted" style={{ fontSize: '.56rem', margin: '.55rem 0 0' }}>
-              Department of Roads blockage log via BIPAD; road lines from OpenStreetMap. Only closed and partially open roads are mapped; {roadBlocks.length - counts.roadblocks} reopened events are left off.
+            <p className="mb-0 mt-1 border-t border-line-light pt-2 text-[.58rem] leading-relaxed text-tertiary">
+              Department of Roads report via BIPAD. Status and reopening estimates reflect the available report.
             </p>
           </div>
         )
@@ -5364,6 +5449,17 @@ export function NationalMap() {
               onPickMetric={id => { pickDataMetric(id); setIsInspectorOpen(false) }}
               onPickVariant={pickDataVariant}
               onClear={clearDataMetric}
+              highways={highwayOptions}
+              highwaysLoading={!roadBlocksReady}
+              selectedHighwayRef={highwaySel?.ref ?? null}
+              onPickHighway={option => {
+                if (mapMode === '3d') setLayers(current => current.roads ? current : { ...current, roads: true })
+                setHighwaySel({ ref: option.ref, name: option.name ?? undefined })
+                setRoadSel(null)
+                setRoadsOverview(false)
+                setDataMetricId(null)
+                setIsInspectorOpen(false)
+              }}
             />
             {district && (() => {
               const prof = districtId != null ? profiles[districtId] : undefined

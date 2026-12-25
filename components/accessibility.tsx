@@ -205,6 +205,10 @@ function AccessibilityPanel() {
     (Object.entries(preset) as [keyof A11yPrefs, A11yPrefs[keyof A11yPrefs]][]).every(([key, value]) => prefs[key] === value)
   const comfortableActive = presetActive(COMFORTABLE_READING_PRESET)
   const contrastActive = presetActive(HIGH_CONTRAST_PRESET)
+  const toggleComfortableReading = () => {
+    applyPreset(COMFORTABLE_READING_PRESET)
+    update({ underlineLinks: false })
+  }
 
   if (!open) return null
 
@@ -251,7 +255,7 @@ function AccessibilityPanel() {
             <button
               type="button"
               aria-pressed={comfortableActive}
-              onClick={() => applyPreset(COMFORTABLE_READING_PRESET)}
+              onClick={toggleComfortableReading}
               className="flex items-center justify-center gap-1.5 min-h-10 rounded-lg border border-line bg-sunken hover:border-accent hover:text-accent text-[0.72rem] font-bold transition-colors"
               style={comfortableActive
                 ? { borderColor: 'var(--accent)', background: 'var(--accent-light)', color: 'var(--accent)' }
