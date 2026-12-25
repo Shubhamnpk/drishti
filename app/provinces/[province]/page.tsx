@@ -31,6 +31,7 @@ import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { SortableTh, TableShell, useTableSort } from '@/components/data-table'
 import { sortRows } from '@/lib/table-sort'
 import { ProvinceLeadership } from '@/components/leadership-strip'
+import { ProvinceStatCards } from '@/components/province-stat-map'
 
 const ProvinceMap = dynamic(() => import('@/components/province-map').then(m => m.ProvinceMap), { ssr: false })
 
@@ -354,14 +355,17 @@ export default function ProvincePage() {
         )}
       </section>
 
-      <section className="place-stats province-facts">
-        <Stat icon={<Users size={15} />} label="Population" value={sums.population ? nf.format(sums.population) : 'N/A'} note={sums.year ? `Census ${sums.year}` : 'Summed from districts'} />
-        <Stat icon={<Home size={15} />} label="Households" value={sums.households ? nf.format(sums.households) : 'N/A'} note={avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : ''} />
-        <Stat icon={<GraduationCap size={15} />} label="Literacy" value={literacy != null ? `${literacy.toFixed(1)}%` : 'N/A'} note="age 5+" />
-        <Stat icon={<Mountain size={15} />} label="Area" value={provinceArea > 0 ? `${nf.format(Math.round(provinceArea))} km²` : 'N/A'} note={`${provinceDistricts.length} districts`} />
-        <Stat icon={<MapPin size={15} />} label="Density" value={density != null ? `${nf.format(Math.round(density))}/km²` : 'N/A'} note={sexRatio != null ? `${sexRatio.toFixed(0)} males per 100 females` : ''} />
-        <Stat icon={<Building2 size={15} />} label="Local units" value={nf.format(units.length)} note={`${kindCounts.find(k => k.kind === 'metropolitan')?.count ?? 0} metropolitan`} />
-      </section>
+      <ProvinceStatCards
+        provinceName={province.name}
+        cards={[
+          { metric: 'population', label: 'Population', value: sums.population ? nf.format(sums.population) : 'N/A', note: sums.year ? `Census ${sums.year}` : 'Summed from districts' },
+          { metric: 'households', label: 'Households', value: sums.households ? nf.format(sums.households) : 'N/A', note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
+          { metric: 'literacy', label: 'Literacy', value: literacy != null ? `${literacy.toFixed(1)}%` : 'N/A', note: 'age 5+' },
+          { metric: 'area', label: 'Area', value: provinceArea > 0 ? `${nf.format(Math.round(provinceArea))} km²` : 'N/A', note: `${provinceDistricts.length} districts` },
+          { metric: 'density', label: 'Density', value: density != null ? `${nf.format(Math.round(density))}/km²` : 'N/A', note: sexRatio != null ? `${sexRatio.toFixed(0)} males per 100 females` : '' },
+          { metric: 'localUnits', label: 'Local units', value: nf.format(units.length), note: `${kindCounts.find(k => k.kind === 'metropolitan')?.count ?? 0} metropolitan` },
+        ]}
+      />
 
       {highlights.length > 0 && (
         <section className="province-highlights" aria-label="Province highlights">
@@ -675,14 +679,4 @@ function excerpt(value: string): string {
   return text.length > 180 ? `${text.slice(0, 177)}…` : text
 }
 
-function Stat({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note?: string }) {
-  return (
-    <div className="place-stat">
-      <span className="place-stat-icon">{icon}</span>
-      <p>{label}</p>
-      <strong>{value}</strong>
-      {note && <small>{note}</small>}
-    </div>
-  )
-}
 

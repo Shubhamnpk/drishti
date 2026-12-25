@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
 import {
   ArrowLeft, ArrowRight, Building2, CalendarDays, ChartLine, ChevronDown, Compass,
   Construction, Database, ExternalLink, FileText, Flag, GraduationCap, HeartPulse, Home, Landmark, Leaf,
@@ -26,6 +25,7 @@ import { NepalMap } from '@/components/nepal-map-lazy'
 import { pageMetadata } from '@/lib/seo'
 import { districtFacts } from '@/lib/district-facts'
 import { districtVital } from '@/lib/district-vital'
+import { NepalStatCards } from '@/components/nepal-stat-map'
 import { NationalPopulationDetails } from '@/components/national-population-details'
 import { NepalOverviewDetails } from '@/components/nepal-overview-details'
 
@@ -79,17 +79,6 @@ const KIND_COLOR = {
 } as const
 
 const KIND_LABEL_ORDER = ['metropolitan', 'sub_metropolitan', 'municipality', 'rural_municipality'] as const
-
-function Stat({ icon, label, value, note }: { icon: ReactNode; label: string; value: string; note?: string }) {
-  return (
-    <div className="place-stat">
-      <span className="place-stat-icon">{icon}</span>
-      <p>{label}</p>
-      <strong>{value}</strong>
-      {note && <small>{note}</small>}
-    </div>
-  )
-}
 
 /** Build the chip props on the server (slug and colour are not derivable in
  *  the client), then hand them to the client component that lazily renders
@@ -234,14 +223,14 @@ export default async function NepalPage() {
         )}
       </section>
 
-      <section className="place-stats province-facts">
-        <Stat icon={<Users size={15} />} label="Population" value={nf.format(CENSUS_POPULATION)} note="Census 2021" />
-        <Stat icon={<GraduationCap size={15} />} label="Literacy rate" value={`${CENSUS_LITERACY_RATE}%`} note="Census 2021" />
-        <Stat icon={<HeartPulse size={15} />} label="Life expectancy" value={lifeExp ? `${lifeExp.value.toFixed(1)} years` : 'N/A'} note={lifeExp ? `WHO ${lifeExp.year}` : 'WHO'} />
-        <Stat icon={<Mountain size={15} />} label="Area" value={totalArea > 0 ? `${nf.format(Math.round(totalArea))} km²` : 'N/A'} note="77 districts summed" />
-        <Stat icon={<MapPin size={15} />} label="Density" value={`${CENSUS_DENSITY}/km²`} note="Census 2021" />
-        <Stat icon={<Building2 size={15} />} label="Local units" value={nf.format(LOCAL_UNITS.length)} note={`${kindCounts.find(k => k.kind === 'metropolitan')?.count ?? 0} metropolitan`} />
-      </section>
+      <NepalStatCards stats={[
+        { metric: 'population', label: 'Population', value: nf.format(CENSUS_POPULATION), note: 'Census 2021' },
+        { metric: 'literacy', label: 'Literacy rate', value: `${CENSUS_LITERACY_RATE}%`, note: 'Census 2021' },
+        { metric: 'lifeExpectancy', label: 'Life expectancy', value: lifeExp ? `${lifeExp.value.toFixed(1)} years` : 'N/A', note: lifeExp ? `WHO ${lifeExp.year}` : 'WHO' },
+        { metric: 'area', label: 'Area', value: totalArea > 0 ? `${nf.format(Math.round(totalArea))} km²` : 'N/A', note: '77 districts summed' },
+        { metric: 'density', label: 'Density', value: `${CENSUS_DENSITY}/km²`, note: 'Census 2021' },
+        { metric: 'localUnits', label: 'Local units', value: nf.format(LOCAL_UNITS.length), note: `${kindCounts.find(k => k.kind === 'metropolitan')?.count ?? 0} metropolitan` },
+      ]} />
 
       <div className="place-two">
         <PlaceAboutPanel title="About Nepal" wiki={wiki} emptyText="No Wikipedia summary available right now." />

@@ -23,6 +23,7 @@ import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { LocalLeadershipCard } from '@/components/leadership-strip'
+import { DistrictStatCards, type DistrictPalikaValue } from '@/components/district-stat-map'
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
 
@@ -36,6 +37,7 @@ export default function PalikaPage() {
   const palika = useMemo(() => (district ? findPalika(district.name, palikaSlug) : undefined), [district, palikaSlug])
 
   const [census, setCensus] = useState<PalikaCensus | null>(null)
+  const [districtCensus, setDistrictCensus] = useState<Record<string, PalikaCensus>>({})
   // Undefined until the NSO Census fold is first opened; then fetched once.
   const [nso, setNso] = useState<NsoPalikaExtra | null | undefined>(undefined)
   const nsoRequestedRef = useRef(false)
@@ -54,7 +56,7 @@ export default function PalikaPage() {
     if (!district || !palika) { setLoading(false); return }
     let cancelled = false
     setLoading(true)
-    setCensus(null); setNso(undefined); nsoRequestedRef.current = false; setWeather(null); setPm(null); setDaily([]); setWiki(null); setNearby([]); setArea(null)
+    setCensus(null); setDistrictCensus({}); setNso(undefined); nsoRequestedRef.current = false; setWeather(null); setPm(null); setDaily([]); setWiki(null); setNearby([]); setArea(null)
     setPalikaAreas({}); setDistrictCoords(null)
 
     ;(async () => {
@@ -82,6 +84,7 @@ export default function PalikaPage() {
           if (cancelled) return
           const row = palikaCensusOf(c.byName, palika.name) ?? null
           setCensus(row)
+          setDistrictCensus(c.byName)
           if (row?.centroid?.length === 2) { lon = row.centroid[0]; lat = row.centroid[1] }
         } catch { /* census is optional */ }
       }
@@ -142,6 +145,15 @@ export default function PalikaPage() {
   }))
   const pmBand = pm25Band(pm)
   const condition = wmoText(weather?.weather_code)
+  const palikaMapValues: DistrictPalikaValue[] = palikasOfDistrict(district.name).map(p => {
+    const c = palikaCensusOf(districtCensus, p.name)
+    const a = palikaAreas[palikaKey(district.name, p.slug)]
+    return {
+      slug: p.slug, name: p.name,
+      population: c?.population ?? null, households: c?.households ?? null,
+      literacy: c?.literacy ?? null, areaSqKm: a?.areaSqKm ?? null,
+    }
+  })
   const avgHousehold = census && census.households > 0 ? census.population / census.households : null
   const sexTotal = (census?.male ?? 0) + (census?.female ?? 0)
 
@@ -184,12 +196,17 @@ export default function PalikaPage() {
         )}
       </section>
 
-      <section className="place-stats">
-        <Stat icon={<Users size={15} />} label="Population" value={census ? nf.format(census.population) : 'N/A'} note="census 2021" />
-        <Stat icon={<Home size={15} />} label="Households" value={census ? nf.format(census.households) : 'N/A'} note={avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : ''} />
-        <Stat icon={<Users size={15} />} label="Literacy" value={census?.literacy != null ? `${census.literacy.toFixed(1)}%` : 'N/A'} note="age 5+" />
-        <Stat icon={<Mountain size={15} />} label="Area" value={area?.areaSqKm != null ? `${area.areaSqKm.toFixed(1)} km²` : 'N/A'} note={KIND_LABEL[palika.kind]} />
-      </section>
+      <DistrictStatCards
+        districtName={district.name} districtSlug={district.slug} provinceName={province}
+        placeLabel={palika.name} highlightSlug={palika.slug}
+        palikas={palikaMapValues}
+        cards={[
+          { metric: 'population', label: 'Population', value: census ? nf.format(census.population) : 'N/A', note: 'census 2021' },
+          { metric: 'households', label: 'Households', value: census ? nf.format(census.households) : 'N/A', note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
+          { metric: 'literacy', label: 'Literacy', value: census?.literacy != null ? `${census.literacy.toFixed(1)}%` : 'N/A', note: 'age 5+' },
+          { metric: 'area', label: 'Area', value: area?.areaSqKm != null ? `${area.areaSqKm.toFixed(1)} km²` : 'N/A', note: KIND_LABEL[palika.kind] },
+        ]}
+      />
 
       <LocalLeadershipCard district={district.name} palika={palika.slug} name={palika.name} />
 
@@ -383,13 +400,4 @@ export default function PalikaPage() {
 
 const pc = (v: number | null | undefined) => (v == null ? null : `${Math.round(v * 10) / 10}%`)
 
-function Stat({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note?: string }) {
-  return (
-    <div className="place-stat">
-      <span className="place-stat-icon">{icon}</span>
-      <p>{label}</p>
-      <strong>{value}</strong>
-      {note && <small>{note}</small>}
-    </div>
-  )
-}
+

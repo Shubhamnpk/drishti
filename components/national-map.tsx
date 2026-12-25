@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -17,7 +17,7 @@ import { projectSite } from '@/lib/project-coords'
 import { forecastDayLabel, isNptDay, isDayBySun, shortClock } from '@/lib/time'
 import { formatNpr, formatNprText, formatNum } from '@/lib/currency'
 import { matchDistricts } from '@/lib/geo'
-import { fetchBipadDistricts, fetchDistrictPolygons, fetchLocalDistricts, districtsFromPolygons, provinceBbox, normName, fetchLocalMunicipalities, canonDistrictKey, fetchLocalProtected, fetchProvinceShapes, type BipadDistrict, type LocalDistrict, type LocalMunicipality } from '@/lib/district-geo'
+import { fetchBipadDistricts, fetchDistrictPolygons, fetchLocalDistricts, districtsFromPolygons, provinceBbox, normName, fetchLocalMunicipalities, canonDistrictKey, fetchLocalProtected, fetchProvinceShapes, shiftCollection, type BipadDistrict, type LocalDistrict, type LocalMunicipality } from '@/lib/district-geo'
 import { fetchHydroProjects, hydroKind, HYDRO_KIND_COLOR, HYDRO_KIND_LABEL, type HydroProject, type HydroKind } from '@/lib/hydro'
 import { fetchNepalQuakes, fetchCurrentWeather, fetchCurrentPm25, fetchHourlyTemps, fetchPm25Grid, NEPAL_PM25_GRID, type NepalQuake, type CurrentWeather } from '@/lib/meteo'
 import { timeAgoLong } from '@/lib/time'
@@ -31,6 +31,7 @@ import { fetchBipadIncidents, fetchBipadRainStationsAll, fetchBipadRiverStations
 import type { BipadIncident, BipadStation, DistrictProfile, DistrictVulnerability, BipadQuakeRisk, BipadRoadBlock, BipadHazard, BipadIncidentDetail, BipadLoss, BipadIncidentPlace } from '@/lib/bipad'
 import { DISTRICTS as PLACE_DISTRICTS, LOCAL_UNITS, PROVINCES as PLACE_PROVINCES } from '@/lib/geo-constants'
 import { districtFacts } from '@/lib/district-facts'
+import { fetchNsoWardPopulation, nsoDistrictCode, nsoMunicipalityCode, nsoProvinceCodeForName } from '@/lib/nso-census'
 import { palikaFact } from '@/lib/palika-facts'
 import { useTheme } from '@/components/theme-provider'
 import type { Atlas3DFeature } from '@/components/national-map-3d'
@@ -109,6 +110,67 @@ function muniStyle(f: any, activeKey: string | null, selected: string | null) {
   return picked
     ? { color: '#0b4f3e', weight: 2.4, opacity: 1, fillColor: c, fillOpacity: 0.14, fill: true }
     : { color: c, weight: 1.25, opacity: 0.95, fillColor: c, fillOpacity: 0.06, fill: true }
+}
+
+/** Approximate polygon area in km² from lon/lat rings (ward shading only). */
+function wardAreaKm2(geom: { type?: string; coordinates?: unknown } | null | undefined): number {
+  if (!geom) return 0
+  const polys: [number, number][][][] = geom.type === 'Polygon'
+    ? [geom.coordinates as [number, number][][]]
+    : geom.type === 'MultiPolygon' ? (geom.coordinates as [number, number][][][]) : []
+  let total = 0
+  for (const poly of polys) {
+    if (!poly.length) continue
+    const latScale = Math.cos((poly[0][0]?.[1] ?? 28) * Math.PI / 180)
+    poly.forEach((ring, i) => {
+      let sum = 0
+      for (let j = 0; j < ring.length; j++) {
+        const [x1, y1] = ring[j]
+        const [x2, y2] = ring[(j + 1) % ring.length]
+        sum += x1 * y2 - x2 * y1
+      }
+      total += (i === 0 ? 1 : -1) * (Math.abs(sum / 2) * 111.32 * latScale * 110.57)
+    })
+  }
+  return total
+}
+
+/** Wards of the selected palika: outline only, no fill. The basemap places
+ *  and roads underneath must stay readable, and the figures live in the
+ *  ward card on click. The ward layer only ever covers the selected
+ *  palika's own footprint, so handing hover to the wards inside it costs
+ *  nothing outside: other palikas keep their own hover and click. */
+function wardStyle(f: any, selected: number | null) {
+  const picked = selected != null && f?.properties?._ward === selected
+  if (picked) return { color: '#0b4f3e', weight: 2.4, opacity: 1, fillColor: '#0f9f79', fillOpacity: 0.02, fill: true }
+  return { color: '#64748b', weight: 1.4, opacity: 1, fillColor: '#64748b', fillOpacity: 0.02, fill: true }
+}
+
+/** Wards carry no names, just numbers shown the same way place names are:
+ *  a plain permanent label at each ward's centre, no special treatment.
+ *  Leaflet allows one tooltip binding per layer, so hovering swaps the label
+ *  for a detail tooltip (ward + figures, like palika tooltips) and leaving
+ *  swaps the number back. */
+function makeWardEach(onPick: (ward: number) => void) {
+  return (f: any, l: any) => {
+    const ward: number = f?.properties?._ward ?? 0
+    const pop: number | null = f?.properties?._pop ?? null
+    const area: number = f?.properties?._area ?? 0
+    const detail = `Ward ${ward}${pop != null ? ` · ${pop.toLocaleString('en-US')} people` : ` · ${area.toFixed(1)} km²`}`
+    const showNumber = () => {
+      l.unbindTooltip()
+      l.bindTooltip(String(ward), { permanent: true, direction: 'center', className: 'ward-num-label', opacity: 1 })
+    }
+    const showDetail = () => {
+      l.unbindTooltip()
+      l.bindTooltip(detail, { sticky: true, direction: 'top' })
+      l.openTooltip()
+    }
+    showNumber()
+    l.on('mouseover', showDetail)
+    l.on('mouseout', showNumber)
+    l.on('click', () => onPick(ward))
+  }
 }
 
 /** Protected areas — globally visible when parks layer is on.
@@ -743,6 +805,17 @@ const BASEMAPS: Record<BasemapKey, { name: string; url: string; attribution: str
 }
 
 const BASEMAP_KEYS: BasemapKey[] = ['osm', 'terrain', 'topo', 'satellite']
+
+/** The same credits as JSX for the React attribution bar. The `attribution`
+ *  strings above are HTML because Leaflet's control renders them as markup;
+ *  React would print that HTML as literal text (`&copy; <a …>`), so the bar
+ *  gets these real nodes with the © typed as the character itself. */
+const CREDIT_JSX: Record<BasemapKey, ReactNode> = {
+  osm: <>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors</>,
+  terrain: <>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, SRTM · Style © <a href="https://opentopomap.org/" target="_blank" rel="noreferrer">OpenTopoMap</a> (CC-BY-SA)</>,
+  topo: <>Tiles © Esri</>,
+  satellite: <>Tiles © Esri, Maxar</>,
+}
 
 /** Esri World Imagery Wayback: the satellite archive. Latest release of each
  *  year from config.maptiles.arcgis.com/waybackconfig.json (checked 2026-12-13,
@@ -1411,7 +1484,7 @@ export function NationalMap() {
       center: { lat, lng },
       zoom: Number.isFinite(requestedZoom) ? Math.min(22, Math.max(0, requestedZoom)) : 11,
       quakeLayer: layer === 'earthquakes' ? 'all' : layer === 'quakes' || layer === 'quakesPast' ? layer : null,
-      mapMode: params.get('view') === '2d' ? '2d' : '3d',
+      mapMode: params.get('view') === '3d' ? '3d' : '2d',
     }
   })
   const [provinceGeo, setProvinceGeo] = useState<Record<string, unknown> | null>(null)
@@ -1494,6 +1567,11 @@ export function NationalMap() {
    *  fetched on the same on-demand gate as the census profile and cached. */
   const [vulnProfiles, setVulnProfiles] = useState<Record<number, DistrictVulnerability | null>>({})
   const [palikaCensus, setPalikaCensus] = useState<Record<number, { year: string; rows: PalikaCensus[]; byName: Record<string, PalikaCensus> } | null>>({})
+  // Ward level: boundaries of the selected palika (community ward layer,
+  // sharded per district) plus NSO Census ward populations when published.
+  const [wardSel, setWardSel] = useState<number | null>(null)
+  const [wardRaw, setWardRaw] = useState<any[] | null>(null)
+  const [wardPop, setWardPop] = useState<Record<number, number> | null>(null)
   const [riverStations, setRiverStations] = useState<BipadStation[]>([])
   const [quakes, setQuakes] = useState<NepalQuake[]>([])
   const [stations, setStations] = useState<DhmStation[]>([])
@@ -1595,6 +1673,23 @@ export function NationalMap() {
   const [muniSel, setMuniSel] = useState<LocalMunicipality | null>(null)
   const router = useRouter()
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null)
+  // Palika name whose ward layer has settled after its fly-to. A layer
+  // mounted mid-flight renders displaced until Leaflet resets the pane
+  // transform, so the ward layer is held back until the flight ends, then
+  // left mounted like every other layer so later pans carry it along.
+  const [wardSettledFor, setWardSettledFor] = useState<string | null>(null)
+  const muniSelNameRef = useRef<string | null>(null)
+  useEffect(() => { muniSelNameRef.current = muniSel?.name ?? null }, [muniSel?.name])
+  useEffect(() => {
+    if (!mapInstance) return
+    const end = () => {
+      if (muniSelNameRef.current) setWardSettledFor(muniSelNameRef.current)
+    }
+    mapInstance.on('moveend zoomend', end)
+    return () => {
+      mapInstance.off('moveend zoomend', end)
+    }
+  }, [mapInstance])
   const [zoomLevel, setZoomLevel] = useState(initialMapView?.zoom ?? 7)
   const [centerCoord, setCenterCoord] = useState<{ lat: number; lng: number }>(initialMapView?.center ?? { lat: 28.4, lng: 84.2 })
   const skipNextRegionFit = useRef(Boolean(initialMapView))
@@ -1635,11 +1730,14 @@ export function NationalMap() {
   const historyFetchRef = useRef({ lat: 0, lng: 0, level: -1 })
   // Thumb position while live: newest dotted year for this spot, else latest year.
   const historySliderYear = historyYear ?? (historyAvail?.length ? Math.max(...historyAvail) : WAYBACK_YEARS[WAYBACK_YEARS.length - 1])
-  const [mapMode, setMapMode] = useState<'2d' | '3d'>(initialMapView?.mapMode === '2d' ? '2d' : '3d')
+  // 2D is the default: Leaflet mounts instantly and the heavy MapLibre +
+  // terrain stack loads only when someone actually tilts into 3D.
+  const [mapMode, setMapMode] = useState<'2d' | '3d'>(initialMapView?.mapMode === '3d' ? '3d' : '2d')
   const map3dRef = useRef<MapLibreMap | null>(null)
-  // Last 3D tilt/orientation, restored when toggling back from 2D so the view
-  // round-trips exactly (2D is always flat, so there is nothing to carry over
-  // in that direction beyond centre and zoom).
+  // Zeroed whenever the view leaves 3D: 2D is always flat and north-up, so
+  // re-entering 3D must open exactly like the 2D frame the user was just
+  // looking at, never restore a stale rotation. Kept as a ref so the
+  // NationalMap3D camera props stay stable across renders.
   const view3dRef = useRef({ pitch: 0, bearing: 0 })
 
   // A picked blockage also travels: in 3D there is no RoadFocus (Leaflet-only),
@@ -1654,23 +1752,43 @@ export function NationalMap() {
     m.flyTo({ center: [lon, lat], zoom: Math.max(m.getZoom(), 11), duration: 1100 })
   }, [roadSel?.id, mapMode])
 
-  // 2D/3D switch keeps the same spot, same zoom, same position: read the live
-  // camera off whichever map is on screen (settled React state can lag a
-  // gesture), and tell both region-fit helpers to stay put on the remount.
-  const switchMapMode = (mode: '2d' | '3d') => {
+  // 2D/3D switch keeps the same spot, same zoom, same orientation: read the
+  // live camera off whichever map is on screen (settled React state can lag
+  // a gesture), and tell both region-fit helpers to stay put on the remount.
+  // Leaflet cannot rotate, so a pitched/rotated 3D view first eases back to
+  // north-up, THEN swaps; otherwise the flat map would visibly jump. The
+  // saved pitch/bearing are zeroed with it, so nothing is ever restored
+  // that the 2D frame did not show.
+  const modeSwapTimerRef = useRef<number | null>(null)
+  const switchMapMode = (mode: '2d' | '3d', opts?: { immediate?: boolean }) => {
     if (mode === mapMode) return
+    // A swap is already easing in: let it land instead of stacking a second
+    // transition on the same camera.
+    if (modeSwapTimerRef.current != null) return
     if (mode === '2d') {
       const m3 = map3dRef.current
       if (m3) {
-        view3dRef.current = { pitch: m3.getPitch(), bearing: m3.getBearing() }
+        view3dRef.current = { pitch: 0, bearing: 0 }
         const c = m3.getCenter()
         setCenterCoord({ lat: c.lat, lng: c.lng })
         setZoomLevel(m3.getZoom())
+        const offNorth = Math.abs(m3.getPitch()) > 0.5 || Math.abs(m3.getBearing()) > 0.5
         // Drop the ref now, not at unmount: pick handlers run right after a
         // switch resolve their flyTo/fitBounds against map3dRef, and flying a
         // map that is about to be removed crashes inside MapLibre (reading
         // 'on' of undefined) when the removal lands mid-flight.
         map3dRef.current = null
+        if (offNorth && !opts?.immediate) {
+          try {
+            m3.easeTo({ pitch: 0, bearing: 0, duration: 450 })
+            modeSwapTimerRef.current = window.setTimeout(() => {
+              modeSwapTimerRef.current = null
+              skipNextRegionFit.current = true
+              setMapMode('2d')
+            }, 470)
+            return
+          } catch { /* dead map: fall through to the immediate swap */ }
+        }
       }
     } else if (mapInstance) {
       const c = mapInstance.getCenter()
@@ -1680,6 +1798,43 @@ export function NationalMap() {
     skipNextRegionFit.current = true
     setMapMode(mode)
   }
+
+  // 2D is flat forever, so the gesture a 3D map would answer with a tilt
+  // (ctrl-drag or right-drag) is the cue to hand over: switch to 3D with
+  // the exact same camera, then ease a tilt in once the 3D map is ready,
+  // so the drag the user started visibly lands instead of opening a flat
+  // clone. A 6 px drag threshold keeps stray ctrl/right-clicks out.
+  const tiltIntroRef = useRef(false)
+  useEffect(() => {
+    if (mapMode !== '2d' || !mapInstance) return
+    const container = mapInstance.getContainer()
+    let start: { x: number; y: number } | null = null
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.ctrlKey || e.button === 2) {
+        if (e.button === 2) e.preventDefault()
+        start = { x: e.clientX, y: e.clientY }
+      } else {
+        start = null
+      }
+    }
+    const onMove = (e: MouseEvent) => {
+      if (!start) return
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return
+      start = null
+      tiltIntroRef.current = true
+      switchMapMode('3d')
+    }
+    const onUp = () => { start = null }
+    container.addEventListener('mousedown', onMouseDown)
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => {
+      container.removeEventListener('mousedown', onMouseDown)
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapInstance, mapMode])
   const autoZoomPending = useRef(false)
   const [districtQuiet, setDistrictQuiet] = useState(false)
   // Census blocks stay folded in the place cards: the card is a summary, the
@@ -2040,6 +2195,62 @@ export function NationalMap() {
     }),
     [munis],
   )
+
+  /** Ward boundaries + NSO ward populations for the selected palika, loaded
+   *  only when a palika is picked (one district shard, cached by the CDN). */
+  useEffect(() => {
+    setWardSel(null)
+    setWardRaw(null)
+    setWardPop(null)
+    setWardSettledFor(null)
+    if (!muniSel) return
+    let cancelled = false
+    // Fallback settle if the fly-to fires no move events (already framed):
+    // the flight itself takes about a second (see MuniFocus).
+    const settleTimer = window.setTimeout(() => {
+      if (!cancelled) setWardSettledFor(muniSel.name)
+    }, 1300)
+    const dSlug = PLACE_DISTRICTS.find(d => canonDistrictKey(d.name) === muniSel.district)?.slug
+    const pSlug = LOCAL_UNITS.find(u => canonDistrictKey(u.district) === muniSel.district && normName(u.name) === normName(muniSel.name))?.slug
+    if (!dSlug || !pSlug) return
+    fetch(`/geo/wards/${dSlug}.geojson`, { next: { revalidate: 86400 } })
+      .then(r => (r.ok ? r.json() : null))
+      .then((json: any) => {
+        if (cancelled || !json) return
+        // Same ~250 m west nudge as every other boundary shard, or the wards
+        // sit east of the palika outlines and the basemap.
+        shiftCollection(json)
+        setWardRaw(((json.features ?? []) as any[]).filter(f => f?.properties?.palika === pSlug))
+      })
+      .catch(() => {})
+    const pc = province ? nsoProvinceCodeForName(province) : null
+    const dc = nsoDistrictCode(dSlug)
+    const mc = nsoMunicipalityCode(dSlug, pSlug)
+    if (pc != null && dc != null && mc != null) {
+      fetchNsoWardPopulation({ province: pc, district: dc, municipality: mc })
+        .then(v => { if (!cancelled) setWardPop(v) })
+        .catch(() => {})
+    }
+    return () => { cancelled = true; window.clearTimeout(settleTimer) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [muniSel, province])
+
+  const wardFC = useMemo(() => ({
+    type: 'FeatureCollection' as const,
+    features: (wardRaw ?? []).map((f: any) => {
+      const ward = Number(f?.properties?.ward)
+      return {
+        ...f,
+        properties: {
+          ...f.properties,
+          _muni: `Ward ${ward}`,
+          _ward: ward,
+          _pop: wardPop?.[ward] ?? null,
+          _area: wardAreaKm2(f.geometry),
+        },
+      }
+    }),
+  }), [wardRaw, wardPop])
 
   const parkFeatures = useMemo(
     () => ({
@@ -2727,6 +2938,17 @@ export function NationalMap() {
         properties: { kind: 'district', itemId: d.name, selected: district === d.name },
       }))
     }
+    if (zoomLevel >= 13 && muniSel && wardFC.features.length > 0) {
+      return wardFC.features.flatMap((f, index) => {
+        const center = featureCenter(f)
+        if (!center) return []
+        return [{
+          type: 'Feature' as const, id: `ward-label-${index}`,
+          geometry: { type: 'Point' as const, coordinates: center },
+          properties: { kind: 'ward', itemId: `Ward ${f.properties._ward}`, selected: wardSel === f.properties._ward },
+        }]
+      })
+    }
     return viewportMunis.filter(m => m.district === canonDistrictKey(viewportPlace.district!.name)).flatMap((m, index) => {
       const center = featureCenter(m.feature)
       if (!center) return []
@@ -2736,7 +2958,7 @@ export function NationalMap() {
         properties: { kind: 'palika', itemId: m.name, selected: muniSel?.name === m.name },
       }]
     })
-  }, [zoomLevel, provinceGeo, viewportPlace, districts, district, viewportMunis, muniSel?.name])
+  }, [zoomLevel, provinceGeo, viewportPlace, districts, district, viewportMunis, muniSel?.name, muniSel, wardFC, wardSel])
 
   const selectedDistrictBoundary = useMemo(() => district
     ? allDistrictFeatures3d.features.find(feature => (feature.properties as { _district?: string } | undefined)?._district === district)
@@ -2749,8 +2971,9 @@ export function NationalMap() {
     ...asAtlasFeatures(provinceGeo, 'province', province),
     ...asAtlasFeatures(selectedDistrictBoundary ? { features: [selectedDistrictBoundary] } : null, 'district', district),
     ...asAtlasFeatures(selectedDistrictPalikas, 'palika', muniSel?.name),
+    ...(muniSel && wardFC.features.length ? asAtlasFeatures(wardFC as any, 'ward', wardSel != null ? `Ward ${wardSel}` : null) : []),
     ...displayParks.flatMap(p => asAtlasFeatures({ features: [p.feature] }, 'park', parkSel?.name)),
-  ], [provinceGeo, province, selectedDistrictBoundary, district, selectedDistrictPalikas, muniSel?.name, displayParks, parkSel?.name])
+  ], [provinceGeo, province, selectedDistrictBoundary, district, selectedDistrictPalikas, muniSel?.name, muniSel, wardFC, wardSel, displayParks, parkSel?.name])
 
   const atlasPoints = useMemo<Atlas3DFeature[]>(() => {
   const atlasPoints: Atlas3DFeature[] = []
@@ -2814,6 +3037,11 @@ export function NationalMap() {
       }
       return
     }
+    if (kind === 'ward') {
+      const n = Number(String(id).replace(/\D/g, ''))
+      if (Number.isFinite(n) && n > 0) setWardSel(cur => (cur === n ? null : n))
+      return
+    }
     // Roads work in both renderers: a blockage dot or a highway label opens
     // its card right here, no mode switch. Everything else below is 2D-only.
     if (kind === 'highway') {
@@ -2848,7 +3076,7 @@ export function NationalMap() {
   // Breadcrumb: province › district › palika. A district and its namesake palika
   // (Bhaktapur) collapse into one crumb instead of repeating. Capped by CSS so a
   // long name cannot stretch the top bar.
-  const crumbs = [viewportPlace.province, viewportPlace.district?.name, viewportPlace.palika?.name]
+  const crumbs = [viewportPlace.province, viewportPlace.district?.name, viewportPlace.palika?.name, wardSel != null && muniSel ? `Ward ${wardSel}` : null]
     .filter((part): part is string => Boolean(part))
     .filter((part, index, list) => part !== list[index - 1])
   const viewportCrumbs = crumbs.length ? crumbs : [viewportLabel]
@@ -2856,7 +3084,7 @@ export function NationalMap() {
   return (
     <>
       <div className="atlas-map">
-        {mapMode === '3d' && <NationalMap3D basemap={basemap} historyRelease={basemap === 'satellite' ? historyRelease : null} center={centerCoord} zoom={zoomLevel} initialPitch={view3dRef.current.pitch} initialBearing={view3dRef.current.bearing} bounds={fit} skipNextFit={skipNextRegionFit} boundaries={atlasBoundaries} adminLabels={atlasAdminLabels} points={atlasPoints} roadsVisible={layers.roads} selectedRoadRef={highwaySel?.ref || roadSel?.roadRefno || null} selectedRoadName={highwaySel?.name ?? null} onSelect={selectAtlasFeature} onMove={(lat, lng, zoom) => { setCenterCoord({ lat, lng }); setZoomLevel(zoom) }} onReady={map => { map3dRef.current = map }} onFallback={() => switchMapMode('2d')} />}
+        {mapMode === '3d' && <NationalMap3D basemap={basemap} historyRelease={basemap === 'satellite' ? historyRelease : null} center={centerCoord} zoom={zoomLevel} initialPitch={view3dRef.current.pitch} initialBearing={view3dRef.current.bearing} bounds={fit} skipNextFit={skipNextRegionFit} boundaries={atlasBoundaries} adminLabels={atlasAdminLabels} points={atlasPoints} roadsVisible={layers.roads} selectedRoadRef={highwaySel?.ref || roadSel?.roadRefno || null} selectedRoadName={highwaySel?.name ?? null} onSelect={selectAtlasFeature} onMove={(lat, lng, zoom) => { setCenterCoord({ lat, lng }); setZoomLevel(zoom) }} onReady={map => { map3dRef.current = map; if (tiltIntroRef.current && map) { tiltIntroRef.current = false; const tilt = () => { try { map.easeTo({ pitch: 55, duration: 800 }) } catch { /* style still loading: open flat, the user's next drag tilts */ } }; if (map.loaded()) tilt(); else map.once('load', tilt) } }} onFallback={() => switchMapMode('2d', { immediate: true })} />}
         {mapMode === '2d' && <MapContainer
           center={[centerCoord.lat, centerCoord.lng] as [number, number]}
           zoom={zoomLevel}
@@ -3012,6 +3240,15 @@ export function NationalMap() {
               data={muniFeatures as any}
               style={(f: any) => muniStyle(f, activeKey, muniSel?.name ?? null)}
               onEachFeature={makeMuniEach(setMuniSel, muniByName) as any}
+            />
+          )}
+          {muniSel && wardFC.features.length > 0 && wardSettledFor === muniSel.name && (
+            <GeoJSON
+              key={`wards-${muniSel.name}`}
+              pane="shapes"
+              data={wardFC as any}
+              style={(f: any) => wardStyle(f, wardSel)}
+              onEachFeature={makeWardEach(n => setWardSel(cur => (cur === n ? null : n))) as any}
             />
           )}
           {layers.parks && displayParks.length > 0 && (
@@ -3254,8 +3491,8 @@ export function NationalMap() {
           </button>
 
           <div className="atlas-view-switch" role="group" aria-label="Map dimension">
-            <button type="button" onClick={() => switchMapMode('2d')} aria-pressed={mapMode === '2d'}>2D</button>
-            <button type="button" onClick={() => switchMapMode('3d')} aria-pressed={mapMode === '3d'}>3D</button>
+            <button type="button" onClick={() => switchMapMode('2d')} aria-pressed={mapMode === '2d'} title="Flat 2D map, fastest to load">2D</button>
+            <button type="button" onClick={() => switchMapMode('3d')} aria-pressed={mapMode === '3d'} title="3D terrain. In 2D, ctrl-drag or right-drag also switches.">3D</button>
           </div>
 
           <div style={{ position: 'relative' }}>
@@ -4038,6 +4275,11 @@ export function NationalMap() {
               <p className="muted" style={{ margin: '.1rem 0 0', fontSize: '.64rem' }}>
                 {activeMunis.length} palikas in {district} · this one highlighted
               </p>
+              {wardFC.features.length > 0 && (
+                <p className="muted" style={{ margin: '.25rem 0 0', fontSize: '.64rem' }}>
+                  {wardFC.features.length} wards in this palika · click a ward on the map
+                </p>
+              )}
             </div>
             <button onClick={() => setMuniSel(null)} aria-label="Close palika" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
           </div>
@@ -4101,6 +4343,28 @@ export function NationalMap() {
                         )))}
                   </>
                 )}
+                {wardSel != null && (() => {
+                  const wf = wardFC.features.find(f => f.properties._ward === wardSel)
+                  if (!wf) return null
+                  const pop = wf.properties._pop as number | null
+                  const share = pop != null && row && row.population > 0 ? (pop / row.population) * 100 : null
+                  return (
+                    <div style={{ marginTop: '.7rem', padding: '.55rem .7rem', border: '1px solid var(--accent)', borderRadius: 9 }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
+                        <strong style={{ fontSize: '.85rem' }}>Ward {wardSel}</strong>
+                        <button onClick={() => setWardSel(null)} aria-label="Close ward" style={{ fontSize: '.75rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+                      </div>
+                      <p className="muted" style={{ margin: '.3rem 0 0', fontSize: '.68rem', lineHeight: 1.5 }}>
+                        {pop != null
+                          ? <><strong style={{ color: 'var(--text)' }}>{pop.toLocaleString('en-US')} people</strong> at Census 2021{share != null ? ` · ${share.toFixed(1)}% of ${muniSel.name}` : ''} · {(wf.properties._area as number).toFixed(1)} km²</>
+                          : <><strong style={{ color: 'var(--text)' }}>{(wf.properties._area as number).toFixed(1)} km²</strong> · ward population not published for this palika</>}
+                      </p>
+                      <p className="muted" style={{ margin: '.3rem 0 0', fontSize: '.58rem' }}>
+                        Ward boundaries: community ward layer (Lalitgis/nepalboundaries via nepal_geo, MIT), not legal boundary records.
+                      </p>
+                    </div>
+                  )
+                })()}
                 {districtSlug && (
                   <Link
                     href={palikaSlug ? `/districts/${districtSlug}/${palikaSlug}` : `/districts/${districtSlug}`}
@@ -5041,7 +5305,12 @@ export function NationalMap() {
 
       {/* Attribution bar */}
       <div className="atlas-attribution">
-        {BASEMAPS[basemap].attribution} · Drishti v2 · BIPAD · DHM · USGS{mapMode === '3d' ? ' · Terrain: Mapzen / SRTM (USGS), AWS Open Data' : ''}{mapMode === '3d' && layers.roads ? ' · Roads: OpenFreeMap / OpenStreetMap' : ''}
+        {basemap === 'satellite' && historyYear != null
+          ? <>Tiles © Esri, Maxar · World Imagery Wayback {historyYear}</>
+          : CREDIT_JSX[basemap]}
+        {' · Drishti v2 · BIPAD · DHM · USGS'}
+        {mapMode === '3d' ? ' · Terrain: Mapzen / SRTM (USGS), AWS Open Data' : ''}
+        {mapMode === '3d' && layers.roads ? ' · Roads: OpenFreeMap / OpenStreetMap' : ''}
       </div>
 
       {/* Slide-over Inspector: data maps first, open district profile below */}

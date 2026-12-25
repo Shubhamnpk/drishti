@@ -3,13 +3,15 @@
 //
 // Sources
 //  - Hierarchy (7 / 77 / 753) is bundled in `lib/geo-constants.ts`.
-//  - Area + Nepali names: datanepal.org `places.json` (CC0, CORS `*`).
+//  - Land area, palika centroids and province codes: bundled snapshots
+//    `lib/district-facts.json` + `lib/palika-facts.json` (OCHA COD areas).
 //  - Census 2021 + palika centroids: BIPAD / NDRRMA `demographic` + `municipality`.
 //  - Weather / air quality: Open-Meteo (via `lib/meteo.ts`).
 //  - About text, lead image, nearby landmarks: Wikipedia / Wikimedia (CC BY-SA).
 
 import { DISTRICTS, LOCAL_UNITS, PROVINCES, type DistrictDef, type LocalUnitDef, type ProvinceDef } from '@/lib/geo-constants'
-import { fetchDataNepalPlaces } from '@/lib/datanepal'
+import districtFactsJson from '@/lib/district-facts.json'
+import palikaFactsJson from '@/lib/palika-facts.json'
 import { fetchBipadDistrictCentroids, fetchBipadPalikaCensus, type PalikaCensus } from '@/lib/bipad'
 import { canonDistrictKey, normName } from '@/lib/district-geo'
 
@@ -58,38 +60,42 @@ export function provinceOfDistrict(district: string): string {
 export type PlaceArea = { areaSqKm: number | null; nameNe: string | null; lat: number | null; lon: number | null; pcode: string | null }
 export type PlaceAreas = { provinces: Record<string, PlaceArea>; districts: Record<string, PlaceArea>; palikas: Record<string, PlaceArea> }
 
-/** Key for a palika's DataNepal row (slugs collide across districts, so scope by parent). */
+/** Key for a palika row (slugs collide across districts, so scope by parent). */
 export function palikaKey(district: string, slug: string): string {
   return `${canonDistrictKey(district)}:${slug}`
 }
 
-const PALIKA_TYPES = new Set(['metropolitan', 'sub_metropolitan', 'municipality', 'rural_municipality'])
+/** OCHA COD province codes. */
+const PROVINCE_PCODE: Record<string, string> = {
+  koshi: 'NP01', madhesh: 'NP02', bagmati: 'NP03', gandaki: 'NP04',
+  lumbini: 'NP05', karnali: 'NP06', sudurpashchim: 'NP07',
+}
 
-/** Area, Nepali name and centre point from DataNepal, split by admin level.
- *  `places.json` mixes districts (77 current + 2 retired), local units (753, split across
- *  four `place_type`s) and protected areas - several share a slug (Bhaktapur district vs
- *  Bhaktapur municipality), so rows must be filtered and palikas scoped to their parent. */
+/** Land area, centre point and province code for every province, district
+ *  and palika, built straight from the bundled snapshots:
+ *  `district-facts.json` carries the OCHA COD district areas,
+ *  `palika-facts.json` the palika areas and centroids, and a province area
+ *  is the sum of its districts. */
 export async function fetchPlaceAreas(): Promise<PlaceAreas> {
-  const places = (await fetchDataNepalPlaces()) as unknown as Array<Record<string, unknown>>
   const out: PlaceAreas = { provinces: {}, districts: {}, palikas: {} }
-  for (const p of places) {
-    if (p.is_current === false) continue
-    const type = String(p.place_type ?? '')
-    const slug = String(p.slug ?? '')
-    if (!slug) continue
-    const rec: PlaceArea = {
-      areaSqKm: typeof p.area_sqkm === 'number' ? p.area_sqkm : null,
-      nameNe: typeof p.name_ne === 'string' ? p.name_ne : null,
-      lat: typeof p.center_lat === 'number' ? p.center_lat : null,
-      lon: typeof p.center_lon === 'number' ? p.center_lon : null,
-      pcode: typeof p.ocha_pcode === 'string' ? p.ocha_pcode : null,
-    }
-    if (type === 'province') out.provinces[slug] = rec
-    else if (type === 'district') out.districts[slug] = rec
-    else if (PALIKA_TYPES.has(type)) out.palikas[palikaKey(String(p.parent_name_en ?? ''), slug)] = rec
+  const base = (): PlaceArea => ({ areaSqKm: null, nameNe: null, lat: null, lon: null, pcode: null })
+
+  const districtByCanon = new Map((districtFactsJson as Array<{ name: string; areaSqKm: number | null }>).map(f => [canonDistrictKey(f.name), f]))
+  for (const d of DISTRICTS) {
+    out.districts[d.slug] = { ...base(), areaSqKm: districtByCanon.get(canonDistrictKey(d.name))?.areaSqKm ?? null }
   }
-  if (out.provinces['sudur-paschim'] && !out.provinces.sudurpashchim) {
-    out.provinces.sudurpashchim = out.provinces['sudur-paschim']
+
+  const palikaByKey = new Map((palikaFactsJson as Array<{ slug: string; district: string | null; areaSqKm: number | null; lat: number | null; lon: number | null }>).map(f => [palikaKey(f.district ?? '', f.slug), f]))
+  for (const u of LOCAL_UNITS) {
+    const fact = palikaByKey.get(palikaKey(u.district, u.slug))
+    out.palikas[palikaKey(u.district, u.slug)] = fact
+      ? { ...base(), areaSqKm: fact.areaSqKm, lat: fact.lat, lon: fact.lon }
+      : base()
+  }
+
+  for (const p of PROVINCES) {
+    const sum = DISTRICTS.filter(d => d.province === p.name).reduce((s, d) => s + (out.districts[d.slug]?.areaSqKm ?? 0), 0)
+    out.provinces[p.slug] = { ...base(), areaSqKm: sum > 0 ? sum : null, pcode: PROVINCE_PCODE[p.slug] ?? null }
   }
   return out
 }

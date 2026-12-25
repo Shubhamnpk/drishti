@@ -342,3 +342,22 @@ export async function fetchNsoPalikaExtra(codes: { province: number; district: n
     absentCountryPct: absenteePct('absent_country'),
   }
 }
+
+/** Census 2021 population per ward of one palika (NSO ward distribution:
+ *  male/female series over ward-number categories). Keyed by ward number. */
+export async function fetchNsoWardPopulation(codes: { province: number; district: number; municipality: number }): Promise<Record<number, number> | null> {
+  const data = await getNso<ChartData>(`/population/distribution/ward?${qs(codes)}`)
+  if (!data?.categories?.length || !Array.isArray(data.series)) return null
+  const series = data.series as ChartSeries[]
+  const named = (name: string) => series.find(s => String(s.name ?? '').toLowerCase() === name)
+  const total = named('total') ?? named('both sexes') ?? named('both')
+  const male = named('male')
+  const female = named('female')
+  const out: Record<number, number> = {}
+  data.categories.forEach((cat, i) => {
+    const ward = num(cat) ?? i + 1
+    const v = total ? num(total.data?.[i]) : (num(male?.data?.[i]) ?? 0) + (num(female?.data?.[i]) ?? 0)
+    if (v != null && v > 0) out[ward] = v
+  })
+  return Object.keys(out).length ? out : null
+}

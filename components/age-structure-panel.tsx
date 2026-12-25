@@ -60,8 +60,8 @@ export function ShareBar({ value, color }: { value: number; color: string }) {
 export function MiniBar({ label, value, color }: { label: string; value: number | null; color: string }) {
   if (value == null) return null
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '36px minmax(0, 1fr) 40px', alignItems: 'center', gap: '.4rem', fontSize: '.62rem' }}>
-      <span className="muted">{label}</span>
+    <div style={{ display: 'grid', gridTemplateColumns: '3.25rem minmax(0, 1fr) 2.75rem', alignItems: 'center', gap: '.4rem', fontSize: '.62rem' }}>
+      <span className="muted" style={{ whiteSpace: 'nowrap' }}>{label}</span>
       <span style={{ height: 6, borderRadius: 999, background: 'var(--bg-elevated)', overflow: 'hidden' }}>
         <span style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(100, value))}%`, background: color }} />
       </span>

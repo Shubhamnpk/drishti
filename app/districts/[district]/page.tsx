@@ -25,6 +25,7 @@ import { OnDemandNsoTopics } from '@/components/national-population-details'
 import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { DistrictLeadersPanel } from '@/components/leadership-strip'
+import { DistrictStatCards, type DistrictPalikaValue } from '@/components/district-stat-map'
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
 
@@ -128,6 +129,15 @@ export default function DistrictPage() {
     image: place.image,
     extract: place.extract,
   }))
+  const palikaMapValues: DistrictPalikaValue[] = palikas.map(p => {
+    const c = palikaCensusOf(census, p.name)
+    const a = palikaAreas[palikaKey(district.name, p.slug)]
+    return {
+      slug: p.slug, name: p.name,
+      population: c?.population ?? null, households: c?.households ?? null,
+      literacy: c?.literacy ?? null, areaSqKm: a?.areaSqKm ?? null,
+    }
+  })
   const grouped = KIND_ORDER.map(kind => ({ kind, items: palikas.filter(p => p.kind === kind) })).filter(g => g.items.length)
   const pmBand = pm25Band(pm)
   const condition = wmoText(weather?.weather_code)
@@ -175,12 +185,17 @@ export default function DistrictPage() {
         )}
       </section>
 
-      <section className="place-stats">
-        <Stat icon={<Users size={15} />} label="Population" value={profile ? nf.format(profile.population) : 'N/A'} note={profile ? `${profile.units} palikas summed` : 'census 2021'} />
-        <Stat icon={<Home size={15} />} label="Households" value={profile ? nf.format(profile.households) : 'N/A'} note={avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : ''} />
-        <Stat icon={<GraduationCap size={15} />} label="Literacy" value={profile?.literacy != null ? `${profile.literacy.toFixed(1)}%` : 'N/A'} note="age 5+" />
-        <Stat icon={<Mountain size={15} />} label="Area" value={area?.areaSqKm != null ? `${Math.round(area.areaSqKm).toLocaleString('en-IN')} km²` : 'N/A'} note={`${palikas.length} local units`} />
-      </section>
+      <DistrictStatCards
+        districtName={district.name} districtSlug={district.slug} provinceName={province}
+        placeLabel={`${district.name} district`}
+        palikas={palikaMapValues}
+        cards={[
+          { metric: 'population', label: 'Population', value: profile ? nf.format(profile.population) : 'N/A', note: profile ? `${profile.units} palikas summed` : 'census 2021' },
+          { metric: 'households', label: 'Households', value: profile ? nf.format(profile.households) : 'N/A', note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
+          { metric: 'literacy', label: 'Literacy', value: profile?.literacy != null ? `${profile.literacy.toFixed(1)}%` : 'N/A', note: 'age 5+' },
+          { metric: 'area', label: 'Area', value: area?.areaSqKm != null ? `${Math.round(area.areaSqKm).toLocaleString('en-IN')} km²` : 'N/A', note: `${palikas.length} local units` },
+        ]}
+      />
 
       <DistrictLeadersPanel
         districtSlug={district.slug}
@@ -341,14 +356,4 @@ function excerpt(s: string): string {
   return t.length > 180 ? `${t.slice(0, 177)}…` : t
 }
 
-function Stat({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note?: string }) {
-  return (
-    <div className="place-stat">
-      <span className="place-stat-icon">{icon}</span>
-      <p>{label}</p>
-      <strong>{value}</strong>
-      {note && <small>{note}</small>}
-    </div>
-  )
-}
 

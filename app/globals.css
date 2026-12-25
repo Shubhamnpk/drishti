@@ -1275,6 +1275,8 @@ details.place-fold.panel { padding: .85rem 1.1rem; }
 
 .place-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; padding: 1rem 0; }
 .place-stat { padding: .9rem 1rem; border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--shadow-sm); }
+.place-stats button.place-stat { transition: border-color .18s ease, transform .18s ease; }
+.place-stats button.place-stat:hover { border-color: var(--accent); }
 .place-stat-icon { display: inline-flex; color: var(--accent); }
 .place-stat p { margin: .35rem 0 .1rem; color: var(--text-tertiary); font-size: .64rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
 .place-stat strong { display: block; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
@@ -3461,7 +3463,10 @@ mark.sp-mark {
   z-index: 480; font-size: .56rem; color: var(--text-tertiary);
   background: rgba(255,255,255,.65); backdrop-filter: blur(4px);
   padding: 1px 8px; border-radius: 99px; white-space: nowrap; pointer-events: none;
+  max-width: calc(100vw - 20px); overflow: hidden; text-overflow: ellipsis;
 }
+/* Real links inside the bar stay clickable (the bar itself is inert) */
+.atlas-attribution a { pointer-events: auto; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 @keyframes stationIn { from { transform: translateY(-10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
@@ -3547,6 +3552,10 @@ mark.sp-mark {
 .leaflet-popup-content-wrapper { border-radius: 12px !important; }
 .leaflet-popup-content { margin: .7rem .9rem !important; line-height: 1.45; }
 .leaflet-tooltip { border-radius: 8px !important; border: 1px solid var(--border) !important; box-shadow: var(--shadow-md) !important; font-size: .68rem !important; font-weight: 600; pointer-events: none !important; }
+/* Ward number labels read as place names: a small solid chip, same language
+   as every other label tooltip on the map, visible on every basemap. */
+.leaflet-tooltip.ward-num-label { border: 1px solid var(--border) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .22) !important; background: var(--bg) !important; color: var(--text) !important; font-size: .6rem !important; font-weight: 800; padding: .03rem .36rem !important; border-radius: 6px !important; }
+.leaflet-tooltip.ward-num-label::before { display: none; }
 /* Shape hover/hit suppression while the user drags. Drag-only on purpose:
    applying it during a programmatic flyTo blocked clicks on the very shapes
    the map was flying toward. */
