@@ -1,28 +1,45 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, TrendingUp, TrendingDown, Minus, Eye, CalendarDays } from 'lucide-react'
+import {
+  ArrowRight,
+  CalendarDays,
+  ChevronRight,
+  Eye,
+  LayoutGrid,
+  List,
+  Minus,
+  Search,
+  SlidersHorizontal,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from 'lucide-react'
 import { StatusBadge } from '@/components/shared'
 import { DetailDrawer } from '@/components/detail-drawer'
 import { CompanyLogo } from '@/components/company-logo'
-import { NepseTicker } from '@/components/nepse-panel'
 import { companies, slugify } from '@/lib/data'
 import { companyProfiles } from '@/lib/company-profiles'
 import { COMPANY_CATEGORIES, getCompanyCategory, type CompanyCategory } from '@/lib/company-categories'
 import { formatNprAmount } from '@/lib/nepse'
 import { formatFiscalYearLabel } from '@/lib/fiscal-year'
 import {
-  formatCompanyUpdatedDate, formatMoney, originLabel, parseMoney,
+  formatCompanyUpdatedDate,
+  formatMoney,
+  originLabel,
+  parseMoney,
   type DirectoryFinancials,
 } from '@/lib/financials'
-import { SearchFilterBar } from '@/components/search-filter-bar'
 import type { Company } from '@/lib/types'
 
 const OP_FILTERS = ['All', 'Operating', 'Closed'] as const
 const RESULT_FILTERS = ['All results', 'Profit', 'Loss', 'Unreported'] as const
+const LISTING_FILTERS = ['All', 'NEPSE-listed', 'Unlisted'] as const
 type SortKey = 'profit' | 'name' | 'revenue' | 'result' | 'year' | 'status' | 'updated' | 'nepseRank'
 type SortDirection = 1 | -1 | 'default'
+type ViewMode = 'table' | 'grid'
 export type NepseCompanyRank = { rank: number; symbol: string }
 
 function compareAmounts(a: number | null, b: number | null, direction: number) {
@@ -34,14 +51,52 @@ function resultTypeOf(summary: DirectoryFinancials | undefined): Company['result
   return summary?.result?.type ?? 'unknown'
 }
 
-export function CompaniesList({ companyFinancials, nepseRanks }: { companyFinancials: Record<string, DirectoryFinancials>; nepseRanks: Record<string, NepseCompanyRank> }) {
+function ResultPill({
+  resultType,
+  value,
+  compact = false,
+}: {
+  resultType: Company['resultType']
+  value: string | number | null | undefined
+  compact?: boolean
+}) {
+  const isProfit = resultType === 'up'
+  const isUnknown = resultType === 'unknown'
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border font-bold leading-none whitespace-nowrap tabular-nums ${
+        compact ? 'px-2 py-1 text-[0.68rem]' : 'px-2.5 py-1 text-[0.72rem]'
+      } ${
+        isUnknown
+          ? 'bg-sunken text-secondary border-line-light'
+          : isProfit
+            ? 'bg-primary-50 text-primary border-primary/20'
+            : 'bg-danger-light text-danger border-danger/20'
+      }`}
+    >
+      {isUnknown ? <Minus size={11} /> : isProfit ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+      {isUnknown ? 'N/A' : value ? formatMoney(value) : 'N/A'}
+    </span>
+  )
+}
+
+export function CompaniesList({
+  companyFinancials,
+  nepseRanks,
+}: {
+  companyFinancials: Record<string, DirectoryFinancials>
+  nepseRanks: Record<string, NepseCompanyRank>
+}) {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [opFilter, setOpFilter] = useState<(typeof OP_FILTERS)[number]>('All')
   const [categoryFilter, setCategoryFilter] = useState<'All' | CompanyCategory>('All')
   const [resultFilter, setResultFilter] = useState<(typeof RESULT_FILTERS)[number]>('All results')
+  const [listingFilter, setListingFilter] = useState<(typeof LISTING_FILTERS)[number]>('All')
   const [sortKey, setSortKey] = useState<SortKey>('name')
   const [sortDir, setSortDir] = useState<SortDirection>('default')
+  const [view, setView] = useState<ViewMode>('table')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [selected, setSelected] = useState<Company | null>(null)
 
   // Seed the search box from ?q= after hydration. Reading search params during
@@ -65,22 +120,128 @@ export function CompaniesList({ companyFinancials, nepseRanks }: { companyFinanc
     }
   }
 
+  const resetFilters = () => {
+    setQuery('')
+    setOpFilter('All')
+    setCategoryFilter('All')
+    setResultFilter('All results')
+    setListingFilter('All')
+  }
+
+  const activeFilterCount =
+    Number(opFilter !== 'All') +
+    Number(categoryFilter !== 'All') +
+    Number(resultFilter !== 'All results') +
+    Number(listingFilter !== 'All')
+
+  const hasActiveFilters = Boolean(query.trim()) || activeFilterCount > 0
+
+  const stats = useMemo(() => {
+    let operating = 0
+    let closed = 0
+    let profit = 0
+    let loss = 0
+    let unreported = 0
+    let listed = 0
+    let profitTotal = 0
+    let lossTotal = 0
+    const categoryCounts = new Map<CompanyCategory, number>()
+
+    for (const c of companies) {
+      if (c.operatingStatus === 'Operating') operating++
+      else closed++
+      if (nepseRanks[c.name]) listed++
+
+      const cat = getCompanyCategory(c)
+      categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1)
+
+      const summary = companyFinancials[c.name]
+      const rt = resultTypeOf(summary)
+      if (rt === 'up') profit++
+      else if (rt === 'down') loss++
+      else unreported++
+
+      const val = parseMoney(summary?.result?.value)
+      if (val != null) {
+        if (val >= 0) profitTotal += val
+        else lossTotal += val
+      }
+    }
+
+    const reportedCount = profit + loss
+    const netTotal = profitTotal + lossTotal
+    const profitMagnitudePct =
+      profitTotal + Math.abs(lossTotal) > 0
+        ? (profitTotal / (profitTotal + Math.abs(lossTotal))) * 100
+        : 50
+
+    const ranked: { company: Company; amount: number; summary: DirectoryFinancials | undefined }[] = []
+    for (const c of companies) {
+      const summary = companyFinancials[c.name]
+      const amount = parseMoney(summary?.result?.value)
+      if (amount != null) ranked.push({ company: c, amount, summary })
+    }
+
+    const topProfits = [...ranked]
+      .filter(r => r.amount > 0)
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 3)
+
+    const topLosses = [...ranked]
+      .filter(r => r.amount < 0)
+      .sort((a, b) => a.amount - b.amount)
+      .slice(0, 3)
+
+    return {
+      operating,
+      closed,
+      profit,
+      loss,
+      unreported,
+      listed,
+      profitTotal,
+      lossTotal,
+      netTotal,
+      reportedCount,
+      profitMagnitudePct,
+      topProfits,
+      topLosses,
+      categoryCounts,
+    }
+  }, [companyFinancials, nepseRanks])
+
   const filtered = useMemo(() => {
-    const base = companies.filter(
-      x =>
-        (opFilter === 'All' || x.operatingStatus === opFilter) &&
-        (categoryFilter === 'All' || getCompanyCategory(x) === categoryFilter) &&
-        (resultFilter === 'All results' || resultTypeOf(companyFinancials[x.name]) === ({ Profit: 'up', Loss: 'down', Unreported: 'unknown' } as const)[resultFilter]) &&
-        `${x.name} ${x.sector} ${getCompanyCategory(x)} ${companyProfiles[x.name]?.ministry ?? ''}`.toLowerCase().includes(query.toLowerCase())
-    )
+    const q = query.trim().toLowerCase()
+    const base = companies.filter(x => {
+      if (opFilter !== 'All' && x.operatingStatus !== opFilter) return false
+      if (categoryFilter !== 'All' && getCompanyCategory(x) !== categoryFilter) return false
+      if (
+        resultFilter !== 'All results' &&
+        resultTypeOf(companyFinancials[x.name]) !==
+          ({ Profit: 'up', Loss: 'down', Unreported: 'unknown' } as const)[resultFilter]
+      ) {
+        return false
+      }
+      if (listingFilter === 'NEPSE-listed' && !nepseRanks[x.name]) return false
+      if (listingFilter === 'Unlisted' && nepseRanks[x.name]) return false
+      if (q) {
+        const hay = `${x.name} ${x.sector} ${getCompanyCategory(x)} ${nepseRanks[x.name]?.symbol ?? ''} ${companyProfiles[x.name]?.ministry ?? ''}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+
     const dir = sortDir === -1 ? -1 : 1
     const missingLast = (a: string | null, b: string | null) => {
-      if (a == null || !a.trim() || /^(?:-|—|n\/a|not reported|unavailable|not applicable)$/i.test(a.trim())) return b == null || !b.trim() || /^(?:-|—|n\/a|not reported|unavailable|not applicable)$/i.test(b.trim()) ? 0 : 1
-      if (b == null || !b.trim() || /^(?:-|—|n\/a|not reported|unavailable|not applicable)$/i.test(b.trim())) return -1
+      const aEmpty = a == null || !a.trim() || /^(?:-|—|n\/a|not reported|unavailable|not applicable)$/i.test(a.trim())
+      const bEmpty = b == null || !b.trim() || /^(?:-|—|n\/a|not reported|unavailable|not applicable)$/i.test(b.trim())
+      if (aEmpty) return bEmpty ? 0 : 1
+      if (bEmpty) return -1
       return 0
     }
     const yearValue = (c: Company) => companyFinancials[c.name]?.result?.fy ?? companyFinancials[c.name]?.revenue?.fy ?? null
-    const textCompare = (a: string | null, b: string | null) => missingLast(a, b) || (a == null || b == null ? 0 : a.localeCompare(b, undefined, { numeric: true })) * dir
+    const textCompare = (a: string | null, b: string | null) =>
+      missingLast(a, b) || (a == null || b == null ? 0 : a.localeCompare(b, undefined, { numeric: true })) * dir
     const profitRank = (company: Company) => {
       const result = resultTypeOf(companyFinancials[company.name])
       return result === 'up' ? 0 : result === 'down' ? 1 : 2
@@ -93,153 +254,543 @@ export function CompaniesList({ companyFinancials, nepseRanks }: { companyFinanc
         return (profitRank(a) - profitRank(b)) * dir || stableName(a, b)
       },
       name: stableName,
-      revenue: (a, b) => compareAmounts(parseMoney(companyFinancials[a.name]?.revenue?.value), parseMoney(companyFinancials[b.name]?.revenue?.value), dir) || stableName(a, b),
-      result: (a, b) => compareAmounts(parseMoney(companyFinancials[a.name]?.result?.value), parseMoney(companyFinancials[b.name]?.result?.value), dir) || stableName(a, b),
+      revenue: (a, b) =>
+        compareAmounts(
+          parseMoney(companyFinancials[a.name]?.revenue?.value),
+          parseMoney(companyFinancials[b.name]?.revenue?.value),
+          dir,
+        ) || stableName(a, b),
+      result: (a, b) =>
+        compareAmounts(
+          parseMoney(companyFinancials[a.name]?.result?.value),
+          parseMoney(companyFinancials[b.name]?.result?.value),
+          dir,
+        ) || stableName(a, b),
       year: (a, b) => textCompare(yearValue(a), yearValue(b)) || stableName(a, b),
-      updated: (a, b) => textCompare(companyFinancials[a.name]?.lastUpdated, companyFinancials[b.name]?.lastUpdated) || stableName(a, b),
-      nepseRank: (a, b) => compareAmounts(nepseRanks[a.name]?.rank ?? null, nepseRanks[b.name]?.rank ?? null, dir) || stableName(a, b),
+      updated: (a, b) =>
+        textCompare(companyFinancials[a.name]?.lastUpdated, companyFinancials[b.name]?.lastUpdated) || stableName(a, b),
+      nepseRank: (a, b) =>
+        compareAmounts(nepseRanks[a.name]?.rank ?? null, nepseRanks[b.name]?.rank ?? null, dir) || stableName(a, b),
       status: (a, b) => textCompare(a.operatingStatus || null, b.operatingStatus || null) || stableName(a, b),
     }
     const activeComparator = sortDir === 'default' ? by.name : by[sortKey]
     return [...base].sort(activeComparator)
-  }, [query, opFilter, categoryFilter, resultFilter, sortKey, sortDir, companyFinancials, nepseRanks])
+  }, [query, opFilter, categoryFilter, resultFilter, listingFilter, sortKey, sortDir, companyFinancials, nepseRanks])
 
-  const annualAmounts = companies.map(company => {
-    const annualResult = parseMoney(companyFinancials[company.name]?.result?.value)
-    return annualResult ?? 0
-  })
-  const annualProfitTotal = annualAmounts.reduce((sum, amount) => sum + Math.max(0, amount), 0)
-  const annualLossTotal = annualAmounts.reduce((sum, amount) => sum + Math.min(0, amount), 0)
-  const annualNetTotal = annualProfitTotal + annualLossTotal
-  const annualReportedCount = companies.filter(company => parseMoney(companyFinancials[company.name]?.result?.value) != null).length
-  const profitMagnitudePct = annualProfitTotal + Math.abs(annualLossTotal) > 0
-    ? (annualProfitTotal / (annualProfitTotal + Math.abs(annualLossTotal))) * 100
-    : 50
+  const maxProfit = stats.topProfits[0]?.amount ?? 1
+  const maxLoss = Math.abs(stats.topLosses[0]?.amount ?? 1)
 
   return (
     <div className="content-wrap">
       {/* ── Hero ── */}
       <header className="companies-hero">
         <div className="companies-hero-copy">
-        <p className="eyebrow">STATE-OWNED COMPANIES &amp; STATUTORY PUBLIC FUNDS</p>
-        <h1>
-          Who runs the nation&apos;s businesses?
-        </h1>
-        <p className="companies-hero-intro">
-          Annual and quarterly disclosures where publicly available. Green is profit, red is loss.
-          Open a company for quarters, source evidence, and audit notes.
-        </p>
-        <span className="companies-hero-count">{companies.length} public enterprises tracked</span>
+          <p className="eyebrow">STATE-OWNED COMPANIES &amp; STATUTORY PUBLIC FUNDS</p>
+          <h1>Who runs the nation&apos;s businesses?</h1>
+          <p className="companies-hero-intro">
+            Annual and quarterly disclosures where publicly available. Green is profit, red is loss.
+            Open a company for quarters, source evidence, and audit notes.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="companies-hero-count">{companies.length} public enterprises tracked</span>
+            <span className="companies-hero-count">{stats.listed} listed on NEPSE</span>
+          </div>
         </div>
-          <aside className="companies-hero-result" aria-label="Aggregate annual company profit and loss">
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p className="companies-hero-result-label">LATEST ANNUAL RESULTS</p>
-              <strong className="companies-hero-total" style={{ color: annualNetTotal >= 0 ? '#86efac' : '#fca5a5' }}>{formatNprAmount(annualNetTotal)}</strong>
-              <span className="companies-hero-result-note">Combined net result across available annual figures</span>
-              <div className="companies-hero-result-breakdown">
-                <span style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem' }}><span>Profit total</span><strong style={{ color: '#86efac' }}>{formatNprAmount(annualProfitTotal)}</strong></span>
-                <span style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem' }}><span>Loss total</span><strong style={{ color: '#fca5a5' }}>{formatNprAmount(annualLossTotal)}</strong></span>
-              </div>
-              <div style={{ display: 'flex', height: 7, borderRadius: 99, overflow: 'hidden', marginTop: '.7rem', background: 'rgba(255,255,255,.15)' }} aria-label={`${profitMagnitudePct.toFixed(0)} percent of combined profit and loss magnitude is profit`}>
-                <span style={{ width: `${profitMagnitudePct}%`, background: '#4ade80' }} />
-                <span style={{ flex: 1, background: '#f87171' }} />
-              </div>
-              <p className="companies-hero-result-footnote">{annualReportedCount} of {companies.length} companies · latest available annual figures; fiscal years vary</p>
+        <aside className="companies-hero-result" aria-label="Aggregate annual company profit and loss">
+          <div className="min-w-0 flex-1">
+            <p className="companies-hero-result-label">LATEST ANNUAL RESULTS</p>
+            <strong
+              className="companies-hero-total"
+              style={{ color: stats.netTotal >= 0 ? '#86efac' : '#fca5a5' }}
+            >
+              {formatNprAmount(stats.netTotal)}
+            </strong>
+            <span className="companies-hero-result-note">
+              Combined net result across available annual figures
+            </span>
+            <div className="companies-hero-result-breakdown">
+              <span className="flex justify-between gap-2">
+                <span>Profit total</span>
+                <strong style={{ color: '#86efac' }}>{formatNprAmount(stats.profitTotal)}</strong>
+              </span>
+              <span className="flex justify-between gap-2">
+                <span>Loss total</span>
+                <strong style={{ color: '#fca5a5' }}>{formatNprAmount(stats.lossTotal)}</strong>
+              </span>
             </div>
-          </aside>
+            <div
+              className="mt-3 flex h-[7px] overflow-hidden rounded-full bg-white/15"
+              aria-label={`${stats.profitMagnitudePct.toFixed(0)} percent of combined profit and loss magnitude is profit`}
+            >
+              <span style={{ width: `${stats.profitMagnitudePct}%`, background: '#4ade80' }} />
+              <span style={{ flex: 1, background: '#f87171' }} />
+            </div>
+            <p className="companies-hero-result-footnote">
+              {stats.reportedCount} of {companies.length} companies · latest available annual figures; fiscal years vary
+            </p>
+          </div>
+        </aside>
       </header>
 
-      <section className="full-panel panel">
-        <p className="eyebrow" style={{ margin: 0 }}>DIRECTORY</p>
-        <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'clamp(1.2rem, 2vw, 1.55rem)', letterSpacing: '-.02em', margin: '.2rem 0 .35rem' }}>
-          All {companies.length} state owned companies and statutory funds
-        </h2>
-        <SearchFilterBar
-          query={query}
-          onQueryChange={setQuery}
-          placeholder="Search companies, sectors or ministries"
-          filters={[
-            { id: 'operating-status', label: 'Operating status', value: opFilter, onChange: value => setOpFilter(value as typeof opFilter), options: OP_FILTERS.map(value => ({ value, label: value === 'All' ? 'All statuses' : `${value} (${companies.filter(c => c.operatingStatus === value).length})` })) },
-            { id: 'company-category', label: 'Category', value: categoryFilter, onChange: value => setCategoryFilter(value as typeof categoryFilter), options: [{ value: 'All', label: 'All categories' }, ...COMPANY_CATEGORIES.map(value => ({ value, label: value }))] },
-            { id: 'company-results', label: 'Net result', value: resultFilter, onChange: value => setResultFilter(value as typeof resultFilter), options: RESULT_FILTERS.map(value => ({ value, label: value })) },
-          ]}
-          hasActiveFilters={Boolean(query.trim()) || opFilter !== 'All' || categoryFilter !== 'All' || resultFilter !== 'All results'}
-          onClear={() => { setQuery(''); setOpFilter('All'); setCategoryFilter('All'); setResultFilter('All results') }}
-        />
-        <p className="companies-sort-hint">{filtered.length} of {companies.length} companies · Click a table heading to sort</p>
+      {/* ── Spotlight: Top profits & biggest losses ── */}
+      {(stats.topProfits.length > 0 || stats.topLosses.length > 0) && (
+        <section className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2" aria-label="Top profits and biggest losses">
+          <div className="rounded-xl border border-line-light bg-card p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div>
+                <p className="eyebrow m-0">TOP PERFORMERS</p>
+                <h2 className="m-0 mt-0.5 font-serif text-[1.08rem] font-medium tracking-[-0.02em]">
+                  Largest reported profits
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setResultFilter('Profit')
+                  setSortKey('result')
+                  setSortDir(-1)
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-line-light bg-sunken px-2.5 py-1 text-[0.66rem] font-semibold text-secondary hover:border-primary hover:text-primary cursor-pointer transition-colors"
+              >
+                All {stats.profit} <ArrowRight size={11} aria-hidden="true" />
+              </button>
+            </div>
+            <ul className="m-0 list-none space-y-2 p-0">
+              {stats.topProfits.map(row => (
+                <li key={row.company.name}>
+                  <Link
+                    href={`/companies/${slugify(row.company.name)}`}
+                    className="group block rounded-lg border border-line-light bg-sunken/50 px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-primary-50/40"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <CompanyLogo src={row.company.logo} alt={row.company.name} size={28} isProfit rounded={7} />
+                        <div className="min-w-0">
+                          <strong className="block truncate text-[0.78rem] font-semibold text-foreground group-hover:text-primary">
+                            {row.company.name}
+                          </strong>
+                          <span className="block truncate text-[0.62rem] text-tertiary">
+                            {getCompanyCategory(row.company)}
+                            {row.summary?.result?.fy ? ` · ${formatFiscalYearLabel(row.summary.result.fy)}` : ''}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-[0.78rem] font-bold text-primary tabular-nums">
+                        {formatMoney(row.summary?.result?.value ?? String(row.amount))}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border-light/70" aria-hidden="true">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${Math.max(8, (row.amount / maxProfit) * 100)}%` }}
+                      />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-line-light bg-card p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div>
+                <p className="eyebrow m-0">PRESSURE POINTS</p>
+                <h2 className="m-0 mt-0.5 font-serif text-[1.08rem] font-medium tracking-[-0.02em]">
+                  Largest reported losses
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setResultFilter('Loss')
+                  setSortKey('result')
+                  setSortDir(1)
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-line-light bg-sunken px-2.5 py-1 text-[0.66rem] font-semibold text-secondary hover:border-danger hover:text-danger cursor-pointer transition-colors"
+              >
+                All {stats.loss} <ArrowRight size={11} aria-hidden="true" />
+              </button>
+            </div>
+            {stats.topLosses.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-line-light px-4 py-6 text-center text-[0.74rem] text-tertiary">
+                No reported annual losses right now.
+              </p>
+            ) : (
+              <ul className="m-0 list-none space-y-2 p-0">
+                {stats.topLosses.map(row => (
+                  <li key={row.company.name}>
+                    <Link
+                      href={`/companies/${slugify(row.company.name)}`}
+                      className="group block rounded-lg border border-line-light bg-sunken/50 px-3 py-2.5 transition-colors hover:border-danger/40 hover:bg-danger-light/40"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <CompanyLogo src={row.company.logo} alt={row.company.name} size={28} isProfit={false} rounded={7} />
+                          <div className="min-w-0">
+                            <strong className="block truncate text-[0.78rem] font-semibold text-foreground group-hover:text-danger">
+                              {row.company.name}
+                            </strong>
+                            <span className="block truncate text-[0.62rem] text-tertiary">
+                              {getCompanyCategory(row.company)}
+                              {row.summary?.result?.fy ? ` · ${formatFiscalYearLabel(row.summary.result.fy)}` : ''}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-[0.78rem] font-bold text-danger tabular-nums">
+                          {formatMoney(row.summary?.result?.value ?? String(row.amount))}
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border-light/70" aria-hidden="true">
+                        <div
+                          className="h-full rounded-full bg-danger"
+                          style={{ width: `${Math.max(8, (Math.abs(row.amount) / maxLoss) * 100)}%` }}
+                        />
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ── Directory ── */}
+      <section className="full-panel panel mt-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow m-0">DIRECTORY</p>
+            <h2 className="m-0 mt-0.5 font-serif text-[clamp(1.2rem,2vw,1.55rem)] font-medium tracking-[-0.02em]">
+              All {companies.length} state-owned companies and statutory funds
+            </h2>
+          </div>
+
+          <div
+            className="inline-flex items-center rounded-lg border border-line-light bg-sunken p-0.5"
+            role="group"
+            aria-label="Directory view"
+          >
+            <button
+              type="button"
+              aria-pressed={view === 'table'}
+              onClick={() => setView('table')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[0.7rem] font-semibold cursor-pointer transition-colors ${
+                view === 'table'
+                  ? 'bg-card text-foreground shadow-xs'
+                  : 'text-secondary hover:text-foreground'
+              }`}
+            >
+              <List size={13} aria-hidden="true" /> Table
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === 'grid'}
+              onClick={() => setView('grid')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[0.7rem] font-semibold cursor-pointer transition-colors ${
+                view === 'grid'
+                  ? 'bg-card text-foreground shadow-xs'
+                  : 'text-secondary hover:text-foreground'
+              }`}
+            >
+              <LayoutGrid size={13} aria-hidden="true" /> Cards
+            </button>
+          </div>
+        </div>
+
+        {/* Big search bar + single Filters toggle on the same row */}
+        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <label className="flex flex-1 items-center gap-2.5 rounded-xl border border-line bg-sunken px-3.5 py-2.5 transition-colors focus-within:border-accent focus-within:bg-card">
+            <Search size={17} className="shrink-0 text-tertiary" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search companies, NEPSE symbols, sectors or ministries..."
+              aria-label="Search companies"
+              className="w-full min-w-0 border-0 bg-transparent text-[0.86rem] text-foreground outline-none placeholder:text-tertiary"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-0 bg-card text-tertiary hover:text-foreground cursor-pointer"
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
+          </label>
+
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls="company-filters-panel"
+            onClick={() => setFiltersOpen(open => !open)}
+            className={`inline-flex h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border px-4 text-[0.78rem] font-semibold cursor-pointer transition-colors ${
+              filtersOpen || activeFilterCount > 0
+                ? 'border-accent bg-accent-light text-accent'
+                : 'border-line bg-card text-secondary hover:border-accent hover:text-foreground'
+            }`}
+          >
+            {filtersOpen ? <X size={15} aria-hidden="true" /> : <SlidersHorizontal size={15} aria-hidden="true" />}
+            <span>{filtersOpen ? 'Hide filters' : 'Filters'}</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[0.62rem] font-bold text-white tabular-nums">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Collapsible filters row directly beneath the search bar */}
+        {filtersOpen && (
+          <div
+            id="company-filters-panel"
+            className="mt-2.5 grid grid-cols-1 gap-2.5 rounded-xl border border-line-light bg-sunken/60 p-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
+          >
+            <label className="flex flex-col gap-1">
+              <span className="text-[0.62rem] font-bold uppercase tracking-[0.06em] text-tertiary">
+                Operating status
+              </span>
+              <select
+                id="operating-status"
+                value={opFilter}
+                onChange={e => setOpFilter(e.target.value as typeof opFilter)}
+                className="h-9 rounded-lg border border-line bg-card px-2.5 text-[0.76rem] text-foreground outline-none focus:border-accent"
+              >
+                {OP_FILTERS.map(value => (
+                  <option key={value} value={value}>
+                    {value === 'All'
+                      ? 'All statuses'
+                      : `${value} (${value === 'Operating' ? stats.operating : stats.closed})`}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-[0.62rem] font-bold uppercase tracking-[0.06em] text-tertiary">
+                Category
+              </span>
+              <select
+                id="company-category"
+                value={categoryFilter}
+                onChange={e => setCategoryFilter(e.target.value as typeof categoryFilter)}
+                className="h-9 rounded-lg border border-line bg-card px-2.5 text-[0.76rem] text-foreground outline-none focus:border-accent"
+              >
+                <option value="All">All categories</option>
+                {COMPANY_CATEGORIES.map(value => (
+                  <option key={value} value={value}>
+                    {value} ({stats.categoryCounts.get(value) ?? 0})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-[0.62rem] font-bold uppercase tracking-[0.06em] text-tertiary">
+                Net result
+              </span>
+              <select
+                id="company-results"
+                value={resultFilter}
+                onChange={e => setResultFilter(e.target.value as typeof resultFilter)}
+                className="h-9 rounded-lg border border-line bg-card px-2.5 text-[0.76rem] text-foreground outline-none focus:border-accent"
+              >
+                {RESULT_FILTERS.map(value => (
+                  <option key={value} value={value}>
+                    {value === 'All results'
+                      ? 'All results'
+                      : value === 'Profit'
+                        ? `Profit (${stats.profit})`
+                        : value === 'Loss'
+                          ? `Loss (${stats.loss})`
+                          : `Unreported (${stats.unreported})`}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-[0.62rem] font-bold uppercase tracking-[0.06em] text-tertiary">
+                Market listing
+              </span>
+              <select
+                id="company-listing"
+                value={listingFilter}
+                onChange={e => setListingFilter(e.target.value as typeof listingFilter)}
+                className="h-9 rounded-lg border border-line bg-card px-2.5 text-[0.76rem] text-foreground outline-none focus:border-accent"
+              >
+                {LISTING_FILTERS.map(value => (
+                  <option key={value} value={value}>
+                    {value === 'All'
+                      ? 'All listings'
+                      : value === 'NEPSE-listed'
+                        ? `NEPSE-listed (${stats.listed})`
+                        : `Unlisted (${companies.length - stats.listed})`}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              type="button"
+              disabled={!hasActiveFilters}
+              onClick={resetFilters}
+              className="h-9 rounded-lg border border-line bg-card px-3 text-[0.74rem] font-semibold text-secondary cursor-pointer transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Reset all
+            </button>
+          </div>
+        )}
+
+        <p className="companies-sort-hint">
+          {filtered.length} of {companies.length} companies
+          {view === 'table' ? ' · Click a table heading to sort' : ' · Showing cards'}
+        </p>
 
         {filtered.length === 0 ? (
-          <div
-            className="bg-sunken rounded-lg border border-dashed border-line"
-            style={{
-              marginTop: '1.5rem',
-              padding: '2.5rem 1.5rem',
-              textAlign: 'center',
-            }}
-          >
-            <p style={{ margin: 0, fontWeight: 600, fontSize: '.85rem' }}>No companies match this filter.</p>
-            <p className="muted" style={{ margin: '.3rem 0 0' }}>
-              Try adjusting search, operating status, or category filters.
+          <div className="mt-6 rounded-lg border border-dashed border-line bg-sunken px-6 py-10 text-center">
+            <p className="m-0 text-[0.85rem] font-semibold">No companies match this filter.</p>
+            <p className="muted mt-1 mb-0">
+              Try adjusting search, operating status, category or listing filters.
             </p>
             <button
-              onClick={() => {
-                setQuery('')
-                setOpFilter('All')
-                setCategoryFilter('All')
-                setResultFilter('All results')
-              }}
-              className="text-primary bg-card rounded-[6px] border border-primary"
-              style={{
-                marginTop: '.75rem',
-                fontSize: '.72rem',
-                fontWeight: 600,
-                padding: '.4rem .75rem',
-              }}
+              type="button"
+              onClick={resetFilters}
+              className="mt-3 rounded-[6px] border border-primary bg-card px-3 py-1.5 text-[0.72rem] font-semibold text-primary cursor-pointer hover:bg-primary-50 transition-colors"
             >
               Reset filters
             </button>
           </div>
+        ) : view === 'grid' ? (
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {filtered.map(c => {
+              const summary = companyFinancials[c.name]
+              const resultType = resultTypeOf(summary)
+              const isProfit = resultType === 'up'
+              const financialYear = summary?.result?.fy ?? summary?.revenue?.fy ?? null
+              const listing = nepseRanks[c.name]
+              return (
+                <article
+                  key={c.name}
+                  className="group relative flex flex-col gap-3 rounded-xl border border-line-light bg-card p-4 transition-colors hover:border-accent"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <CompanyLogo src={c.logo} alt={c.name} size={38} isProfit={isProfit} rounded={9} />
+                      <div className="min-w-0">
+                        <h3 className="m-0 text-[0.86rem] font-semibold leading-snug text-foreground">
+                          <Link
+                            href={`/companies/${slugify(c.name)}`}
+                            className="text-inherit no-underline after:absolute after:inset-0 after:z-0 group-hover:text-accent"
+                          >
+                            {c.name}
+                          </Link>
+                        </h3>
+                        <p className="m-0 mt-0.5 truncate text-[0.65rem] text-tertiary">
+                          {c.entityType ?? getCompanyCategory(c)}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Quick preview ${c.name}`}
+                      title="Quick preview"
+                      onClick={() => setSelected(c)}
+                      className="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-[6px] border border-line-light bg-sunken text-secondary hover:border-accent hover:text-accent cursor-pointer transition-colors"
+                    >
+                      <Eye size={13} />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-line-light bg-sunken/50 p-2.5 text-[0.7rem]">
+                    <div>
+                      <span className="block text-[0.58rem] uppercase tracking-[0.05em] text-tertiary">Revenue</span>
+                      <strong className="mt-0.5 block tabular-nums text-foreground">
+                        {summary?.revenue ? formatMoney(summary.revenue.value) : 'N/A'}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="block text-[0.58rem] uppercase tracking-[0.05em] text-tertiary">Net result</span>
+                      <div className="mt-0.5">
+                        <ResultPill resultType={resultType} value={summary?.result?.value} compact />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-[0.64rem] text-tertiary">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge status={c.operatingStatus} />
+                      {listing && (
+                        <span className="rounded-full border border-line-light bg-sunken px-2 py-0.5 font-semibold text-secondary tabular-nums">
+                          #{listing.rank} · {listing.symbol}
+                        </span>
+                      )}
+                    </div>
+                    <span className="tabular-nums">
+                      {financialYear ? formatFiscalYearLabel(financialYear) : 'FY N/A'}
+                    </span>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
         ) : (
-          <div style={{ overflowX: 'auto', marginTop: '1rem', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', background: 'var(--bg-elevated)' }}>
-            <table style={{ width: '100%', minWidth: 1060, borderCollapse: 'collapse', fontSize: '.76rem' }}>
+          <div className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line-light bg-card">
+            <table className="w-full min-w-[1060px] border-collapse text-[0.76rem]">
               <thead>
-                <tr style={{ textAlign: 'left', color: 'var(--text-tertiary)', fontSize: '.62rem', letterSpacing: '.06em', textTransform: 'uppercase', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-sunken)' }}>
-                  {([
-                    ['Company', 'name'],
-                    ['Gov NEPSE rank', 'nepseRank'],
-                    ['Revenue', 'revenue'],
-                    ['Net result', 'result'],
-                    ['Fiscal year', 'year'],
-                    ['Last updated', 'updated'],
-                    ['Status', 'status'],
-                  ] as [string, SortKey][]).map(([label, key]) => (
-                    <th key={key} style={{ padding: '.55rem .7rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <tr className="border-b border-line-light bg-sunken text-left text-[0.62rem] uppercase tracking-[0.06em] text-tertiary">
+                  {(
+                    [
+                      ['Company', 'name'],
+                      ['Gov NEPSE rank', 'nepseRank'],
+                      ['Revenue', 'revenue'],
+                      ['Net result', 'result'],
+                      ['Fiscal year', 'year'],
+                      ['Last updated', 'updated'],
+                      ['Status', 'status'],
+                    ] as [string, SortKey][]
+                  ).map(([label, key]) => (
+                    <th key={key} className="whitespace-nowrap px-3 py-2.5 font-bold">
                       <button
+                        type="button"
                         onClick={() => toggleSort(key)}
                         aria-label={`Sort by ${label}`}
-                        title={key === 'nepseRank' ? 'Rank among tracked government companies listed on NEPSE by latest daily turnover' : undefined}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', color: sortKey === key ? 'var(--accent)' : 'inherit', font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', cursor: 'pointer' }}
+                        title={
+                          key === 'nepseRank'
+                            ? 'Rank among tracked government companies listed on NEPSE by latest daily turnover'
+                            : undefined
+                        }
+                        className={`inline-flex items-center gap-1 font-inherit uppercase tracking-inherit cursor-pointer ${
+                          sortKey === key ? 'text-accent' : 'text-inherit hover:text-foreground'
+                        }`}
                       >
                         {label}
-                        <span style={{ fontSize: '.6rem', opacity: sortKey === key ? 1 : .35 }}>
+                        <span className={`text-[0.6rem] ${sortKey === key ? 'opacity-100' : 'opacity-35'}`}>
                           {sortKey === key ? (sortDir === 'default' ? '↕' : sortDir === 1 ? '▲' : '▼') : '↕'}
                         </span>
                       </button>
                     </th>
                   ))}
-                  <th style={{ padding: '.55rem .7rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <th className="whitespace-nowrap px-3 py-2.5 font-bold">
                     <button
+                      type="button"
                       onClick={() => toggleSort('profit')}
                       aria-label="Sort by company financial health"
                       title="Profit, loss, and unreported status; cycles ascending, descending, and default order"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', color: sortKey === 'profit' ? 'var(--accent)' : 'inherit', font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', cursor: 'pointer' }}
+                      className={`inline-flex items-center gap-1 font-inherit uppercase tracking-inherit cursor-pointer ${
+                        sortKey === 'profit' ? 'text-accent' : 'text-inherit hover:text-foreground'
+                      }`}
                     >
                       Health
-                      <span style={{ fontSize: '.6rem', opacity: sortKey === 'profit' ? 1 : .35 }}>{sortKey === 'profit' ? (sortDir === 'default' ? '↕' : sortDir === 1 ? '▲' : '▼') : '↕'}</span>
+                      <span className={`text-[0.6rem] ${sortKey === 'profit' ? 'opacity-100' : 'opacity-35'}`}>
+                        {sortKey === 'profit' ? (sortDir === 'default' ? '↕' : sortDir === 1 ? '▲' : '▼') : '↕'}
+                      </span>
                     </button>
                   </th>
-                  <th style={{ width: 40 }} />
-                  <th style={{ width: 28 }} />
+                  <th className="w-10" />
+                  <th className="w-7" />
                 </tr>
               </thead>
               <tbody>
@@ -253,60 +804,73 @@ export function CompaniesList({ companyFinancials, nepseRanks }: { companyFinanc
                     <tr
                       key={c.name}
                       onClick={() => router.push(`/companies/${slugify(c.name)}`)}
-                      style={{ borderTop: '1px solid var(--border-light)', cursor: 'pointer' }}
-                      onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-sunken)' }}
-                      onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+                      className="cursor-pointer border-t border-line-light transition-colors hover:bg-sunken/70"
                     >
-                      <td style={{ padding: '.6rem .7rem' }}>
+                      <td className="px-3 py-2.5">
                         <div className="entity">
                           <CompanyLogo src={c.logo} alt={c.name} size={34} isProfit={isProfit} rounded={8} />
-                          <div style={{ minWidth: 0 }}>
-                            <strong style={{ display: 'block', fontSize: '.8rem', lineHeight: 1.25 }}>{c.name}</strong>
-                            <span className="text-tertiary" style={{ display: 'block', fontSize: '.62rem', marginTop: '.1rem' }}>
+                          <div className="min-w-0">
+                            <Link
+                              href={`/companies/${slugify(c.name)}`}
+                              onClick={e => e.stopPropagation()}
+                              className="block text-[0.8rem] font-semibold leading-snug text-foreground hover:text-accent"
+                            >
+                              {c.name}
+                            </Link>
+                            <span className="mt-0.5 block text-[0.62rem] text-tertiary">
                               {c.entityType ?? getCompanyCategory(c)}
                             </span>
                           </div>
                         </div>
                       </td>
-                      <td style={{ padding: '.6rem .7rem', whiteSpace: 'nowrap' }}>
-                        {nepseRanks[c.name] ? <>
-                          <strong style={{ display: 'block', fontSize: '.75rem' }}>#{nepseRanks[c.name].rank}</strong>
-                          <span className="text-tertiary" style={{ fontSize: '.6rem' }}>{nepseRanks[c.name].symbol}</span>
-                        </> : <span className="text-tertiary" style={{ fontSize: '.65rem' }}>Unlisted</span>}
+                      <td className="whitespace-nowrap px-3 py-2.5">
+                        {nepseRanks[c.name] ? (
+                          <>
+                            <strong className="block text-[0.75rem] tabular-nums">#{nepseRanks[c.name].rank}</strong>
+                            <span className="text-[0.6rem] text-tertiary">{nepseRanks[c.name].symbol}</span>
+                          </>
+                        ) : (
+                          <span className="text-[0.65rem] text-tertiary">Unlisted</span>
+                        )}
                       </td>
-                      <td style={{ padding: '.6rem .7rem', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                        <strong style={{ fontWeight: 650 }}>{summary?.revenue ? formatMoney(summary.revenue.value) : 'N/A'}</strong>
-                        {summary?.revenue && <span className="text-tertiary" style={{ display: 'block', fontSize: '.57rem', marginTop: '.16rem' }}>{originLabel(summary.revenue.origin, summary.revenue.approximate)}</span>}
+                      <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">
+                        <strong className="font-semibold">
+                          {summary?.revenue ? formatMoney(summary.revenue.value) : 'N/A'}
+                        </strong>
+                        {summary?.revenue && (
+                          <span className="mt-0.5 block text-[0.57rem] text-tertiary">
+                            {originLabel(summary.revenue.origin, summary.revenue.approximate)}
+                          </span>
+                        )}
                       </td>
-                      <td style={{ padding: '.6rem .7rem' }}>
-                        <span
-                          className={`${isUnknown ? 'text-secondary' : isProfit ? 'positive' : 'negative'} rounded-[20px]`}
-                          style={{
-                            display: 'inline-flex', alignItems: 'center', gap: '.28rem', padding: '.22rem .5rem',
-                            fontSize: '.72rem', fontWeight: 700, whiteSpace: 'nowrap',
-                            background: isUnknown ? 'var(--bg-sunken)' : isProfit ? 'var(--primary-50)' : 'var(--danger-light)',
-                            border: `1px solid ${isUnknown ? 'var(--border-light)' : isProfit ? 'rgba(13,124,95,.12)' : 'rgba(196,55,58,.12)'}`,
-                            lineHeight: 1,
-                          }}
-                        >
-                          {isUnknown ? <Minus size={12} /> : isProfit ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                          {isUnknown ? 'N/A' : summary?.result ? formatMoney(summary.result.value) : 'N/A'}
+                      <td className="px-3 py-2.5">
+                        <ResultPill resultType={resultType} value={summary?.result?.value} />
+                        {summary?.result && (
+                          <span className="mt-0.5 block text-[0.57rem] text-tertiary">
+                            {originLabel(summary.result.origin, summary.result.approximate)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-[0.68rem] text-secondary tabular-nums">
+                        {financialYear ? formatFiscalYearLabel(financialYear) : 'Not reported'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-[0.68rem] text-secondary">
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarDays size={12} aria-hidden="true" />
+                          {formatCompanyUpdatedDate(summary?.lastUpdated ?? null)}
                         </span>
-                        {summary?.result && <span className="text-tertiary" style={{ display: 'block', fontSize: '.57rem', marginTop: '.18rem' }}>
-                          {originLabel(summary.result.origin, summary.result.approximate)}
-                        </span>}
                       </td>
-                      <td style={{ padding: '.6rem .7rem', fontSize: '.68rem', whiteSpace: 'nowrap' }} className="text-secondary">{financialYear ? formatFiscalYearLabel(financialYear) : 'Not reported'}</td>
-                      <td style={{ padding: '.6rem .7rem', fontSize: '.68rem', whiteSpace: 'nowrap' }} className="text-secondary">
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}><CalendarDays size={12} />{formatCompanyUpdatedDate(summary?.lastUpdated ?? null)}</span>
-                      </td>
-                      <td style={{ padding: '.6rem .7rem' }}>
+                      <td className="px-3 py-2.5">
                         <StatusBadge status={c.operatingStatus} />
                       </td>
-                      <td style={{ padding: '.6rem .7rem', fontSize: '.68rem', fontWeight: 700, whiteSpace: 'nowrap' }} className={isUnknown ? 'text-secondary' : isProfit ? 'positive' : 'negative'}>
+                      <td
+                        className={`whitespace-nowrap px-3 py-2.5 text-[0.68rem] font-bold ${
+                          isUnknown ? 'text-secondary' : isProfit ? 'positive' : 'negative'
+                        }`}
+                      >
                         {isUnknown ? 'Unreported' : isProfit ? 'Profit' : 'Loss'}
                       </td>
-                      <td style={{ padding: '.6rem .7rem' }}>
+                      <td className="px-3 py-2.5">
                         <button
                           type="button"
                           aria-label={`Quick preview ${c.name}`}
@@ -315,14 +879,13 @@ export function CompaniesList({ companyFinancials, nepseRanks }: { companyFinanc
                             e.stopPropagation()
                             setSelected(c)
                           }}
-                          className="bg-sunken text-secondary border border-line-light rounded-[6px]"
-                          style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', flexShrink: 0 }}
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-[6px] border border-line-light bg-sunken text-secondary hover:border-accent hover:text-accent cursor-pointer transition-colors"
                         >
                           <Eye size={14} />
                         </button>
                       </td>
-                      <td style={{ padding: '.6rem .7rem' }} className="text-tertiary">
-                        <ChevronRight size={16} />
+                      <td className="px-3 py-2.5 text-tertiary">
+                        <ChevronRight size={16} aria-hidden="true" />
                       </td>
                     </tr>
                   )
@@ -333,9 +896,7 @@ export function CompaniesList({ companyFinancials, nepseRanks }: { companyFinanc
         )}
       </section>
 
-      {selected && (
-        <DetailDrawer selected={selected} onClose={() => setSelected(null)} />
-      )}
+      {selected && <DetailDrawer selected={selected} onClose={() => setSelected(null)} />}
     </div>
   )
 }

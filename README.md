@@ -13,12 +13,14 @@ Drishti pulls Nepal's public money, markets, projects, places, leaders and hazar
 
 No API keys are needed anywhere. Every feed is a free public API, an official portal, or a static JSON mirror, cached server side with graceful fallbacks when a source is down.
 
-[![Drishti homepage: live NEPSE index, gold price, dollar rate and Kathmandu air quality over the headline "Where does the nation's money go?"](docs/readme/home.webp)](https://drishti.bitnepal.net)
+[![Drishti homepage with the Nepal province map, public-record search and live market, weather and price indicators](docs/readme/home.webp)](https://drishti.bitnepal.net)
 
-| 7 provinces | 77 districts | 753 local units | 39 public enterprises | 36 tracked projects | 35,979 elected leaders | 46 bills | 38 registered sources |
+| 7 provinces | 77 districts | 753 local units | 39 public enterprises | 38 tracked projects | 35,979 elected leaders | 38 registered sources |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 
 ## Screenshots
+
+Earlier homepage captures are preserved in the [screenshot catalog](docs/readme/catalog/README.md).
 
 <table>
   <tr>
@@ -35,21 +37,21 @@ No API keys are needed anywhere. Every feed is a free public API, an official po
 
 [![National map of Nepal in satellite view with province outlines, project pins, and the map legend](docs/readme/map.webp)](https://drishti.bitnepal.net/map)
 
-**National atlas.** Satellite, terrain and street basemaps in 2D and 3D, with projects, hydropower, rivers, rainfall, earthquakes, incidents, air quality, weather stations, roads and protected areas as toggleable layers. Searching a place flies the camera there, and the measure tool reads distance and area. The satellite history slider scrubs Esri imagery from 2014 to the present.
+**National atlas.** Flat 2D and 3D MapLibre views with satellite, terrain and street basemaps, plus projects, hydropower, rivers, rainfall, earthquakes, incidents, air quality, weather stations, roads, protected areas and census data as map layers. Searching a place flies the camera there, and the measure tool reads distance and area. The satellite history slider scrubs Esri imagery from 2014 to the present.
 
 ## Inside Drishti
 
 ### Economy
 
-- **[Economy overview](https://drishti.bitnepal.net/economy)** (`/economy`): 36 World Bank indicators for Nepal (GDP, growth, inflation, trade, remittances, debt, poverty, society, energy), IMF World Economic Outlook series with forecasts to 2031, and the live NRB dollar fixing.
-- **[NEPSE market](https://drishti.bitnepal.net/market)** (`/market`): index hero with 1Y history, turnover and breadth, a squarified sector heatmap, gainers and losers, the sortable full board, sector pages, the daily floor sheet, and stock detail pages with price history and quarterly filings. Brokers get a [directory](https://drishti.bitnepal.net/market/brokers) rebuilt from the floor sheet, and [open-end mutual funds](https://drishti.bitnepal.net/market/open-end-funds) (14 schemes, 19 managers) get their own NAV board because they are not exchange traded.
+- **[Economy overview](https://drishti.bitnepal.net/economy)** (`/economy`): 36 World Bank indicators for Nepal (GDP, growth, inflation, trade, remittances, debt, poverty, society, energy), IMF World Economic Outlook history and projections, and the live NRB dollar fixing.
+- **[NEPSE market](https://drishti.bitnepal.net/market)** (`/market`): index hero with 1Y history, turnover and breadth, a squarified sector heatmap, gainers and losers, the sortable market board, sector pages, the daily floor sheet, and stock detail pages with price history and quarterly filings. Brokers get a [directory](https://drishti.bitnepal.net/market/brokers) rebuilt from the floor sheet, and [open-end mutual funds](https://drishti.bitnepal.net/market/open-end-funds) get their own NAV board because they are not exchange traded.
 - **[Companies](https://drishti.bitnepal.net/companies)** (`/companies`): financial records for 39 state-owned enterprises. Every figure on the page resolves from one record per company, so the hero, the year table and the filings list always agree. Quarter rows carry quarter-on-quarter change, a year built from partial quarters is labelled as such, and a filing with several PDFs opens a document picker before the NEPSE viewer.
 
 ### Government
 
 - **[Leadership](https://drishti.bitnepal.net/leadership)** (`/leadership`): everyone elected to office in Nepal, searchable by name, party, election symbol and place. Federal (165 first-past-the-post plus 110 proportional House members, 57 of 59 National Assembly seats), provincial (550), and local (35,097 heads, deputies, ward chairs and ward members). Profiles show votes, runner-up, party, symbol used, and a source link. Six local seats vacated by members who moved to Parliament are flagged.
 - **[Political parties](https://drishti.bitnepal.net/parties)** (`/parties`): 29 party groupings with logos and colours, tier-by-tier seat tallies, and filterable leader lists per party.
-- **[Bills](https://drishti.bitnepal.net/bills)** (`/bills`): all 46 bills in both houses with their full journey through committees and readings, and the official PDF for every stage. Completed bills carry a certified stamp.
+- **[Bills](https://drishti.bitnepal.net/bills)** (`/bills`): a live tracker of bills in both houses, with their journey through committees and readings and official PDFs for each stage. Completed bills carry a certified stamp.
 - **[Government agencies](https://drishti.bitnepal.net/agencies)** (`/agencies`): the directory of federal, provincial, district and municipal offices.
 - **[News](https://drishti.bitnepal.net/news)** (`/news`): Government of Nepal portal updates, readable in Nepali or translated to English on demand, with the key figures highlighted.
 
@@ -57,11 +59,11 @@ No API keys are needed anywhere. Every feed is a free public API, an official po
 
 - **[Nepal](https://drishti.bitnepal.net/nepal)** (`/nepal`): verified Census 2021 headline stats, the Prime Minister and Council of Ministers, party tallies for every tier, a national map, and popular places from Wikidata.
 - **[Provinces, districts and palikas](https://drishti.bitnepal.net/places)** (`/places`): a profile for every province, all 77 districts and all 753 local units (`/provinces/[province]`, `/districts/[district]`, `/districts/[district]/[palika]`). Census 2021 detail comes from the official NSO API on demand (literacy by sex, disability, marital status, age pyramids, and religion, caste and mother-tongue breakdowns with CSV, PNG and SVG downloads), beside BIPAD vulnerability data (HDI, life expectancy, income, water and sanitation shares). Each place page also carries its elected leaders, active projects, weather, and attractions from Wikipedia and Wikidata.
-- **[National map](https://drishti.bitnepal.net/map)** (`/map`): the atlas described above, built on MapLibre (3D terrain, buildings, globe view) and Leaflet (2D), with province, district, palika and protected-area boundaries.
+- **[National map](https://drishti.bitnepal.net/map)** (`/map`): the atlas described above, with flat 2D and 3D MapLibre views, terrain, buildings, globe projection, province, district, palika and ward boundaries, and protected areas.
 
 ### Projects and procurement
 
-- **[Projects](https://drishti.bitnepal.net/projects)** (`/projects`): 36 national infrastructure projects (highways, hydropower, airports, rail, irrigation, water, heritage and more) with physical and financial progress, budget, contractors, documents and self-hosted site photography, plotted on the map.
+- **[Projects](https://drishti.bitnepal.net/projects)** (`/projects`): 38 national infrastructure projects (highways, hydropower, airports, rail, irrigation, water, heritage and more) with physical and financial progress, budget, contractors, documents and self-hosted site photography, plotted on the map.
 - **[Procurement](https://drishti.bitnepal.net/procurement)** (`/procurement`): the government tender archive from e-GP (bolpatra.gov.np), with a directory page for every procuring agency.
 
 ### Environment
@@ -73,7 +75,7 @@ No API keys are needed anywhere. Every feed is a free public API, an official po
 ### Transparency about the data itself
 
 - **[Sources](https://drishti.bitnepal.net/sources)** (`/sources`): a searchable registry of the 38 sources behind the site, grouped by kind. A source only gets a verified badge when it has actually been checked.
-- **[Datasets](https://drishti.bitnepal.net/datasets)** (`/datasets`): the Open Data Nepal CKAN catalogue (about 630 datasets, searchable), the 12 datasets and feeds Drishti maintains itself, and the DataNepal registry with publisher, licence and vintage for each.
+- **[Datasets](https://drishti.bitnepal.net/datasets)** (`/datasets`): a searchable Open Data Nepal CKAN catalogue and an inventory of the datasets and feeds Drishti maintains itself, with their sources and refresh cadence.
 
 Global search (`Ctrl K`, `/search`) indexes provinces, districts, palikas, companies, projects, stocks, datasets, sources and agencies in one box.
 
@@ -94,7 +96,7 @@ Zero keys, server side caching, and fail-soft clients: a dead upstream renders "
 | Earthquakes | USGS | `earthquake.usgs.gov/fdsnws/event/1/*` (Nepal bbox) | Hourly cache |
 | Procurement | e-GP / bolpatra, OCDS | `bolpatra.gov.np/api/v1`, `data.open-contracting.org` | Daily cache |
 | Bills | Federal Parliament portal | `digital.parliament.gov.np/bills` | Hourly cache |
-| Places and census | DataNepal mirrors, NSO Census 2021, BIPAD | `datanepal.org/data/*.json`, `censusapi.cbs.gov.np/api/v1` | Static snapshots, NSO on demand |
+| Places and census | NSO Census 2021, BIPAD, bundled administrative boundaries | `censusapi.cbs.gov.np/api/v1`, `bipadportal.gov.np/api/v1/*`, bundled snapshots | On-demand records and curated snapshots |
 | Datasets | Open Data Nepal (CKAN) | `api.opendatanepal.com/api/3` | Daily cache |
 | Elections | Election Commission of Nepal | `result.election.gov.np` (snapshot scripts) | Bundled JSON, refreshed by script |
 
@@ -102,7 +104,7 @@ Zero keys, server side caching, and fail-soft clients: a dead upstream renders "
 
 - **Framework:** [Next.js 16](https://nextjs.org/) App Router with Turbopack, [React 19](https://react.dev/), TypeScript 5.7 in strict mode
 - **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) with civic design tokens, dark mode via `data-theme`, and [shadcn](https://ui.shadcn.com/) (`base-nova`) components
-- **Maps:** [MapLibre GL](https://maplibre.org/) for the 3D atlas (terrain, buildings, satellite history) and Leaflet for the 2D map, over Esri, OpenStreetMap, OpenTopoMap and OpenFreeMap tiles
+- **Maps:** [MapLibre GL](https://maplibre.org/) for both the flat 2D and 3D atlas (terrain, buildings, satellite history), over Esri, OpenStreetMap, OpenTopoMap and OpenFreeMap tiles
 - **Charts:** [Recharts](https://recharts.org/) with theme-aware colours resolved after hydration
 - **Icons:** [Lucide](https://lucide.dev/)
 - **Nepali dates:** `nepali-date-converter` and `@lacspace/nepal-holidays` for BS/AD conversion and gazetted holidays
@@ -147,7 +149,7 @@ On Windows, piping `bun run build` through PowerShell can report exit code 1 bec
 ## Project layout
 
 - `app/`: routes. Server components by default; client pages use a sibling `layout.tsx` when they need metadata.
-- `lib/`: the data layer, one client per source (`api.ts` and `imf.ts` for World Bank and IMF, `nepse.ts`, `nrb.ts`, `bipad.ts`, `dhm.ts`, `meteo.ts`, `egp.ts`, `parliament.ts`, `nso-census.ts`, `places.ts`, `leadership.ts`), plus `currency.ts`, the only place currency symbols and number scales live.
+- `lib/`: the data layer, one client per source (`api.ts` for World Bank, `imf.ts` for IMF, `nepse.ts`, `nrb.ts`, `bipad.ts`, `dhm.ts`, `meteo.ts`, `egp.ts`, `parliament.ts`, `nso-census.ts`, `places.ts`, `leadership.ts`), plus `currency.ts`, the only place currency symbols and number scales live.
 - `components/`: UI: header with grouped menus, charts, the national map renderers, market board, leadership and party views.
 - `scripts/`: snapshot builders and refresh scripts for the bundled datasets (leadership, census geo codes, district and palika facts, company logos and project photos).
 - `public/geo/`: bundled boundaries and protected areas; `public/images/`: self-hosted leader portraits, party logos, company logos and project photos, each with a JSON provenance manifest in `lib/`.

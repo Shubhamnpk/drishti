@@ -32,7 +32,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "/logos/companies/nepal-electricity-authority.webp",
-    "note": "The FY 2082/83 NEA annual report is provisional and subject to audit. It reports NPR 166.034B total income, NPR 148.625B electricity-sales revenue, and NPR 5.04B profit before tax; the latest profile figures use total income and pre-tax profit, not audited net profit."
+    "note": "The FY 2082/83 NEA annual report is provisional and subject to audit. It reports NPR 166.034B total income, NPR 148.625B electricity-sales revenue, and NPR 5.04B profit before tax; the latest profile figures use total income and pre-tax profit, not audited net profit. On 8 Dec 2026, the NEA board decided to open the Power Purchase Agreement (PPA) process for hydropower projects up to 10 MW (ShareSansar: https://www.sharesansar.com/newsdetail/ppa-opened-for-hydropower-projects-of-up-to-10-megawatts-2026-12-08)."
   },
   {
     "name": "Nepal Telecom",
@@ -42,7 +42,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF 2083 review / Nepal Telecom audited statements",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "/logos/companies/nepal-telecom.webp",
-    "note": "Ministry review gives operating income and net result for FY 2081/82; the standalone audited profit is NPR 6.007B. Government owns 91.49%."
+    "note": "Ministry review gives operating income and net result for FY 2081/82; the standalone audited profit is NPR 6.007B. Government owns 91.49%. For FY 2082/83, the board proposed a Rs. 32 per share cash dividend on Rs. 18B paid-up capital and called the 19th AGM for 28 Poush 2083 (book closure 18-28 Poush; ShareSansar, 22 Dec 2026: https://www.sharesansar.com/newsdetail/nepal-doorsanchar-company-ntc-calls-19th-agm-whens-the-book-closure-for-rs-32-per-share-cash-dividend-2026-12-22)."
   },
   {
     "name": "Citizen Investment Trust",
@@ -51,7 +51,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF Annual Status Review of PEs",
     "sourceUrl": "https://mof.gov.np/",
     "logo": "/logos/companies/citizen-investment-trust.webp",
-    "note": "Among the five most profitable public enterprises in the MoF FY 2022/23 review."
+    "note": "Among the five most profitable public enterprises in the MoF FY 2022/23 review. For FY 2082/83, CIT declared a 12.75% dividend proposal (8.75% cash dividend and 4% bonus shares; ShareSansar, 23 Dec 2026: https://www.sharesansar.com/eventdetail/dividend-declaration-cit-2026-12-23)."
   },
   {
     "name": "Rastriya Banijya Bank",
@@ -61,7 +61,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "RBB Q4 FY 2082/83 unaudited statements / MoF 2083 review",
     "sourceUrl": "https://www.rbb.com.np/uploads/images/report/1788260023-497769.pdf",
     "logo": "/logos/companies/rastriya-banijya-bank.webp",
-    "note": "Unaudited Q4 FY 2082/83 statements report NPR 15.12B consolidated total operating income and NPR 4.56B net profit (EPS NPR 29.18). The Q1 FY 2083/84 Basel III disclosure reports CAR 11.53% and Gross NPA 3.89%. MoF FY 2081/82 figures remain in the annual history."
+    "note": "Unaudited Q4 FY 2082/83 statements report NPR 15.12B consolidated total operating income and NPR 4.56B net profit (EPS NPR 29.18). The Q1 FY 2083/84 Basel III disclosure reports CAR 11.53% and Gross NPA 3.89%. MoF FY 2081/82 figures remain in the annual history. On 23 Dec 2026, RBB called its 21st AGM for 29 Poush 2083 / 13 Jan 2027 (book closure 18 Poush / 2 Jan 2027; Merolagani: https://merolagani.com/AnnouncementDetail.aspx?id=69206) and signed a tripartite MoU with IEDI and DCGF to disburse collateral-free startup loans of NPR 500k-2M at 3% interest (Nepal News: https://english.nepalnews.com/s/business/nepal-news-evening-economic-brief-december-23-2026/)."
   },
   {
     "name": "Nepal Oil Corporation",
@@ -89,7 +89,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "DCGF unaudited 4th-quarter financial statement, FY 2082/83",
     "sourceUrl": "https://dcgf.gov.np/uploads/report/1787132325_1.%20Final%20DCGF%204th%20Quarter%20Financial.pdf",
     "logo": "/logos/companies/deposit-and-credit-guarantee-fund.webp",
-    "note": "The official unaudited Q4 statement reports full-year net profit after tax of NPR 3,906,693,887 (about NPR 3.91B) and operating income of NPR 4,817,393,558 (about NPR 4.82B) for FY 2082/83. Q4 alone net profit was NPR 1,025,098,664 (about NPR 1.03B)."
+    "note": "The official unaudited Q4 statement reports full-year net profit after tax of NPR 3,906,693,887 (about NPR 3.91B) and operating income of NPR 4,817,393,558 (about NPR 4.82B) for FY 2082/83. Q4 alone net profit was NPR 1,025,098,664 (about NPR 1.03B). On 23 Dec 2026, DCGF signed a tripartite MoU with IEDI and Rastriya Banijya Bank to insure collateral-free startup loans of NPR 500k-2M under the national startup loan programme (Nepal News: https://english.nepalnews.com/s/business/nepal-news-evening-economic-brief-december-23-2026/)."
   },
   {
     "name": "Civil Aviation Authority of Nepal",
@@ -108,7 +108,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF Annual Status Review of PEs",
     "sourceUrl": "https://mof.gov.np/",
     "logo": "/logos/companies/nepal-airlines-corporation.webp",
-    "note": "The Ministry’s 2083 review reports FY 2081/82 accounts while listing FY 2080/81 as the latest final audit. Preliminary FY 2082/83 estimates reported in Aug 2026 indicate ~NPR 23.40B revenue against ~NPR 24.40B expenses (~NPR 1B deficit) pending final compilation."
+    "note": "The Ministry’s 2083 review reports FY 2081/82 accounts while listing FY 2080/81 as the latest final audit. Preliminary FY 2082/83 estimates reported in Aug 2026 indicate ~NPR 23.40B revenue against ~NPR 24.40B expenses (~NPR 1B deficit) pending final compilation. On 24 Dec 2026, OnlineKhabar reported NAC is preparing to lease seven Airbus A320 narrowbody aircraft (five long-term dry leases and two short-term wet leases) - its first planned fleet expansion in eight years, following talks with Airbus on 1 Dec 2026 (https://english.onlinekhabar.com/nepal-airlines-lease-seven-airbus.html)."
   },
   {
     "name": "Nepal Water Supply Corporation",
@@ -128,7 +128,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "https://www.ddc.gov.np/logo192.png",
-    "note": "Latest Ministry operating income and net loss converted from NPR lakh."
+    "note": "Latest Ministry operating income and net loss converted from NPR lakh. On 22 Dec 2026, Nepal Police's Central Investigation Bureau (CIB) submitted its investigation report to the Kathmandu District Government Attorney's Office recommending prosecution of 51 individuals (22 arrested) and eight firms for Rs. 246.2M in alleged financial irregularities at DDC (OnlineKhabar: https://english.onlinekhabar.com/cib-submits-report-on-ddc-irregularities-recommends-prosecution-of-51-individuals-and-eight-firms.html)."
   },
   {
     "name": "Udayapur Cement Industries",
@@ -199,7 +199,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF 2083 review / ADBL Annual Report",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "/logos/companies/agricultural-development-bank.webp",
-    "note": "Operating income and net profit from the MoF FY 2081/82 table; ADBL annual report confirms the Government’s 51% share. Banking income is not directly comparable with industrial sales."
+    "note": "Operating income and net profit from the MoF FY 2081/82 table; ADBL annual report confirms the Government’s 51% share. Banking income is not directly comparable with industrial sales. On 23 Dec 2026 (board meeting Poush 7), ADBL proposed a 5% cash dividend (incl. tax) on its Rs. 14.30B paid-up capital for FY 2082/83 plus 6% annual cash dividend on unredeemable preference share capital, pending NRB and AGM approval (ShareSansar: https://www.sharesansar.com/newsdetail/agricultural-development-bank-proposes-5-cash-dividend-for-the-fy-208283-2026-12-23)."
   },
   {
     "name": "Nepal Bank Limited",
@@ -209,7 +209,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF 2083 review / Nepal Bank capital structure",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "/logos/companies/nepal-bank-limited.webp",
-    "note": "Operating income and net profit from the MoF FY 2081/82 table. The bank’s published capital structure lists GoN ownership at 51%."
+    "note": "Operating income and net profit from the MoF FY 2081/82 table. The bank’s published capital structure lists GoN ownership at 51%. On 21 Dec 2026 (board meeting Poush 5), NBL proposed a 6.7% total dividend for FY 2082/83 (2% bonus shares worth Rs. 293.8M and 4.7% cash dividend incl. tax worth Rs. 690.6M on Rs. 14.69B paid-up capital), subject to NRB and AGM approval (ShareSansar: https://www.sharesansar.com/newsdetail/nepal-bank-limited-proposes-67-dividend-for-fy-208283-how-much-in-bonus-shares-and-cash-2026-12-21)."
   },
   {
     "name": "Industrial District Management Limited",
@@ -347,7 +347,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "Employees Provident Fund Act, 2019 / official EPF profile",
     "sourceUrl": "https://epf.org.np/np/about-us/",
     "logo": "/logos/companies/employees-provident-fund-karmachari-sanchaya-kosh.webp",
-    "note": "Established by the Employees Provident Fund Act, 2019 as an autonomous statutory institution. Its relationship with the Government of Nepal is through the Ministry of Finance. It administers retirement savings for government, public-enterprise and private-sector employees; member contributions are not company revenue or government-owned equity."
+    "note": "Established by the Employees Provident Fund Act, 2019 as an autonomous statutory institution. Its relationship with the Government of Nepal is through the Ministry of Finance. It administers retirement savings for government, public-enterprise and private-sector employees; member contributions are not company revenue or government-owned equity. On 15 Dec 2026, the House Finance Committee directed EPF to submit an action plan within one week covering investment risks and diversification; EPF reported Rs. 754.85B in total loans and investments as of Ashoj-end, with 70.27% in the energy sector (The Rising Nepal: https://risingnepaldaily.com/news/89809)."
   },
   {
     "name": "Health Insurance Board (HIB)",
@@ -357,7 +357,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "Health Insurance Act, 2074 / HIB FY 2082/83 fourth-quarter report page",
     "sourceUrl": "https://www.hib.gov.np/content/350/details-of-the-fourth-quarter-report-for/",
-    "note": "The Board administers Nepal’s public health-insurance programme under the Health Insurance Act, 2074. Premium contributions and government grants fund the programme; they are not commercial sales or company profit. Track contributions, claims paid, government funding and fund balance instead."
+    "note": "The Board administers Nepal’s public health-insurance programme under the Health Insurance Act, 2074. Premium contributions and government grants fund the programme; they are not commercial sales or company profit. Track contributions, claims paid, government funding and fund balance instead. Effective 16 Dec 2026 (1 Poush 2083), HIB mandated the National ID card for citizens aged 16+ for enrollment, renewals and service access via the HIB e-Portal, alongside a 60-day strategic purchasing study task force (Nepal News: https://english.nepalnews.com/s/health/national-id-card-mandatory-for-health-insurance-from-december-16/)."
   },
   {
     "name": "Social Security Fund (SSF)",
@@ -386,7 +386,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "CDSC 15th Annual Report FY 2081/82",
     "sourceUrl": "https://cdsc.com.np/downloads_files/2026_02_02_14_59_53_CDSC%2015th%20Annual%20Report%20FY%202081_82.pdf",
-    "note": "FY 2081/82 total income was NPR 1.32B and net profit NPR 759.5M. CDSC also collected NPR 18.19B in capital-gains tax, TDS and windfall-gains tax for the Government; that pass-through tax collection is not CDSC company revenue. Mero Share is a CDSC service, not a separate company."
+    "note": "FY 2081/82 total income was NPR 1.32B and net profit NPR 759.5M. CDSC also collected NPR 18.19B in capital-gains tax, TDS and windfall-gains tax for the Government; that pass-through tax collection is not CDSC company revenue. Mero Share is a CDSC service, not a separate company. On 23 Dec 2026, CDSC proposed a 100% cash dividend from FY 2082/83 profits and called its 16th AGM for 30 Poush 2083 / 14 Jan 2027 (ShareSansar: https://www.sharesansar.com/newsdetail/cdsc-proposes-100-cash-dividend-calls-agm-to-approve-dividend-proposal-2026-12-23)."
   },
   {
     "name": "Securities Board of Nepal (SEBON)",
@@ -396,7 +396,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Operating",
     "source": "SEBON Annual Report FY 2081/82",
     "sourceUrl": "https://www.sebon.gov.np/uploads/2025/12/31/FDIIz6hvv9Y0gsLIhLOiTwwtCroHO550wLKnde7M.pdf",
-    "note": "Established by the Government of Nepal to regulate securities markets. Government grants and regulatory fees fund its work; company-style profit and ownership percentages do not apply."
+    "note": "Established by the Government of Nepal to regulate securities markets. Government grants and regulatory fees fund its work; company-style profit and ownership percentages do not apply. On 2 Dec 2026, SEBON submitted two draft bills - the Securities Board of Nepal Bill, 2083 and the Securities Market and Financial Instruments Management Bill, 2083 - to Finance Minister Dr. Swarnim Wagle under the Capital Market Strengthening and Revival Action Plan, 2083 (ShareSansar: https://www.sharesansar.com/newsdetail/sebon-submits-two-new-bills-to-modernize-nepals-capital-market-regulatory-framework-2026-12-02)."
   }
 ]
 
@@ -1662,9 +1662,9 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Power",
     "description": "Compact-funded transmission lines and substations intended to strengthen Nepal’s electricity grid and cross-border power trade. NPC reports cumulative financial progress of 18.24% through FY 2082/83; MCA-Nepal's own figure was 20.56% (over रु 23B spent) by September 2026, with the first 18 km of the cross-border line complete.",
-    "updated": "29 Nov 2026",
+    "updated": "8 Dec 2026",
     "spent": "2.77B (NPC report units, FX converted)",
-    "target": "Aug 2028 (Cabinet approved 1-yr extension request to Aug 2029; MCC board review 8 Dec 2026)",
+    "target": "Aug 2029 (1-yr no-cost extension formalised Dec 2026)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/projects/mcc-nepal-compact-electricity-transmission-project-01.webp",
@@ -1686,9 +1686,24 @@ export const projects: Project[] = [
         "source": "New Business Age / Ratopati",
         "sourceUrl": "https://www.newbusinessage.com/news/50843/nepal-seeks-one-year-extension-of-mcc-compact/",
         "note": "Nepal will not increase its $197M contribution and the $747M total compact budget stays unchanged. MCA-Nepal estimated ~14 months of external delays from the 2025 US operations pause, 2023 procurement restart and natural disasters."
+      },
+      {
+        "date": "8 Dec 2026",
+        "field": "Compact deadline formalisation",
+        "from": "Aug 2028 (Cabinet authorized extension request on 29 Nov 2026)",
+        "to": "Extended by one year to August 2029 at no additional cost after MCC Washington countersigned on 7 Dec 2026",
+        "source": "Kathmandu Post / OnlineKhabar",
+        "sourceUrl": "https://kathmandupost.com/national/2026/12/08/nepal-us-formalise-extension-of-mcc-projects-by-a-year",
+        "note": "Finance Minister Dr. Swarnim Wagle signed the amendment on 25 Nov 2026 and MCC headquarters in Washington countersigned on 7 Dec 2026 ahead of the 8 Dec MCC Board meeting chaired by US Secretary of State Marco Rubio (https://english.onlinekhabar.com/mcc-compact-one-year-extension.html). Total $747M budget ($550M US grant, $197M Nepal) remains unchanged."
       }
     ],
     "updates": [
+      {
+        "date": "8 Dec 2026",
+        "title": "Nepal and US formalise one-year no-cost extension to August 2029",
+        "type": "Milestone",
+        "text": "Following Finance Minister Dr. Swarnim Wagle's signature on 25 Nov 2026, MCC headquarters countersigned the amendment on 7 Dec 2026 ahead of the 8 Dec MCC Board meeting, formally extending the completion deadline to August 2029 within the unchanged $747M budget."
+      },
       {
         "date": "29 Nov 2026",
         "title": "Cabinet clears formal request for 1-year no-cost compact extension",
@@ -1831,7 +1846,7 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Water",
     "description": "26.5 km tunnel diverting Melamchi River water to Kathmandu - Phase 1 finally delivering after the 2021 flood washout.",
-    "updated": "10 Oct 2026",
+    "updated": "18 Dec 2026",
     "spent": "31.15B",
     "target": "FY 2086/87 (NPC estimate)",
     "source": "Melamchi Water Supply Development Board / KUKL, reported by The Standard",
@@ -1849,6 +1864,15 @@ export const projects: Project[] = [
         "source": "Melamchi Water Supply Development Board, reported by The Standard",
         "sourceUrl": "https://nepalstandard.com/news/melamchi-water-temporary-intake-permanent-fix-2029",
         "note": "A July 2026 flood again damaged the temporary intake dam and shut the ~170 MLD supply to the valley after five monsoons dominated by the 2021 flood washout. The relocated permanent headworks (about 900 m upstream, mostly underground) is in final design (to be finalized around August 2026) with construction targeted by June 2029. KUKL is reviving a Shivapuri/Bagmati diversion and retendering the stalled Arubari reservoir as backups. The project carries 28 pending court cases and two Singapore arbitrations with the former Italian contractor CMC, with roughly रु 320M in legal costs so far."
+      },
+      {
+        "date": "18 Dec 2026",
+        "field": "Treatment-plant expansion / environmental clearance",
+        "from": "Dry-season temporary intake supply; permanent headworks targeted for June 2029",
+        "to": "Tree-felling clearance and inter-agency coordination initiated for additional treatment-plant structures on project-owned land at Sundarijal",
+        "source": "Office of the Prime Minister and Council of Ministers, reported by OnlineKhabar",
+        "sourceUrl": "https://english.onlinekhabar.com/melamchi-water-treatment-plan.html",
+        "note": "OPMCM spokesperson Hem Raj Aryal announced on 18 Dec 2026 that the government is coordinating with national park authorities and the Ministry of Agriculture, Forests and Environment on tree-felling for additional Sundarijal treatment structures, alongside field inspections and a supplementary environmental assessment in the source area."
       }
     ],
     "checklist": [
@@ -1896,6 +1920,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "18 Dec 2026",
+        "title": "Tree-felling clearance begun for Sundarijal treatment expansion",
+        "type": "Update",
+        "text": "OPMCM spokesperson Hem Raj Aryal announced coordination with national park authorities and the forestry ministry to clear trees for additional water-treatment structures on project-owned land in Sundarijal, alongside field inspections and a supplementary source-area environmental assessment."
+      },
       {
         "date": "15 Feb 2026",
         "title": "Phase 1 marked completed - water flowing",
@@ -2222,7 +2252,7 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Highway",
     "description": "1,126 m Himalayan bypass on Siddhartha Highway - EPC by China State Construction (CSCEC) to end landslide closures at Siddhababa.",
-    "updated": "4 Nov 2026",
+    "updated": "22 Dec 2026",
     "spent": "3B",
     "spentNote": "Approximate amount reported by the Project Office through the January 2025 tunnel breakthrough; newer reports do not publish a cumulative NPR total.",
     "target": "Apr 2027 (contract)",
@@ -2273,6 +2303,23 @@ export const projects: Project[] = [
         "source": "Siddhababa Tunnel Project Office, reported by Kathmandu Post",
         "sourceUrl": "https://kathmandupost.com/province-no-5/2026/09/23/flood-destroys-equipment-pushing-back-siddhababa-tunnel-opening",
         "note": "Main-tunnel excavation, support, lining (1,126 m including the 1,089 m bore and road surfacing) and all three emergency bypass tunnels are complete; only demonstration electromechanical work remains. The 2026 Bhotekoshi floods swept away project equipment in transit via the Kerung border, forcing replacements through Korala and pushing the traffic-opening target from mid-November to mid-December 2026. Progress is 6.73 percentage points behind the 76.30% FY target after two months of near-stall (69.25% → 69.57% since mid-July); the 780 m rock shed, rockfall barrier and slope-protection works follow once traffic opens."
+      },
+      {
+        "date": "22 Dec 2026",
+        "field": "Construction traffic management",
+        "from": "70.26% physical; mid-Jan 2027 opening target (4 Nov 2026)",
+        "to": "One-month nightly highway closure (10 PM–5 AM, 22 Dec 2026–20 Jan 2027) imposed for rock slope cutting and widening",
+        "source": "Siddhababa Tunnel Project Office, reported by Meroauto",
+        "sourceUrl": "https://www.en.meroauto.com/siddhartha-highway-to-face-seven-hour-daily-closure-for-one-month-effective-today/",
+        "note": "Applies to all traffic except emergency vehicles (fire engines, ambulances, hearses and emergency response vehicles). Does not alter the 70.26% cumulative physical progress figure."
+      }
+    ],
+    "updates": [
+      {
+        "date": "22 Dec 2026",
+        "title": "One-month nighttime highway closure begins for slope cutting",
+        "type": "Update",
+        "text": "The project office imposed a seven-hour nightly traffic closure (10:00 PM to 5:00 AM, 22 Dec 2026 to 20 Jan 2027) along the Siddhartha Highway near the tunnel site for rock slope cutting and road widening, with emergency vehicles exempted."
       }
     ],
     "checklist": [
@@ -3820,6 +3867,102 @@ export const projects: Project[] = [
       { "label": "Program approval", "state": "Done", "date": "27 Nov 2026", "note": "ADB approved Subprogram 1 financing." },
       { "label": "Loan agreement", "state": "Done", "date": "17 Dec 2026", "note": "Signed by the Government of Nepal and ADB." },
       { "label": "Reform implementation and service outcomes", "state": "Active", "date": "Through 2030", "note": "Program outcomes concern institutional performance and services." }
+    ]
+  },
+  {
+    "name": "Dudhkoshi Storage Hydropower (670 MW)",
+    "ministry": "Dudhkoshi Hydropower Company Limited (NEA subsidiary) / Investment Board Nepal - PPP promotion",
+    "location": "Dudhkoshi River, Khotang–Okhaldhunga border",
+    "province": "Koshi",
+    "budget": "381.25B (summit estimate)",
+    "budgetNote": "Summit estimate of रु 381.25B (reported as रु 381B in Urja Khabar) under an 80% debt / 20% equity financing structure. Proposed concessional foreign financing includes ADB ($550M), EIB ($500M), AIIB ($200M), World Bank ($200M), OPEC Fund ($100M), Saudi Fund ($100M), Clean Technology Fund ($17.5M) and EU grant ($60M), alongside $272.5M sought from domestic banks and co-investors.",
+    "progress": null,
+    "status": "At risk",
+    "category": "Hydropower",
+    "description": "670 MW reservoir-based hydropower project promoted as Nepal's first large-scale storage project at the Khotang–Okhaldhunga border, featuring a 220 m dam, a 31.5 km reservoir, a 600 MW main underground powerhouse and a 70 MW dam-toe powerhouse. Showcased for PPP co-investment at the Dec 2026 Nepal Infrastructure Summit, drawing three EOIs — an early promotion stage with no construction started.",
+    "updated": "10 Dec 2026",
+    "spent": "Unavailable",
+    "spentNote": "No cumulative expenditure reported; project is at financing and PPP-promotion stage.",
+    "target": "Not reported in summit reporting",
+    "source": "Urja Khabar / Ratopati, Nepal Infrastructure Summit 2026 reporting",
+    "sourceUrl": "https://www.urjakhabar.com/en/news/1012756990",
+    "image": "/images/nepal-infrastructure.webp",
+    "management": {
+      "agency": "Dudhkoshi Hydropower Company Limited (subsidiary of Nepal Electricity Authority)",
+      "note": "Promoted under a PPP co-investment model (80% debt / 20% equity) alongside proposed ADB-led multilateral concessional financing."
+    },
+    "updates": [
+      {
+        "date": "10 Dec 2026",
+        "title": "Three investor groups submit EOIs at Infrastructure Summit",
+        "type": "Update",
+        "text": "ICTC Group, Kishore Jung International Trade and Neuron Energy Network Group submitted expressions of interest for the 670 MW Dudhkoshi Reservoir project (estimated cost रु 381.25B) at the Nepal Infrastructure Summit 2026. EOIs are non-binding and no financial close or construction is reported."
+      }
+    ],
+    "changeLog": [
+      {
+        "date": "10 Dec 2026",
+        "field": "Tracker inclusion / investment promotion",
+        "from": "Not tracked",
+        "to": "Showcased at Nepal Infrastructure Summit 2026 under PPP co-investment; EOIs submitted by Neuron Energy Network Group, ICTC Group and Kishore Jung International Trade",
+        "source": "Ratopati / Urja Khabar",
+        "sourceUrl": "https://english.ratopati.com/story/90325/17-letters-of-intent-for-five-energy-projects-at-the-infrastructure-conference-the-bheri-transmission-line-has-the-most-who-is-interested-in-which",
+        "note": "Proposed financing is 80% debt / 20% equity, with $272.5M sought domestically at the summit alongside proposed multilateral financing (ADB $550M, EIB $500M, AIIB $200M, World Bank $200M, OPEC Fund $100M, Saudi Fund $100M, CTF $17.5M, EU grant $60M). EOI stage only; no physical progress reported."
+      }
+    ],
+    "checklist": [
+      { "label": "PPP promotion / investor EOIs", "state": "Active", "date": "Dec 2026", "note": "Showcased at Nepal Infrastructure Summit 2026; three EOIs submitted." },
+      { "label": "Multilateral & domestic financing", "state": "Unknown", "date": "Not reported", "note": "ADB-led concessional package and $272.5M domestic co-investment proposed; no financial close reported." },
+      { "label": "Construction", "state": "Unknown", "date": "Not reported", "note": "No construction start or physical progress reported." },
+      { "label": "Commissioning & operation", "state": "Unknown", "date": "Not reported", "note": "No commissioning target reported." }
+    ]
+  },
+  {
+    "name": "Karnali HVAC 400kV Transmission Line",
+    "ministry": "Rastriya Prasaran Grid Company Limited (RPGCL) / Ministry of Energy, Water Resources & Irrigation",
+    "location": "Karnali River Basin (Kalikot–Surkhet–Kailali corridor)",
+    "province": "Karnali",
+    "budget": "25B (RPGCL summit estimate)",
+    "budgetNote": "RPGCL estimate of around रु 25B for the PPP transmission package showcased at the Nepal Infrastructure Summit 2026; EOIs are preliminary and non-binding.",
+    "progress": null,
+    "status": "At risk",
+    "category": "Power",
+    "description": "High-capacity 400 kV transmission line corridor promoted by Rastriya Prasaran Grid Company Limited (RPGCL) to evacuate hydropower from the Karnali River Basin. Showcased under a PPP model at the Dec 2026 Nepal Infrastructure Summit, where four companies submitted expressions of interest.",
+    "updated": "10 Dec 2026",
+    "spent": "Unavailable",
+    "spentNote": "No cumulative expenditure reported for the summit PPP package.",
+    "target": "Not reported in summit reporting",
+    "source": "Ratopati / Urja Khabar / RPGCL",
+    "sourceUrl": "https://english.ratopati.com/story/90325/17-letters-of-intent-for-five-energy-projects-at-the-infrastructure-conference-the-bheri-transmission-line-has-the-most-who-is-interested-in-which",
+    "image": "/images/nepal-infrastructure.webp",
+    "management": {
+      "agency": "Rastriya Prasaran Grid Company Limited (RPGCL)",
+      "website": "http://rpgcl.com/index.php/projects/karnali-corridor-400-kv-transmission-line-project",
+      "note": "Showcased as a PPP transmission package at the Dec 2026 Nepal Infrastructure Summit."
+    },
+    "updates": [
+      {
+        "date": "10 Dec 2026",
+        "title": "Four companies submit EOIs at Infrastructure Summit",
+        "type": "Update",
+        "text": "Litmus Industries (strategic investor/developer), BG Group (EPC contractor), Hulas Steel Industries and Kishore Jung International Trade submitted expressions of interest for the ~रु 25B Karnali transmission line package at the Nepal Infrastructure Summit 2026."
+      }
+    ],
+    "changeLog": [
+      {
+        "date": "10 Dec 2026",
+        "field": "Tracker inclusion / investment promotion",
+        "from": "Not tracked",
+        "to": "Showcased at Nepal Infrastructure Summit 2026 (~रु 25B RPGCL estimate); four EOIs submitted",
+        "source": "Urja Khabar / Ratopati",
+        "sourceUrl": "https://www.urjakhabar.com/en/news/1012756990",
+        "note": "EOI stage only; no financial close or construction percentage reported for this summit package."
+      }
+    ],
+    "checklist": [
+      { "label": "PPP promotion / investor EOIs", "state": "Active", "date": "Dec 2026", "note": "Four EOIs submitted at the Nepal Infrastructure Summit 2026." },
+      { "label": "Project agreement & financing", "state": "Unknown", "date": "Not reported", "note": "No PPP agreement or financial close reported." },
+      { "label": "Construction & commissioning", "state": "Unknown", "date": "Not reported", "note": "No construction percentage or completion target reported in summit disclosures." }
     ]
   }
 ]

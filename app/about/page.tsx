@@ -41,7 +41,7 @@ const cadence = [
   ['Currency', 'Nepal Rastra Bank official fixing', 'Hourly', true],
   ['NEPSE market', 'NEPSE prices and indices via YONepse', 'About every 5 minutes', true],
   ['Disasters and alerts', 'BIPAD portal, Ministry of Home Affairs', 'Hourly', true],
-  ['Weather, rainfall and rivers', 'DHM and Open-Meteo feeds', 'Hourly', true],
+  ['Weather, rainfall and rivers', 'DHM and Open-Meteo feeds', 'Hourly cache; DHM publishes twice daily', true],
   ['Earthquakes', 'USGS earthquake catalogue', 'Hourly', true],
   ['Macro indicators', 'World Bank Open Data, 36 Nepal series', 'Daily', false],
   ['Forecasts', 'IMF World Economic Outlook', 'Daily', false],
@@ -57,7 +57,7 @@ const faqs = [
   },
   {
     q: 'Where does the data actually come from?',
-    a: 'From public endpoints and published documents: Nepal Rastra Bank, NEPSE, BIPAD, DHM, USGS, the World Bank, the IMF, Open Data Nepal and OCDS, among others. Some place, census, company and project records are curated snapshots. The source registry lists the publishers and endpoints.',
+    a: 'From public endpoints and published documents: Nepal Rastra Bank, NEPSE, BIPAD, DHM, USGS, the World Bank, the IMF, Open Data Nepal and OCDS, among others. Some feeds update live or on demand; company, project and administrative records also include curated snapshots. The source registry lists the publishers and endpoints.',
   },
   {
     q: 'How current is what I am looking at?',
@@ -101,7 +101,7 @@ const areas = [
   ['/places', 'Places in Nepal', 'Province, district and local unit profiles'],
   ['/environment', 'Environment', 'Weather, air quality, rivers and earthquakes'],
   ['/datasets', 'Open datasets', 'Searchable datasets from public data portals'],
-  ['/map', 'National map', 'Explore places, infrastructure and live conditions'],
+  ['/map', 'National map', 'Flat and 3D maps with boundaries, census and live-condition layers'],
   ['/news', 'News and bills', 'Recent government updates and parliamentary activity'],
 ]
 
@@ -273,8 +273,8 @@ export default function AboutPage() {
       </section>
 
       <div className="about-open-source">
-        <div><strong>Built in the open.</strong><span>Drishti is an open-source project. Explore the code, report an issue or help improve the public record.</span></div>
-        <a href="https://github.com/Shubhamnpk/drishti" target="_blank" rel="noreferrer" className="outline-button">View project on GitHub <ExternalLink size={14} /></a>
+        <div><strong>Want to support Drishti?</strong><span>Sharing this site with friends, colleagues and communities is a meaningful contribution. If you would like to help build it, explore the code or report an issue on GitHub.</span></div>
+        <a href="https://github.com/Shubhamnpk/drishti" target="_blank" rel="noreferrer" className="outline-button">Contribute on GitHub <ExternalLink size={14} /></a>
       </div>
     </main>
   )

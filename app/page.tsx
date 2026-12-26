@@ -226,9 +226,9 @@ export default function HomePage() {
       {/* ── Discover Nepal ── */}
       <section className="home-hero">
         <div className="home-hero-copy">
-          <p className="home-hero-kicker"><span /> Drishti Nepal · Open Public Data</p>
-          <h1>Nepal public data, bills, markets and maps in one place.</h1>
-          <p className="home-hero-lede">Track NEPSE stocks, federal parliament bills, Census 2021 district profiles, government agencies, public projects and live environment feeds.</p>
+          <p className="home-hero-kicker">Public data, made clear</p>
+          <h1>Understand Nepal through public data.</h1>
+          <p className="home-hero-lede">Explore the places, public decisions, projects, markets, and environmental signals shaping the country.</p>
           <form className="home-hero-search" action="/search" role="search">
             <Search size={19} aria-hidden="true" />
             <input type="search" name="q" aria-label="Search Drishti" placeholder="Search places, agencies, projects, companies…" />
@@ -242,8 +242,6 @@ export default function HomePage() {
             <Link href="/economy"><Globe2 size={15} /> Economy</Link>
           </nav>
           <div className="home-hero-meta">
-            <span className="live-dot" /> Public records and live indicators
-            <span className="home-hero-meta-divider" />
             <Link href="/calendar" className="hero-date-link" aria-label="Open Nepali calendar">
               <CalendarDays size={13} aria-hidden="true" />
               <strong>{nepaliToday.y} {BS_MONTHS_EN[nepaliToday.m]} {nepaliToday.d} BS</strong>
