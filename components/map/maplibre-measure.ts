@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 import type { GeoJSONSource, Map as LibreMap, MapMouseEvent } from 'maplibre-gl'
+import { traceMeasurePath, type MeasurePoint as Point } from '@/lib/measure-geometry'
 
-type Point = { lat: number; lng: number }
 const sourceId = 'atlas-measure'
 const fillId = 'atlas-measure-fill'
 const lineId = 'atlas-measure-line'
@@ -12,20 +12,12 @@ const labelsId = 'atlas-measure-labels'
 const areaLabelId = 'atlas-measure-area-label'
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
-/** Metres within which a hover or click snaps to the first vertex (12 screen px).
- *  Pass the same zoom the map reports elsewhere (2D uses zoom + 1). */
-export function closeSnapMeters(lat: number, displayZoom: number): number {
-  const mpp = 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, displayZoom)
-  return Math.max(15, mpp * 12)
-}
-
-function haversineM(a: Point, b: Point): number {
-  const R = 6371000
-  const dLat = (b.lat - a.lat) * Math.PI / 180
-  const dLng = (b.lng - a.lng) * Math.PI / 180
-  const s = Math.sin(dLat / 2) ** 2
-    + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(s))
+export function snapsToMeasureStart(map: LibreMap, points: Point[], cursor: Point, radius = 10): boolean {
+  if (points.length < 3) return false
+  const first = map.project(points[0])
+  // Tighten the target around small plots so nearby vertices stay editable.
+  for (let i = 1; i < points.length; i++) radius = Math.min(radius, first.dist(map.project(points[i])) / 2)
+  return first.dist(map.project(cursor)) <= radius
 }
 
 function polygonCentroid(pts: Point[]): Point {
@@ -83,30 +75,49 @@ export function useMapLibreMeasure(
           'circle-stroke-color': ['case', ['==', ['get', 'first'], true], '#dc2626', '#ffffff'],
         },
       })
-      map.addLayer({ id: labelsId, source: sourceId, type: 'symbol', filter: ['==', ['get', 'role'], 'label'], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, -0.8], 'text-allow-overlap': true }, paint: { 'text-color': '#991b1b', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } })
-      map.addLayer({ id: areaLabelId, source: sourceId, type: 'symbol', filter: ['==', ['get', 'role'], 'area'], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': '#991b1b', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } })
+      map.addLayer({ id: labelsId, source: sourceId, type: 'symbol', filter: ['==', ['get', 'role'], 'label'], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, -0.8], 'text-padding': 4 }, paint: { 'text-color': '#991b1b', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } })
+      map.addLayer({ id: areaLabelId, source: sourceId, type: 'symbol', filter: ['==', ['get', 'role'], 'area'], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-padding': 6 }, paint: { 'text-color': '#991b1b', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } })
       render.current(lastCursor.current)
     }
     render.current = cursor => {
       const { points: vertices, closed: isClosed, finished: done, areaLabel: aLabel } = state.current
       const fixed = vertices.map(({ lng, lat }) => [lng, lat] as [number, number])
-      const canClose = !done && !isClosed && fixed.length >= 3 && !!cursor
-      const snap = canClose && haversineM(vertices[0], cursor) < closeSnapMeters(cursor.lat, map.getZoom() + 1)
-      const closedShape = (isClosed || snap) && fixed.length >= 3
-      const path: [number, number][] = closedShape
-        ? [...fixed, fixed[0]]
-        : (!done && cursor && fixed.length ? [...fixed, [cursor.lng, cursor.lat]] : fixed)
-      const features: GeoJSON.Feature[] = fixed.map((coordinates, i) => ({
-        type: 'Feature', geometry: { type: 'Point', coordinates }, properties: { role: 'vertex', first: i === 0 },
-      }))
-      if (path.length > 1) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: path }, properties: {} })
-      if (closedShape) features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...fixed, fixed[0]]] }, properties: {} })
-      for (let i = 1; i < path.length; i++) {
-        const [ax, ay] = path[i - 1]
-        const [bx, by] = path[i]
-        features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [(ax + bx) / 2, (ay + by) / 2] }, properties: { role: 'label', label: state.current.segmentLabel({ lat: ay, lng: ax }, { lat: by, lng: bx }) } })
+      const closedShape = (isClosed || !!aLabel) && fixed.length >= 3
+      const pathVertices = !closedShape && !done && cursor && fixed.length ? [...vertices, cursor] : vertices
+      const path = traceMeasurePath(pathVertices, closedShape).map(({ lng, lat }) => [lng, lat])
+      const labelVertices = closedShape ? [...vertices, vertices[0]] : pathVertices
+      const screen = vertices.map(point => map.project(point))
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
+      for (const { x, y } of screen) {
+        left = Math.min(left, x)
+        top = Math.min(top, y)
+        right = Math.max(right, x)
+        bottom = Math.max(bottom, y)
       }
-      if (closedShape && aLabel) {
+      const width = right - left
+      const height = bottom - top
+      const compact = screen.length === 0 || Math.hypot(width, height) < 36
+      const features: GeoJSON.Feature[] = []
+      const shownVertices: typeof screen = []
+      // Keep a single start handle while drawing. A finished tiny shape only needs its outline.
+      if (!compact || (!isClosed && !done)) {
+        fixed.forEach((coordinates, i) => {
+          const point = screen[i]
+          if ((compact && i > 0) || shownVertices.some(other => point.dist(other) < 18)) return
+          shownVertices.push(point)
+          features.push({ type: 'Feature', geometry: { type: 'Point', coordinates }, properties: { role: 'vertex', first: i === 0 } })
+        })
+      }
+      if (path.length > 1) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: path }, properties: {} })
+      if (closedShape) features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [path] }, properties: {} })
+      for (let i = 1; i < labelVertices.length; i++) {
+        const a = labelVertices[i - 1], b = labelVertices[i]
+        const start = screen[i - 1]
+        const end = screen[i] ?? (closedShape ? screen[0] : map.project(b))
+        if (start.dist(end) < 60) continue
+        features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [(a.lng + b.lng) / 2, (a.lat + b.lat) / 2] }, properties: { role: 'label', label: state.current.segmentLabel(a, b) } })
+      }
+      if (closedShape && aLabel && width >= Math.max(56, aLabel.length * 6 + 12) && height >= 38) {
         const center = polygonCentroid(vertices)
         features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [center.lng, center.lat] }, properties: { role: 'area', label: aLabel } })
       }
@@ -117,18 +128,28 @@ export function useMapLibreMeasure(
     map.doubleClickZoom.disable()
     map.getContainer().classList.add('atlas-measuring')
     let raf = 0
+    const scheduleRender = () => {
+      if (!raf) raf = requestAnimationFrame(() => {
+        raf = 0
+        state.current.onCursor(lastCursor.current ?? null)
+        render.current(lastCursor.current)
+      })
+    }
     const move = ({ lngLat }: MapMouseEvent) => {
       lastCursor.current = lngLat
-      if (!raf) raf = requestAnimationFrame(() => { raf = 0; state.current.onCursor(lastCursor.current ?? null); render.current(lastCursor.current) })
+      scheduleRender()
     }
     const leave = () => {
       lastCursor.current = undefined
-      if (!raf) raf = requestAnimationFrame(() => { raf = 0; state.current.onCursor(null); render.current(undefined) })
+      scheduleRender()
     }
-    const click = ({ lngLat }: MapMouseEvent) => state.current.onPoint(lngLat)
+    const click = ({ lngLat, originalEvent }: MapMouseEvent) => {
+      if (originalEvent.detail < 2) state.current.onPoint(lngLat)
+    }
     const finish = () => state.current.onFinish()
     map.on('mousemove', move)
     map.on('mouseout', leave)
+    map.on('zoom', scheduleRender)
     map.on('click', click)
     map.on('dblclick', finish)
     return () => {
@@ -138,6 +159,7 @@ export function useMapLibreMeasure(
       map.off('style.load', install)
       map.off('mousemove', move)
       map.off('mouseout', leave)
+      map.off('zoom', scheduleRender)
       map.off('click', click)
       map.off('dblclick', finish)
       map.doubleClickZoom.enable()

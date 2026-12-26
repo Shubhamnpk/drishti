@@ -353,24 +353,9 @@ type RawLocalFeat = {
 }
 
 const MUNI_TYPES = new Set(['Nagarpalika', 'Gaunpalika', 'Mahanagarpalika', 'Upamahanagarpalika'])
-// Everything in the local-boundary shards that is NOT a palika is a protected
-// area. The shards carry: National Park, Wildlife Reserve, Watershed and
-// Wildlife Reserve, Hunting Reserve, Development Area.
-const PROTECTED_TYPES = new Set([
-  'National Park',
-  'Wildlife Reserve',
-  'Wildlife Sanctuary',
-  'Watershed and Wildlife Reserve',
-  'Hunting Reserve',
-  'Conservation Area',
-  'Buffer Zone',
-  'Development Area',
-])
-
 let localRawCache: Map<string, Promise<RawLocalFeat[]>> | null = null
 
-/** Raw local-level features of ONE province shard, shared by the palika +
- *  protected-area fetchers so the file downloads once. */
+/** Raw local-level features of one province shard, cached across views. */
 function fetchProvinceLocalRaw(slug: string): Promise<RawLocalFeat[]> {
   if (!localRawCache) localRawCache = new Map()
   const hit = localRawCache.get(slug)
@@ -408,15 +393,6 @@ export function fetchLocalMunicipalities(province: string): Promise<LocalMunicip
   const slug = MUNI_PROVINCE_SLUG[province]
   if (!slug) return Promise.resolve([])
   return fetchProvinceLocalRaw(slug).then(feats => feats.filter(f => MUNI_TYPES.has(String(f.properties?.Type_GN ?? ''))).map(toLocalArea))
-}
-
-/** National parks, wildlife reserves and conservation areas (same shard —
- *  no extra download). Same LocalMunicipality shape; `type` carries the
- *  protected-area class. */
-export function fetchLocalProtected(province: string): Promise<LocalMunicipality[]> {
-  const slug = MUNI_PROVINCE_SLUG[province]
-  if (!slug) return Promise.resolve([])
-  return fetchProvinceLocalRaw(slug).then(feats => feats.filter(f => PROTECTED_TYPES.has(String(f.properties?.Type_GN ?? ''))).map(toLocalArea))
 }
 
 /** Municipalities of one district (either side's spelling resolves via the

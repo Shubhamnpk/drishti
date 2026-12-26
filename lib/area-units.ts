@@ -40,7 +40,10 @@ const BIGHA_CHAIN = [
 ]
 
 function fmtScalar(value: number, decimals: number): string {
-  return value.toLocaleString('en-US', { maximumFractionDigits: decimals, minimumFractionDigits: 0 })
+  const precision = value > 0 && value < 10 ** -decimals
+    ? Math.min(12, Math.max(decimals, 1 - Math.floor(Math.log10(value))))
+    : decimals
+  return value.toLocaleString('en-US', { maximumFractionDigits: precision })
 }
 
 /** Traditional chain breakdown, e.g. "1 Ropani 4 Aana 2 Paisa" or "2 Bigha 6 Kattha 3 Dhur". */
@@ -65,9 +68,12 @@ function formatChain(m2: number, units: { name: string; m2: number }[]): string 
     }
   }
   const first = counts.findIndex(count => count > 0)
-  if (first === -1) return `0 ${units[0].name}`
+  if (first === -1) {
+    const smallest = units[units.length - 1]
+    return `${fmtScalar(m2 / smallest.m2, 2)} ${smallest.name}`
+  }
   const parts: string[] = []
-  for (let i = first; i < counts.length && parts.length < 3; i++) {
+  for (let i = first; i < counts.length; i++) {
     if (counts[i] > 0) parts.push(`${counts[i].toLocaleString('en-US')} ${units[i].name}`)
   }
   return parts.join(' ')

@@ -1,6 +1,6 @@
 'use client'
 
-import { Layers as LayersIcon, Clock3, Ruler } from 'lucide-react'
+import { Layers as LayersIcon, Clock3, Ruler, FolderOpen } from 'lucide-react'
 import { HYDRO_KIND_COLOR, HYDRO_KIND_LABEL, type HydroKind } from '@/lib/hydro'
 
 export type Layers = {
@@ -48,6 +48,7 @@ type Props = {
   onToggleHistory: () => void
   measureMode: string
   onMeasureToggle: () => void
+  onOpenSavedAreas: () => void
 }
 
 export function MapLayerBar({
@@ -66,6 +67,7 @@ export function MapLayerBar({
   onToggleHistory,
   measureMode,
   onMeasureToggle,
+  onOpenSavedAreas,
 }: Props) {
   return (
     <div className="atlas-layer-bar-wrap">
@@ -80,6 +82,9 @@ export function MapLayerBar({
         </button>
         <button type="button" onClick={onMeasureToggle} className={`atlas-toolbtn${measureMode !== 'off' ? ' is-measure-on' : ''}`} aria-pressed={measureMode !== 'off'} title={measureMode === 'off' ? 'Measure distance or area' : 'Stop measuring'} aria-label="Measure">
           <Ruler size={16} />
+        </button>
+        <button type="button" onClick={onOpenSavedAreas} className="atlas-toolbtn" aria-label="Saved areas" title="View and organize saved areas">
+          <FolderOpen size={16} />
         </button>
       </div>
       {isLayersOpen && (

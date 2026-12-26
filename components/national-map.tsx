@@ -7,18 +7,21 @@ import {
   Waves, CalendarDays, MapPin, ArrowLeft, Zap, Building2, Activity, History,
   AlertTriangle, CloudRain, SunMedium, Navigation, Landmark, TreePine,
   Plus, Minus, RotateCcw, SlidersHorizontal, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, X, Sun, Moon,
-  Maximize, Minimize, Expand, Search, Check, Eraser, Clock3, Undo2, Layers as LayersIcon, Ruler, Copy, Mountain,
+  Maximize, Minimize, Expand, Search, Check, Eraser, Clock3, Undo2, Layers as LayersIcon, Ruler, Copy, Mountain, Download, Save, Trash2, FolderOpen,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import { closeSnapMeters, useMapLibreMeasure } from '@/components/map/maplibre-measure'
+import { snapsToMeasureStart, useMapLibreMeasure } from '@/components/map/maplibre-measure'
+import { downloadMeasureArea, downloadMeasureAreas, readSavedMeasureAreas, writeSavedMeasureAreas, type SavedMeasureArea } from '@/components/map/saved-measures'
 import { AREA_UNITS, formatAreaIn, imperialAreaLine, metricAreaLine, type AreaUnitKey } from '@/lib/area-units'
 import { sampleElevationPath, type ElevationProfile } from '@/lib/elevation'
+import { isSimpleMeasureRing, measureDistanceM, measurePath, type MeasurePoint as Pt } from '@/lib/measure-geometry'
 import { projects, projectProgressLabel, slugify } from '@/lib/data'
 import { projectSite } from '@/lib/project-coords'
 import { forecastDayLabel, isNptDay, isDayBySun, shortClock } from '@/lib/time'
 import { formatNpr, formatNprText, formatNum } from '@/lib/currency'
 import { matchDistricts } from '@/lib/geo'
-import { fetchBipadDistricts, fetchDistrictPolygons, fetchLocalDistricts, districtsFromPolygons, provinceBbox, normName, fetchLocalMunicipalities, canonDistrictKey, fetchLocalProtected, fetchProvinceShapes, shiftCollection, type BipadDistrict, type LocalDistrict, type LocalMunicipality } from '@/lib/district-geo'
+import { fetchBipadDistricts, fetchDistrictPolygons, fetchLocalDistricts, districtsFromPolygons, provinceBbox, normName, fetchLocalMunicipalities, canonDistrictKey, fetchProvinceShapes, shiftCollection, type BipadDistrict, type LocalDistrict, type LocalMunicipality } from '@/lib/district-geo'
+import { fetchProtectedAreas, type ProtectedArea } from '@/lib/protected-areas'
 import { fetchHydroProjects, hydroKind, HYDRO_KIND_COLOR, HYDRO_KIND_LABEL, type HydroProject, type HydroKind } from '@/lib/hydro'
 import { fetchNepalQuakes, fetchCurrentWeather, fetchCurrentPm25, fetchHourlyTemps, fetchPm25Grid, NEPAL_PM25_GRID, type NepalQuake, type CurrentWeather } from '@/lib/meteo'
 import { timeAgoLong } from '@/lib/time'
@@ -874,24 +877,6 @@ function palikaRow(c: { byName: Record<string, PalikaCensus>; rows: PalikaCensus
   return best
 }
 
-type Pt = { lat: number; lng: number }
-
-/** Great-circle distance between two points, metres (haversine). */
-function haversineM(a: Pt, b: Pt): number {
-  const R = 6371000
-  const dLat = (b.lat - a.lat) * Math.PI / 180
-  const dLng = (b.lng - a.lng) * Math.PI / 180
-  const s = Math.sin(dLat / 2) ** 2
-    + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(s))
-}
-
-function pathDistanceM(pts: Pt[]): number {
-  let total = 0
-  for (let i = 1; i < pts.length; i++) total += haversineM(pts[i - 1], pts[i])
-  return total
-}
-
 /** Published highway lengths and descriptions live in the Wikipedia lead
  *  ("a 174-kilometre-long highway connecting ..."); the DoR log's chainage is
  *  too erratic to total a length from. One summary fetch fills both. */
@@ -928,20 +913,8 @@ async function fetchHighwayWiki(name: string): Promise<HwWiki | null> {
   return found
 }
 
-/** Geodesic polygon area, m² (Chamberlain & Duquette spherical excess). */
-function polygonAreaM2(pts: Pt[]): number {
-  if (pts.length < 3) return 0
-  const R = 6371008.8
-  let total = 0
-  for (let i = 0; i < pts.length; i++) {
-    const p1 = pts[i]
-    const p2 = pts[(i + 1) % pts.length]
-    total += (p2.lng - p1.lng) * Math.PI / 180 * (2 + Math.sin(p1.lat * Math.PI / 180) + Math.sin(p2.lat * Math.PI / 180))
-  }
-  return Math.abs(total * R * R / 2)
-}
-
 function fmtDistance(m: number): string {
+  if (m < 10) return `${Number(m.toFixed(2))} m`
   if (m < 1000) return `${Math.round(m)} m`
   return m < 10000 ? `${(m / 1000).toFixed(2)} km` : `${(m / 1000).toFixed(1)} km`
 }
@@ -1152,7 +1125,7 @@ export function NationalMap() {
   // sharded per district) plus NSO Census ward populations when published.
   const [wardSel, setWardSel] = useState<number | null>(null)
   const [wardRaw, setWardRaw] = useState<any[] | null>(null)
-  const [wardPop, setWardPop] = useState<Record<number, number> | null>(null)
+  const [wardPop, setWardPop] = useState<Record<number, number> | null | undefined>(null)
   const [riverStations, setRiverStations] = useState<BipadStation[]>([])
   const [quakes, setQuakes] = useState<NepalQuake[]>([])
   const [stations, setStations] = useState<DhmStation[]>([])
@@ -1179,8 +1152,7 @@ export function NationalMap() {
   const liveRef = useRef(false)
   const [munis, setMunis] = useState<LocalMunicipality[]>([])
   const [viewportMunis, setViewportMunis] = useState<LocalMunicipality[]>([])
-  const [parks, setParks] = useState<LocalMunicipality[]>([])
-  const [allParks, setAllParks] = useState<LocalMunicipality[]>([])
+  const [displayParks, setDisplayParks] = useState<ProtectedArea[]>([])
   const [munisLoading, setMunisLoading] = useState(false)
   const [mapMode, setMapMode] = useState<'2d' | '3d'>(initialMapView?.mapMode === '3d' ? '3d' : '2d')
   // Weather and roads stay off on open; their data is prefetched like the rest.
@@ -1231,7 +1203,7 @@ export function NationalMap() {
       setLayers(highwaySel ? { ...previousLayers, roads: true } : previousLayers)
     }
   }, [mapMode, highwaySel?.ref, highwaySel?.name, layers])
-  const [parkSel, setParkSel] = useState<LocalMunicipality | null>(null)
+  const [parkSel, setParkSel] = useState<ProtectedArea | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchFocused, setSearchFocused] = useState(false)
   const searchRef = useRef<HTMLInputElement | null>(null)
@@ -1253,15 +1225,96 @@ export function NationalMap() {
   const [measureMode, setMeasureMode] = useState<'off' | 'open' | 'closed'>('off')
   const [measurePoints, setMeasurePoints] = useState<Pt[]>([])
   const [measureCursor, setMeasureCursor] = useState<Pt | null>(null)
-  // True once the current measurement is finished (Done, double-click, or loop
-  // closed): the rubber band stops growing.
+  // A finished line or closed area has no cursor preview.
   const [measureDone, setMeasureDone] = useState(false)
   const [areaUnit, setAreaUnit] = useState<AreaUnitKey>('m2')
-  const [elevation, setElevation] = useState<ElevationProfile | null>(null)
-  const [elevationLoading, setElevationLoading] = useState(false)
+  const [elevationResult, setElevationResult] = useState<{ points: Pt[]; closed: boolean; profile: ElevationProfile } | null>(null)
   const [measureCopied, setMeasureCopied] = useState(false)
-  const elevSeq = useRef(0)
+  const [savedMeasureAreas, setSavedMeasureAreas] = useState<SavedMeasureArea[]>([])
+  const [savedAreaLibraryOpen, setSavedAreaLibraryOpen] = useState(false)
+  const [saveAreaDialogOpen, setSaveAreaDialogOpen] = useState(false)
+  const [exportMenuOpen, setExportMenuOpen] = useState(false)
+  const exportMenuRef = useRef<HTMLDivElement>(null)
+  const exportTriggerRef = useRef<HTMLButtonElement>(null)
+  const [exportBusy, setExportBusy] = useState(false)
+  const [exportError, setExportError] = useState<{ points: Pt[]; message: string } | null>(null)
+  const [measureError, setMeasureError] = useState('')
+  const pendingMeasureBounds = useRef<[[number, number], [number, number]] | null>(null)
+  const [savedAreaSearch, setSavedAreaSearch] = useState('')
+  const [savedAreaSort, setSavedAreaSort] = useState<'recent' | 'name' | 'largest'>('recent')
+  const [editingSavedAreaId, setEditingSavedAreaId] = useState<string | null>(null)
+  const [editingSavedAreaName, setEditingSavedAreaName] = useState('')
+  const [confirmDeleteAreaId, setConfirmDeleteAreaId] = useState<string | null>(null)
+  const [collectionError, setCollectionError] = useState('')
+  const savedAreaSearchRef = useRef<HTMLInputElement>(null)
+  const areaActionRef = useRef<HTMLButtonElement>(null)
+  const [selectedSavedAreaId, setSelectedSavedAreaId] = useState<string | null>(null)
+  const [measureAreaName, setMeasureAreaName] = useState('')
+  const [measureSaveError, setMeasureSaveError] = useState(false)
   const copyTimer = useRef(0)
+  const selectedSavedArea = savedMeasureAreas.find(area => area.id === selectedSavedAreaId)
+  const stopMeasure = useCallback(() => {
+    pendingMeasureBounds.current = null
+    setSelectedSavedAreaId(null)
+    setConfirmDeleteAreaId(null)
+    setCollectionError('')
+    setExportMenuOpen(false)
+    setMeasureError('')
+    setMeasureMode('off')
+    setMeasurePoints([])
+    setMeasureCursor(null)
+    setMeasureDone(false)
+    setElevationResult(null)
+  }, [])
+  const undoMeasurePoint = useCallback(() => {
+    if (!measurePoints.length) return
+    setSelectedSavedAreaId(null)
+    setConfirmDeleteAreaId(null)
+    setCollectionError('')
+    setExportMenuOpen(false)
+    setMeasureError('')
+    if (measureMode === 'closed') setMeasureMode('open')
+    else setMeasurePoints(prev => prev.slice(0, -1))
+    setMeasureDone(false)
+  }, [measureMode, measurePoints.length])
+  const finishMeasure = useCallback(() => {
+    if (measureMode === 'open' && measurePoints.length >= 2) {
+      setMeasureDone(true)
+      setMeasureError('')
+    }
+  }, [measureMode, measurePoints.length])
+
+  useEffect(() => {
+    if (!exportMenuOpen) return
+    const dismiss = (event: PointerEvent) => {
+      if (!exportMenuRef.current?.contains(event.target as Node)) setExportMenuOpen(false)
+    }
+    window.addEventListener('pointerdown', dismiss)
+    return () => window.removeEventListener('pointerdown', dismiss)
+  }, [exportMenuOpen])
+  const visibleSavedAreas = useMemo(() => {
+    const query = savedAreaSearch.trim().toLocaleLowerCase()
+    return savedMeasureAreas
+      .filter(area => !query || area.name.toLocaleLowerCase().includes(query))
+      .sort((a, b) => savedAreaSort === 'name'
+        ? a.name.localeCompare(b.name)
+        : savedAreaSort === 'largest'
+          ? b.areaM2 - a.areaM2
+          : b.createdAt.localeCompare(a.createdAt))
+  }, [savedMeasureAreas, savedAreaSearch, savedAreaSort])
+
+  useEffect(() => {
+    setSavedMeasureAreas(readSavedMeasureAreas())
+  }, [])
+
+  useEffect(() => {
+    if (!savedAreaLibraryOpen && !saveAreaDialogOpen) return
+    const oldOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = oldOverflow
+    }
+  }, [savedAreaLibraryOpen, saveAreaDialogOpen])
 
   // Nominatim (OpenStreetMap) place search for Nepal, debounced. This is the
   // public instance: keep it polite (800 ms debounce, ≥3 chars, small limit).
@@ -1548,20 +1601,32 @@ export function NationalMap() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      // Ctrl/Cmd+Z pops the last measure point (never while typing in a field).
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && measureMode !== 'off') {
-        const t = e.target as HTMLElement | null
-        if (t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA') return
+      const target = e.target instanceof HTMLElement ? e.target : null
+      const editing = target?.closest('input, textarea, [contenteditable]')
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && mapMode === '2d' && measureMode !== 'off') {
+        if (editing || !measurePoints.length || saveAreaDialogOpen || savedAreaLibraryOpen) return
         e.preventDefault()
-        setMeasureMode(mode => (mode === 'closed' ? 'open' : mode))
-        setMeasurePoints(prev => prev.slice(0, -1))
-        setMeasureDone(false)
+        undoMeasurePoint()
+        return
+      }
+      if (e.key === 'Enter' && mapMode === '2d' && measureMode === 'open' && measurePoints.length >= 2
+        && !saveAreaDialogOpen && !savedAreaLibraryOpen && !editing && !target?.closest('button, a, select, [role="button"]')) {
+        e.preventDefault()
+        finishMeasure()
         return
       }
       if (e.key === 'Escape') {
-        if (sitePhoto) setSitePhoto(null)
+        if (saveAreaDialogOpen) setSaveAreaDialogOpen(false)
+        else if (confirmDeleteAreaId) {
+          setConfirmDeleteAreaId(null)
+          setCollectionError('')
+          if (!savedAreaLibraryOpen) areaActionRef.current?.focus()
+        }
+        else if (savedAreaLibraryOpen) setSavedAreaLibraryOpen(false)
+        else if (exportMenuOpen) { setExportMenuOpen(false); exportTriggerRef.current?.focus() }
+        else if (sitePhoto) setSitePhoto(null)
         else if (searchFocused) { setSearchQuery(''); searchRef.current?.blur(); setSearchFocused(false) }
-        else if (measureMode !== 'off') { setMeasureMode('off'); setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false) }
+        else if (mapMode === '2d' && measureMode !== 'off') stopMeasure()
         else if (historyOpen) { setHistoryOpen(false); setHistoryYear(null); historyTouchedRef.current = false }
         else if (placePin) setPlacePin(null)
         else if (isRegionMenuOpen) setIsRegionMenuOpen(false)
@@ -1586,7 +1651,7 @@ export function NationalMap() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [searchFocused, measureMode, historyOpen, placePin, isRegionMenuOpen, isInspectorOpen, isLegendOpen, isLayersOpen, yearMenuOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, roadsOverview, sitePhoto, incidentSel, quakeSel, parkSel, muniSel, district, province])
+  }, [searchFocused, mapMode, measureMode, measurePoints.length, undoMeasurePoint, finishMeasure, stopMeasure, exportMenuOpen, saveAreaDialogOpen, savedAreaLibraryOpen, confirmDeleteAreaId, historyOpen, placePin, isRegionMenuOpen, isInspectorOpen, isLegendOpen, isLayersOpen, yearMenuOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, roadsOverview, sitePhoto, incidentSel, quakeSel, parkSel, muniSel, district, province])
 
   /** The pin only knows the slim list row; the card joins the full record, the
    *  linked loss row (casualties/damage) and the ward → palika → district names. */
@@ -1680,15 +1745,13 @@ export function NationalMap() {
         setHazards(Object.fromEntries((await fetchBipadHazards()).results.map(x => [Number(x.id), x])))
       })
     }
-    if (layers.parks) startFeed('parks', async () => {
-      // Protected areas for ALL provinces, so parks show nation-wide once on.
-      const provincesAll = ['Koshi', 'Madhesh', 'Bagmati', 'Gandaki', 'Lumbini', 'Karnali', 'Sudurpashchim']
-      const results = await Promise.all(provincesAll.map(p => fetchLocalProtected(p)))
-      // A protected area can be listed under every province it touches
-      // (Koshi Tappu sits in Koshi + Madhesh) - keep one row per name.
-      setAllParks([...new Map(results.flat().map(m => [m.name, m])).values()])
-    })
-  }, [layers.hydro, layers.rain, layers.rivers, layers.roads, layers.quakes, layers.quakesPast, layers.weather, layers.incidents, layers.parks, isInspectorOpen])
+  }, [layers.hydro, layers.rain, layers.rivers, layers.roads, layers.quakes, layers.quakesPast, layers.weather, layers.incidents, isInspectorOpen])
+
+  useEffect(() => {
+    if (layers.parks || searchFocused || district) {
+      startFeed('parks', async () => setDisplayParks(await fetchProtectedAreas()))
+    }
+  }, [layers.parks, searchFocused, district])
 
   // The regional PM2.5 model grid is optional; avoid its large multi-coordinate
   // request until the user turns that layer on. Keep a single in-flight request
@@ -1734,27 +1797,24 @@ export function NationalMap() {
     return () => { cancelled = true }
   }, [province])
 
-  // Municipalities + protected areas of the OPENED PROVINCE (~140 features,
+  // Municipalities of the OPENED PROVINCE (~140 features,
   // cached per province). Loaded once per province, not per district, so
   // switching districts is a pure style change with nothing to refetch.
   useEffect(() => {
     if (!province) {
       setMunis(current => current.length ? [] : current)
-      setParks(current => current.length ? [] : current)
       setMunisLoading(false)
       return
     }
     let cancelled = false
     setMunis(current => current.length ? [] : current)
-    setParks(current => current.length ? [] : current)
     setMunisLoading(true)
-    Promise.all([fetchLocalMunicipalities(province), fetchLocalProtected(province)])
-      .then(([allMunis, allParks]) => {
+    fetchLocalMunicipalities(province)
+      .then(allMunis => {
         if (cancelled) return
         setMunis(allMunis)
-        setParks(allParks)
       })
-      .catch(() => { if (!cancelled) { setMunis([]); setParks([]) } })
+      .catch(() => { if (!cancelled) setMunis([]) })
       .finally(() => { if (!cancelled) setMunisLoading(false) })
     return () => { cancelled = true }
   }, [province])
@@ -1776,14 +1836,9 @@ export function NationalMap() {
       } catch { /* geometry unusable: the search fly-to already framed it */ }
     }
   }, [pendingPalika, activeMunis])
-  const activeParks = useMemo(() => (activeKey ? parks.filter(m => m.district === activeKey) : []), [parks, activeKey])
-  const displayParks = useMemo(() => {
-    const list = allParks.length > 0 ? allParks : parks
-    // A cross-district park is listed once per district in the shards. The
-    // all-parks feed dedupes by name (line above), the province fallback does
-    // not, so the same row reached search twice (duplicate React keys).
-    return [...new Map(list.map(m => [m.name, m])).values()]
-  }, [allParks, parks])
+  const activeParks = useMemo(() => activeKey
+    ? displayParks.filter(area => area.districts.some(name => canonDistrictKey(name) === activeKey))
+    : [], [displayParks, activeKey])
   const muniByName = useMemo(() => new Map(munis.map(m => [m.name, m] as const)), [munis])
 
   // A palika belongs to one district: drop the pick when the district changes.
@@ -1864,9 +1919,10 @@ export function NationalMap() {
     const dc = nsoDistrictCode(dSlug)
     const mc = nsoMunicipalityCode(dSlug, pSlug)
     if (pc != null && dc != null && mc != null) {
+      setWardPop(undefined)
       fetchNsoWardPopulation({ province: pc, district: dc, municipality: mc })
         .then(v => { if (!cancelled) setWardPop(v) })
-        .catch(() => {})
+        .catch(() => { if (!cancelled) setWardPop(null) })
     }
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2193,108 +2249,88 @@ export function NationalMap() {
   // a distance line; clicking the first vertex again closes it into an area.
   const startMeasure = () => {
     switchMapMode('2d')
+    setSelectedSavedAreaId(null)
     setMeasureMode('open')
     setMeasurePoints([])
     setMeasureCursor(null)
     setMeasureDone(false)
   }
-  const stopMeasure = () => {
-    elevSeq.current++
-    setMeasureMode('off'); setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false)
-    setElevation(null); setElevationLoading(false)
-  }
   const clearMeasure = () => {
-    elevSeq.current++
+    setSelectedSavedAreaId(null)
+    setConfirmDeleteAreaId(null)
+    setCollectionError('')
+    setExportMenuOpen(false)
+    setMeasureError('')
     setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false)
-    setMeasureMode(m => (m === 'closed' ? 'open' : m))
-    setElevation(null); setElevationLoading(false)
+    setMeasureMode('open')
+    setElevationResult(null)
   }
-  const undoMeasurePoint = () => {
-    setMeasureMode(m => (m === 'closed' ? 'open' : m))
-    setMeasurePoints(prev => prev.slice(0, -1))
-    setMeasureDone(false)
-  }
-  const finishMeasure = () => {
-    if (measurePoints.length >= 2) setMeasureDone(true)
-  }
-  const closeMeasure = () => {
-    if (measurePoints.length >= 3) { setMeasureMode('closed'); setMeasureDone(true); setMeasureCursor(null) }
-  }
+  const simpleMeasureArea = useMemo(() => isSimpleMeasureRing(measurePoints), [measurePoints])
   const addMeasurePoint = (p: Pt) => {
     const prev = measurePoints
-    // Closed shape is locked: undo reopens it, clear starts over.
-    if (measureMode === 'closed') return
-    // Double-click lands two clicks on nearly the same spot: keep one vertex.
-    if (prev.length && haversineM(prev[prev.length - 1], p) < 2) return
-    // Tapping the first vertex again closes the open path into an area.
-    if (prev.length >= 3) {
-      const zoom = mapInstance?.getZoom() ?? 12
-      if (haversineM(prev[0], p) < closeSnapMeters(p.lat, zoom)) { closeMeasure(); return }
+    if (measureMode !== 'open' || !flatMap) return
+    if (snapsToMeasureStart(flatMap, prev, p)) {
+      if (!simpleMeasureArea) {
+        setMeasureError('An area needs a boundary that encloses space without crossing itself. Undo or add a point to adjust the path.')
+        return
+      }
+      setMeasureMode('closed')
+      setMeasureDone(true)
+      setMeasureCursor(null)
+      setMeasureError('')
+      return
     }
-    setMeasurePoints([...prev, p])
+    if (prev.length && flatMap.project(prev[prev.length - 1]).dist(flatMap.project(p)) < 0.75) return
+    setMeasurePoints(current => [...current, { lat: p.lat, lng: p.lng }])
     setMeasureDone(false)
+    setMeasureError('')
   }
 
   const measureActive = measureMode !== 'off'
   const measureClosed = measureMode === 'closed'
-  // While hovering the first vertex with 3+ points placed, preview the loop as
-  // an area (the same snap click uses).
-  const measureSnapClose = (() => {
-    if (!measureActive || measureDone || measureClosed || !measureCursor || measurePoints.length < 3) return false
-    const zoom = mapInstance?.getZoom() ?? 12
-    return haversineM(measurePoints[0], measureCursor) < closeSnapMeters(measureCursor.lat, zoom)
-  })()
+  const measureSnapClose = measureMode === 'open' && simpleMeasureArea && measureCursor && flatMap
+    && snapsToMeasureStart(flatMap, measurePoints, measureCursor)
   const shapeClosed = measureClosed || measureSnapClose
-  const measurePreview = useMemo(
-    () => (shapeClosed ? measurePoints : (!measureDone && measureCursor && measurePoints.length > 0 ? [...measurePoints, measureCursor] : measurePoints)),
-    [shapeClosed, measureDone, measureCursor, measurePoints],
-  )
-  const measureDistance = pathDistanceM(measurePreview)
-  const measureAreaM2 = shapeClosed && measurePoints.length >= 3 ? polygonAreaM2(measurePoints) : 0
-  const measurePerimeter = shapeClosed && measurePoints.length >= 3 ? pathDistanceM([...measurePoints, measurePoints[0]]) : 0
+  const placedDistance = useMemo(() => measurePath(measurePoints).lengthM, [measurePoints])
+  const lastPoint = measurePoints[measurePoints.length - 1]
+  const measureDistance = placedDistance + (!shapeClosed && !measureDone && measureCursor && lastPoint ? measureDistanceM(lastPoint, measureCursor) : 0)
+  const measuredPolygon = useMemo(() => measurePath(measurePoints, true), [measurePoints])
+  const measureAreaM2 = Math.abs(measuredPolygon.signedAreaM2)
+  const measurePerimeter = measuredPolygon.lengthM
   const areaReadout = shapeClosed && measurePoints.length >= 3 ? formatAreaIn(areaUnit, measureAreaM2) : null
 
-  // Elevation profile follows the current path (or enclosed boundary) once it
-  // has enough points, debounced so scrubbing the cursor does not spam tiles.
+  const matchingProfile = elevationResult?.points === measurePoints && elevationResult.closed === measureClosed
+    ? elevationResult.profile : null
+  const elevation = matchingProfile?.available ? matchingProfile : null
+  const partialElevation = !!elevation && elevation.samples.length < elevation.requestedSamples
+  const elevationLoading = measureActive && measurePoints.length >= 2 && !matchingProfile
   useEffect(() => {
-    if (!measureActive) {
-      elevSeq.current++
-      setElevation(null); setElevationLoading(false)
-      return
-    }
-    const enough = shapeClosed ? measurePoints.length >= 3 : measurePreview.length >= 2
-    if (!enough) {
-      elevSeq.current++
-      setElevation(null); setElevationLoading(false)
-      return
-    }
-    const seq = ++elevSeq.current
-    setElevationLoading(true)
+    if (!measureActive || measurePoints.length < 2) return
+    let cancelled = false
     const t = window.setTimeout(async () => {
-      const profile = await sampleElevationPath(measurePreview, shapeClosed)
-      if (elevSeq.current !== seq) return
-      setElevation(profile.available ? profile : null)
-      setElevationLoading(false)
+      const profile = await sampleElevationPath(measurePoints, measureClosed)
+      if (!cancelled) setElevationResult({ points: measurePoints, closed: measureClosed, profile })
     }, 400)
-    return () => window.clearTimeout(t)
-  }, [measureActive, shapeClosed, measurePreview, measurePoints])
+    return () => { cancelled = true; window.clearTimeout(t) }
+  }, [measureActive, measureClosed, measurePoints])
 
   const copyMeasure = async () => {
-    if (!measurePoints.length) return
+    if (measurePoints.length < 2) return
     const lines: string[] = []
-    if (shapeClosed && measurePoints.length >= 3) {
+    if (measureClosed) {
       lines.push('Measurement: area')
-      lines.push(`Area (${AREA_UNITS.find(u => u.key === areaUnit)?.name ?? areaUnit}): ${formatAreaIn(areaUnit, measureAreaM2)}`)
+      lines.push(`Area: ${formatAreaIn(areaUnit, measureAreaM2)}`)
       lines.push(`Boundary: ${fmtDistance(measurePerimeter)}`)
       lines.push(`Metric: ${metricAreaLine(measureAreaM2)}`)
       lines.push(`Imperial: ${imperialAreaLine(measureAreaM2)}`)
       lines.push(`Ropani-Aana-Paisa: ${formatAreaIn('ropani', measureAreaM2)}`)
       lines.push(`Bigha-Kattha-Dhur: ${formatAreaIn('bigha', measureAreaM2)}`)
-      if (elevation) lines.push(`Elevation: min ${fmtElevation(elevation.minM)}, max ${fmtElevation(elevation.maxM)}, avg ${fmtElevation(elevation.avgM)}`)
+      if (elevation) lines.push(`Boundary elevation${partialElevation ? ' (partial)' : ''}: min ${fmtElevation(elevation.minM)}, max ${fmtElevation(elevation.maxM)}, avg ${fmtElevation(elevation.avgM)}`)
     } else {
       lines.push('Measurement: distance')
-      lines.push(`Distance: ${fmtDistance(measureDistance)}`)
-      if (elevation) lines.push(`Elevation: start ${fmtElevation(elevation.startM)}, end ${fmtElevation(elevation.endM)}, ascent +${fmtElevation(elevation.gainM)}, descent -${fmtElevation(elevation.lossM)}`)
+      lines.push(`Distance: ${fmtDistance(placedDistance)}`)
+      if (elevation && partialElevation) lines.push(`Elevation (partial): min ${fmtElevation(elevation.minM)}, max ${fmtElevation(elevation.maxM)}`)
+      else if (elevation) lines.push(`Elevation: start ${fmtElevation(elevation.startM)}, end ${fmtElevation(elevation.endM)}, ascent +${fmtElevation(elevation.gainM)}, descent -${fmtElevation(elevation.lossM)}`)
     }
     try {
       await navigator.clipboard.writeText(lines.join('\n'))
@@ -2303,6 +2339,132 @@ export function NationalMap() {
       copyTimer.current = window.setTimeout(() => setMeasureCopied(false), 1500)
     } catch { /* clipboard blocked: nothing to report */ }
   }
+  const buildSavedArea = (name: string): SavedMeasureArea => ({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    createdAt: new Date().toISOString(),
+    areaM2: measureAreaM2,
+    perimeterM: measurePerimeter,
+    unit: areaUnit,
+    points: measurePoints.map(point => ({ lat: point.lat, lng: point.lng })),
+  })
+  const saveMeasureArea = () => {
+    if (measureMode !== 'closed' || measurePoints.length < 3) return
+    const name = measureAreaName.trim() || `Measured area ${savedMeasureAreas.length + 1}`
+    const area = buildSavedArea(name)
+    const nextAreas = [area, ...savedMeasureAreas]
+    if (!writeSavedMeasureAreas(nextAreas)) {
+      setMeasureSaveError(true)
+      return
+    }
+    setSavedMeasureAreas(nextAreas)
+    setSelectedSavedAreaId(area.id)
+    setMeasureSaveError(false)
+    setMeasureAreaName('')
+    setSaveAreaDialogOpen(false)
+    window.requestAnimationFrame(() => areaActionRef.current?.focus())
+  }
+  const openSavedMeasureArea = (area: SavedMeasureArea) => {
+    setConfirmDeleteAreaId(null)
+    setCollectionError('')
+    setExportMenuOpen(false)
+    setMeasureError('')
+    setSelectedSavedAreaId(area.id)
+    setMeasureMode('closed')
+    setMeasurePoints(area.points)
+    setMeasureCursor(null)
+    setMeasureDone(true)
+    setAreaUnit(AREA_UNITS.find(unit => unit.key === area.unit)?.key ?? 'm2')
+    setMeasureAreaName(area.name)
+    setElevationResult(null)
+    const south = Math.min(...area.points.map(point => point.lat))
+    const north = Math.max(...area.points.map(point => point.lat))
+    const west = Math.min(...area.points.map(point => point.lng))
+    const east = Math.max(...area.points.map(point => point.lng))
+    const bounds: [[number, number], [number, number]] = [[west, south], [east, north]]
+    if (mapMode === '2d' && flatMap) {
+      flatMap.fitBounds(bounds, { padding: 72, maxZoom: 18, duration: 900 })
+    } else {
+      pendingMeasureBounds.current = bounds
+      switchMapMode('2d')
+    }
+  }
+  const exportCurrentArea = async (format: 'geojson' | 'report' | 'image') => {
+    if (!measureClosed || measurePoints.length < 3 || exportBusy) return
+    const draft = buildSavedArea(selectedSavedArea?.name ?? 'Measured area')
+    const area = selectedSavedArea ? { ...draft, id: selectedSavedArea.id, createdAt: selectedSavedArea.createdAt } : draft
+    setExportMenuOpen(false)
+    exportTriggerRef.current?.focus()
+    setExportError(null)
+    setExportBusy(true)
+    try {
+      if (format === 'geojson') {
+        downloadMeasureArea(area)
+      } else {
+        const { downloadMeasureReport, downloadMeasureImage } = await import('@/components/map/measure-export')
+        if (format === 'report') await downloadMeasureReport(area, areaUnit, matchingProfile)
+        else await downloadMeasureImage(area, areaUnit, flatMap)
+      }
+    } catch {
+      setExportError({
+        points: measurePoints,
+        message: format === 'image' ? 'Could not create the map image. Check that the basemap has loaded and try again.' : 'Could not download the measurement. Try again.',
+      })
+    } finally {
+      setExportBusy(false)
+    }
+  }
+  const removeSavedMeasureArea = (id: string) => {
+    const nextAreas = savedMeasureAreas.filter(area => area.id !== id)
+    if (!writeSavedMeasureAreas(nextAreas)) {
+      setCollectionError('Could not delete this area from browser storage.')
+      return
+    }
+    setSavedMeasureAreas(nextAreas)
+    if (selectedSavedAreaId === id) setSelectedSavedAreaId(null)
+    setConfirmDeleteAreaId(null)
+    setCollectionError('')
+    if (!savedAreaLibraryOpen) window.requestAnimationFrame(() => areaActionRef.current?.focus())
+  }
+  const saveRenamedMeasureArea = (id: string) => {
+    const name = editingSavedAreaName.trim()
+    if (!name) return
+    const nextAreas = savedMeasureAreas.map(area => area.id === id ? { ...area, name } : area)
+    if (!writeSavedMeasureAreas(nextAreas)) {
+      setCollectionError('Could not rename this area in browser storage.')
+      return
+    }
+    setSavedMeasureAreas(nextAreas)
+    setCollectionError('')
+    setEditingSavedAreaId(null)
+    setEditingSavedAreaName('')
+  }
+  const requestAreaDeletion = (id: string) => {
+    setEditingSavedAreaId(null)
+    setCollectionError('')
+    setConfirmDeleteAreaId(id)
+  }
+  const clearSavedAreaSearch = () => {
+    setSavedAreaSearch('')
+    savedAreaSearchRef.current?.focus()
+  }
+  const openSavedAreaLibrary = () => {
+    setConfirmDeleteAreaId(null)
+    setEditingSavedAreaId(null)
+    setCollectionError('')
+    setSavedAreaLibraryOpen(true)
+  }
+  const renderDeleteConfirmation = (area: SavedMeasureArea) => (
+    <div className="atlas-saved-area-confirm" role="group" aria-label={`Delete ${area.name}?`}>
+      <span>Delete saved area?</span>
+      <button type="button" onClick={() => removeSavedMeasureArea(area.id)}>Delete</button>
+      <button type="button" autoFocus onClick={() => {
+        setConfirmDeleteAreaId(null)
+        setCollectionError('')
+        if (!savedAreaLibraryOpen) areaActionRef.current?.focus()
+      }}>Keep</button>
+    </div>
+  )
   const anyLayerOn = (['hydro', 'projects', 'quakes', 'quakesPast', 'incidents', 'rain', 'pm25', 'rivers', 'weather', 'roads', 'parks'] as const).some(k => layers[k])
 
   // Satellite history toggle (top-bar toolbar): opening only arms the
@@ -2571,7 +2733,7 @@ export function NationalMap() {
     searchRef.current?.blur()
   }
 
-  const handleSelectPark = (p: LocalMunicipality) => {
+  const handleSelectPark = (p: ProtectedArea) => {
     if (!layers.parks) setLayers(l => ({ ...l, parks: true }))
     setParkSel(p)
     try {
@@ -2684,8 +2846,8 @@ export function NationalMap() {
     ...asAtlasFeatures(selectedDistrictBoundary ? { features: [selectedDistrictBoundary] } : null, 'district', district),
     ...asAtlasFeatures(muniFeatures, 'palika', muniSel?.name),
     ...(muniSel && wardFC.features.length ? asAtlasFeatures(wardFC as any, 'ward', wardSel != null ? `Ward ${wardSel}` : null) : []),
-    ...displayParks.flatMap(p => asAtlasFeatures({ features: [p.feature] }, 'park', parkSel?.name)),
-  ] : [], [mapMode, provinceGeo, province, selectedDistrictBoundary, district, muniFeatures, muniSel?.name, muniSel, wardFC, wardSel, displayParks, parkSel?.name])
+    ...(layers.parks ? asAtlasFeatures({ features: displayParks.filter(area => area.coverage !== 'location').map(area => area.feature) }, 'park', parkSel?.name) : []),
+  ] : [], [mapMode, provinceGeo, province, selectedDistrictBoundary, district, muniFeatures, muniSel?.name, muniSel, wardFC, wardSel, displayParks, layers.parks, parkSel?.name])
 
   const atlasPoints = useMemo<Atlas3DFeature[]>(() => {
   const atlasPoints: Atlas3DFeature[] = []
@@ -2702,6 +2864,11 @@ export function NationalMap() {
         ...(extra?.icon ? { icon: extra.icon, pinScale: extra.pinScale ?? 1 } : {}),
       },
     })
+  }
+  if (layers.parks) for (const area of displayParks) {
+    if (area.feature.geometry.type !== 'Point') continue
+    const [lng, lat] = area.feature.geometry.coordinates
+    addPoint('park', area.name, `${area.name} · approximate location`, lat, lng, '#0f766e', 6)
   }
   if (layers.projects) for (const x of visibleProjects) addPoint('project', x.p.name, `${x.p.name} · ${x.p.status} · ${projectProgressLabel(x.p)}`, x.lat as number, x.lon as number, STATUS_COLOR[x.p.status] ?? '#0d7c5f', 5.5)
   if (layers.hydro) for (const h of visibleHydro) addPoint('hydro', h.name, `${h.name} · ${h.mw} MW · ${h.licenseType}`, h.lat, h.lng, HYDRO_KIND_COLOR[hydroKind(h.licenseType)], Math.min(9, 4 + Math.log2(Math.max(1, h.mw))), { icon: hydroIcon(hydroKind(h.licenseType)), pinScale: hydroPinScale(h.mw) * (hydroSel?.name === h.name ? 1.25 : 1) })
@@ -2728,7 +2895,7 @@ export function NationalMap() {
   if (mapMode === '2d' && placePin) addPoint('place-pin', 'place', placePin.label, placePin.lat, placePin.lng, '#d97706', 7, { icon: 'place' })
   if (mapMode === '2d' && gpsPosition && !highwaySel) addPoint('gps', 'current', 'Your location', gpsPosition.lat, gpsPosition.lng, '#2563eb', 8, { icon: 'gps' })
   return atlasPoints
-  }, [mapMode, layers, projectPoints, inScope, hydro, hydroKinds, quakes, stations, incidents, hazards, roadBlocks, mappedRoadReports, roadSel, rainHeat, pm25Heat, riverStations, province, districtHeadquarters, placePin, gpsPosition, highwaySel, hydroSel, quakeSel, stationSel, incidentSel, riverSel])
+  }, [mapMode, layers, displayParks, projectPoints, inScope, hydro, hydroKinds, quakes, stations, incidents, hazards, roadBlocks, mappedRoadReports, roadSel, rainHeat, pm25Heat, riverStations, province, districtHeadquarters, placePin, gpsPosition, highwaySel, hydroSel, quakeSel, stationSel, incidentSel, riverSel])
 
   /** Open a blockage without losing its highway: the highway card stays
    *  underneath (synthesised from the ref when the pick came from a dot), so
@@ -2852,9 +3019,12 @@ export function NationalMap() {
     const wards = muniSel
       ? decorate(asAtlasFeatures(wardFC, 'ward').map(feature => ({ ...feature, properties: { ...feature.properties, itemId: String(feature.properties._ward) } })), feature => wardStyle(feature, wardSel))
       : []
-    const protectedAreas = layers.parks ? decorate(displayParks.flatMap(park => asAtlasFeatures({ features: [{
-      ...park.feature as object, properties: { _muni: park.name, _type: park.type, _dkey: park.district },
-    }] }, 'park', parkSel?.name)), feature => parkStyle(feature, activeKey, parkSel?.name ?? null)) : []
+    const protectedAreas = layers.parks ? decorate(asAtlasFeatures({ features: displayParks
+      .filter(area => area.coverage !== 'location')
+      .map(area => ({
+        ...area.feature,
+        properties: { _muni: area.name, _type: area.type, _dkey: activeParks.includes(area) ? activeKey : null },
+      })) }, 'park', parkSel?.name), feature => parkStyle(feature, activeKey, parkSel?.name ?? null)) : []
     const yearSuffix = dataFolder && dataFolder.years.length > 1 ? ` (${dataFolder.fy ? 'FY ' : ''}${dataMetricYear})` : ''
     const data = dataMetric && dataRange
       ? decorate(asAtlasFeatures(dataMetric.level === 'province' ? provinceGeo : allDistrictFeatures3d, dataMetric.level === 'province' ? 'province' : 'data-district').map(feature => ({
@@ -2879,10 +3049,10 @@ export function NationalMap() {
         })
       : []
     return [...provinces, ...(!highwaySel ? [...regions, ...palikas, ...wards, ...protectedAreas, ...data] : [])]
-  }, [mapMode, provinceGeo, province, district, districtFeatures, muniFeatures, muniSel, activeKey, wardFC, wardSel, layers.parks, displayParks, parkSel, dataMetric, dataFolder, dataRange, allDistrictFeatures3d, dataMetricYear, highwaySel])
+  }, [mapMode, provinceGeo, province, district, districtFeatures, muniFeatures, muniSel, activeKey, wardFC, wardSel, layers.parks, displayParks, activeParks, parkSel, dataMetric, dataFolder, dataRange, allDistrictFeatures3d, dataMetricYear, highwaySel])
 
   useMapLibreMeasure(flatMap, mapMode === '2d' && measureActive, measureClosed, measurePoints, measureDone,
-    addMeasurePoint, finishMeasure, setMeasureCursor, (a, b) => fmtDistance(haversineM(a, b)), areaReadout)
+    addMeasurePoint, finishMeasure, setMeasureCursor, (a, b) => fmtDistance(measureDistanceM(a, b)), areaReadout)
 
   useEffect(() => {
     if (!flatMap || mapMode !== '2d') return
@@ -2924,7 +3094,7 @@ export function NationalMap() {
           selectedRoadRef={highwaySel?.ref || roadSel?.roadRefno || null}
           selectedRoadName={highwaySel?.name ?? null}
           focusHighway={!roadSel}
-          measuring={measureMode !== 'off'}
+          measuring={mapMode === '2d' && measureActive}
           onSelect={selectAtlasFeature}
           onEmptyClick={handleEmptyClick}
           onMove={(lat, lng, zoom) => {
@@ -2934,7 +3104,10 @@ export function NationalMap() {
           onReady={map => {
             if (mapMode === '2d') {
               setFlatMap(map)
-              if (map && !initialMapView && !skipNextRegionFit.current && !province && !district) {
+              if (map && pendingMeasureBounds.current) {
+                map.fitBounds(pendingMeasureBounds.current, { padding: 72, maxZoom: 18, duration: 0 })
+                pendingMeasureBounds.current = null
+              } else if (map && !initialMapView && !skipNextRegionFit.current && !province && !district) {
                 map.fitBounds([[80.2, 26.2], [88.3, 30.4]], { padding: 60, duration: 0 })
               }
               return
@@ -3313,8 +3486,10 @@ export function NationalMap() {
                 {parkMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Protected Area</div>}
                 {parkMatches.map(p => (
                   <button
+                    type="button"
                     key={`sk-${p.name}`}
-                    onMouseDown={(e) => { e.preventDefault(); handleSelectPark(p) }}
+                    onMouseDown={event => event.preventDefault()}
+                    onClick={() => handleSelectPark(p)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
@@ -3356,8 +3531,13 @@ export function NationalMap() {
           historyOpen={historyOpen}
           historyYear={historyYear}
           onToggleHistory={toggleHistory}
-          measureMode={measureMode === 'closed' ? 'area' : measureMode === 'open' ? 'distance' : 'off'}
-          onMeasureToggle={() => (measureMode === 'off' ? startMeasure() : stopMeasure())}
+          measureMode={mapMode !== '2d' ? 'off' : measureMode === 'closed' ? 'area' : measureMode === 'open' ? 'distance' : 'off'}
+          onMeasureToggle={() => {
+            if (measureMode === 'off') startMeasure()
+            else if (mapMode === '3d') switchMapMode('2d')
+            else stopMeasure()
+          }}
+          onOpenSavedAreas={openSavedAreaLibrary}
         />
 
         {/* Right: Actions */}
@@ -3779,17 +3959,64 @@ export function NationalMap() {
                   </span>
                 )}
               </div>
-              {wardFC.features.length > 0 && (
-                <p className="muted" style={{ margin: '.35rem 0 0', fontSize: '.6rem' }}>
-                  Click a ward on the map for its population and area.
-                </p>
-              )}
             </div>
             <button onClick={() => setMuniSel(null)} aria-label="Close palika"
               className="flex size-7 shrink-0 items-center justify-center rounded-full text-tertiary hover:bg-sunken">
               <X size={15} />
             </button>
           </div>
+          {wardFC.features.length > 0 && (() => {
+            const wards = [...new Set<number>(wardFC.features.map(f => f.properties._ward))].sort((a, b) => a - b)
+            const selected = wardFC.features.find(f => f.properties._ward === wardSel)
+            const pop = selected?.properties._pop as number | null | undefined
+            const area = selected?.properties._area as number | undefined
+            const totalPop = wards.every(ward => wardPop?.[ward] != null)
+              ? wards.reduce((sum, ward) => sum + (wardPop?.[ward] ?? 0), 0)
+              : 0
+            const share = pop != null && totalPop > 0 ? pop / totalPop : null
+            return (
+              <section className="mt-3 rounded-xl border border-border-light bg-sunken p-2.5" aria-label="Ward details">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="atlas-ward-select" className="text-xs font-bold text-text">Ward details</label>
+                  <select
+                    id="atlas-ward-select"
+                    value={wardSel ?? ''}
+                    onChange={event => {
+                      if (event.target.value) selectAtlasFeature('ward', event.target.value)
+                      else setWardSel(null)
+                    }}
+                    className="min-h-8 max-w-full rounded-lg border border-border-light bg-background px-2 text-xs font-semibold text-text"
+                  >
+                    <option value="">Select a ward</option>
+                    {wards.map(ward => <option key={ward} value={ward}>Ward {ward}</option>)}
+                  </select>
+                </div>
+                {selected && (
+                  <>
+                    <dl className="mt-2 grid grid-cols-2 gap-1.5" aria-live="polite">
+                      <div className="min-w-0 rounded-lg bg-background px-2 py-2">
+                        <dt className="text-xs text-text-secondary">Population</dt>
+                        <dd className="mt-0.5 font-semibold tabular-nums text-text">{pop?.toLocaleString('en-US') ?? (wardPop === undefined ? 'Loading…' : 'Unavailable')}</dd>
+                      </div>
+                      <div className="min-w-0 rounded-lg bg-background px-2 py-2">
+                        <dt className="text-xs text-text-secondary">Estimated area</dt>
+                        <dd className="mt-0.5 font-semibold tabular-nums text-text">{area != null && area > 0 ? formatAreaIn('km2', area * 1_000_000) : 'Unavailable'}</dd>
+                      </div>
+                      {share != null && (
+                        <div className="col-span-2 flex flex-wrap justify-between gap-x-2 rounded-lg bg-background px-2 py-1.5 text-xs">
+                          <dt className="text-text-secondary">Share of palika population</dt>
+                          <dd className="font-semibold tabular-nums text-text">{share.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 1 })}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    <p className="mt-2 text-xs leading-snug text-text-secondary">
+                      {pop != null && 'Population from NSO Census 2021. '}Area estimated from Lalitgis community ward boundaries.
+                    </p>
+                  </>
+                )}
+              </section>
+            )
+          })()}
           {(() => {
             const key = `palika:${district ?? ''}:${muniSel.name}`
             const open = censusOpenFor === key
@@ -3850,28 +4077,6 @@ export function NationalMap() {
                         )))}
                   </>
                 )}
-                {wardSel != null && (() => {
-                  const wf = wardFC.features.find(f => f.properties._ward === wardSel)
-                  if (!wf) return null
-                  const pop = wf.properties._pop as number | null
-                  const share = pop != null && row && row.population > 0 ? (pop / row.population) * 100 : null
-                  return (
-                    <div style={{ marginTop: '.7rem', padding: '.55rem .7rem', border: '1px solid var(--accent)', borderRadius: 9 }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
-                        <strong style={{ fontSize: '.85rem' }}>Ward {wardSel}</strong>
-                        <button onClick={() => setWardSel(null)} aria-label="Close ward" style={{ fontSize: '.75rem', fontWeight: 700 }} className="text-tertiary">✕</button>
-                      </div>
-                      <p className="muted" style={{ margin: '.3rem 0 0', fontSize: '.68rem', lineHeight: 1.5 }}>
-                        {pop != null
-                          ? <><strong style={{ color: 'var(--text)' }}>{pop.toLocaleString('en-US')} people</strong> at Census 2021{share != null ? ` · ${share.toFixed(1)}% of ${muniSel.name}` : ''} · {(wf.properties._area as number).toFixed(1)} km²</>
-                          : <><strong style={{ color: 'var(--text)' }}>{(wf.properties._area as number).toFixed(1)} km²</strong> · ward population not published for this palika</>}
-                      </p>
-                      <p className="muted" style={{ margin: '.3rem 0 0', fontSize: '.58rem' }}>
-                        Ward boundaries: community ward layer (Lalitgis/nepalboundaries via nepal_geo, MIT), not legal boundary records.
-                      </p>
-                    </div>
-                  )
-                })()}
                 {districtSlug && (
                   <Link
                     href={palikaSlug ? `/districts/${districtSlug}/${palikaSlug}` : `/districts/${districtSlug}`}
@@ -3902,11 +4107,17 @@ export function NationalMap() {
           <div style={{ padding: '.8rem 1rem .9rem', display: 'flex', flexDirection: 'column', gap: '.45rem', fontSize: '.72rem' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }} className="text-secondary">
               <MapPin size={14} style={{ color: '#0f766e', flexShrink: 0 }} />
-              {parkSel.district.replace(/\b\w/g, c => c.toUpperCase())} District
+              {parkSel.districts.join(', ')}
             </span>
             <p style={{ margin: 0, fontSize: '.68rem' }} className="text-secondary">
-              Nepal’s protected area network covers over 23% of its total land area, conserving ecosystems from sub-tropical plains to alpine zones.
+              {parkSel.coverage === 'location' ? 'Approximate location. The updated boundary is unavailable in the map data.'
+                : parkSel.coverage === 'historical' ? 'Historical park and buffer zone footprint, before Chhayanath was established.'
+                : parkSel.coverage === 'park-and-buffer' ? 'The mapped footprint includes the protected area and its buffer zone.'
+                : 'The overlay shows the conservation area or reserve boundary.'}
             </p>
+            {parkSel.coverage !== 'location' && (
+              <a href="https://github.com/stepps00/Protected-Areas-Data-Nepal" target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline">Boundary data ? CC BY 4.0</a>
+            )}
             <a href="https://dnpwc.gov.np" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', marginTop: '.3rem', fontSize: '.68rem', fontWeight: 700, color: '#0f766e' }}>DNPWC Nepal →</a>
           </div>
         </div>
@@ -4758,18 +4969,25 @@ export function NationalMap() {
       </div>
 
       {/* Measure controls: side panel (right) while measuring */}
-      {measureMode !== 'off' && (
-        <div className="atlas-measure-panel" role="toolbar" aria-label="Measure tools">
+      {mapMode === '2d' && measureActive && (
+        <section className="atlas-measure-panel" aria-label="Measure tools">
           <div className="atlas-measure-panel-head">
             <span className="atlas-measure-panel-title"><Ruler size={14} /> Measure</span>
-            <span className="atlas-measure-panel-head-actions">
-              {measurePoints.length > 0 && (
-                <button type="button" onClick={copyMeasure} className={`atlas-measure-panel-close${measureCopied ? ' is-copied' : ''}`} title={measureCopied ? 'Copied' : 'Copy result'} aria-label="Copy measurement result">
-                  {measureCopied ? <Check size={13} /> : <Copy size={13} />}
-                </button>
+            <div className="atlas-measure-panel-head-actions">
+              {measureClosed && (
+                <div ref={exportMenuRef} className="atlas-measure-export">
+                  <button ref={exportTriggerRef} type="button" onClick={() => { if (!exportBusy) setExportMenuOpen(open => !open) }} className="atlas-measure-panel-close" title="Export area" aria-label="Export area" aria-expanded={exportMenuOpen} aria-disabled={exportBusy} aria-controls={exportMenuOpen ? 'atlas-measure-export-options' : undefined}><Download size={13} /></button>
+                  {exportMenuOpen && !exportBusy && (
+                    <div id="atlas-measure-export-options" className="atlas-measure-export-menu" role="group" aria-label="Export formats">
+                      <button type="button" onClick={() => void exportCurrentArea('geojson')}>GeoJSON polygon</button>
+                      <button type="button" onClick={() => void exportCurrentArea('report')}>Measurement and elevation (JSON)</button>
+                      <button type="button" onClick={() => void exportCurrentArea('image')}>Area map (PNG)</button>
+                    </div>
+                  )}
+                </div>
               )}
               <button type="button" onClick={stopMeasure} className="atlas-measure-panel-close" title="Stop measuring (Esc)" aria-label="Stop measuring"><X size={14} /></button>
-            </span>
+            </div>
           </div>
           <div className="atlas-measure-panel-kind">
             <span className={`atlas-measure-kind-dot${shapeClosed ? ' is-area' : ''}`} aria-hidden />
@@ -4781,14 +4999,30 @@ export function NationalMap() {
                   ? 'Open path · finished'
                   : measurePoints.length ? 'Open path' : 'Distance or area'}
           </div>
-          <div className="atlas-measure-panel-readout" aria-live="polite">
-            {shapeClosed
-              ? (measurePoints.length >= 3 ? formatAreaIn(areaUnit, measureAreaM2) : '0 m²')
-              : (measurePoints.length === 0 ? 'Click the map to start' : fmtDistance(measureDistance))}
+          {selectedSavedArea && (
+            <div className="atlas-measure-saved-head" role="status">
+              <strong>{selectedSavedArea.name}</strong>
+              <span className="shrink-0 text-xs text-text-secondary">Saved</span>
+            </div>
+          )}
+          <div className="flex items-start gap-1.5">
+            <div className="atlas-measure-panel-readout min-w-0" aria-live="polite">
+              {shapeClosed
+                ? (measurePoints.length >= 3 ? formatAreaIn(areaUnit, measureAreaM2) : '0 m²')
+                : (measurePoints.length === 0 ? 'Click the map to start' : fmtDistance(measureDistance))}
+            </div>
+            {measurePoints.length >= 2 && (
+              <button type="button" onClick={copyMeasure} className={`atlas-measure-panel-close shrink-0${measureCopied ? ' is-copied' : ''}`} title={measureCopied ? 'Copied' : 'Copy measurement summary'} aria-label={measureCopied ? 'Measurement summary copied' : 'Copy measurement summary'}>
+                {measureCopied ? <Check size={13} /> : <Copy size={13} />}
+              </button>
+            )}
           </div>
+          {shapeClosed && measurePoints.length >= 3 && <div className="atlas-measure-panel-sub">{AREA_UNITS.find(unit => unit.key === areaUnit)?.name ?? areaUnit}</div>}
           {shapeClosed && measurePoints.length >= 3 && (
             <div className="atlas-measure-panel-sub">Boundary {fmtDistance(measurePerimeter)}</div>
           )}
+          {measureClosed && exportBusy && <div className="atlas-measure-panel-sub" role="status">Preparing download…</div>}
+          {measureClosed && exportError?.points === measurePoints && <div className="atlas-measure-panel-hint" role="alert">{exportError.message}</div>}
           {!shapeClosed && measurePoints.length > 0 && (
             <div className="atlas-measure-panel-sub">{measurePoints.length} point{measurePoints.length === 1 ? '' : 's'} placed</div>
           )}
@@ -4800,11 +5034,31 @@ export function NationalMap() {
                 : measureDone
                   ? 'Finished. Click the map to keep going, or Clear.'
                   : measurePoints.length === 0
-                    ? 'Click the map to place the first point.'
+                    ? 'Place points to measure a line or area.'
                     : measurePoints.length < 3
-                      ? 'Keep clicking. Double-click to finish a line.'
-                      : 'Click the first point to close an area, or double-click to finish the line.'}
+                      ? 'Double-click or press Enter to finish a line.'
+                      : 'Click the first point to close the area. Double-click or press Enter to finish a line.'}
           </div>
+          {measurePoints.length === 0 && savedMeasureAreas.length > 0 && (
+            <section className="mt-3 border-t border-border-light pt-2" aria-label="Recently saved areas">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-text">Saved areas</h3>
+                <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={openSavedAreaLibrary}>View all</button>
+              </div>
+              <ul className="mt-1 grid gap-1">
+                {[...savedMeasureAreas].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3).map(area => (
+                  <li key={area.id}>
+                    <button type="button" className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-border-light px-2 text-left text-xs hover:bg-sunken" onClick={() => openSavedMeasureArea(area)}>
+                      <MapPin size={13} className="shrink-0 text-accent" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate font-semibold" title={area.name}>{area.name}</span>
+                      <ChevronRight size={13} className="shrink-0 text-text-secondary" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {measureError && <div className="atlas-measure-panel-hint" role="alert">{measureError}</div>}
           {shapeClosed && measurePoints.length >= 3 && (
             <>
               <div className="atlas-measure-units" role="group" aria-label="Area unit">
@@ -4820,15 +5074,15 @@ export function NationalMap() {
               </div>
             </>
           )}
-          {elevation && (
+          {elevation && (!shapeClosed || measureClosed) && (
             <div className="atlas-measure-elev">
               <div className="atlas-measure-elev-head">
-                <span><Mountain size={12} /> Elevation</span>
-                {elevationLoading && <em>updating…</em>}
+                <span><Mountain size={12} /> {measureClosed ? 'Boundary elevation' : 'Elevation'}</span>
+                {partialElevation && <em>partial data</em>}
               </div>
-              <ElevationSpark profile={elevation} />
+              {!partialElevation && <ElevationSpark profile={elevation} />}
               <div className="atlas-measure-elev-stats">
-                {shapeClosed ? (
+                {(measureClosed || partialElevation) ? (
                   <>
                     <span>Min <b>{fmtElevation(elevation.minM)}</b></span>
                     <span>Max <b>{fmtElevation(elevation.maxM)}</b></span>
@@ -4846,16 +5100,149 @@ export function NationalMap() {
             </div>
           )}
           {elevationLoading && !elevation && <div className="atlas-measure-elev-note"><Mountain size={12} /> Reading elevation…</div>}
-          <div className="atlas-measure-panel-actions">
-            <button type="button" onClick={undoMeasurePoint} disabled={measurePoints.length === 0} className="atlas-measure-action" title="Undo last point (Ctrl+Z)"><Undo2 size={13} /> Undo</button>
-            <button type="button" onClick={clearMeasure} disabled={measurePoints.length === 0} className="atlas-measure-action" title="Clear all points"><Eraser size={13} /> Clear</button>
-            <button type="button" onClick={finishMeasure} disabled={measurePoints.length < 2 || measureDone || shapeClosed} className="atlas-measure-action is-done" title="Finish the open line (double-click also works)"><Check size={13} /> Finish</button>
-          </div>
-          {measureMode === 'open' && !measureDone && !shapeClosed && measurePoints.length >= 3 && (
-            <button type="button" onClick={closeMeasure} className="atlas-measure-close-shape" title="Join the last point back to the first and measure the enclosed area">
-              Close loop as area
-            </button>
+          {matchingProfile && !matchingProfile.available && <div className="atlas-measure-elev-note"><Mountain size={12} /> Elevation unavailable</div>}
+          {measurePoints.length > 0 && (
+            <div className="atlas-measure-panel-actions">
+              <button type="button" onClick={undoMeasurePoint} className="atlas-measure-action" title={measureClosed ? 'Reopen area (Ctrl+Z)' : 'Undo last point (Ctrl+Z)'}><Undo2 size={13} /> Undo</button>
+              <button type="button" onClick={clearMeasure} className="atlas-measure-action" title="Clear all points"><Eraser size={13} /> Clear</button>
+              {measureClosed && !selectedSavedArea && (
+                <button
+                  ref={areaActionRef}
+                  type="button"
+                  className="atlas-measure-action is-save"
+                  onClick={() => {
+                    setMeasureSaveError(false)
+                    setMeasureAreaName(`Measured area ${savedMeasureAreas.length + 1}`)
+                    setSaveAreaDialogOpen(true)
+                  }}
+                >
+                  <Save size={13} /> Save
+                </button>
+              )}
+              {measureClosed && selectedSavedArea && (
+                <button
+                  ref={areaActionRef}
+                  type="button"
+                  className="atlas-measure-action is-danger"
+                  aria-label={`Delete ${selectedSavedArea.name}`}
+                  aria-expanded={confirmDeleteAreaId === selectedSavedArea.id && !savedAreaLibraryOpen}
+                  onClick={() => requestAreaDeletion(selectedSavedArea.id)}
+                >
+                  <Trash2 size={13} /> Delete
+                </button>
+              )}
+            </div>
           )}
+          {!savedAreaLibraryOpen && selectedSavedArea && selectedSavedArea.id === confirmDeleteAreaId && (
+            <div className="mt-2">
+              {renderDeleteConfirmation(selectedSavedArea)}
+              {collectionError && <div className="atlas-measure-save-status is-error mt-1" role="alert">{collectionError}</div>}
+            </div>
+          )}
+        </section>
+      )}
+
+      {savedAreaLibraryOpen && (
+        <div className="atlas-saved-library-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSavedAreaLibraryOpen(false) }}>
+          <section className="atlas-saved-library" role="dialog" aria-modal="true" aria-labelledby="atlas-saved-library-title">
+            <header className="atlas-saved-library-head">
+              <div>
+                <p className="eyebrow">YOUR MAP COLLECTION</p>
+                <h2 id="atlas-saved-library-title">Saved areas</h2>
+                <p>{savedMeasureAreas.length} area{savedMeasureAreas.length === 1 ? '' : 's'} stored in this browser</p>
+              </div>
+              <button type="button" className="atlas-saved-library-close" onClick={() => setSavedAreaLibraryOpen(false)} aria-label="Close saved areas"><X size={17} /></button>
+            </header>
+            <div className="atlas-saved-library-tools">
+              <div className="atlas-saved-library-search">
+                <Search size={15} aria-hidden="true" />
+                <input ref={savedAreaSearchRef} autoFocus value={savedAreaSearch} onChange={event => setSavedAreaSearch(event.target.value)} placeholder="Find a saved area" aria-label="Find a saved area" />
+                {savedAreaSearch && <button type="button" onClick={clearSavedAreaSearch} aria-label="Clear search"><X size={13} /></button>}
+              </div>
+              <div className="atlas-saved-library-sort" role="group" aria-label="Sort saved areas">
+                <span>Sort</span>
+                <button type="button" aria-pressed={savedAreaSort === 'recent'} onClick={() => setSavedAreaSort('recent')}>Recent</button>
+                <button type="button" aria-pressed={savedAreaSort === 'name'} onClick={() => setSavedAreaSort('name')}>Name</button>
+                <button type="button" aria-pressed={savedAreaSort === 'largest'} onClick={() => setSavedAreaSort('largest')}>Largest</button>
+              </div>
+            </div>
+            {savedMeasureAreas.length > 0 && (
+              <div className="atlas-saved-library-summary">
+                <span role="status">{visibleSavedAreas.length} shown</span>
+                <button type="button" onClick={() => downloadMeasureAreas(savedMeasureAreas)}><Download size={13} /> Export all GeoJSON</button>
+              </div>
+            )}
+            {collectionError && <div className="atlas-measure-save-status is-error px-3" role="alert">{collectionError}</div>}
+            <div className="atlas-saved-library-list">
+              {visibleSavedAreas.map(area => (
+                <article className={`atlas-saved-area-card${area.id === selectedSavedAreaId ? ' is-current' : ''}`} key={area.id}>
+                  <div className="atlas-saved-area-info">
+                    {editingSavedAreaId === area.id ? (
+                      <form className="atlas-saved-area-rename" onSubmit={event => { event.preventDefault(); saveRenamedMeasureArea(area.id) }}>
+                        <input autoFocus value={editingSavedAreaName} onChange={event => setEditingSavedAreaName(event.target.value)} maxLength={80} aria-label="Area name" />
+                        <button type="submit" disabled={!editingSavedAreaName.trim()} aria-label="Save name" title="Save name"><Check size={14} /></button>
+                        <button type="button" onClick={() => { setEditingSavedAreaId(null); setCollectionError('') }} aria-label="Cancel rename" title="Cancel"><X size={14} /></button>
+                      </form>
+                    ) : <h3>{area.name}</h3>}
+                    <p>{formatAreaIn(area.unit as AreaUnitKey, area.areaM2)} <span>·</span> {fmtDistance(area.perimeterM)} boundary</p>
+                    <small>{area.id === selectedSavedAreaId ? 'On map · ' : ''}Saved {new Date(area.createdAt).toLocaleDateString()}</small>
+                  </div>
+                  <div className="atlas-saved-area-actions">
+                    {confirmDeleteAreaId === area.id ? (
+                      renderDeleteConfirmation(area)
+                    ) : (
+                      <>
+                        <button type="button" onClick={() => { openSavedMeasureArea(area); setSavedAreaLibraryOpen(false) }}><MapPin size={13} /> Open map</button>
+                        <button type="button" onClick={() => downloadMeasureArea(area)}><Download size={13} /> Export</button>
+                        <button type="button" onClick={() => { setCollectionError(''); setEditingSavedAreaId(area.id); setEditingSavedAreaName(area.name) }}>Rename</button>
+                        <button type="button" className="is-danger" onClick={() => requestAreaDeletion(area.id)} aria-label={`Delete ${area.name}`} title="Delete area"><Trash2 size={13} /></button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              ))}
+              {savedMeasureAreas.length === 0 && <div className="atlas-saved-library-empty"><FolderOpen size={21} /><strong>No saved areas yet</strong><span>Measure an enclosed area, then choose Save to keep it here.</span></div>}
+              {savedMeasureAreas.length > 0 && visibleSavedAreas.length === 0 && (
+                <div className="atlas-saved-library-empty">
+                  <Search size={19} />
+                  <strong>No matching areas</strong>
+                  <button type="button" className="atlas-measure-action px-3" onClick={clearSavedAreaSearch}>Clear search</button>
+                </div>
+              )}
+            </div>
+            <footer className="atlas-saved-library-foot">Saved areas are kept on this device. Export GeoJSON to move them to another map or device.</footer>
+          </section>
+        </div>
+      )}
+
+      {saveAreaDialogOpen && (
+        <div className="atlas-saved-library-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSaveAreaDialogOpen(false) }}>
+          <section className="atlas-saved-library atlas-save-area-dialog" role="dialog" aria-modal="true" aria-labelledby="atlas-save-area-title">
+            <header className="atlas-saved-library-head">
+              <div>
+                <p className="eyebrow">KEEP THIS MEASUREMENT</p>
+                <h2 id="atlas-save-area-title">Save area</h2>
+                <p>Give this area a name so you can find it later.</p>
+              </div>
+              <button type="button" className="atlas-saved-library-close" onClick={() => setSaveAreaDialogOpen(false)} aria-label="Close save area dialog"><X size={17} /></button>
+            </header>
+            <form className="atlas-save-area-form" onSubmit={event => { event.preventDefault(); saveMeasureArea() }}>
+              <label htmlFor="atlas-measure-area-name">Area name</label>
+              <input
+                id="atlas-measure-area-name"
+                autoFocus
+                value={measureAreaName}
+                onChange={event => setMeasureAreaName(event.target.value)}
+                placeholder={`Measured area ${savedMeasureAreas.length + 1}`}
+                maxLength={80}
+              />
+              {measureSaveError && <span className="atlas-measure-save-status is-error" role="alert">Browser storage is unavailable. Export this area to keep it.</span>}
+              <div className="atlas-save-area-actions">
+                <button type="button" className="atlas-measure-action" onClick={() => setSaveAreaDialogOpen(false)}>Cancel</button>
+                <button type="submit" className="atlas-measure-action is-save"><Save size={14} /> Save area</button>
+              </div>
+            </form>
+          </section>
         </div>
       )}
 

@@ -16,7 +16,7 @@ No API keys are needed anywhere. Every feed is a free public API, an official po
 [![Drishti homepage with the Nepal province map, public-record search and live market, weather and price indicators](docs/readme/home.webp)](https://drishti.bitnepal.net)
 
 | 7 provinces | 77 districts | 753 local units | 39 public enterprises | 38 tracked projects | 35,979 elected leaders | 38 registered sources |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 
 ## Screenshots
 
