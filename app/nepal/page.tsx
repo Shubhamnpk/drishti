@@ -30,10 +30,21 @@ import { NationalPopulationDetails } from '@/components/national-population-deta
 import { NepalOverviewDetails } from '@/components/nepal-overview-details'
 
 export const metadata = pageMetadata({
-  title: 'Nepal',
+  title: 'Nepal profile: Census 2021, population, cabinet and provinces',
   description:
-    'Nepal as one country page: the Prime Minister and Council of Ministers, federal, provincial and local leadership counts, then all 7 provinces, 77 districts and 753 local units.',
+    'Nepal country profile with Census 2021 population, literacy, life expectancy, Prime Minister and Council of Ministers, elected leadership counts, 7 provinces, 77 districts and 753 local units.',
   path: '/nepal',
+  keywords: [
+    'Nepal profile',
+    'Nepal population 2021',
+    'Nepal Census 2021',
+    'Nepal literacy rate',
+    'Nepal cabinet ministers',
+    'Prime Minister of Nepal',
+    '7 provinces of Nepal',
+    '77 districts of Nepal',
+    'नेपाल जनगणना २०७८',
+  ],
 })
 
 export const revalidate = 3600

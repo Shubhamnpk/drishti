@@ -2,9 +2,18 @@ import type { Metadata } from 'next'
 import { pageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Nepal public calendar, holidays and market dates',
-  description: 'Browse Nepal public holidays, fiscal dates and market events in the Bikram Sambat and Gregorian calendars.',
+  title: 'Nepali calendar, public holidays and NEPSE market dates',
+  description: 'Browse Nepal public holidays, Bikram Sambat (BS) and Gregorian dates, fiscal year events and upcoming IPO dates.',
   path: '/calendar',
+  keywords: [
+    'Nepali calendar',
+    'Bikram Sambat calendar',
+    'Nepal public holidays',
+    'Nepal fiscal year dates',
+    'NEPSE holiday list',
+    'नेपाली पात्रो',
+    'सार्वजनिक बिदा',
+  ],
 })
 
 export default function CalendarLayout({ children }: Readonly<{ children: React.ReactNode }>) {

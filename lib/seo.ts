@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { STN, SITE_URL } from '@/lib/site'
 
-/** Brand mark used whenever a page has no share-specific image. */
+/** Brand share card used whenever a page has no share-specific image. */
 export const OG_IMAGE = {
-  url: '/icon-512.png',
-  width: 512,
-  height: 512,
-  alt: `${STN} logo`,
+  url: '/og-default.png',
+  width: 1200,
+  height: 630,
+  alt: `${STN} Nepal public data and accountability platform`,
 }
 
 type PageMetadataInput = {
@@ -14,6 +14,7 @@ type PageMetadataInput = {
   description: string
   /** Canonical path for this page, always starting with a slash. */
   path: string
+  keywords?: string[]
   noindex?: boolean
   image?: string
   imageAlt?: string
@@ -44,14 +45,15 @@ export function truncate(text: string, max = 158): string {
  * wholesale unless a segment sets it, which is why every page used to share the
  * homepage's social title. This helper sets all of it explicitly.
  */
-export function pageMetadata({ title, description, path, noindex = false, image, imageAlt }: PageMetadataInput): Metadata {
+export function pageMetadata({ title, description, path, keywords, noindex = false, image, imageAlt }: PageMetadataInput): Metadata {
   const url = absoluteUrl(path)
   const summary = truncate(description)
-  const socialImage = inputImage({ image, imageAlt, title })
+  const socialImage = inputImage({ image, imageAlt, title, description: summary })
 
   return {
     title,
     description: summary,
+    ...(keywords && keywords.length > 0 ? { keywords } : {}),
     alternates: { canonical: path },
     openGraph: {
       type: 'website',
@@ -74,10 +76,28 @@ export function pageMetadata({ title, description, path, noindex = false, image,
   }
 }
 
-function inputImage({ image, imageAlt, title }: { image?: string; imageAlt?: string; title: string }) {
+/** Build a dynamic 1200×630 Open Graph card URL for a page without a custom photo. */
+export function dynamicOgUrl({ title, description, kicker }: { title: string; description?: string; kicker?: string }): string {
+  const params = new URLSearchParams()
+  params.set('title', truncate(title, 90))
+  if (description) params.set('sub', truncate(description, 130))
+  if (kicker) params.set('kicker', kicker)
+  return absoluteUrl(`/api/og?${params.toString()}`)
+}
+
+function inputImage({ image, imageAlt, title, description }: { image?: string; imageAlt?: string; title: string; description?: string }) {
   // Share cards need an absolute URL, and the logo field is a site path since
   // the logos were copied into public/.
-  return image
-    ? { url: image.startsWith('/') ? absoluteUrl(image) : image, alt: imageAlt ?? `${title} image` }
-    : OG_IMAGE
+  if (image) {
+    return {
+      url: image.startsWith('/') ? absoluteUrl(image) : image,
+      alt: imageAlt ?? `${title} image`,
+    }
+  }
+  return {
+    url: dynamicOgUrl({ title, description }),
+    width: 1200,
+    height: 630,
+    alt: `${title} — ${STN} Nepal`,
+  }
 }

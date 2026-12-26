@@ -10,6 +10,7 @@ import { ShareButton } from '@/components/blog/share-button'
 import { formatPostDate, getAllSlugs, getPostBySlug, getRelatedPosts } from '@/lib/blog'
 import { renderMarkdown } from '@/lib/markdown'
 import { absoluteUrl, OG_IMAGE, truncate } from '@/lib/seo'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 import { STN as SITE_NAME, SITE_URL } from '@/lib/site'
 
 type Props = {
@@ -91,6 +92,13 @@ export default async function BlogPostPage({ params }: Props) {
     <>
       <ReadingProgress />
       <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-7 sm:px-8 lg:pt-10">
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', path: '/' },
+            { name: 'Blog', path: '/blog' },
+            { name: post.title, path: `/blog/${post.slug}` },
+          ]}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

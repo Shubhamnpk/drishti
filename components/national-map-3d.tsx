@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadHighway, prebuiltHighways, roadRefKey } from '@/lib/prebuilt-highways'
 import { ChevronDown, PersonStanding, RotateCcw, Send } from 'lucide-react'
-import type { ErrorEvent, Map as MapLibreMap, MapLayerMouseEvent, MapMouseEvent, GeoJSONSource, Marker } from 'maplibre-gl'
+import { syncAtlasPinImages } from './map/atlas-pin-icons'
+import type { ErrorEvent, Map as MapLibreMap, MapLayerMouseEvent, MapMouseEvent, GeoJSONSource, Marker, Popup } from 'maplibre-gl'
 
 type Geometry = { type: string; coordinates: any }
 type FeatureCollection = { type: 'FeatureCollection'; features: Atlas3DFeature[] }
@@ -16,7 +17,10 @@ export type Atlas3DFeature = {
 }
 
 type Props = {
-  basemap: 'osm' | 'terrain' | 'topo' | 'satellite'
+  flat?: boolean
+  measuring?: boolean
+  onEmptyClick?: () => void
+  basemap: 'osm' | 'terrain' | 'topo' | 'satellite' | 'nepal'
   /** Esri Wayback release number when satellite history is on (satellite only). */
   historyRelease?: number | null
   center: { lat: number; lng: number }
@@ -38,6 +42,9 @@ type Props = {
    *  fallback for ref-less named roads. */
   selectedRoadRef?: string | null
   selectedRoadName?: string | null
+  focusHighway?: boolean
+  /** Clean Nepal-only choropleth canvas: hides the raster basemap so data washes pop. */
+  dataVizMode?: boolean
   onSelect: (kind: string, id: string) => void
   onMove: (lat: number, lng: number, zoom: number) => void
   onReady: (map: MapLibreMap | null) => void
@@ -52,6 +59,15 @@ const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}
 function labelInk(basemap: Props['basemap']) {
   if (basemap === 'satellite' || basemap === 'terrain') {
     return { text: '#ffffff', halo: 'rgba(9, 20, 33, .78)', haloWidth: 1.7, haloBlur: 0.4, selected: '#8df2cd' }
+  }
+  if (basemap === 'nepal') {
+    const isDark = typeof document !== 'undefined' && (
+      document.documentElement.getAttribute('data-theme') === 'dark' ||
+      (document.documentElement.getAttribute('data-theme') !== 'light' && (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false))
+    )
+    return isDark
+      ? { text: '#f8fafc', halo: 'rgba(15, 23, 32, .94)', haloWidth: 2.8, haloBlur: 0.15, selected: '#6ee7b7' }
+      : { text: '#0f172a', halo: 'rgba(255, 255, 255, .96)', haloWidth: 2.8, haloBlur: 0.15, selected: '#0b4f3e' }
   }
   return { text: '#3c4a57', halo: 'rgba(255, 255, 255, .92)', haloWidth: 1.8, haloBlur: 0.25, selected: '#0a6b52' }
 }
@@ -75,7 +91,7 @@ function roadRefVariants(ref: string): string[] {
  *  OsmRoads highlight); the base casing/lines dim by opacity case. */
 const activeGeometry = new WeakMap<GeoJSONSource, string>()
 
-function applyRoadSelection(map: MapLibreMap, ref: string | null | undefined, name: string | null | undefined, roadsVisible: boolean) {
+function applyRoadSelection(map: MapLibreMap, ref: string | null | undefined, name: string | null | undefined, roadsVisible: boolean, shouldFit: () => boolean) {
   const parts: unknown[] = []
   for (const v of roadRefVariants(ref ?? '')) {
     parts.push(['>=', ['index-of', v, ['coalesce', ['get', 'ref'], '']], 0])
@@ -106,7 +122,7 @@ function applyRoadSelection(map: MapLibreMap, ref: string | null | undefined, na
             south = Math.min(south, lat)
             north = Math.max(north, lat)
           }
-          map.fitBounds([[west, south], [east, north]], { padding: 48, maxZoom: 12, duration: 650, pitch: map.getPitch(), bearing: map.getBearing() })
+          if (shouldFit()) map.fitBounds([[west, south], [east, north]], { padding: 48, maxZoom: 12, duration: 650, pitch: map.getPitch(), bearing: map.getBearing() })
         }).catch(() => { if (activeGeometry.get(source) === route.ref) activeGeometry.delete(source) })
       }
     }
@@ -206,7 +222,7 @@ function CompassDial({ size, bearing }: { size: number; bearing: number }) {
   )
 }
 
-export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPitch = 0, initialBearing = 0, bounds, skipNextFit, boundaries, adminLabels, points, roadsVisible, selectedRoadRef, selectedRoadName, onSelect, onMove, onReady, onFallback }: Props) {
+export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, basemap, historyRelease, center, zoom, initialPitch = 0, initialBearing = 0, bounds, skipNextFit, boundaries, adminLabels, points, roadsVisible, selectedRoadRef, selectedRoadName, focusHighway = true, dataVizMode = false, onSelect, onMove, onReady, onFallback }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const [initError, setInitError] = useState<'webgl2' | 'load' | null>(null)
@@ -230,8 +246,13 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
   const [anchor, setAnchor] = useState<{ lng: number; lat: number } | null>(null)
   const anchorRef = useRef<{ lng: number; lat: number } | null>(null)
   const anchorMarkerRef = useRef<Marker | null>(null)
+  const hoverPopupRef = useRef<Popup | null>(null)
   const onSelectRef = useRef(onSelect)
   const onMoveRef = useRef(onMove)
+  const measuringRef = useRef(measuring)
+  const emptyClickRef = useRef(onEmptyClick)
+  measuringRef.current = measuring
+  emptyClickRef.current = onEmptyClick
   onSelectRef.current = onSelect
   onMoveRef.current = onMove
   const boundariesRef = useRef(boundaries)
@@ -240,6 +261,10 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
   const basemapRef = useRef(basemap)
   const historyReleaseRef = useRef(historyRelease)
   const roadsRef = useRef(roadsVisible)
+  const focusHighwayRef = useRef(focusHighway)
+  focusHighwayRef.current = focusHighway
+  const dataVizModeRef = useRef(dataVizMode)
+  dataVizModeRef.current = dataVizMode
   const selRoadRef = useRef(selectedRoadRef)
   const selRoadNameRef = useRef(selectedRoadName)
   selRoadRef.current = selectedRoadRef
@@ -277,13 +302,14 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         bearing: initialBearing,
         minZoom: 0,
         maxZoom: 22,
-        maxPitch: 85,
+        maxPitch: flat ? 0 : 85,
         // Linear drag rotation: bearing follows horizontal travel only. MapLibre's
         // `circular` movement switches to pointer-angle math once the drag is ~100px
         // off the centre line, which reverses the spin mid-gesture. Pitch coupling
         // stays on: vertical travel in the same drag tilts, like Google Earth.
-        dragRotate: { around: 'center', movement: 'linear' },
-        pitchWithRotate: true,
+        dragRotate: flat ? false : { around: 'center', movement: 'linear' },
+        pitchWithRotate: !flat,
+        touchPitch: !flat,
         attributionControl: false,
         renderWorldCopies: false,
         // Tiles are immutable content served with a day of Cache-Control. Skip
@@ -292,16 +318,17 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         // Keep more zoom levels in the in-memory tile cache, so zooming back out
         // and then in again to where you were costs nothing instead of refetching.
         maxTileCacheZoomLevels: 8,
-        canvasContextAttributes: { antialias: true },
+        canvasContextAttributes: { antialias: !flat },
         fadeDuration: 0,
       })
       mapRef.current = map
+      if (flat) map.touchZoomRotate.disableRotation()
       onReady(map)
 
       const installLayers = () => {
         if (!alive || !map.isStyleLoaded()) return
-        map.setProjection({ type: 'globe' })
-        map.setSky({
+        if (!flat) map.setProjection({ type: 'globe' })
+        if (!flat) map.setSky({
           'sky-color': '#78bdf4',
           'sky-horizon-blend': 0.34,
           'horizon-color': '#d7eaff',
@@ -314,8 +341,8 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         // tall, so cap how many distinct zoom levels are drawn at once and how
         // far the tile count can balloon over the flat-view count. Fewer tiles
         // to fetch and build on the first tilt, and the horizon still reads.
-        map.setSourceTileLodParams(7, 3)
-        if (!map.getSource('atlas-dem')) {
+        if (!flat) map.setSourceTileLodParams(7, 3)
+        if (!flat && !map.getSource('atlas-dem')) {
           // 2D/3D merged: DEM exists but terrain casts no relief until the user tilts.
           // No terrain set and no DEM tiles while flat — cheaper and Google-Maps-like.
           // maxzoom 13: relief past that is sub-pixel at any usable pitch, and each
@@ -327,7 +354,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         const raster = rasterTiles(basemapRef.current, historyReleaseRef.current)
         if (!map.getSource('atlas-base')) {
           map.addSource('atlas-base', { type: 'raster', tiles: raster.tiles, tileSize: 256, maxzoom: raster.maxzoom, attribution: raster.attribution })
-          map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base' }, 'atlas-hillshade')
+          map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base', layout: { visibility: dataVizModeRef.current ? 'none' : 'visible' } }, flat ? undefined : 'atlas-hillshade')
         }
         if (!map.getSource('atlas-boundaries')) map.addSource('atlas-boundaries', { type: 'geojson', data: { type: 'FeatureCollection', features: boundariesRef.current as never[] }, promoteId: 'id' })
         if (!map.getSource('atlas-admin-labels')) map.addSource('atlas-admin-labels', { type: 'geojson', data: { type: 'FeatureCollection', features: adminLabelsRef.current as never[] } })
@@ -335,11 +362,11 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
           const featureKind = feature.properties.kind
           return kind ? featureKind === kind : featureKind !== 'rain' && featureKind !== 'pm25'
         })
-        if (!map.getSource('atlas-points')) map.addSource('atlas-points', { type: 'geojson', data: { type: 'FeatureCollection', features: splitPoints() as never[] }, promoteId: 'id', cluster: true, clusterRadius: 42, clusterMaxZoom: 11 })
+        if (!map.getSource('atlas-points')) map.addSource('atlas-points', { type: 'geojson', data: { type: 'FeatureCollection', features: splitPoints() as never[] }, promoteId: 'id', cluster: !flat, clusterRadius: 42, clusterMaxZoom: 11 })
         if (!map.getSource('atlas-rain-heat')) map.addSource('atlas-rain-heat', { type: 'geojson', data: { type: 'FeatureCollection', features: splitPoints('rain') as never[] } })
         if (!map.getSource('atlas-pm25-heat')) map.addSource('atlas-pm25-heat', { type: 'geojson', data: { type: 'FeatureCollection', features: splitPoints('pm25') as never[] } })
-        if (!map.getLayer('atlas-region-fill')) map.addLayer({ id: 'atlas-region-fill', type: 'fill', source: 'atlas-boundaries', filter: ['==', ['get', 'kind'], 'province'], paint: { 'fill-color': ['coalesce', ['get', 'color'], '#1c9b78'], 'fill-opacity': 0.09 } })
-        if (!map.getLayer('atlas-region-line')) map.addLayer({ id: 'atlas-region-line', type: 'line', source: 'atlas-boundaries', paint: { 'line-color': ['coalesce', ['get', 'color'], '#0f766e'], 'line-width': ['case', ['==', ['get', 'selected'], true], 3, ['==', ['get', 'kind'], 'district'], 0.9, 1.1], 'line-opacity': ['case', ['==', ['get', 'kind'], 'district'], 0.72, 0.9] } })
+        if (!map.getLayer('atlas-region-fill')) map.addLayer({ id: 'atlas-region-fill', type: 'fill', source: 'atlas-boundaries', ...(flat ? {} : { filter: ['==', ['get', 'kind'], 'province'] }), paint: { 'fill-color': ['coalesce', ['get', 'fillColor'], ['get', 'color'], '#1c9b78'], 'fill-opacity': ['coalesce', ['get', 'fillOpacity'], flat ? 0.005 : 0.09] } })
+        if (!map.getLayer('atlas-region-line')) map.addLayer({ id: 'atlas-region-line', type: 'line', source: 'atlas-boundaries', paint: { 'line-color': ['coalesce', ['get', 'color'], '#0f766e'], 'line-width': ['coalesce', ['get', 'weight'], ['case', ['==', ['get', 'selected'], true], 3, ['==', ['get', 'kind'], 'district'], 0.9, 1.1]], 'line-opacity': ['case', ['==', ['get', 'kind'], 'district'], 0.72, 0.9] } })
         // `sparse` (experimental, MapLibre 6.17+) slices the nearest existing
         // ancestor when a tile 404s, so a missing tile never leaves a hole at
         // the edge of the pyramid.
@@ -351,15 +378,15 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         // data. Major classes only; minor streets would drown the view.
         if (!map.getLayer('atlas-road-labels')) {
           const roadInk = labelInk(basemapRef.current)
-          map.addLayer({ id: 'atlas-road-labels', type: 'symbol', source: 'atlas-road-tiles', 'source-layer': 'transportation_name', minzoom: 11, filter: ['any', ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'], true, false], ['has', 'ref']], layout: { visibility: roadsRef.current ? 'visible' : 'none', 'symbol-placement': 'line-center', 'text-rotation-alignment': 'map', 'text-field': ['coalesce', ['get', 'name_en'], ['get', 'name'], ['get', 'ref'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10, 14, 12] }, paint: { 'text-color': roadInk.text, 'text-halo-color': roadInk.halo, 'text-halo-width': 1.4, 'text-halo-blur': 0.3 } })
+          map.addLayer({ id: 'atlas-road-labels', type: 'symbol', source: 'atlas-road-tiles', 'source-layer': 'transportation_name', minzoom: flat ? 7 : 11, filter: ['any', ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'], true, false], ['has', 'ref']], layout: { visibility: roadsRef.current ? 'visible' : 'none', 'symbol-placement': 'line-center', 'text-rotation-alignment': 'map', 'text-field': flat ? ['coalesce', ['get', 'ref'], ['get', 'name_en'], ['get', 'name'], ''] : ['coalesce', ['get', 'name_en'], ['get', 'name'], ['get', 'ref'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10, 14, 12] }, paint: { 'text-color': roadInk.text, 'text-halo-color': roadInk.halo, 'text-halo-width': 1.4, 'text-halo-blur': 0.3 } })
         }
         // Selected-highway highlight, painted over the base roads when a
         // highway card is open (see applyRoadSelection): a soft wide glow
         // under a solid amber core reads at a glance, even on satellite.
         if (!map.getLayer('atlas-road-selected-glow')) map.addLayer({ id: 'atlas-road-selected-glow', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation_name', layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f59e0b', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 7, 8, 10, 12, 15, 16, 22], 'line-opacity': 0.32, 'line-blur': 2 } })
         if (!map.getLayer('atlas-road-selected')) map.addLayer({ id: 'atlas-road-selected', type: 'line', source: 'atlas-road-tiles', 'source-layer': 'transportation_name', layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f59e0b', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 2.5, 8, 4, 12, 6.5, 16, 10], 'line-opacity': 1 } })
-        if (!map.getLayer('atlas-rain-heat-layer')) map.addLayer({ id: 'atlas-rain-heat-layer', type: 'heatmap', source: 'atlas-rain-heat', maxzoom: 14, paint: { 'heatmap-weight': ['coalesce', ['get', 'intensity'], 0.1], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.65, 10, 1.4], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 18, 8, 32, 12, 46], 'heatmap-opacity': 0.72, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(56,189,248,0)', 0.2, '#38bdf8', 0.4, '#22c55e', 0.58, '#facc15', 0.75, '#f97316', 1, '#dc2626'] } })
-        if (!map.getLayer('atlas-pm25-heat-layer')) map.addLayer({ id: 'atlas-pm25-heat-layer', type: 'heatmap', source: 'atlas-pm25-heat', maxzoom: 14, paint: { 'heatmap-weight': ['coalesce', ['get', 'intensity'], 0.1], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.7, 10, 1.5], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 20, 8, 34, 12, 48], 'heatmap-opacity': 0.76, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(34,197,94,0)', 0.2, '#22c55e', 0.4, '#facc15', 0.58, '#f97316', 0.75, '#ef4444', 1, '#7e22ce'] } })
+        if (!flat && !map.getLayer('atlas-rain-heat-layer')) map.addLayer({ id: 'atlas-rain-heat-layer', type: 'heatmap', source: 'atlas-rain-heat', maxzoom: 14, paint: { 'heatmap-weight': ['coalesce', ['get', 'intensity'], 0.1], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.65, 10, 1.4], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 18, 8, 32, 12, 46], 'heatmap-opacity': 0.72, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(56,189,248,0)', 0.2, '#38bdf8', 0.4, '#22c55e', 0.58, '#facc15', 0.75, '#f97316', 1, '#dc2626'] } })
+        if (!flat && !map.getLayer('atlas-pm25-heat-layer')) map.addLayer({ id: 'atlas-pm25-heat-layer', type: 'heatmap', source: 'atlas-pm25-heat', maxzoom: 14, paint: { 'heatmap-weight': ['coalesce', ['get', 'intensity'], 0.1], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.7, 10, 1.5], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 20, 8, 34, 12, 48], 'heatmap-opacity': 0.76, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(34,197,94,0)', 0.2, '#22c55e', 0.4, '#facc15', 0.58, '#f97316', 0.75, '#ef4444', 1, '#7e22ce'] } })
         if (!map.getLayer('atlas-rain-point-markers')) map.addLayer({ id: 'atlas-rain-point-markers', type: 'circle', source: 'atlas-rain-heat', paint: { 'circle-color': ['coalesce', ['get', 'color'], '#38bdf8'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 4.5, 14, 6], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': 0.94 } })
         if (!map.getLayer('atlas-pm25-point-markers')) map.addLayer({ id: 'atlas-pm25-point-markers', type: 'circle', source: 'atlas-pm25-heat', paint: { 'circle-color': ['coalesce', ['get', 'color'], '#22c55e'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 4.5, 14, 6], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': 0.94 } })
         if (!map.getLayer('atlas-clusters')) map.addLayer({ id: 'atlas-clusters', type: 'circle', source: 'atlas-points', filter: ['has', 'point_count'], paint: { 'circle-color': '#0d7c5f', 'circle-opacity': 0.9, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 15, 20, 19, 100, 23, 500, 28] } })
@@ -367,14 +394,42 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         if (!map.getSource('atlas-selected-block')) map.addSource('atlas-selected-block', { type: 'geojson', data: { type: 'FeatureCollection', features: pointsRef.current.filter(f => f.properties.kind === 'road-selected') as never[] } })
         if (!map.getLayer('atlas-selected-block-ring')) map.addLayer({ id: 'atlas-selected-block-ring', type: 'circle', source: 'atlas-selected-block', paint: { 'circle-radius': 14, 'circle-color': '#2563eb', 'circle-opacity': 0.18, 'circle-stroke-width': 3, 'circle-stroke-color': '#2563eb' } })
         if (!map.getLayer('atlas-selected-block-dot')) map.addLayer({ id: 'atlas-selected-block-dot', type: 'circle', source: 'atlas-selected-block', paint: { 'circle-radius': 6, 'circle-color': '#2563eb', 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' } })
-        if (!map.getLayer('atlas-points-layer')) map.addLayer({ id: 'atlas-points-layer', type: 'circle', source: 'atlas-points', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['coalesce', ['get', 'color'], '#2563eb'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['coalesce', ['get', 'size'], 4], 12, ['+', ['coalesce', ['get', 'size'], 4], 2]], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-opacity': 0.94 } })
+        if (!map.getLayer('atlas-points-layer')) map.addLayer({ id: 'atlas-points-layer', type: 'circle', source: 'atlas-points', filter: ['all', ['!', ['has', 'point_count']], ['!', ['has', 'icon']]], paint: { 'circle-color': ['coalesce', ['get', 'color'], '#2563eb'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['coalesce', ['get', 'size'], 4], 12, ['+', ['coalesce', ['get', 'size'], 4], 2]], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-opacity': 0.94 } })
+        // Custom pin art (hydro, weather, quake, hazard, river, headquarters,
+        // place, GPS) rides on a symbol layer over the same source. Images are
+        // rasterised on demand from the old Leaflet SVG art, so MapLibre keeps
+        // them on the GPU instead of building DOM markers per feature.
+        if (!map.getLayer('atlas-pins-layer')) map.addLayer({
+          id: 'atlas-pins-layer', type: 'symbol', source: 'atlas-points',
+          filter: ['all', ['!', ['has', 'point_count']], ['has', 'icon']],
+          layout: {
+            'icon-image': ['get', 'icon'],
+            'icon-size': ['coalesce', ['get', 'pinScale'], 1],
+            'icon-anchor': 'center',
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': false,
+          },
+        })
+        syncAtlasPinImages(map, pointsRef.current)
         // Keep roads legible above translucent heat layers, with station dots and
         // the rest of the selectable feature markers rendered over the roads.
         if (map.getLayer('atlas-road-casing') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-casing', 'atlas-rain-point-markers')
         if (map.getLayer('atlas-road-lines') && map.getLayer('atlas-rain-point-markers')) map.moveLayer('atlas-road-lines', 'atlas-rain-point-markers')
         const ink = labelInk(basemapRef.current)
-        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 10, 13, 11.5], 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-allow-overlap': false, 'text-padding': 8, 'text-letter-spacing': 0.01 }, paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
-        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, layout: { 'text-field': ['get', 'itemId'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9.5, 9, 11, 13, 12.5], 'text-font': ['Noto Sans Regular'], 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 9, 'text-letter-spacing': 0.04, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], ink.selected, ink.text], 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
+        if (!map.getLayer('atlas-labels')) map.addLayer({ id: 'atlas-labels', type: 'symbol', source: 'atlas-points', filter: ['!', ['has', 'point_count']], minzoom: 9, layout: { 'text-field': ['coalesce', ['get', 'label'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 10, 13, 11.5], 'text-offset': ['case', ['has', 'icon'], ['literal', [0, 1.9]], ['literal', [0, 1.1]]], 'text-anchor': 'top', 'text-allow-overlap': false, 'text-padding': 8, 'text-letter-spacing': 0.01 }, paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
+        if (!map.getLayer('atlas-admin-labels')) map.addLayer({ id: 'atlas-admin-labels', type: 'symbol', source: 'atlas-admin-labels', minzoom: 6, filter: ['!=', ['get', 'kind'], 'ward'], layout: { 'text-field': ['coalesce', ['get', 'label'], ['get', 'itemId']], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9.5, 9, 11, 13, 12.5], 'text-font': ['Noto Sans Regular'], 'text-anchor': 'center', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 9, 'text-letter-spacing': 0.04, 'symbol-sort-key': ['case', ['==', ['get', 'selected'], true], 0, 1] }, paint: { 'text-color': ['case', ['==', ['get', 'selected'], true], ink.selected, ink.text], 'text-halo-color': ink.halo, 'text-halo-width': ink.haloWidth, 'text-halo-blur': ink.haloBlur } })
+        // Ward numbers have their own symbol layer so place names and road labels
+        // cannot suppress them through the shared label collision rules.
+        if (!map.getLayer('atlas-ward-labels')) map.addLayer({
+          id: 'atlas-ward-labels', type: 'symbol', source: 'atlas-admin-labels',
+          filter: ['==', ['get', 'kind'], 'ward'],
+          layout: { 'text-field': ['coalesce', ['get', 'label'], ['get', 'itemId']], 'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 9, 11, 14, 14],
+            'text-allow-overlap': true, 'text-ignore-placement': true, 'text-padding': 0 },
+          paint: { 'text-color': ['case', ['boolean', ['get', 'selected'], false], ink.selected, ink.text], 'text-halo-color': ink.halo, 'text-halo-width': 2 },
+        })
+        map.on('mouseenter', 'atlas-ward-labels', () => { map.getCanvas().style.cursor = 'pointer' })
+        map.on('mouseleave', 'atlas-ward-labels', () => { map.getCanvas().style.cursor = '' })
         // The casing/lines were moved up over the heat markers earlier, which
         // left them painting over the road labels. Labels go back on top.
         if (map.getLayer('atlas-road-labels') && map.getLayer('atlas-labels')) map.moveLayer('atlas-road-labels', 'atlas-labels')
@@ -390,14 +445,15 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         // blockage ring and dot above the other markers.
         for (const id of [
           'atlas-rain-point-markers', 'atlas-pm25-point-markers',
-          'atlas-clusters', 'atlas-cluster-count', 'atlas-points-layer',
+          'atlas-clusters', 'atlas-cluster-count', 'atlas-points-layer', 'atlas-pins-layer',
           'atlas-selected-block-ring', 'atlas-selected-block-dot',
-          'atlas-labels', 'atlas-admin-labels',
+          'atlas-labels', 'atlas-admin-labels', 'atlas-ward-labels',
         ]) {
           if (map.getLayer(id)) map.moveLayer(id)
         }
-        applyRoadSelection(map, selRoadRef.current, selRoadNameRef.current, roadsRef.current)
+        applyRoadSelection(map, selRoadRef.current, selRoadNameRef.current, roadsRef.current, () => focusHighwayRef.current)
         map.on('click', 'atlas-clusters', event => {
+          if (flat || measuringRef.current || event.defaultPrevented) return
           const cluster = event.features?.[0]
           const clusterId = Number(cluster?.properties?.cluster_id)
           const source = map.getSource('atlas-points') as GeoJSONSource
@@ -409,7 +465,8 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
             if (coords) map.easeTo({ center: coords, zoom: nextZoom, duration: 450 })
           }).catch(() => {})
         })
-        map.on('click', 'atlas-points-layer', (event: MapLayerMouseEvent) => {
+        const handlePointClick = (event: MapLayerMouseEvent) => {
+          if (flat || measuringRef.current || event.defaultPrevented) return
           const f = event.features?.[0]
           const kind = String(f?.properties?.kind ?? '')
           const id = String(f?.properties?.itemId ?? '')
@@ -417,8 +474,11 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
           if (kind && id) onSelectRef.current(kind, id)
           const label = String(f?.properties?.label ?? '')
           if (label) new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: '260px' }).setLngLat(event.lngLat).setText(label).addTo(map)
-        })
+        }
+        map.on('click', 'atlas-points-layer', handlePointClick)
+        map.on('click', 'atlas-pins-layer', handlePointClick)
         const selectIndicator = (event: MapLayerMouseEvent) => {
+          if (flat || measuringRef.current || event.defaultPrevented) return
           event.preventDefault()
           const feature = event.features?.[0]
           const kind = String(feature?.properties?.kind ?? '')
@@ -430,6 +490,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         map.on('click', 'atlas-rain-point-markers', selectIndicator)
         map.on('click', 'atlas-pm25-point-markers', selectIndicator)
         map.on('click', 'atlas-region-line', (event: MapLayerMouseEvent) => {
+          if (flat) return
           event.preventDefault()
           const feature = event.features?.[0]
           const kind = String(feature?.properties?.kind ?? '')
@@ -437,6 +498,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
           if (kind && id) onSelectRef.current(kind, id)
         })
         map.on('click', 'atlas-admin-labels', (event: MapLayerMouseEvent) => {
+          if (flat || measuringRef.current || event.defaultPrevented) return
           event.preventDefault()
           const feature = event.features?.[0]
           const kind = String(feature?.properties?.kind ?? '')
@@ -445,10 +507,60 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         })
         map.on('mouseenter', 'atlas-admin-labels', () => { map.getCanvas().style.cursor = 'pointer' })
         map.on('mouseleave', 'atlas-admin-labels', () => { map.getCanvas().style.cursor = '' })
+        if (flat) {
+          const hideHoverTooltip = () => {
+            hoverPopupRef.current?.remove()
+            map.getCanvas().style.cursor = ''
+          }
+          map.on('mousemove', 'atlas-region-fill', (event: MapLayerMouseEvent) => {
+            if (measuringRef.current) { hideHoverTooltip(); return }
+            const hit = (event.features ?? []).find(feature => feature.properties?.isDataWash)
+            if (!hit) { hideHoverTooltip(); return }
+            const title = String(hit.properties?.tooltipTitle ?? hit.properties?.label ?? '')
+            const value = hit.properties?.tooltipValue != null ? String(hit.properties.tooltipValue) : ''
+            const swatch = hit.properties?.tooltipColor ? String(hit.properties.tooltipColor) : ''
+            if (!title) { hideHoverTooltip(); return }
+            const body = document.createElement('div')
+            body.className = 'atlas-data-tooltip-body'
+            if (swatch) {
+              const dot = document.createElement('span')
+              dot.className = 'atlas-data-tooltip-swatch'
+              dot.style.background = swatch
+              body.appendChild(dot)
+            }
+            const copy = document.createElement('div')
+            copy.className = 'atlas-data-tooltip-copy'
+            const titleEl = document.createElement('span')
+            titleEl.className = 'atlas-data-tooltip-title'
+            titleEl.textContent = title
+            copy.appendChild(titleEl)
+            if (value) {
+              const valueEl = document.createElement('strong')
+              valueEl.className = 'atlas-data-tooltip-value'
+              valueEl.textContent = value
+              copy.appendChild(valueEl)
+            }
+            body.appendChild(copy)
+            if (!hoverPopupRef.current) {
+              hoverPopupRef.current = new maplibregl.Popup({
+                closeButton: false,
+                closeOnClick: false,
+                offset: 14,
+                maxWidth: '280px',
+                className: 'atlas-data-tooltip',
+              })
+            }
+            hoverPopupRef.current.setLngLat(event.lngLat).setDOMContent(body).addTo(map)
+            map.getCanvas().style.cursor = 'pointer'
+          })
+          map.on('mouseleave', 'atlas-region-fill', hideHoverTooltip)
+          map.on('dragstart', hideHoverTooltip)
+        }
         // Any road label opens the highway card: ref when the road carries a
         // code (NH03), name-only otherwise. The parent highlights the picked
         // road and dims the rest.
         map.on('click', 'atlas-road-labels', (event: MapLayerMouseEvent) => {
+          if (flat || measuringRef.current || event.defaultPrevented) return
           event.preventDefault()
           const f = event.features?.[0]
           const ref = String(f?.properties?.ref ?? '')
@@ -457,8 +569,10 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         })
         map.on('mouseenter', 'atlas-road-labels', () => { map.getCanvas().style.cursor = 'pointer' })
         map.on('mouseleave', 'atlas-road-labels', () => { map.getCanvas().style.cursor = '' })
-        map.on('mouseenter', 'atlas-points-layer', () => { map.getCanvas().style.cursor = 'pointer' })
-        map.on('mouseleave', 'atlas-points-layer', () => { map.getCanvas().style.cursor = '' })
+        for (const layerId of ['atlas-points-layer', 'atlas-pins-layer']) {
+          map.on('mouseenter', layerId, () => { map.getCanvas().style.cursor = 'pointer' })
+          map.on('mouseleave', layerId, () => { map.getCanvas().style.cursor = '' })
+        }
         for (const layerId of ['atlas-rain-point-markers', 'atlas-pm25-point-markers']) {
           map.on('mouseenter', layerId, () => { map.getCanvas().style.cursor = 'pointer' })
           map.on('mouseleave', layerId, () => { map.getCanvas().style.cursor = '' })
@@ -480,6 +594,23 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       map.on('pitch', applyTiltedTerrain)
       const handleAnchorClick = (event: MapMouseEvent) => {
         if (event.defaultPrevented) return
+        if (flat) {
+          if (measuringRef.current) return
+          const pickLayers = ['atlas-points-layer', 'atlas-pins-layer', 'atlas-selected-block-dot', 'atlas-rain-point-markers', 'atlas-pm25-point-markers', 'atlas-ward-labels', 'atlas-admin-labels', 'atlas-road-labels', 'atlas-region-fill']
+          const hits = map.queryRenderedFeatures(event.point, { layers: pickLayers.filter(id => map.getLayer(id)) })
+          const picked = pickLayers.map(id => hits.find(feature => feature.layer.id === id)).find(Boolean)
+          if (!picked) { emptyClickRef.current?.(); return }
+          const { kind, itemId, label, ref, name, name_en: englishName } = picked.properties ?? {}
+          if (picked.layer.id === 'atlas-road-labels') {
+            if (ref || name || englishName) onSelectRef.current('highway', `${ref ?? ''}|${englishName ?? name ?? ''}`)
+          } else if (kind && itemId) {
+            onSelectRef.current(kind === 'road-selected' ? 'road' : kind, itemId)
+            if ((kind === 'capital' || kind === 'pm25' || kind === 'gps' || kind === 'place-pin') && label) {
+              new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(event.lngLat).setText(label).addTo(map)
+            }
+          }
+          return
+        }
         const target = event.originalEvent.target
         if (target instanceof HTMLElement && target.closest('.maplibregl-marker')) return
         // Any map surface can be pinned, including a place marker or cluster.
@@ -503,6 +634,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       map.boxZoom.disable()
       let shiftDrag: { y: number; pitch: number } | null = null
       const onGestureDown = (event: MouseEvent) => {
+        if (flat) return
         if (event.shiftKey && event.button === 0) {
           if (map.isMoving()) return
           event.stopPropagation()
@@ -524,6 +656,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         map.jumpTo({ pitch: Math.min(85, Math.max(0, shiftDrag.pitch + delta)) })
       }
       const onGestureUp = () => {
+        if (flat) return
         if (shiftDrag) {
           shiftDrag = null
           canvas.style.cursor = ''
@@ -537,7 +670,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       const dismissHint = () => setGestureHint(false)
       map.once('rotatestart', dismissHint)
       map.once('pitchstart', dismissHint)
-      setGestureHint(true)
+      setGestureHint(!flat)
       const hintTimer = window.setTimeout(dismissHint, 9000)
       const handleMove = () => {
         const c = map.getCenter()
@@ -674,7 +807,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
       const cancelImageryPrefetch = () => {
         if (imageTimer !== null) { window.clearTimeout(imageTimer); imageTimer = null }
       }
-      map.on('idle', scheduleImageryPrefetch)
+      if (!flat) map.on('idle', scheduleImageryPrefetch)
       map.on('movestart', cancelImageryPrefetch)
       map.on('zoomstart', cancelImageryPrefetch)
       // Terrain cold-starts: the terrarium host answers in roughly a second per
@@ -717,7 +850,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         if (demTimer !== null) window.clearTimeout(demTimer)
         demTimer = window.setTimeout(() => { demTimer = null; prefetchDemTiles() }, 3000)
       }
-      map.on('idle', scheduleDemPrefetch)
+      if (!flat) map.on('idle', scheduleDemPrefetch)
       map.on('pitchstart', prefetchDemTiles)
       // Dev-only measurement: one console line per zoom with how long the painted
       // frame took, how many tiles the gesture pulled and how many were served
@@ -774,6 +907,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
         if (demTimer !== null) window.clearTimeout(demTimer)
         if (cameraFrame !== null) window.cancelAnimationFrame(cameraFrame)
         anchorMarkerRef.current?.remove(); anchorMarkerRef.current = null
+        hoverPopupRef.current?.remove(); hoverPopupRef.current = null
         containerRef.current?.removeEventListener('mousedown', onGestureDown, true)
         window.removeEventListener('mousemove', onShiftMove)
         window.removeEventListener('mouseup', onGestureUp)
@@ -816,24 +950,52 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
     const map = mapRef.current
     if (!map) return
     const raster = rasterTiles(basemap, historyRelease)
-    if (map.isStyleLoaded() && map.getSource('atlas-base')) {
+    if (map.getLayer('atlas-base-layer') && map.getSource('atlas-base')) {
       map.removeLayer('atlas-base-layer')
       map.removeSource('atlas-base')
       map.addSource('atlas-base', { type: 'raster', tiles: raster.tiles, tileSize: 256, maxzoom: raster.maxzoom, attribution: raster.attribution })
-      map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base' }, map.getLayer('atlas-hillshade') ? 'atlas-hillshade' : undefined)
+      map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base', layout: { visibility: dataVizModeRef.current ? 'none' : 'visible' } }, map.getLayer('atlas-hillshade') ? 'atlas-hillshade' : map.getStyle().layers[0]?.id)
     }
     // Labels flip ink with the basemap so they never sink into the tiles.
     const ink = labelInk(basemap)
-    for (const id of ['atlas-labels', 'atlas-admin-labels', 'atlas-road-labels']) {
+    for (const id of ['atlas-labels', 'atlas-admin-labels', 'atlas-ward-labels', 'atlas-road-labels']) {
       if (!map.getLayer(id)) continue
       map.setPaintProperty(id, 'text-halo-color', ink.halo)
       map.setPaintProperty(id, 'text-halo-width', ink.haloWidth)
       map.setPaintProperty(id, 'text-halo-blur', ink.haloBlur)
-      map.setPaintProperty(id, 'text-color', id === 'atlas-admin-labels'
+      map.setPaintProperty(id, 'text-color', (id === 'atlas-admin-labels' || id === 'atlas-ward-labels')
         ? ['case', ['==', ['get', 'selected'], true], ink.selected, ink.text]
         : ink.text)
     }
   }, [basemap, historyRelease])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    if (map.getLayer('atlas-base-layer')) {
+      map.setLayoutProperty('atlas-base-layer', 'visibility', dataVizMode ? 'none' : 'visible')
+    }
+    const isDark = (() => {
+      const theme = document.documentElement.getAttribute('data-theme')
+      if (theme === 'dark') return true
+      if (theme === 'light') return false
+      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+    })()
+    const ink = dataVizMode
+      ? isDark
+        ? { text: '#f8fafc', halo: 'rgba(15, 23, 32, .94)', haloWidth: 2.8, haloBlur: 0.15, selected: '#6ee7b7' }
+        : { text: '#0f172a', halo: 'rgba(255, 255, 255, .96)', haloWidth: 2.8, haloBlur: 0.15, selected: '#0b4f3e' }
+      : labelInk(basemap)
+    for (const id of ['atlas-labels', 'atlas-admin-labels', 'atlas-ward-labels', 'atlas-road-labels']) {
+      if (!map.getLayer(id)) continue
+      map.setPaintProperty(id, 'text-halo-color', ink.halo)
+      map.setPaintProperty(id, 'text-halo-width', ink.haloWidth)
+      map.setPaintProperty(id, 'text-halo-blur', ink.haloBlur)
+      map.setPaintProperty(id, 'text-color', (id === 'atlas-admin-labels' || id === 'atlas-ward-labels')
+        ? ['case', ['==', ['get', 'selected'], true], ink.selected, ink.text]
+        : ink.text)
+    }
+  }, [dataVizMode, basemap])
 
   useEffect(() => {
     const map = mapRef.current
@@ -844,12 +1006,13 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
 
   useEffect(() => {
     const map = mapRef.current
-    if (map) applyRoadSelection(map, selectedRoadRef, selectedRoadName, roadsVisible)
+    if (map) applyRoadSelection(map, selectedRoadRef, selectedRoadName, roadsVisible, () => focusHighwayRef.current)
   }, [selectedRoadRef, selectedRoadName, roadsVisible])
 
   useEffect(() => {
     const source = mapRef.current?.getSource('atlas-boundaries') as GeoJSONSource | undefined
     source?.setData({ type: 'FeatureCollection', features: boundaries as never[] })
+    hoverPopupRef.current?.remove()
   }, [boundaries])
 
   useEffect(() => {
@@ -866,6 +1029,7 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
     rain?.setData({ type: 'FeatureCollection', features: points.filter(feature => feature.properties.kind === 'rain') as never[] })
     const pm25 = mapRef.current?.getSource('atlas-pm25-heat') as GeoJSONSource | undefined
     pm25?.setData({ type: 'FeatureCollection', features: points.filter(feature => feature.properties.kind === 'pm25') as never[] })
+    if (mapRef.current) syncAtlasPinImages(mapRef.current, points)
   }, [points])
 
   useEffect(() => {
@@ -974,8 +1138,8 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
   }
 
   return (
-    <div ref={containerRef} className="atlas-maplibre" data-ground-view={cameraView} aria-label="Interactive 3D terrain map of Nepal">
-      <div className="atlas-camera-controls">
+    <div ref={containerRef} className="atlas-maplibre" data-ground-view={cameraView} data-data-viz={dataVizMode ? 'true' : undefined} aria-label={flat ? 'Interactive 2D map of Nepal' : 'Interactive 3D terrain map of Nepal'}>
+      {!flat && <div className="atlas-camera-controls">
         <div className="atlas-camera-toolbar">
           <button className="atlas-camera-trigger" type="button" aria-expanded={cameraOpen} onClick={() => setCameraOpen(open => !open)}>
             <CompassDial size={17} bearing={camera.bearing} /><span>{cameraView === 'ground' ? 'Ground view' : cameraView === 'drone' ? 'Drone view' : 'Camera'}</span><small>{camera.pitch}° tilt · {normBearing(camera.bearing)}°</small><ChevronDown size={13} className={cameraOpen ? 'is-open' : ''} />
@@ -1005,15 +1169,16 @@ export function NationalMap3D({ basemap, historyRelease, center, zoom, initialPi
           {anchor ? <small>Orbit anchored at {anchor.lat.toFixed(4)}°, {anchor.lng.toFixed(4)}°. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts. Ground and Drone pin the camera next to / over the point; click elsewhere to move it.</small> : <small>Click a place to pin it. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts.</small>}
         </div>}
       </div>
+      }
       {gestureMode !== 'idle' && !initError && <div className="atlas-orbit-ring" aria-hidden="true" />}
       {gestureHint && !initError && <div className="atlas-gesture-hint" role="status"><b>Right-drag</b> or <b>Ctrl</b>+drag to orbit · <b>Shift</b>+drag to tilt · two fingers also work</div>}
-      {loading && !initError && <div className="atlas-terrain-loading"><span className="atlas-terrain-spinner" /><span><strong>Loading terrain</strong><small>Preparing elevation and imagery…</small></span></div>}
+      {loading && !initError && <div className="atlas-terrain-loading"><span className="atlas-terrain-spinner" /><span><strong>{flat ? 'Loading map' : 'Loading terrain'}</strong><small>{flat ? 'Preparing map layers…' : 'Preparing elevation and imagery…'}</small></span></div>}
       {initError && <div className="atlas-3d-fallback">
-        <strong>{initError === 'webgl2' ? '3D view needs WebGL2' : '3D renderer failed to load'}</strong>
+        <strong>{initError === 'webgl2' ? 'The map needs WebGL2' : 'The map renderer failed to load'}</strong>
         <span>Same engine Google Earth uses. Your browser couldn't create a WebGL2 context. Usually that means hardware acceleration is off. In Chrome or Edge: Settings → System → turn on “Use hardware acceleration”, then reload. Still stuck? Update your graphics driver or try another browser.</span>
         <div className="atlas-3d-fallback-actions">
-          <button type="button" onClick={() => { setInitError(null); setLoading(true); setAttempt(a => a + 1) }}>Try 3D again</button>
-          <button type="button" className="is-ghost" onClick={onFallback}>Switch to 2D</button>
+          <button type="button" onClick={() => { setInitError(null); setLoading(true); setAttempt(a => a + 1) }}>Try again</button>
+          {!flat && <button type="button" className="is-ghost" onClick={onFallback}>Switch to 2D</button>}
         </div>
       </div>}
     </div>

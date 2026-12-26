@@ -18,10 +18,24 @@ const devanagari = Noto_Sans_Devanagari({ subsets: ['devanagari'], weight: 'vari
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${STN} · Nepal Public Data & Accountability`,
+    default: `${STN} Nepal · Public Data, NEPSE, Parliament Bills & Maps`,
     template: `%s | ${STN}`,
   },
-  description: 'Explore Nepal public data in one place: government company finances, infrastructure progress, NEPSE, procurement, weather, disasters and official source records.',
+  description:
+    'Drishti Nepal brings official Nepal public data together: NEPSE market, parliament bills tracker, Census 2021 profiles, government agencies, infrastructure projects, tenders, weather and maps.',
+  keywords: [
+    'Drishti Nepal',
+    'Nepal public data',
+    'Nepal open data',
+    'NEPSE live market',
+    'Nepal parliament bills',
+    'Nepal Census 2021',
+    'Nepal government agencies',
+    'Nepal districts and palikas',
+    'Nepal interactive map',
+    'Nepal economy GDP inflation',
+    'नेपाल खुला तथ्याङ्क',
+  ],
   applicationName: STN,
   manifest: '/manifest.webmanifest',
   appleWebApp: {
@@ -37,6 +51,9 @@ export const metadata: Metadata = {
   category: 'public data',
   verification: {
     google: 'EFpFXOWm0uDbsHZn9Zx68YEIj2kVVUUNQ_idK3tzPr0',
+    ...(process.env.NEXT_PUBLIC_BING_VERIFICATION
+      ? { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_VERIFICATION } }
+      : {}),
   },
   alternates: { canonical: '/' },
   openGraph: {
@@ -45,19 +62,21 @@ export const metadata: Metadata = {
     locale: 'en_NP',
     siteName: STN,
     title: {
-      default: `${STN} · Nepal Public Data & Accountability`,
+      default: `${STN} Nepal · Public Data, NEPSE, Parliament Bills & Maps`,
       template: `%s | ${STN}`,
     },
-    description: 'Explore Nepal public data, government company finances, infrastructure progress, markets and live environment feeds.',
+    description:
+      'Explore Nepal public data in one place: NEPSE market, parliament bills, Census 2021, government agencies, infrastructure projects, tenders and live environment feeds.',
     images: [OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: {
-      default: `${STN} · Nepal Public Data & Accountability`,
+      default: `${STN} Nepal · Public Data, NEPSE, Parliament Bills & Maps`,
       template: `%s | ${STN}`,
     },
-    description: 'Explore Nepal public data, government company finances, infrastructure progress, markets and live environment feeds.',
+    description:
+      'Explore Nepal public data in one place: NEPSE market, parliament bills, Census 2021, government agencies, infrastructure projects, tenders and live environment feeds.',
     images: [OG_IMAGE.url],
   },
   robots: { index: true, follow: true },

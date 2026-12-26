@@ -12,6 +12,7 @@ import { formatNprText } from '@/lib/currency'
 import { getCompanyCategory } from '@/lib/company-categories'
 import { resolveCompanyFinancials, formatMoney, fyLabel } from '@/lib/financials'
 import { pageMetadata, truncate } from '@/lib/seo'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 
 export function generateStaticParams() {
   return companies.map(c => ({ slug: slugify(c.name) }))
@@ -46,6 +47,13 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
   const companyProfile = companyProfiles[company.name]
   return (
     <CompanyMarketProvider company={company}>
+    <BreadcrumbJsonLd
+      items={[
+        { name: 'Home', path: '/' },
+        { name: 'Companies', path: '/companies' },
+        { name: company.name, path: `/companies/${slug}` },
+      ]}
+    />
     <div className="content-wrap">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '1rem' }}>
         <Link

@@ -176,6 +176,7 @@ export function OsmRoads({ visible, selectedRef, color, outline, onSelectRef, on
   const tileRefs = useRef(new Map<string, { ref: string; name?: string; pts: [number, number][]; len: number }[]>())
   const labelsRef = useRef<L.LayerGroup | null>(null)
   const timerRef = useRef<number | null>(null)
+  const mapMoving = useRef(false)
 
   useEffect(() => {
     let dead = false
@@ -460,6 +461,8 @@ export function OsmRoads({ visible, selectedRef, color, outline, onSelectRef, on
 
   const scheduleLabels = () => {
     if (timerRef.current != null) window.clearTimeout(timerRef.current)
+    timerRef.current = null
+    if (mapMoving.current) return
     timerRef.current = window.setTimeout(() => { timerRef.current = null; rebuildLabels() }, 180)
   }
 
@@ -478,19 +481,24 @@ export function OsmRoads({ visible, selectedRef, color, outline, onSelectRef, on
       scheduleLabels()
     }
     const onUnload = (e: any) => { tileRefs.current.delete(tileKey(e.coords)); scheduleLabels() }
-    const onZoom = () => { clipAll(); scheduleLabels() }
-    const onLoad = () => { clipAll(); scheduleLabels() }
-    clipAll()
-    scheduleLabels()
+    const onMoveStart = () => {
+      mapMoving.current = true
+      if (timerRef.current != null) window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    const onMoveEnd = () => {
+      mapMoving.current = false
+      scheduleLabels()
+    }
     l.on('tileload', onTile)
     l.on('tileunload', onUnload)
-    l.on('load', onLoad)
-    map.on('zoomend', onZoom)
+    map.on('movestart', onMoveStart)
+    map.on('moveend', onMoveEnd)
     return () => {
       l.off('tileload', onTile)
       l.off('tileunload', onUnload)
-      l.off('load', onLoad)
-      map.off('zoomend', onZoom)
+      map.off('movestart', onMoveStart)
+      map.off('moveend', onMoveEnd)
       if (timerRef.current != null) window.clearTimeout(timerRef.current)
       labelsRef.current?.remove()
       labelsRef.current = null
@@ -499,9 +507,14 @@ export function OsmRoads({ visible, selectedRef, color, outline, onSelectRef, on
 
   useEffect(() => {
     if (!ready) return
-    const t = window.setTimeout(() => { clipAll(); rebuildLabels() }, 250)
-    return () => window.clearTimeout(t)
-  }, [ready, visible, selectedRef, color, rings])
+    clipAll()
+  }, [ready, rings])
+
+  useEffect(() => {
+    if (!ready) return
+    if (!showTiles) labelsRef.current?.clearLayers()
+    scheduleLabels()
+  }, [ready, showTiles, selectedRef, color, rings])
 
   return null
 }

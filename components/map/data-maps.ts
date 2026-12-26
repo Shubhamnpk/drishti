@@ -1,5 +1,5 @@
 import { formatNpr, formatNum } from '@/lib/currency'
-import { districtVital } from '@/lib/district-vital'
+import { districtVital, provinceLifeExpectancy } from '@/lib/district-vital'
 import { policeFacts, type PoliceYearFacts } from '@/lib/police-facts'
 import { policeCrimeCases, POLICE_CRIME_YEARS } from '@/lib/police-crime-facts'
 import { womenFeelSafeWalkingAfterDark } from '@/lib/women-safety-facts'
@@ -17,16 +17,13 @@ export type DataMetricVariant = {
   format?: (v: number) => string
 }
 
-/** A data map metric: a snapshot statistic shaded per district or province.
- *  Bundled snapshots are small; NSO Census files are separate JSON chunks
- *  imported the first time the metric or one of its variants is picked. */
 export type DataMetric = {
   id: string
   label: string
   unit: string
   level: 'district' | 'province'
-  /** Color meaning: good metrics run pale to deep green (higher is nicer),
-   *  bad metrics pale to deep red (higher is worse), neutral counts amber. */
+  /** Color meaning: good metrics run sage to Drishti emerald/pine (higher is nicer),
+   *  bad metrics warm ivory to crimson (higher is worse), neutral counts slate-teal. */
   polarity: 'good' | 'bad' | 'neutral'
   /** Skewed counts (Kathmandu dwarfs the rest) compress on a log scale. */
   log: boolean
@@ -145,7 +142,7 @@ const policeValue = (pick: (y: PoliceYearFacts) => number | null) =>
     return y ? pick(y) : null
   }
 
-const pct1 = (label: string) => (v: number) => `${v.toFixed(1)} ${label}`
+const pct1 = () => (v: number) => `${v.toFixed(1)}%`
 
 // Agriculture year coverage. Old crop tables run AD 2003/04-2014/15
 // (BS 2060/61-2071/72); livestock/products FY 2076/77-2080/81 misses 2078/79
@@ -177,7 +174,7 @@ const DATA_FOLDER_LIST: DataFolder[] = [
         polarity: 'good',
         keywords: 'women female girls safety security index feeling perception neighbourhood night dark MICS survey',
         valueFor: (name) => womenFeelSafeWalkingAfterDark(name),
-        format: v => `${v.toFixed(1)}% of women aged 15–49`,
+        format: v => `${v.toFixed(1)}%`,
       },
     ],
   },
@@ -196,13 +193,13 @@ const DATA_FOLDER_LIST: DataFolder[] = [
         id: 'population', label: 'Population', unit: 'people', log: true, polarity: 'neutral',
         keywords: 'people headcount total residents nso census 2011 2021 history', file: 'history-population.json',
         loadFile: () => import('@/lib/map-data/nso/history-population.json'),
-        format: v => `${formatNum(v)} people`,
+        format: v => `${formatNum(v)}`,
       }),
       nsoMetric({
         id: 'population-density', label: 'Population density', unit: 'people/km²', log: true, polarity: 'neutral',
         keywords: 'crowded people living area nso census 2011 2021 history', file: 'history-population-density.json',
         loadFile: () => import('@/lib/map-data/nso/history-population-density.json'),
-        format: v => `${Math.round(v).toLocaleString('en-IN')} people/km²`,
+        format: v => `${Math.round(v).toLocaleString('en-IN')}/km²`,
       }),
       {
         id: 'literacy', label: 'Literacy rate', unit: '% aged 5+ literate', level: 'district', log: false, polarity: 'good',
@@ -214,61 +211,61 @@ const DATA_FOLDER_LIST: DataFolder[] = [
           nsoVariant('male', 'Male', () => import('@/lib/map-data/nso/history-literacy-male.json')),
         ],
         valueFor: () => null,
-        format: v => `${v.toFixed(1)}% literate`,
+        format: v => `${v.toFixed(1)}%`,
       },
       nsoMetric({
         id: 'households', label: 'Households', unit: 'households', log: true, polarity: 'neutral',
         keywords: 'homes families houses household total nso census 2011 2021 history', file: 'history-households.json',
         loadFile: () => import('@/lib/map-data/nso/history-households.json'),
-        format: v => `${formatNum(v)} households`,
+        format: v => `${formatNum(v)}`,
       }),
       nsoMetric({
         id: 'pop-share', label: 'Share of national population', unit: '% of Nepal population', log: true, polarity: 'neutral',
         keywords: 'share national total population percent country nso census 2011 2021 history', file: 'history-pop-share.json',
         loadFile: () => import('@/lib/map-data/nso/history-pop-share.json'),
-        format: v => `${v.toFixed(2)}% of Nepal`,
+        format: v => `${v.toFixed(2)}%`,
       }),
       nsoMetric({
         id: 'population-growth', label: 'Population growth rate', unit: '% per year', log: false, polarity: 'neutral',
         keywords: 'growth change yearly nso population', file: 'history-population-growth.json', years: ['2021'],
         loadFile: () => import('@/lib/map-data/nso/history-population-growth.json'),
-        format: v => `${v > 0 ? '+' : ''}${v.toFixed(2)}% per year`,
+        format: v => `${v > 0 ? '+' : ''}${v.toFixed(2)}%/yr`,
       }),
       nsoMetric({
         id: 'sex-ratio', label: 'Sex ratio', unit: 'males per 100 females', log: false, polarity: 'neutral',
         keywords: 'gender men women male female sex ratio nso census 2011 2021 history', file: 'history-sex-ratio.json',
         loadFile: () => import('@/lib/map-data/nso/history-sex-ratio.json'),
-        format: v => `${v.toFixed(1)} males per 100 females`,
+        format: v => `${v.toFixed(1)}`,
       }),
       nsoMetric({
         id: 'children-under-15', label: 'Children under 15', unit: '% of population', log: false, polarity: 'neutral',
         keywords: 'age children kids young population share nso', file: 'history-children-under-15.json', years: ['2021'],
         loadFile: () => import('@/lib/map-data/nso/history-children-under-15.json'),
-        format: pct1('% under 15'),
+        format: pct1(),
       }),
       nsoMetric({
         id: 'birth-registration', label: 'Birth registration, under 5', unit: '% of children under 5', log: false, polarity: 'good',
         keywords: 'birth registered registration certificate children under five civil vital nso', file: 'birth-registration.json', years: ['2021'],
         loadFile: () => import('@/lib/map-data/nso/birth-registration.json'),
-        format: pct1('% of children under 5 registered'),
+        format: pct1(),
       }),
       nsoMetric({
         id: 'seniors-65-plus', label: 'Age 65 and older', unit: '% of population', log: false, polarity: 'neutral',
         keywords: 'age old seniors elderly population share nso', file: 'history-seniors-65-plus.json', years: ['2021'],
         loadFile: () => import('@/lib/map-data/nso/history-seniors-65-plus.json'),
-        format: pct1('% aged 65+'),
+        format: pct1(),
       }),
       nsoMetric({
         id: 'average-household-size', label: 'Average household size', unit: 'people per household', log: false, polarity: 'neutral',
         keywords: 'family size members household nso census 2011 2021 history', file: 'history-average-household-size.json',
         loadFile: () => import('@/lib/map-data/nso/history-average-household-size.json'),
-        format: v => `${v.toFixed(2)} people per household`,
+        format: v => `${v.toFixed(2)}`,
       }),
       nsoMetric({
         id: 'women-headed-households', label: 'Women-headed households', unit: '% of households', log: false, polarity: 'neutral',
         keywords: 'female headed household women nso', file: 'history-women-headed-households.json', years: ['2021'],
         loadFile: () => import('@/lib/map-data/nso/history-women-headed-households.json'),
-        format: pct1('% of households'),
+        format: pct1(),
       }),
       {
         id: 'home-tenure', label: 'Home tenure', unit: '% of households', level: 'district', log: false, polarity: 'neutral',
@@ -280,13 +277,13 @@ const DATA_FOLDER_LIST: DataFolder[] = [
           nsoVariant('institutional', 'Institutional', () => import('@/lib/map-data/nso/institutional-homes.json')),
         ],
         valueFor: () => null,
-        format: pct1('% of households'),
+        format: pct1(),
       },
       nsoMetric({
         id: 'no-toilet', label: 'Households without a toilet', unit: '% of households', log: false, polarity: 'bad',
         keywords: 'sanitation toilet latrine open defecation household nso', file: 'no-toilet.json', years: ['2021'],
         loadFile: () => import('@/lib/map-data/nso/no-toilet.json'),
-        format: pct1('% of households'),
+        format: pct1(),
       }),
       {
         id: 'connectivity', label: 'Household connectivity', unit: '% of households', level: 'district', log: false, polarity: 'good',
@@ -297,7 +294,7 @@ const DATA_FOLDER_LIST: DataFolder[] = [
           nsoVariant('smartphone', 'Smartphone', () => import('@/lib/map-data/nso/smartphone-access.json')),
         ],
         valueFor: () => null,
-        format: pct1('% of households'),
+        format: pct1(),
       },
       {
         id: 'women-ownership', label: 'Women’s property ownership', unit: '% of households', level: 'district', log: false, polarity: 'good',
@@ -309,7 +306,7 @@ const DATA_FOLDER_LIST: DataFolder[] = [
           nsoVariant('land-only', 'Land only', () => import('@/lib/map-data/nso/land-only.json')),
         ],
         valueFor: () => null,
-        format: pct1('% of households'),
+        format: pct1(),
       },
       {
         id: 'absent-members', label: 'Absent household members', unit: '% of households', level: 'district', log: false, polarity: 'neutral',
@@ -318,21 +315,21 @@ const DATA_FOLDER_LIST: DataFolder[] = [
         variants: [
           nsoVariant('abroad', 'Member abroad', () => import('@/lib/map-data/nso/absent-abroad.json')),
           nsoVariant('inside', 'Member absent in Nepal', () => import('@/lib/map-data/nso/absent-country.json')),
-          { ...nsoVariant('abroad-male', 'Abroad: male share', () => import('@/lib/map-data/nso/absent-abroad-male.json')), unit: '% of absent population', format: pct1('% of absent population') },
-          { ...nsoVariant('abroad-female', 'Abroad: female share', () => import('@/lib/map-data/nso/absent-abroad-female.json')), unit: '% of absent population', format: pct1('% of absent population') },
+          { ...nsoVariant('abroad-male', 'Abroad: male share', () => import('@/lib/map-data/nso/absent-abroad-male.json')), unit: '% of absent population', format: pct1() },
+          { ...nsoVariant('abroad-female', 'Abroad: female share', () => import('@/lib/map-data/nso/absent-abroad-female.json')), unit: '% of absent population', format: pct1() },
         ],
         valueFor: () => null,
-        format: pct1('% of households'),
+        format: pct1(),
       },
       {
         id: 'neverMarried', label: 'Never married', unit: '% of population', level: 'district', log: false, polarity: 'neutral', keywords: 'marriage marital unmarried single', years: ['2021'],
         valueFor: nsoValue(v => v.neverMarried),
-        format: v => `${v.toFixed(1)}% never married`,
+        format: v => `${v.toFixed(1)}%`,
       },
       {
         id: 'disability', label: 'Disability prevalence', unit: '% of population', level: 'district', log: false, polarity: 'bad', keywords: 'disabled differently abled disability differently-abled', years: ['2021'],
         valueFor: nsoValue(v => v.disabilityPct),
-        format: v => `${v.toFixed(1)}% with disability`,
+        format: v => `${v.toFixed(1)}%`,
       },
     ],
   },
@@ -347,22 +344,22 @@ const DATA_FOLDER_LIST: DataFolder[] = [
       {
         id: 'hdi', label: 'Human Development Index', unit: 'HDI, 0 to 1', level: 'district', log: false, polarity: 'good', keywords: 'development human index progress',
         valueFor: vitalValue(v => v.hdi),
-        format: v => `HDI ${v.toFixed(2)}`,
+        format: v => `${v.toFixed(2)}`,
       },
       {
-        id: 'lifeExpectancy', label: 'Life expectancy', unit: 'years', level: 'district', log: false, polarity: 'good', keywords: 'longevity years lived health',
-        valueFor: vitalValue(v => v.lifeExpectancy),
-        format: v => `${v.toFixed(1)} years`,
+        id: 'lifeExpectancy', label: 'Life expectancy', unit: 'years', level: 'province', log: false, polarity: 'good', keywords: 'longevity years lived health province',
+        valueFor: (name) => provinceLifeExpectancy(name),
+        format: v => `${v.toFixed(1)} yrs`,
       },
       {
         id: 'tapWater', label: 'Tap water inside or outside', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'drinking water tap household',
         valueFor: vitalValue(v => v.tapWaterPct),
-        format: v => `${v.toFixed(1)}% of households`,
+        format: v => `${v.toFixed(1)}%`,
       },
       {
         id: 'flushToilet', label: 'Flush toilet (pit, sewerage, public)', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'toilet sanitation flush sewerage latrine',
         valueFor: vitalValue(v => v.flushToiletPct),
-        format: v => `${v.toFixed(1)}% of households`,
+        format: v => `${v.toFixed(1)}%`,
       },
     ],
   },
@@ -379,31 +376,31 @@ const DATA_FOLDER_LIST: DataFolder[] = [
       {
         id: 'income', label: 'Per-capita income', unit: 'NPR per year', level: 'district', log: true, polarity: 'good', keywords: 'money earn salary per capita income',
         valueFor: vitalValue(v => v.percapita),
-        format: v => `${formatNpr(v)} per year`,
+        format: v => `${formatNpr(v)}`,
       },
       nsoMetric({
         id: 'econ-employment-rate', label: 'Employment rate', unit: '% of labour force', log: false, polarity: 'good',
         keywords: 'employed unemployment labour force jobs work nso', file: 'econ-employment-rate.json',
         loadFile: () => import('@/lib/map-data/nso/econ-employment-rate.json'),
-        format: pct1('% of the labour force employed'),
+        format: pct1(),
       }),
       nsoMetric({
         id: 'econ-wage-employees', label: 'Wage employees', unit: '% of employed', log: false, polarity: 'good',
         keywords: 'salary wage employee formal job employer nso', file: 'econ-wage-employees.json',
         loadFile: () => import('@/lib/map-data/nso/econ-wage-employees.json'),
-        format: pct1('% of employed'),
+        format: pct1(),
       }),
       nsoMetric({
         id: 'econ-whitecollar', label: 'Manager, professional, technician, clerical', unit: '% of employed', log: false, polarity: 'good',
         keywords: 'office white collar manager professional technician clerical skilled occupation nso', file: 'econ-whitecollar.json',
         loadFile: () => import('@/lib/map-data/nso/econ-whitecollar.json'),
-        format: pct1('% of employed'),
+        format: pct1(),
       }),
       nsoMetric({
         id: 'econ-steady-work', label: 'Working 6 months or more a year', unit: '% of employed', log: false, polarity: 'good',
         keywords: 'steady work months seasonal employment year round nso', file: 'econ-steady-work.json',
         loadFile: () => import('@/lib/map-data/nso/econ-steady-work.json'),
-        format: pct1('% of employed'),
+        format: pct1(),
       }),
       {
         id: 'agri-employment', label: 'Employment in agriculture', unit: '% of employed', level: 'district', log: false, polarity: 'neutral',
@@ -415,7 +412,7 @@ const DATA_FOLDER_LIST: DataFolder[] = [
           nsoVariant('male', 'Male', () => import('@/lib/map-data/nso/agri-employment-male.json')),
         ],
         valueFor: () => null,
-        format: pct1('% of employed'),
+        format: pct1(),
       },
     ],
   },
@@ -461,7 +458,7 @@ const DATA_FOLDER_LIST: DataFolder[] = [
           nsoVariant('millet', 'Millet', () => import('@/lib/map-data/agriculture/yield-millet.json')),
         ],
         valueFor: () => null,
-        format: v => `${v.toFixed(2)} MT per hectare`,
+        format: v => `${v.toFixed(2)} MT/ha`,
       },
       {
         id: 'livestock', label: 'Livestock by species', unit: 'head', level: 'district', log: true, polarity: 'neutral',
@@ -482,7 +479,7 @@ const DATA_FOLDER_LIST: DataFolder[] = [
           nsoVariant('horse', 'Horses and asses', () => import('@/lib/map-data/agriculture/livestock-horse.json'), HORSE_YEARS),
         ],
         valueFor: () => null,
-        format: v => `${formatNum(v)} head`,
+        format: v => `${formatNum(v)}`,
       },
       {
         id: 'milk-production', label: 'Milk production', unit: 'MT', level: 'district', log: true, polarity: 'neutral',
@@ -532,7 +529,7 @@ const DATA_FOLDER_LIST: DataFolder[] = [
         keywords: 'egg eggs laying hens ducks poultry production agriculture moald history', file: 'egg-production.json',
         years: OFFTAKE_YEARS,
         loadFile: () => import('@/lib/map-data/agriculture/egg-production.json'),
-        format: v => `${formatNum(v)} thousand eggs`,
+        format: v => `${formatNum(v)}K eggs`,
       }),
       nsoMetric({
         id: 'wool-production', label: 'Wool production', unit: 'kg', log: true, polarity: 'neutral',
@@ -581,22 +578,22 @@ const DATA_FOLDER_LIST: DataFolder[] = [
       {
         id: 'suicideCases', label: 'Suicide cases registered', unit: 'cases', level: 'province', log: true, polarity: 'bad', keywords: 'death suicide died cases registered',
         valueFor: policeValue(p => p.suicideCases),
-        format: v => `${formatNum(v)} cases`,
+        format: v => `${formatNum(v)}`,
       },
       {
         id: 'cyberCases', label: 'Cyber-crime applications', unit: 'applications', level: 'province', log: true, polarity: 'bad', keywords: 'online fraud cyber internet crime applications complaints',
         valueFor: policeValue(p => p.cyberApplications),
-        format: v => `${formatNum(v)} applications`,
+        format: v => `${formatNum(v)}`,
       },
       {
         id: 'cyberCourt', label: 'Cyber-crime court cases', unit: 'court cases', level: 'province', log: true, polarity: 'bad', keywords: 'court cyber cases registered prosecution',
         valueFor: policeValue(p => p.cyberCourtCases),
-        format: v => `${formatNum(v)} court cases`,
+        format: v => `${formatNum(v)}`,
       },
       {
         id: 'registeredCrimeCases', label: 'Crime cases registered', unit: 'cases', level: 'province', log: true, polarity: 'bad', keywords: 'police crime cases registered cid offenses', years: [...POLICE_CRIME_YEARS],
         valueFor: (name, year) => policeCrimeCases(name, year),
-        format: v => `${formatNum(v)} cases`,
+        format: v => `${formatNum(v)}`,
       },
     ],
   },
@@ -609,21 +606,40 @@ export const DATA_FOLDERS: DataFolder[] = [...DATA_FOLDER_LIST].sort(
   (a, b) => FOLDER_ORDER.indexOf(a.id) - FOLDER_ORDER.indexOf(b.id),
 )
 
+// Refined sequential ramps anchored to Drishti's green accent and metric
+// polarity (good / bad / neutral). Wide lightness and hue steps keep close
+// values (for example 70% vs 73%) clearly distinguishable across the map.
 const DATA_RAMPS: Record<DataMetric['polarity'], [number, number, number][]> = {
+  // Neutral counts / structure: ice -> soft sky -> clear blue -> royal blue -> cobalt -> deep navy
   neutral: [
-    [254, 249, 195], [253, 230, 138], [245, 158, 11], [234, 88, 12], [185, 28, 28], [127, 29, 29],
+    [247, 251, 255], [198, 219, 239], [107, 174, 214], [33, 113, 181], [8, 81, 156], [8, 48, 107],
   ],
+  // Higher is worse: pale cream -> amber -> coral -> red-orange -> crimson -> deep garnet
   bad: [
-    [254, 249, 195], [253, 230, 138], [245, 158, 11], [234, 88, 12], [185, 28, 28], [127, 29, 29],
+    [255, 247, 188], [254, 196, 79], [251, 128, 66], [227, 74, 51], [179, 0, 0], [103, 0, 13],
   ],
+  // Higher is better: pale yellow-sage -> soft lime -> fresh green -> Drishti emerald -> deep teal -> rich pine
   good: [
-    [217, 249, 157], [190, 242, 100], [132, 204, 22], [101, 163, 13], [63, 98, 18], [54, 83, 20],
+    [247, 252, 185], [184, 225, 134], [65, 171, 93], [21, 155, 120], [12, 110, 104], [6, 64, 62],
   ],
 }
+
+const rampGradient = (stops: [number, number, number][]) =>
+  `linear-gradient(90deg, ${stops.map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`).join(', ')})`
+
 export const DATA_GRADIENTS: Record<DataMetric['polarity'], string> = {
-  neutral: 'linear-gradient(90deg, #fef9c3, #fde68a, #f59e0b, #ea580c, #b91c1c, #7f1d1d)',
-  bad: 'linear-gradient(90deg, #fef9c3, #fde68a, #f59e0b, #ea580c, #b91c1c, #7f1d1d)',
-  good: 'linear-gradient(90deg, #d9f99d, #bef264, #84cc16, #65a30d, #3f6212, #365314)',
+  neutral: rampGradient(DATA_RAMPS.neutral),
+  bad: rampGradient(DATA_RAMPS.bad),
+  good: rampGradient(DATA_RAMPS.good),
+}
+
+export function dataGradient(metric: DataMetric): string {
+  return DATA_GRADIENTS[metric.polarity]
+}
+
+export function dataSwatchColor(metric: DataMetric): string {
+  const [r, g, b] = DATA_RAMPS[metric.polarity][3]
+  return `rgb(${r}, ${g}, ${b})`
 }
 
 export function dataColor(metric: DataMetric, v: number, lo: number, hi: number): string {

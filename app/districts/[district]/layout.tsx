@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
-import { DISTRICTS } from '@/lib/geo-constants'
+import { DISTRICTS, PROVINCES } from '@/lib/geo-constants'
 import { DISTRICT_SEO } from '@/lib/place-seo'
 import { fetchWikiSummary } from '@/lib/places'
 import { pageMetadata } from '@/lib/seo'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 
 export async function generateMetadata({ params }: { params: Promise<{ district: string }> }): Promise<Metadata> {
   const { district: slug } = await params
@@ -20,6 +21,26 @@ export async function generateMetadata({ params }: { params: Promise<{ district:
   })
 }
 
-export default function DistrictLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return children
+export default async function DistrictLayout({
+  children,
+  params,
+}: Readonly<{ children: React.ReactNode; params: Promise<{ district: string }> }>) {
+  const { district: slug } = await params
+  const district = DISTRICTS.find((item) => item.slug === slug)
+  const province = district ? PROVINCES.find((p) => p.name === district.province) : undefined
+  return (
+    <>
+      {district && (
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', path: '/' },
+            { name: 'Places', path: '/places' },
+            ...(province ? [{ name: `${province.name} Province`, path: `/provinces/${province.slug}` }] : []),
+            { name: `${district.name} District`, path: `/districts/${district.slug}` },
+          ]}
+        />
+      )}
+      {children}
+    </>
+  )
 }

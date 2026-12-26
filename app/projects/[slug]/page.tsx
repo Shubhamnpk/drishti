@@ -9,6 +9,7 @@ import { PROJECT_PHOTOS } from '@/lib/project-photos'
 import type { ProjectUpdate } from '@/lib/types'
 import { formatNpr, formatNprText } from '@/lib/currency'
 import { pageMetadata, truncate } from '@/lib/seo'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 
 export function generateStaticParams() {
   return projects.map(p => ({ slug: slugify(p.name) }))
@@ -106,6 +107,13 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="content-wrap project-detail-page">
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'Projects', path: '/projects' },
+          { name: project.name, path: `/projects/${slug}` },
+        ]}
+      />
       <div className="project-detail-topnav" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
         <Link
           href="/projects"

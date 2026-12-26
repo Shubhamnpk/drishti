@@ -27,6 +27,16 @@ export const metadata: Metadata = pageMetadata({
   description:
     'Every elected office in Nepal in one place: the House of Representatives, National Assembly, all seven provincial assemblies and the 753 local governments, with party tallies and filters by chamber, party, province and gender.',
   path: '/leadership',
+  keywords: [
+    'Nepal elected leaders',
+    'Nepal MPs list',
+    'House of Representatives Nepal',
+    'National Assembly Nepal',
+    'provincial assembly members Nepal',
+    'mayors of Nepal',
+    'local government representatives Nepal',
+    'नेपाल जनप्रतिनिधि',
+  ],
 })
 
 const PAGE_SIZE = 72

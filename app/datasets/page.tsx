@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 import { fetchDataNepalDatasets, fetchDataNepalIndicators, fetchDataNepalPlaces } from '@/lib/datanepal'
 import { DatasetCatalog } from '@/components/dataset-catalog'
+import { DatasetJsonLd } from '@/components/dataset-json-ld'
 
 /** Snapshots and live feeds this site itself maintains, behind its pages. */
 const SITE_DATASETS: { name: string; source: string; refresh: string; href: string; usedOn: string }[] = [
@@ -37,6 +38,12 @@ export default async function DatasetsPage() {
 
   return (
     <div className="content-wrap">
+      <DatasetJsonLd
+        name="Drishti Nepal Open Data Catalog"
+        description="Unified catalog of Nepal open datasets spanning government, economy, health, education, agriculture, environment, infrastructure and Census 2021."
+        path="/datasets"
+        keywords={['Nepal open data', 'Nepal datasets', 'CSV Nepal', 'Census 2021', 'Open Data Nepal', 'नेपाल खुला तथ्याङ्क']}
+      />
       <header className="led-hero">
         <div className="led-head">
         <h1>Nepal open data catalog</h1>

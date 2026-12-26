@@ -32,20 +32,27 @@ export function hydroPinSvg(_mw: number): string {
     `</svg>`
 }
 
-/** Cracked-house quake mark: tilted home split by a jagged crack, severity-tinted. */
-export function quakePinSvg(color: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26" stroke-linecap="round" stroke-linejoin="round">` +
-    `<g transform="rotate(-6 13 14)">` +
+/** Cracked-house art in its own 26-unit box, shared by the Leaflet pin and the
+ *  MapLibre icon rasteriser. */
+export function quakePinArt(color: string): string {
+  return `<g transform="rotate(-6 13 14)">` +
     `<polygon points="5,12.5 13,5.5 21,12.5" fill="${color}"/>` +
     `<rect x="7" y="12.5" width="12" height="8" fill="${color}"/>` +
     `<rect x="11.8" y="16" width="2.6" height="4.5" fill="#fff" opacity=".9"/>` +
     `<polyline points="12.6,5.2 14.2,9 11.6,12 14,15 12.2,20.6" fill="none" stroke="#fff" stroke-width="1.7"/>` +
     `</g>` +
     `<circle cx="21.5" cy="7" r="1" fill="${color}" opacity=".6"/>` +
-    `<circle cx="4.5" cy="8" r="0.9" fill="${color}" opacity=".45"/>` +
-    `</svg>`
+    `<circle cx="4.5" cy="8" r="0.9" fill="${color}" opacity=".45"/>`
 }
-export function skyMarkerSvg(kind: SkyKind, night: boolean): string {
+
+/** Cracked-house quake mark: tilted home split by a jagged crack, severity-tinted. */
+export function quakePinSvg(color: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26" stroke-linecap="round" stroke-linejoin="round">` +
+    `${quakePinArt(color)}</svg>`
+}
+
+/** Sky art as a bare 26-unit fragment (sun, moon, cloud, rain, storm, snow, fog, wind). */
+export function skyMarkerArt(kind: SkyKind, night: boolean): string {
   const moonlit = night && (kind === 'clear' || kind === 'partly')
   let inner = night ? '<circle cx="13" cy="13" r="11.5" fill="#1e2647"/>' : ''
   if (moonlit) {
@@ -66,5 +73,9 @@ export function skyMarkerSvg(kind: SkyKind, night: boolean): string {
   } else {
     inner += CLOUD
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">${inner}</svg>`
+  return inner
+}
+
+export function skyMarkerSvg(kind: SkyKind, night: boolean): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">${skyMarkerArt(kind, night)}</svg>`
 }

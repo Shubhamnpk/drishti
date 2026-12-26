@@ -9,9 +9,19 @@ import { fetchOcdsTenders, summarizeOcds } from '@/lib/ocds'
 import { pageMetadata } from '@/lib/seo'
 
 export const metadata = pageMetadata({
-  title: 'Nepal government procurement',
-  description: 'Live searchable Nepal government tender notices from the PPMO e-GP portal, with a separate historical OCDS archive.',
+  title: 'Nepal government procurement and e-GP tenders',
+  description: 'Live searchable Nepal government tender notices from the PPMO e-GP portal, with contract awards, buying agencies and historical OCDS archive.',
   path: '/procurement',
+  keywords: [
+    'Nepal tenders',
+    'e-GP Nepal',
+    'egp nepal',
+    'PPMO Nepal',
+    'bolpatra Nepal',
+    'government procurement Nepal',
+    'Nepal public contracts',
+    'बोलपत्र नेपाल',
+  ],
 })
 
 export default async function ProcurementPage() {

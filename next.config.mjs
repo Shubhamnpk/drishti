@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  distDir: process.env.DRISHTI_BUILD_DIR ?? '.next',
   // Next's dev compression stream can accumulate `drain` listeners while
   // streaming responses, producing noisy MaxListenersExceededWarning logs.
   // Keep compression enabled for production, where the server/CDN serves users.

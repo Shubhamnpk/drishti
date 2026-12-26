@@ -14,6 +14,8 @@ import {
   type PlaceArea, type PlaceAreas, type WikiSummary,
 } from '@/lib/places'
 import { canonDistrictKey } from '@/lib/district-geo'
+import { districtPostalCode } from '@/lib/postal-codes'
+import { PostalCodeTag } from '@/components/postal-code-tag'
 import { PROVINCE_INFO } from '@/lib/province-info'
 import { fetchBipadDistrictProfile, fetchBipadDistrictVulnerability, type DistrictProfile, type DistrictVulnerability, type PalikaCensus } from '@/lib/bipad'
 import { fetchNsoAreaExtra, nsoDistrictCode, nsoProvinceCodeForName, type NsoAreaExtra } from '@/lib/nso-census'
@@ -173,6 +175,10 @@ export default function DistrictPage() {
           <div className="place-hero-tags">
             {area?.areaSqKm != null && <span className="place-tag">{Math.round(area.areaSqKm).toLocaleString('en-IN')} km²</span>}
             <span className="place-tag">{palikas.length} local units</span>
+            {(() => {
+              const code = districtPostalCode(district.name)
+              return code ? <PostalCodeTag code={code} title={`${district.name} district post office code (click to copy)`} /> : null
+            })()}
             {profile && <span className="place-tag">Census {profile.censusYear}</span>}
             {coords && <span className="place-tag"><MapPin size={12} /> {coords.lat.toFixed(2)}°N, {coords.lon.toFixed(2)}°E</span>}
           </div>

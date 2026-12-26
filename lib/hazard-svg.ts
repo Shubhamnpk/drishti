@@ -49,13 +49,19 @@ const NAMED_COLOR = /^[a-z]+$/i
  *  callers insert the result as raw HTML (Leaflet divIcon / dangerouslySetInnerHTML).
  *  Only a bare hex value or a single colour-name word may be interpolated into the
  *  fill attribute; anything else (quotes, markup, breakout text) falls back. */
-function safeColor(color: string): string {
-  return HEX_COLOR.test(color) || NAMED_COLOR.test(color) ? color : '#7c3aed'
+// Exported so the MapLibre pin-icon renderer can reuse the same validated art.
+export function safeHazardColor(color?: string | null): string {
+  return typeof color === 'string' && (HEX_COLOR.test(color) || NAMED_COLOR.test(color)) ? color : '#7c3aed'
+}
+
+/** Inner 24-unit art (badge + glyph) for embedding in larger pin canvases. */
+export function hazardPinArt(id: number | null | undefined, color = '#7c3aed'): string {
+  return `<circle cx="12" cy="12" r="10.1" fill="${safeHazardColor(color)}" stroke="#fff" stroke-width="1.5"/>` +
+    `${hazardGlyph(id)}`
 }
 
 export function hazardPinSvg(id: number | null | undefined, color = '#7c3aed', size = 20): string {
   const px = Number.isFinite(size) ? Math.min(64, Math.max(8, Math.round(size))) : 20
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 24 24">` +
-    `<circle cx="12" cy="12" r="10.1" fill="${safeColor(color)}" stroke="#fff" stroke-width="1.5"/>` +
-    `${hazardGlyph(id)}</svg>`
+    `${hazardPinArt(id, color)}</svg>`
 }

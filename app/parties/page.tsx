@@ -18,6 +18,16 @@ export const metadata: Metadata = pageMetadata({
   description:
     'Every political party and grouping that holds elected office in Nepal, with leader counts by house, provincial assembly and local tier, party logos, colours and election symbols.',
   path: '/parties',
+  keywords: [
+    'political parties of Nepal',
+    'Nepal party seats',
+    'Nepali Congress',
+    'CPN UML',
+    'Rastriya Swatantra Party RSP',
+    'Maoist Centre',
+    'Nepal election symbols',
+    'राजनीतिक दल नेपाल',
+  ],
 })
 
 type PartySort = 'count' | 'name' | LeaderTier

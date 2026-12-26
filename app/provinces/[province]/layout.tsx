@@ -3,6 +3,7 @@ import { PROVINCES } from '@/lib/geo-constants'
 import { PROVINCE_SEO } from '@/lib/place-seo'
 import { fetchWikiSummary } from '@/lib/places'
 import { pageMetadata } from '@/lib/seo'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 
 export async function generateMetadata({ params }: { params: Promise<{ province: string }> }): Promise<Metadata> {
   const { province: slug } = await params
@@ -20,6 +21,24 @@ export async function generateMetadata({ params }: { params: Promise<{ province:
   })
 }
 
-export default function ProvinceLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return children
+export default async function ProvinceLayout({
+  children,
+  params,
+}: Readonly<{ children: React.ReactNode; params: Promise<{ province: string }> }>) {
+  const { province: slug } = await params
+  const province = PROVINCES.find((item) => item.slug === slug)
+  return (
+    <>
+      {province && (
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', path: '/' },
+            { name: 'Places', path: '/places' },
+            { name: `${province.name} Province`, path: `/provinces/${province.slug}` },
+          ]}
+        />
+      )}
+      {children}
+    </>
+  )
 }

@@ -18,9 +18,20 @@ import {
 import { pageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
-  title: 'NEPSE market today',
-  description: 'NEPSE trading floor: every listed security, the turnover heatmap, sector pulse, benchmark indices and the day\u2019s biggest movers.',
+  title: 'NEPSE market today: live index, turnover heatmap and top stocks',
+  description: 'Live NEPSE trading floor for Nepal Stock Exchange: all listed securities, sector pulse, turnover heatmap, benchmark indices, brokers and daily gainers and losers.',
   path: '/market',
+  keywords: [
+    'NEPSE today',
+    'NEPSE live',
+    'Nepal Stock Exchange',
+    'NEPSE index',
+    'NEPSE turnover heatmap',
+    'NEPSE brokers list',
+    'NEPSE floor sheet',
+    'upcoming IPO Nepal',
+    'नेप्से आजको बजार',
+  ],
 })
 
 export const revalidate = 300

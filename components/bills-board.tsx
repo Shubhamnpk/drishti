@@ -6,6 +6,7 @@ import {
   Building2, Check, Clock, ExternalLink, Landmark, ScrollText, X,
 } from 'lucide-react'
 import { SearchFilterBar } from '@/components/search-filter-bar'
+import { BillMinistryModal } from '@/components/bill-ministry-modal'
 import {
   CATEGORY_LABEL,
   HOUSE_LABEL,
@@ -40,13 +41,22 @@ function progressSegments(item: BillSummaryItem): ('done' | 'current' | 'pending
   })
 }
 
-function BillCard({ item, sort }: { item: BillSummaryItem; sort: SortKey }) {
+function BillCard({
+  item,
+  sort,
+  onOpenOrg,
+}: {
+  item: BillSummaryItem
+  sort: SortKey
+  onOpenOrg: (orgKey: string) => void
+}) {
   const done = item.status === 'completed'
   const updatedNewer = hasNewerUpdate(item)
   const orgName = item.ministry ? normalizeBillOrg(item.ministry) : null
+  const orgKey = item.ministry ? billOrgKeyOf(item.ministry) : null
   const showUpdatedDate = (sort === 'updated' && item.lastUpdatedDate) || updatedNewer
   return (
-    <Link href={`/bills/${item.id}`} className={`bill-card${done ? ' is-done' : ''}`}>
+    <article className={`bill-card relative${done ? ' is-done' : ''}`}>
       <div className="bill-card-head">
         <span className="bill-card-no" title="Registration number">
           {item.registrationNoRaw || item.registrationNo || '—'}
@@ -57,7 +67,14 @@ function BillCard({ item, sort }: { item: BillSummaryItem; sort: SortKey }) {
         </span>
       </div>
 
-      <h3 className="bill-card-title">{item.title}</h3>
+      <h3 className="bill-card-title">
+        <Link
+          href={`/bills/${item.id}`}
+          className="text-inherit no-underline after:absolute after:inset-0 after:z-0"
+        >
+          {item.title}
+        </Link>
+      </h3>
 
       <p className="bill-card-meta">
         {CATEGORY_LABEL[item.category]} · {KIND_LABEL[item.kind]} ·{' '}
@@ -65,11 +82,16 @@ function BillCard({ item, sort }: { item: BillSummaryItem; sort: SortKey }) {
         {item.sessionLabel ? ` · Session ${item.sessionLabel}` : ''}
       </p>
 
-      {orgName && (
-        <p className="m-0 flex items-center gap-1.5 text-[0.68rem] text-secondary truncate" title={orgName}>
+      {orgName && orgKey && (
+        <button
+          type="button"
+          onClick={() => onOpenOrg(orgKey)}
+          title={`View ${orgName} details and bills`}
+          className="relative z-10 m-0 inline-flex max-w-full items-center gap-1.5 self-start rounded-md border-0 bg-transparent px-1 py-0.5 -mx-1 text-left text-[0.68rem] text-secondary hover:bg-accent-light hover:text-accent cursor-pointer transition-colors"
+        >
           <Building2 size={11} className="shrink-0 text-tertiary" aria-hidden="true" />
-          <span className="truncate">{orgName}</span>
-        </p>
+          <span className="truncate underline decoration-dotted underline-offset-2">{orgName}</span>
+        </button>
       )}
 
       {!done && item.currentStageLabel && (
@@ -111,7 +133,7 @@ function BillCard({ item, sort }: { item: BillSummaryItem; sort: SortKey }) {
         )}
         <span className="bill-card-go">Journey →</span>
       </div>
-    </Link>
+    </article>
   )
 }
 
@@ -120,11 +142,13 @@ function OrgDirectorySection({
   selectedKey,
   maxTotal,
   onSelect,
+  onClear,
 }: {
   groups: BillOrgGroup[]
   selectedKey: string
   maxTotal: number
   onSelect: (key: string) => void
+  onClear: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
   if (groups.length === 0) return null
@@ -148,13 +172,13 @@ function OrgDirectorySection({
           <p className="mt-1 mb-0 text-[0.72rem] text-secondary">
             {groups.length} organizations grouped by bill count
             {highVolume.length > 0 ? ` · ${highVolume.length} with 3+ bills` : ''}.
-            Click any organization to filter the directory below.
+            Click any ministry to open its full details and laws on this page.
           </p>
         </div>
         {activeGroup && (
           <button
             type="button"
-            onClick={() => onSelect('all')}
+            onClick={onClear}
             className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-light px-3 py-1 text-[0.68rem] font-semibold text-accent cursor-pointer"
           >
             <X size={12} aria-hidden="true" />
@@ -174,7 +198,7 @@ function OrgDirectorySection({
               key={group.key}
               type="button"
               aria-pressed={active}
-              onClick={() => onSelect(active ? 'all' : group.key)}
+              onClick={() => onSelect(group.key)}
               className={`group flex flex-col gap-1.5 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                 active
                   ? 'border-accent bg-accent-light'
@@ -253,10 +277,19 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
   const [orgFilter, setOrgFilter] = useState<string>('all')
+  const [activeOrgKey, setActiveOrgKey] = useState<string | null>(null)
   const [sort, setSort] = useState<SortKey>('updated')
   const directoryRef = useRef<HTMLElement>(null)
 
   const orgGroups = useMemo(() => buildBillOrgDirectory(bills), [bills])
+  const activeOrgGroup = useMemo(
+    () => (activeOrgKey ? orgGroups.find(g => g.key === activeOrgKey) ?? null : null),
+    [activeOrgKey, orgGroups],
+  )
+  const activeOrgBills = useMemo(
+    () => (activeOrgKey ? bills.filter(b => billOrgKeyOf(b.ministry) === activeOrgKey) : []),
+    [activeOrgKey, bills],
+  )
   const maxOrgTotal = useMemo(
     () => orgGroups.reduce((max, g) => Math.max(max, g.total), 0),
     [orgGroups],
@@ -412,7 +445,8 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
           groups={orgGroups}
           selectedKey={orgFilter}
           maxTotal={maxOrgTotal}
-          onSelect={handleOrgSelect}
+          onSelect={key => setActiveOrgKey(key)}
+          onClear={() => setOrgFilter('all')}
         />
       )}
 
@@ -544,7 +578,12 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
         ) : (
           <div className="bill-grid">
             {filtered.map(item => (
-              <BillCard key={item.id} item={item} sort={sort} />
+              <BillCard
+                key={item.id}
+                item={item}
+                sort={sort}
+                onOpenOrg={key => setActiveOrgKey(key)}
+              />
             ))}
           </div>
         )}
@@ -555,6 +594,13 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
           houses and sessions (each bill&apos;s permanent id is its own record page).
         </p>
       </section>
+
+      <BillMinistryModal
+        group={activeOrgGroup}
+        bills={activeOrgBills}
+        onClose={() => setActiveOrgKey(null)}
+        onFilterDirectory={handleOrgSelect}
+      />
     </div>
   )
 }

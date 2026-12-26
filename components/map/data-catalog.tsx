@@ -1,7 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { Search, ChevronDown, X, Check } from 'lucide-react'
-import { DATA_GRADIENTS, type DataFolder, type DataMetric } from './data-maps'
+import { dataGradient, dataSwatchColor, type DataFolder, type DataMetric } from './data-maps'
 
 export type DataHighwayOption = {
   ref: string
@@ -51,6 +52,7 @@ export function DataCatalogPanel({
   selectedHighwayRef = null,
   onPickHighway,
 }: Props) {
+  const [sourcesOpen, setSourcesOpen] = useState<Record<string, boolean>>({})
   const activeFolder = dataMetric ? allFolders.find(folder => folder.metrics.includes(dataMetric)) ?? null : null
   const activeVariant = dataMetric?.variants?.find(v => v.id === activeVariantId)
     ?? dataMetric?.variants?.find(v => v.id === dataMetric.defaultVariant)
@@ -110,7 +112,7 @@ export function DataCatalogPanel({
             </div>
           ) : null}
           <div className="atlas-data-scale" title={polarityHint ? `Scale: ${polarityHint}` : 'Map colour scale'}>
-            <div className="atlas-data-ramp" style={{ background: DATA_GRADIENTS[dataMetric.polarity] }} aria-hidden />
+            <div className="atlas-data-ramp" style={{ background: dataGradient(dataMetric) }} aria-hidden />
             <div className="atlas-data-scale-row">
               <span>{dataRange && activeFormat ? activeFormat(dataRange.lo) : 'Auto scale'}</span>
               {polarityHint && <span className="atlas-data-scale-hint">{polarityHint}</span>}
@@ -165,6 +167,55 @@ export function DataCatalogPanel({
           )
 
           const total = folders.reduce((n, x) => n + x.metrics.length, 0)
+          const highwaysBlock = (highways.length > 0 || highwaysLoading) && (
+            <div className="atlas-data-group">
+              <button type="button"
+                onClick={query ? undefined : () => onToggleFolder('highways')}
+                className={`atlas-data-folder${query ? ' is-static' : ''}${selectedHighwayRef ? ' is-active' : ''}`}
+                aria-expanded={query ? true : (folderOpen.highways ?? false)}
+                aria-controls="atlas-data-folder-highways"
+                tabIndex={query ? -1 : undefined}>
+                <ChevronDown size={14} className={`atlas-data-chevron${query || folderOpen.highways ? ' is-open' : ''}`} aria-hidden />
+                <span className="atlas-data-folder-title">Highways</span>
+                <span className="atlas-data-count">{highwaysLoading && highways.length === 0 ? '…' : visibleHighways.length}</span>
+              </button>
+              {(query || folderOpen.highways) && (
+                <div className="atlas-data-folder-body" id="atlas-data-folder-highways">
+                  <p className="atlas-data-folder-sub">Select a route to highlight it on the map. Live blockage counts come from BIPAD.</p>
+                  {highwaysLoading && highways.length === 0 ? (
+                    <p className="atlas-data-folder-sub">Loading the road register…</p>
+                  ) : visibleHighways.length ? (
+                    <div className="atlas-data-metrics">
+                      {visibleHighways.map(highway => {
+                        const active = selectedHighwayRef === highway.ref
+                        return (
+                          <button key={highway.ref} type="button" onClick={() => onPickHighway?.(highway)}
+                            className={`atlas-data-metric${active ? ' is-active' : ''}`}
+                            aria-pressed={active}
+                            title={active ? `Selected ${highway.ref}` : `Highlight ${highway.name ?? highway.ref}`}>
+                            <span className={`atlas-data-key is-${highway.active > 0 ? 'bad' : 'neutral'}`} aria-hidden>
+                              {active && <Check size={10} strokeWidth={3.5} />}
+                            </span>
+                            <span className="atlas-data-metric-copy">
+                              <span className="atlas-data-metric-label">{highway.name ?? `Highway ${highway.ref}`}</span>
+                              <span className="atlas-data-metric-hint">{highway.ref} · {highway.events} recent log entries</span>
+                            </span>
+                            <span className="atlas-data-metric-side">
+                              <span className="atlas-data-badge">Route</span>
+                              <span className="atlas-data-metric-unit">{highway.active > 0 ? `${highway.active} live` : 'clear'}</span>
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <p className="atlas-data-folder-sub">No highway matches “{dataQuery.trim()}”.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )
+          const highwaysFirst = Boolean(selectedHighwayRef && !activeFolder)
           return (<>
             {query && (
               <div className="atlas-data-result-row">
@@ -174,54 +225,7 @@ export function DataCatalogPanel({
                 <button type="button" className="atlas-data-clear" onClick={() => onQueryChange('')} aria-label="Clear search">Clear</button>
               </div>
             )}
-            {(highways.length > 0 || highwaysLoading) && (
-              <div className="atlas-data-group">
-                <button type="button"
-                  onClick={query ? undefined : () => onToggleFolder('highways')}
-                  className={`atlas-data-folder${query ? ' is-static' : ''}${selectedHighwayRef ? ' is-active' : ''}`}
-                  aria-expanded={query ? true : (folderOpen.highways ?? false)}
-                  aria-controls="atlas-data-folder-highways"
-                  tabIndex={query ? -1 : undefined}>
-                  <ChevronDown size={14} className={`atlas-data-chevron${query || folderOpen.highways ? ' is-open' : ''}`} aria-hidden />
-                  <span className="atlas-data-folder-title">Highways</span>
-                  <span className="atlas-data-count">{highwaysLoading && highways.length === 0 ? '…' : visibleHighways.length}</span>
-                </button>
-                {(query || folderOpen.highways) && (
-                  <div className="atlas-data-folder-body" id="atlas-data-folder-highways">
-                    <p className="atlas-data-folder-sub">Select a route to highlight it on the map. Live blockage counts come from BIPAD.</p>
-                    {highwaysLoading && highways.length === 0 ? (
-                      <p className="atlas-data-folder-sub">Loading the road register…</p>
-                    ) : visibleHighways.length ? (
-                      <div className="atlas-data-metrics">
-                        {visibleHighways.map(highway => {
-                          const active = selectedHighwayRef === highway.ref
-                          return (
-                            <button key={highway.ref} type="button" onClick={() => onPickHighway?.(highway)}
-                              className={`atlas-data-metric${active ? ' is-active' : ''}`}
-                              aria-pressed={active}
-                              title={active ? `Selected ${highway.ref}` : `Highlight ${highway.name ?? highway.ref}`}>
-                              <span className={`atlas-data-key is-${highway.active > 0 ? 'bad' : 'neutral'}`} aria-hidden>
-                                {active && <Check size={10} strokeWidth={3.5} />}
-                              </span>
-                              <span className="atlas-data-metric-copy">
-                                <span className="atlas-data-metric-label">{highway.name ?? `Highway ${highway.ref}`}</span>
-                                <span className="atlas-data-metric-hint">{highway.ref} · {highway.events} recent log entries</span>
-                              </span>
-                              <span className="atlas-data-metric-side">
-                                <span className="atlas-data-badge">Route</span>
-                                <span className="atlas-data-metric-unit">{highway.active > 0 ? `${highway.active} live` : 'clear'}</span>
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    ) : (
-                      <p className="atlas-data-folder-sub">No highway matches “{dataQuery.trim()}”.</p>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            {highwaysFirst && highwaysBlock}
             {folders.map(({ folder, metrics }) => {
               const hasActiveMetric = Boolean(dataMetric && folder.metrics.includes(dataMetric))
               const open = query ? true : (folderOpen[folder.id] ?? false)
@@ -229,6 +233,7 @@ export function DataCatalogPanel({
               const shownYear = hasActiveMetric ? activeYear : yearForFolder(folder.id)
               const bodyId = `atlas-data-folder-${folder.id}`
               const sources = folder.sources ?? (folder.sourceHref ? [{ href: folder.sourceHref, label: folder.sourceLabel ?? 'Open source ↗' }] : [])
+              const showSources = sourcesOpen[folder.id] ?? false
               return (
                 <div key={folder.id} className="atlas-data-group">
                   <button type="button"
@@ -262,9 +267,16 @@ export function DataCatalogPanel({
                       )}
                       {sources.length > 0 && (
                         <div className="atlas-data-sources">
-                          {sources.map(s => (
+                          <button type="button"
+                            className="atlas-data-sources-toggle"
+                            aria-expanded={showSources}
+                            onClick={() => setSourcesOpen(cur => ({ ...cur, [folder.id]: !cur[folder.id] }))}>
+                            {showSources ? 'Hide sources' : `Sources (${sources.length})`}
+                            <ChevronDown size={12} className={`atlas-data-chevron${showSources ? ' is-open' : ''}`} aria-hidden />
+                          </button>
+                          {showSources && sources.map(s => (
                             <a key={s.href} href={s.href} target="_blank" rel="noreferrer" className="atlas-data-link">
-                              Source: {s.label}
+                              {s.label}
                             </a>
                           ))}
                         </div>
@@ -277,7 +289,7 @@ export function DataCatalogPanel({
                               className={`atlas-data-metric${active ? ' is-active' : ''}`}
                               aria-pressed={active}
                               title={active ? `Turn off ${m.label}` : `Shade by ${m.label} (${yearLabel(folder, yearForFolder(folder.id))})`}>
-                              <span className={`atlas-data-key is-${m.polarity}`} aria-hidden>
+                              <span className={`atlas-data-key is-${m.polarity}`} style={{ background: dataSwatchColor(m) }} aria-hidden>
                                 {active && <Check size={10} strokeWidth={3.5} />}
                               </span>
                               <span className="atlas-data-metric-copy">
@@ -301,6 +313,7 @@ export function DataCatalogPanel({
                 </div>
               )
             })}
+            {!highwaysFirst && highwaysBlock}
           </>)
         })()}
       </div>

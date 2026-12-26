@@ -45,7 +45,7 @@ const projectLinks = [
 export function Footer() {
   const pathname = usePathname()
   // Full-bleed atlas route renders its own chrome.
-  if (pathname === '/map' || pathname === '/projects/map') return null
+  if (pathname === '/map' || pathname === '/map/flat-preview' || pathname === '/projects/map') return null
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/')

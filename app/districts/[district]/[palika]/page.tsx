@@ -12,6 +12,8 @@ import {
   type PlaceArea, type PlaceAreas, type WikiSummary,
 } from '@/lib/places'
 import { canonDistrictKey } from '@/lib/district-geo'
+import { palikaPostalCode } from '@/lib/postal-codes'
+import { PostalCodeTag } from '@/components/postal-code-tag'
 import { PROVINCE_INFO } from '@/lib/province-info'
 import type { PalikaCensus } from '@/lib/bipad'
 import { fetchNsoPalikaExtra, nsoDistrictCode, nsoMunicipalityCode, nsoProvinceCodeForName, type NsoPalikaExtra } from '@/lib/nso-census'
@@ -184,6 +186,14 @@ export default function PalikaPage() {
             <span className="place-tag">{KIND_LABEL[palika.kind]}</span>
             <span className="place-tag">{district.name} district</span>
             {area?.areaSqKm != null && <span className="place-tag">{Math.round(area.areaSqKm).toLocaleString('en-IN')} km²</span>}
+            {(() => {
+              const pc = palikaPostalCode(district.name, palika.name)
+              if (!pc) return null
+              const title = pc.isDistrictFallback
+                ? `${district.name} district post office code (click to copy)`
+                : `${pc.office} post office code (click to copy)`
+              return <PostalCodeTag code={pc.code} title={title} />
+            })()}
             {census && <span className="place-tag">Census {census.censusYear}</span>}
             {coords && <span className="place-tag"><MapPin size={12} /> {coords.lat.toFixed(2)}°N, {coords.lon.toFixed(2)}°E</span>}
           </div>

@@ -4,6 +4,7 @@ import { BillDetailView } from '@/components/bill-detail-view'
 import { fetchBillDetail, fetchBills, billSteps } from '@/lib/parliament'
 import { CATEGORY_LABEL, formatAdDate } from '@/lib/bill-labels'
 import { pageMetadata, truncate } from '@/lib/seo'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 
 export const revalidate = 3600
 
@@ -53,5 +54,16 @@ export default async function BillDetailPage({
   const others = byRegisteredDesc.filter(b => b.id !== id && b.status !== detail.status)
   const related = [...sameStatus, ...others].slice(0, 3)
 
-  return <BillDetailView detail={detail} summary={summary} related={related} />
+  return (
+    <>
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'Parliament Bills', path: '/bills' },
+          { name: detail.title.slice(0, 80), path: `/bills/${id}` },
+        ]}
+      />
+      <BillDetailView detail={detail} summary={summary} related={related} />
+    </>
+  )
 }

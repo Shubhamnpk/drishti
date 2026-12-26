@@ -1,17 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Waves, CalendarDays, MapPin, ArrowLeft, Zap, Building2, Activity, History,
   AlertTriangle, CloudRain, SunMedium, Navigation, Landmark, TreePine,
   Plus, Minus, RotateCcw, SlidersHorizontal, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, X, Sun, Moon,
-  Maximize, Minimize, Expand, Search, Check, Eraser, Clock3, Undo2, Layers as LayersIcon, Ruler,
+  Maximize, Minimize, Expand, Search, Check, Eraser, Clock3, Undo2, Layers as LayersIcon, Ruler, Copy, Mountain,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import { MapContainer, TileLayer, GeoJSON, CircleMarker, Marker, Popup, Tooltip, Pane, Polyline, Polygon, useMap } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
+import { closeSnapMeters, useMapLibreMeasure } from '@/components/map/maplibre-measure'
+import { AREA_UNITS, formatAreaIn, imperialAreaLine, metricAreaLine, type AreaUnitKey } from '@/lib/area-units'
+import { sampleElevationPath, type ElevationProfile } from '@/lib/elevation'
 import { projects, projectProgressLabel, slugify } from '@/lib/data'
 import { projectSite } from '@/lib/project-coords'
 import { forecastDayLabel, isNptDay, isDayBySun, shortClock } from '@/lib/time'
@@ -23,26 +24,25 @@ import { fetchNepalQuakes, fetchCurrentWeather, fetchCurrentPm25, fetchHourlyTem
 import { timeAgoLong } from '@/lib/time'
 import { WeatherIcon } from '@/components/weather-icon'
 import { skyKind } from '@/lib/condition'
-import { skyMarkerSvg, quakePinSvg } from '@/lib/sky-svg'
 import { hazardPinSvg } from '@/lib/hazard-svg'
-import L from 'leaflet'
 import { prebuiltHighways, roadRefKey } from '@/lib/prebuilt-highways'
 import { fetchDhmForecast } from '@/lib/dhm'
 import { fetchBipadIncidents, fetchBipadRainStationsAll, fetchBipadRiverStationsAll, fetchBipadDistrictProfile, fetchBipadDistrictIds, fetchBipadQuakeRisk, fetchBipadRoadBlocks, fetchBipadPalikaCensus, fetchBipadDistrictVulnerability, fetchBipadHazards, fetchBipadIncidentDetail, fetchBipadLoss, fetchBipadIncidentPlace, type PalikaCensus } from '@/lib/bipad'
 import type { BipadIncident, BipadStation, DistrictProfile, DistrictVulnerability, BipadQuakeRisk, BipadRoadBlock, BipadHazard, BipadIncidentDetail, BipadLoss, BipadIncidentPlace } from '@/lib/bipad'
 import { DISTRICTS as PLACE_DISTRICTS, LOCAL_UNITS, PROVINCES as PLACE_PROVINCES } from '@/lib/geo-constants'
 import { districtFacts } from '@/lib/district-facts'
+import { districtPostalCode, palikaPostalCode } from '@/lib/postal-codes'
 import { fetchNsoWardPopulation, nsoDistrictCode, nsoMunicipalityCode, nsoProvinceCodeForName } from '@/lib/nso-census'
 import { palikaFact } from '@/lib/palika-facts'
 import { useTheme } from '@/components/theme-provider'
 import type { Atlas3DFeature } from '@/components/national-map-3d'
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { CanvasSource, Map as MapLibreMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { MapLayerBar, type Layers } from '@/components/map/layers-panel'
-import { DATA_FOLDERS, DATA_GRADIENTS, dataColor, withDataVariant } from '@/components/map/data-maps'
+import { capitalIcon, hydroIcon, hydroPinScale, incidentIcon, INCIDENT_PIN_SCALE, quakeIcon, riverIcon, RIVER_PIN_SCALE, skyIcon } from '@/components/map/atlas-pin-icons'
+import { DATA_FOLDERS, dataColor, dataGradient, withDataVariant } from '@/components/map/data-maps'
 
 const NationalMap3D = dynamic(() => import('@/components/national-map-3d').then(m => m.NationalMap3D), { ssr: false })
-const OsmRoads = dynamic(() => import('@/components/osm-roads').then(m => m.OsmRoads), { ssr: false })
 const LineChart = dynamic(() => import('@/components/charts').then(m => m.LineChart), { ssr: false })
 const DataCatalogPanel = dynamic(() => import('@/components/map/data-catalog').then(m => m.DataCatalogPanel), { ssr: false })
 
@@ -189,55 +189,7 @@ function parkStyle(f: any, activeKey: string | null, selectedPark: string | null
  *  power), sized by licensed capacity, coloured by licence kind. The bolt is the
  *  darker shade so it reads as a cut-out against the white drop. Colour is inline
  *  so it can never be lost to CSS load order or a stale bundle. */
-function hydroIcon(p: HydroProject, active: boolean): L.DivIcon {
-  const px = p.mw >= 300 ? 30 : p.mw >= 100 ? 24 : p.mw >= 10 ? 17 : 12
-  const kind = hydroKind(p.licenseType)
-  const theme: Record<HydroKind, [string, string, string]> = {
-    operation: ['#22c55e', '#14532d', 'rgba(22,163,74,.6)'],
-    generation: ['#3b82f6', '#1e3a8a', 'rgba(37,99,235,.6)'],
-    survey: ['#f59e0b', '#7c2d12', 'rgba(217,119,6,.55)'],
-  }
-  const [c1, c2, ring] = theme[kind]
-  const style = [
-    `width:${px}px`, `height:${px}px`, 'display:grid', 'place-items:center',
-    'border-radius:50%', 'color:#fff', 'box-sizing:border-box', 'cursor:pointer',
-    `background:linear-gradient(135deg,${c1},${c2})`,
-    'border:1.5px solid rgba(255,255,255,.95)',
-    active
-      ? `transform:scale(1.25);box-shadow:0 0 0 3px #fff,0 0 0 7px ${ring},0 6px 16px rgba(0,0,0,.35)`
-      : 'box-shadow:0 1px 4px rgba(0,0,0,.28)',
-  ].join(';')
-  const glyph = `<svg width="${Math.round(px * 0.8)}" height="${Math.round(px * 0.8)}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.9c.3 0 .56.15.74.39C14.3 4.6 18.2 10 18.2 13.5A6.2 6.2 0 0 1 5.8 13.5C5.8 10 9.7 4.6 11.26 2.29A.92.92 0 0 1 12 1.9z" fill="#ffffff"/><path d="M13.7 7.1 8.7 14.1h3.4l-1.9 6.4 5.4-8h-3.4z" fill="${c2}"/></svg>`
-  return L.divIcon({
-    html: `<span class="hydro-node ${kind}${active ? ' active' : ''}" style="${style}">${glyph}</span>`,
-    className: 'hydro-node-wrap',
-    iconSize: [px, px],
-    iconAnchor: [px / 2, px / 2],
-  })
-}
 
-/** River-station marker: colour + pulse convey live flood status. */
-function riverIcon(s: BipadStation, active: boolean): L.DivIcon {
-  const lvl = riverLevel(s)
-  const color = RIVER_LEVEL_COLOR[lvl]
-  const style = [
-    'width:22px', 'height:22px', 'display:grid', 'place-items:center', 'border-radius:50%',
-    'color:#fff', 'box-sizing:border-box', 'cursor:pointer', 'position:relative',
-    `background:${color}`, 'border:2px solid #fff',
-    active
-      ? 'transform:scale(1.3);box-shadow:0 0 0 3px rgba(37,99,235,.45),0 6px 16px rgba(0,0,0,.35)'
-      : 'box-shadow:0 1px 4px rgba(0,0,0,.28)',
-  ].join(';')
-  const wave = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 12c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 5-2.5 7.5 0"/><path d="M2 18c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 5-2.5 7.5 0"/></svg>`
-  return L.divIcon({
-    html: `<span class="river-node ${lvl}${active ? ' active' : ''}" style="${style}">${wave}</span>`,
-    className: 'river-node-wrap',
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-  })
-}
-
-/** Rainfall window the heat map shows, in hours. */
 const RAIN_HEAT_INTERVAL = 24
 /** Readings past this are sensor faults, not weather (Nepal's 24 h records sit well under it). */
 const RAIN_SANE_MM = 500
@@ -334,16 +286,6 @@ const roadClosed = (r: BipadRoadBlock) => r.status === 'CLOSED'
 
 /** BIPAD's 24px line-art icons disappear at pin size, so incidents reuse the
  *  hydro/quake approach: a bold inline-SVG glyph on the hazard's own colour. */
-function incidentPin(h?: BipadHazard, id?: number | null) {
-  return L.divIcon({
-    className: 'atlas-incident-pin',
-    html: hazardPinSvg(id ?? h?.id, h?.color || '#7c3aed'),
-    iconSize: [20, 20],
-    iconAnchor: [10, 10],
-  })
-}
-
-/** DoR timestamps occasionally arrive as BS dates ("2083-03-29") — refuse those rather than print a year that cannot exist. */
 function roadWhen(s?: string | null): string | null {
   if (!s) return null
   const d = new Date(s)
@@ -363,27 +305,23 @@ type HeatPaint = (v: number | null) => [number, number, number, number]
  *  and the whole raster is clipped to the focused boundary. Extracted from the rain layer
  *  so a second indicator (PM2.5) gets the same pan/zoom/anchor behaviour for free. */
 function HeatFieldLayer({
-  paneName, zIndex, samples, boundary, coverKm, paint, onPick,
+  map, paneName, samples, boundary, coverKm, paint,
   samplePx = RAIN_SAMPLE_PX, marginPx = RAIN_MARGIN_PX, bucketPx = RAIN_BUCKET_PX,
 }: {
+  map: MapLibreMap | null
   paneName: string
-  zIndex: number
   samples: HeatSample[]
   boundary: RainBoundary
   coverKm: number
   paint: HeatPaint
-  onPick?: (id: number) => void
   samplePx?: number
   marginPx?: number
   bucketPx?: number
 }) {
-  const map = useMap()
   const points = useRef(samples)
   points.current = samples
   const edge = useRef(boundary)
   edge.current = boundary
-  const pick = useRef(onPick)
-  pick.current = onPick
   const paintRef = useRef(paint)
   paintRef.current = paint
   const drawRef = useRef<() => void>(() => {})
@@ -391,15 +329,10 @@ function HeatFieldLayer({
   const clipRef = useRef<{ source: RainBoundary; path: Path2D; minX: number; minY: number; maxX: number; maxY: number } | null>(null)
 
   useEffect(() => {
-    const pane = map.getPane(paneName) ?? map.createPane(paneName)
-    pane.style.zIndex = String(zIndex) // above the tiles, below the district/palika shapes
-    pane.style.pointerEvents = 'none'
-    const canvas = L.DomUtil.create('canvas', 'rain-heat leaflet-zoom-animated') as HTMLCanvasElement
-    pane.appendChild(canvas)
+    if (!map) return
+    const canvas = document.createElement('canvas')
     let raf = 0
-    // A zoom animation scales every zoom-aware layer through its own transform. Without
-    // this the wash would sit unscaled while the map zooms around it, then snap on zoomend.
-    let animating = false
+    let dirty = true
 
     /** Nepal's outline (the seven provinces joined) as a Path2D in scale-0 world pixels,
      *  plus its bounding box so sampling can skip everything outside the country.
@@ -423,7 +356,7 @@ function HeatFieldLayer({
         for (const poly of polys) {
           for (const ring of poly) {
             for (let i = 0; i < ring.length; i++) {
-              const p = map.project([ring[i][1], ring[i][0]], 0)
+              const p = worldPixel(ring[i][0], ring[i][1], 0)
               if (i) path.lineTo(p.x, p.y)
               else path.moveTo(p.x, p.y)
               if (p.x < minX) minX = p.x
@@ -440,38 +373,24 @@ function HeatFieldLayer({
       return built
     }
 
-    /** Where the canvas sits in layer px, so a pan is carried by Leaflet moving the map
-     *  pane instead of us resampling the country on every frame. */
-    const anchor = { x: NaN, y: NaN, z: NaN }
-
     drawRef.current = () => {
-      const size = map.getSize()
-      const z = map.getZoom()
-      const tl = map.containerPointToLayerPoint([0, 0])
+      if (!map.getLayer('atlas-region-fill') || map.isMoving() || !dirty) return
+      dirty = false
+      const size = map.getCanvas().getBoundingClientRect()
+      const z = map.getZoom() + 1
       const m = marginPx
-      // Mid-animation the pane transform is carrying the canvas: resampling now would both
-      // fight the animation and cost a rebuild per frame. zoomend repaints.
-      if (animating) return
-      // Panning inside the margin needs no work at all: the pane drags the canvas along.
-      if (anchor.z === z && Math.abs(tl.x - anchor.x) <= m && Math.abs(tl.y - anchor.y) <= m) return
-      anchor.z = z
-      anchor.x = Math.round(tl.x)
-      anchor.y = Math.round(tl.y)
-      const origin = L.point(anchor.x - m, anchor.y - m) // canvas top-left, layer px
-      const cw = size.x + m * 2
-      const ch = size.y + m * 2
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw
-        canvas.height = ch
-        canvas.style.width = `${cw}px`
-        canvas.style.height = `${ch}px`
-      }
-      L.DomUtil.setPosition(canvas, origin)
+      const cw = Math.max(1, Math.round(size.width + m * 2))
+      const ch = Math.max(1, Math.round(size.height + m * 2))
+      const origin = { x: -m, y: -m }
+      const topLeft = map.unproject([0, 0])
+      const upperLeft = worldPixel(topLeft.lng, topLeft.lat, z)
+      if (canvas.width !== cw) canvas.width = cw
+      if (canvas.height !== ch) canvas.height = ch
       const ctx = canvas.getContext('2d')
       if (!ctx) return
 
       const scale = Math.pow(2, z)
-      const pixelOrigin = map.getPixelOrigin()
+      const pixelOrigin = upperLeft
       const bp = borderPath()
       // Nepal's outline in canvas px: outside it nothing is ever shown, so nothing is
       // sampled either (the canvas reaches a margin beyond the viewport, most of which is
@@ -488,7 +407,7 @@ function HeatFieldLayer({
       // Project the samples into canvas-local px, keeping only those a cell could reach.
       const cells: { x: number; y: number; v: number }[] = []
       for (const g of points.current) {
-        const p = map.latLngToLayerPoint([g.lat, g.lon])
+        const p = map.project([g.lon, g.lat])
         const x = p.x - origin.x
         const y = p.y - origin.y
         if (x < -coverPx || y < -coverPx || x > cw + coverPx || y > ch + coverPx) continue
@@ -590,61 +509,47 @@ function HeatFieldLayer({
       ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(field.canvas, 0, 0, w, h, 0, 0, cw, ch)
       ctx.restore()
+      const coordinates = [[-m, -m], [cw - m, -m], [cw - m, ch - m], [-m, ch - m]]
+        .map(([x, y]) => map.unproject([x, y]).toArray()) as [[number, number], [number, number], [number, number], [number, number]]
+      const source = map.getSource<CanvasSource>(paneName)
+      if (source) {
+        source.setCoordinates(coordinates)
+        source.play()
+        source.pause()
+      } else {
+        map.addSource(paneName, { type: 'canvas', canvas, animate: false, coordinates })
+        map.addLayer({ id: paneName, type: 'raster', source: paneName, paint: { 'raster-fade-duration': 0 } }, 'atlas-region-fill')
+      }
     }
     const schedule = () => {
-      if (raf) return
-      raf = requestAnimationFrame(() => { raf = 0; drawRef.current() })
+      dirty = true
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawRef.current() })
     }
-    /** Ride the zoom animation: move the canvas to where its anchor lands at the target
-     *  zoom and scale it, exactly like the tile layers do. */
-    const onZoomAnim = (e: L.ZoomAnimEvent) => {
-      if (!Number.isFinite(anchor.x)) return
-      animating = true
-      const corner = map.layerPointToLatLng(L.point(anchor.x - marginPx, anchor.y - marginPx))
-      const viewHalf = map.getSize().divideBy(2)
-      const panePos = L.DomUtil.getPosition(map.getPane('mapPane') as HTMLElement) ?? L.point(0, 0)
-      const newTopLeft = map.project(e.center, e.zoom).subtract(viewHalf).add(panePos)
-      L.DomUtil.setTransform(canvas, map.project(corner, e.zoom).subtract(newTopLeft), map.getZoomScale(e.zoom))
-    }
-    const onZoomEnd = () => { animating = false }
-    drawRef.current()
-    map.on('move zoom viewreset resize', schedule)
-    map.on('zoomanim', onZoomAnim)
-    map.on('zoomend', onZoomEnd)
+    const draw = drawRef.current
+    drawRef.current = () => { dirty = true; draw() }
+    map.on('moveend', schedule)
+    map.on('resize', schedule)
+    map.on('idle', draw)
+    schedule()
     return () => {
-      map.off('move zoom viewreset resize', schedule)
-      map.off('zoomanim', onZoomAnim)
-      map.off('zoomend', onZoomEnd)
+      map.off('moveend', schedule)
+      map.off('resize', schedule)
+      map.off('idle', draw)
       if (raf) cancelAnimationFrame(raf)
-      canvas.remove()
+      if (map.getLayer(paneName)) map.removeLayer(paneName)
+      if (map.getSource(paneName)) map.removeSource(paneName)
+      drawRef.current = () => {}
     }
-  }, [map])
+  }, [map, paneName, coverKm, samplePx, marginPx, bucketPx])
 
-  useEffect(() => { drawRef.current() }, [samples])
-  // Boundaries arrive async: repaint once Nepal's outline is there to clip against.
-  useEffect(() => { drawRef.current() }, [boundary])
-
-  useEffect(() => {
-    const handler = (e: L.LeafletMouseEvent) => {
-      if (!pick.current) return
-      let best: { id: number; d: number } | null = null
-      for (const g of points.current) {
-        const p = map.latLngToContainerPoint([g.lat, g.lon])
-        const d = Math.hypot(p.x - e.containerPoint.x, p.y - e.containerPoint.y)
-        if (d <= 20 && (!best || d < best.d)) best = { id: g.id, d }
-      }
-      if (best && pick.current) pick.current(best.id)
-    }
-    map.on('click', handler)
-    return () => { map.off('click', handler) }
-  }, [map])
+  useEffect(() => { drawRef.current() }, [samples, boundary])
 
   return null
 }
 
 /** Rain-gauge 24 h totals on the shared heat field: honeycomb cells (nearest gauge wins),
  *  grey where a gauge reports dry, and a bare veil where no gauge reaches at all. */
-function RainHeatLayer({ gauges, boundary, onPick }: { gauges: { id: number; lat: number; lon: number; mm: number }[]; boundary: RainBoundary; onPick: (id: number) => void }) {
+function RainHeatLayer({ map, gauges, boundary }: { map: MapLibreMap; gauges: { id: number; lat: number; lon: number; mm: number }[]; boundary: RainBoundary }) {
   const samples = useMemo(() => gauges.map(g => ({ id: g.id, lat: g.lat, lon: g.lon, v: g.mm })), [gauges])
   const paint = useCallback<HeatPaint>((v) => {
     if (v == null) return [...RAIN_NEUTRAL_RGB, RAIN_VEIL_A]
@@ -655,19 +560,18 @@ function RainHeatLayer({ gauges, boundary, onPick }: { gauges: { id: number; lat
   }, [])
   return (
     <HeatFieldLayer
+      map={map}
       paneName="rainheat"
-      zIndex={350}
       samples={samples}
       boundary={boundary}
       coverKm={RAIN_COVER_KM}
       paint={paint}
-      onPick={onPick}
     />
   )
 }
 
 /** Model PM2.5 on the shared heat field, sampled at CAMS' own ~0.4° grid spacing. */
-function Pm25HeatLayer({ nodes, boundary }: { nodes: HeatSample[]; boundary: RainBoundary }) {
+function Pm25HeatLayer({ map, nodes, boundary }: { map: MapLibreMap; nodes: HeatSample[]; boundary: RainBoundary }) {
   const paint = useCallback<HeatPaint>((v) => {
     if (v == null) return [0, 0, 0, 0]
     const t = Math.min(1, v / 75)
@@ -676,8 +580,8 @@ function Pm25HeatLayer({ nodes, boundary }: { nodes: HeatSample[]; boundary: Rai
   }, [])
   return (
     <HeatFieldLayer
+      map={map}
       paneName="pmheat"
-      zIndex={345}
       samples={nodes}
       boundary={boundary}
       coverKm={PM25_COVER_KM}
@@ -771,7 +675,7 @@ function hash01(s: string): number {
 
 const NEPAL_BBOX: [[number, number], [number, number]] = [[26.2, 80.2], [30.4, 88.3]]
 
-type BasemapKey = 'osm' | 'terrain' | 'topo' | 'satellite'
+type BasemapKey = 'osm' | 'terrain' | 'topo' | 'satellite' | 'nepal'
 
 const BASEMAPS: Record<BasemapKey, { name: string; url: string; attribution: string; bg: string; maxNativeZoom?: number }> = {
   osm: {
@@ -801,9 +705,15 @@ const BASEMAPS: Record<BasemapKey, { name: string; url: string; attribution: str
     // Keep zooming past the reliable Nepal imagery range by enlarging z18 tiles.
     maxNativeZoom: 18,
   },
+  nepal: {
+    name: 'Nepal only',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: 'Nepal boundaries · OCHA / Survey Department',
+    bg: 'linear-gradient(135deg, #f3f5f7 0%, #e6edf0 55%, #dce7e3 100%)',
+  },
 }
 
-const BASEMAP_KEYS: BasemapKey[] = ['osm', 'terrain', 'topo', 'satellite']
+const BASEMAP_KEYS: BasemapKey[] = ['satellite', 'osm', 'terrain', 'topo', 'nepal']
 
 /** The same credits as JSX for the React attribution bar. The `attribution`
  *  strings above are HTML because Leaflet's control renders them as markup;
@@ -814,6 +724,7 @@ const CREDIT_JSX: Record<BasemapKey, ReactNode> = {
   terrain: <>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, SRTM · Style © <a href="https://opentopomap.org/" target="_blank" rel="noreferrer">OpenTopoMap</a> (CC-BY-SA)</>,
   topo: <>Tiles © Esri</>,
   satellite: <>Tiles © Esri, Maxar</>,
+  nepal: <>Nepal boundaries · OCHA / Survey Department</>,
 }
 
 /** Esri World Imagery Wayback: the satellite archive. Latest release of each
@@ -846,6 +757,7 @@ function BasemapPreview({ kind, className = '' }: { kind: BasemapKey; className?
     terrain: <><path d="M0 18Q16 10 30 16T64 12M0 27Q18 20 32 26T64 22M0 36Q18 30 34 35T64 31" stroke="#8a9a62" strokeWidth="1.3" fill="none"/><path d="M8 44Q22 36 36 42T64 39" stroke="#b08a5a" strokeWidth="1.6" fill="none"/></>,
     topo: <><path d="M0 20Q16 14 32 18T64 16M0 30Q20 24 40 28T64 26M8 40Q24 34 40 38" stroke="#4a7c40" strokeWidth="1.5" fill="none"/><path d="M12 8q8-6 16 0t16 0" stroke="#78986c" fill="none"/></>,
     satellite: <><path d="M0 11Q13 5 23 13T48 10T64 14M0 34Q14 28 25 36T50 32T64 37" stroke="#91a77a" strokeWidth="3" fill="none" opacity=".65"/><path d="M9 0v46M37 0v46" stroke="#6c7160" strokeWidth="1" opacity=".7"/></>,
+    nepal: <path d="M8 22L18 14L29 18L41 21L56 26L52 33L38 31L26 28L12 27Z" fill="#159b78" fillOpacity=".35" stroke="#0f6e56" strokeWidth="1.6" strokeLinejoin="round"/>,
   }
   return <div className={`atlas-basemap-preview ${className}`} style={{ background: BASEMAPS[kind].bg }}><svg viewBox="0 0 64 46" preserveAspectRatio="none" aria-hidden="true">{strokes[kind]}</svg></div>
 }
@@ -876,16 +788,6 @@ const HQ_LOCALITY_ALIASES: Record<string, string> = {
   kapilvastu: 'kapilbastu', parasi: 'ramgram', rukumkot: 'sisne', martadi: 'badimalika',
 }
 
-function headquartersIcon(level: 'country' | 'province' | 'district') {
-  return L.divIcon({
-    html: `<span class="atlas-hq-marker atlas-hq-${level}"><span></span></span>`,
-    className: 'atlas-hq-icon',
-    iconSize: [20, 20],
-    iconAnchor: [10, 10],
-  })
-}
-
-
 function pointInRing(lng: number, lat: number, ring: number[][]): boolean {
   let inside = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -908,264 +810,51 @@ function pointInGeometry(lng: number, lat: number, geometry: any): boolean {
   return false
 }
 
-function MapInstanceBridge({
-  onMapReady,
-  onMove,
-  onZoom,
-  autoZoomPending,
-}: {
-  onMapReady: (map: L.Map | null) => void
-  onMove: (lat: number, lng: number, zoom: number) => void
-  onZoom: (lat: number, lng: number, zoom: number) => void
-  autoZoomPending: { current: boolean }
-}) {
-  const map = useMap()
-  const onMapReadyRef = useRef(onMapReady)
-  const onMoveRef = useRef(onMove)
-  const onZoomRef = useRef(onZoom)
-  onMapReadyRef.current = onMapReady
-  onMoveRef.current = onMove
-  onZoomRef.current = onZoom
-
-  useEffect(() => {
-    onMapReadyRef.current(map)
-    const handleMove = () => {
-      const c = map.getCenter()
-      onMoveRef.current(c.lat, c.lng, map.getZoom())
-    }
-    const handleZoom = () => {
-      if (!autoZoomPending.current) return
-      autoZoomPending.current = false
-      const c = map.getCenter()
-      onZoomRef.current(c.lat, c.lng, map.getZoom())
-    }
-    const container = map.getContainer()
-    let zoomIntentTimer = 0
-    const armZoomIntent = () => {
-      autoZoomPending.current = true
-      window.clearTimeout(zoomIntentTimer)
-      zoomIntentTimer = window.setTimeout(() => { autoZoomPending.current = false }, 1500)
-    }
-    const handleTouchStart = (event: TouchEvent) => { if (event.touches.length > 1) armZoomIntent() }
-    const handleKeyDown = (event: KeyboardEvent) => { if (['+', '=', '-', '_'].includes(event.key)) armZoomIntent() }
-    container.addEventListener('wheel', armZoomIntent, { passive: true })
-    container.addEventListener('dblclick', armZoomIntent)
-    container.addEventListener('touchstart', handleTouchStart, { passive: true })
-    container.addEventListener('keydown', handleKeyDown)
-    const handleMoveStart = () => {
-      const closeLayerTooltips = (layer: L.Layer) => {
-        layer.closeTooltip()
-        if (layer instanceof L.LayerGroup) layer.eachLayer(closeLayerTooltips)
-      }
-      map.eachLayer(closeLayerTooltips)
-    }
-    // Suppress shape hover only while the USER is dragging. Programmatic flights
-    // also fire movestart; blanking pointer-events then made a second click land
-    // on the map background, which stepped a level out instead of moving on.
-    const handleDragStart = () => map.getContainer().classList.add('map-is-moving')
-    const handleDragEnd = () => map.getContainer().classList.remove('map-is-moving')
-    const handleMoveEnd = () => {
-      map.getContainer().classList.remove('map-is-moving')
-    }
-    // Report settled map state only. Updating React state on every animation
-    // frame re-renders all React-Leaflet layers and interrupts marker zooming.
-    map.on('moveend', handleMove)
-    map.on('zoomend', handleMove)
-    map.on('zoomend', handleZoom)
-    map.on('movestart', handleMoveStart)
-    map.on('dragstart', handleDragStart)
-    map.on('dragend', handleDragEnd)
-    map.on('moveend', handleMoveEnd)
-    handleMove()
-    return () => {
-      map.off('moveend', handleMove)
-      map.off('zoomend', handleMove)
-      map.off('zoomend', handleZoom)
-      map.off('movestart', handleMoveStart)
-      map.off('dragstart', handleDragStart)
-      map.off('dragend', handleDragEnd)
-      map.off('moveend', handleMoveEnd)
-      container.removeEventListener('wheel', armZoomIntent)
-      container.removeEventListener('dblclick', armZoomIntent)
-      container.removeEventListener('touchstart', handleTouchStart)
-      container.removeEventListener('keydown', handleKeyDown)
-      window.clearTimeout(zoomIntentTimer)
-      autoZoomPending.current = false
-      onMapReadyRef.current(null)
-    }
-  }, [map, autoZoomPending])
-
-  useEffect(() => {
-    type SmoothZoomMap = L.Map & {
-      _moveStart: (zoomChanged: boolean, noMoveStart: boolean) => void
-      _move: (center: L.LatLng, zoom: number) => void
-      _moveEnd: (zoomChanged: boolean) => void
-      _stop: () => void
-      _panAnim?: { stop: () => void }
-    }
-    const smoothMap = map as SmoothZoomMap
-    const container = map.getContainer()
-    let animationFrame = 0
-    let gestureTimer = 0
-    let intentTimer = 0
-    let gestureActive = false
-    let zoomStarted = false
-    let targetZoom = map.getZoom()
-    let anchorPoint: L.Point | null = null
-    let anchorLatLng: L.LatLng | null = null
-
-    const finishZoom = () => {
-      if (!zoomStarted) return
-      smoothMap._moveEnd(true)
-      zoomStarted = false
-    }
-    const animateZoom = () => {
-      animationFrame = 0
-      if (!anchorPoint || !anchorLatLng) return
-      const currentZoom = map.getZoom()
-      const difference = targetZoom - currentZoom
-      if (Math.abs(difference) < 0.004) {
-        if (gestureActive) return
-        if (zoomStarted && difference !== 0) {
-          const centerPoint = map.getSize().divideBy(2)
-          const offset = anchorPoint.subtract(centerPoint)
-          const center = map.unproject(map.project(anchorLatLng, targetZoom).subtract(offset), targetZoom)
-          smoothMap._move(center, targetZoom)
-        }
-        finishZoom()
-        return
-      }
-
-      const nextZoom = currentZoom + difference * 0.24
-      const centerPoint = map.getSize().divideBy(2)
-      const offset = anchorPoint.subtract(centerPoint)
-      const center = map.unproject(map.project(anchorLatLng, nextZoom).subtract(offset), nextZoom)
-      if (!zoomStarted) {
-        smoothMap._moveStart(true, false)
-        zoomStarted = true
-      }
-      smoothMap._move(center, nextZoom)
-      if (!gestureActive && Math.abs(targetZoom - nextZoom) < 0.004) {
-        targetZoom = nextZoom
-      }
-      animationFrame = window.requestAnimationFrame(animateZoom)
-    }
-    const onTrackpadPinch = (event: WheelEvent) => {
-      // Chromium and Safari report trackpad pinches as Ctrl+wheel. Leave regular
-      // mouse-wheel events to Leaflet so their existing behavior stays unchanged.
-      if (!event.ctrlKey || event.deltaY === 0) return
-      event.preventDefault()
-      event.stopPropagation()
-      event.stopImmediatePropagation()
-
-      if (!gestureActive && !zoomStarted) {
-        smoothMap._stop()
-        smoothMap._panAnim?.stop()
-        targetZoom = map.getZoom()
-      }
-      const startsGesture = !gestureActive
-      gestureActive = true
-      if (startsGesture || !anchorPoint) anchorPoint = map.mouseEventToContainerPoint(event)
-      // Keep the same geographic point under the gesture throughout a pinch.
-      // Recomputing it on every wheel event makes the map drift as it zooms.
-      if (startsGesture || !anchorLatLng) anchorLatLng = map.containerPointToLatLng(anchorPoint)
-      const pinchDelta = Math.max(-0.35, Math.min(0.35, -event.deltaY * 0.01))
-      targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), targetZoom + pinchDelta))
-
-      autoZoomPending.current = true
-      window.clearTimeout(intentTimer)
-      intentTimer = window.setTimeout(() => { autoZoomPending.current = false }, 1500)
-      window.clearTimeout(gestureTimer)
-      gestureTimer = window.setTimeout(() => {
-        gestureActive = false
-        if (!animationFrame) animationFrame = window.requestAnimationFrame(animateZoom)
-      }, 140)
-      if (!animationFrame) animationFrame = window.requestAnimationFrame(animateZoom)
-    }
-
-    container.addEventListener('wheel', onTrackpadPinch, { capture: true, passive: false })
-    let coordinateAnchor: L.CircleMarker | null = null
-    const onMapClick = (event: L.LeafletMouseEvent) => {
-      if (event.originalEvent.defaultPrevented) return
-      const target = event.originalEvent.target
-      if (target instanceof HTMLElement && target.closest('.leaflet-interactive, .leaflet-marker-icon, .leaflet-popup, .leaflet-tooltip')) return
-      coordinateAnchor?.remove()
-      coordinateAnchor = L.circleMarker(event.latlng, {
-        radius: 6,
-        color: '#fff',
-        weight: 2,
-        fillColor: '#f59e0b',
-        fillOpacity: 1,
-        bubblingMouseEvents: false,
-      }).addTo(map)
-      coordinateAnchor.bindTooltip('Map anchor · ' + event.latlng.lat.toFixed(5) + ', ' + event.latlng.lng.toFixed(5), { direction: 'top', offset: [0, -7] })
-    }
-    map.on('click', onMapClick)
-    return () => {
-      container.removeEventListener('wheel', onTrackpadPinch, true)
-      map.off('click', onMapClick)
-      coordinateAnchor?.remove()
-      window.clearTimeout(gestureTimer)
-      window.clearTimeout(intentTimer)
-      if (animationFrame) window.cancelAnimationFrame(animationFrame)
-      if (zoomStarted) smoothMap._moveEnd(true)
-    }
-  }, [map, autoZoomPending])
-  return null
-}
-
-function FitHelper({ bbox, skipNextFit }: { bbox: [[number, number], [number, number]] | null; skipNextFit: { current: boolean } }) {
-  const map = useMap()
-  const first = useRef(true)
-  const lastKey = useRef<string | null>(null)
-  useEffect(() => {
-    if (!bbox) return
-    const key = `${bbox[0][0]},${bbox[0][1]},${bbox[1][0]},${bbox[1][1]}`
-    if (lastKey.current === key) return
-    lastKey.current = key
-    if (skipNextFit.current) { skipNextFit.current = false; return }
-    map.flyToBounds(bbox, { padding: [60, 60], duration: first.current ? 0.1 : 1.2 })
-    first.current = false
-  }, [map, bbox])
-  return null
-}
-
-/** Travel to a picked blockage: at national zoom the tiles carry no named alignment,
- *  so the road it sits on only becomes visible (and highlights) from z8 up, and a
- *  blockage picked from the highway card list may be anywhere in the country. */
-function RoadFocus({ road }: { road: BipadRoadBlock | null }) {
-  const map = useMap()
-  const last = useRef<number | null>(null)
-  useEffect(() => {
-    if (!road?.point) { last.current = null; return }
-    if (last.current === road.id) return
-    last.current = road.id
-    const [lon, lat] = road.point.coordinates
-    if (!Number.isFinite(lon) || !Number.isFinite(lat)) return
-    map.flyTo([lat, lon], Math.max(map.getZoom(), 11), { duration: 0.9 })
-  }, [map, road])
-  return null
-}
-
 /** Centre of a polygon's coordinate bbox — only used to pick the right palika
  *  census row when the boundary file's name differs from BIPAD's (e.g. the
  *  boundary still says "Pokhara Lekhnath" while BIPAD files "Pokhara"). */
-function featureCenter(feature: unknown): [number, number] | null {
-  let w = 180, s = 90, e = -180, n = -90
-  const walk = (a: unknown) => {
-    if (!Array.isArray(a)) return
-    if (typeof a[0] === 'number' && typeof a[1] === 'number') {
-      const [lng, lat] = a as [number, number]
-      if (lng < w) w = lng
-      if (lng > e) e = lng
-      if (lat < s) s = lat
-      if (lat > n) n = lat
-      return
-    }
-    for (const b of a) walk(b)
+type LatLngBounds = [[number, number], [number, number]]
+type BoundaryPaint = { color?: string; weight?: number; fillColor?: string; fillOpacity?: number }
+
+function worldPixel(lng: number, lat: number, zoom: number) {
+  const size = 256 * 2 ** zoom
+  const clamped = Math.max(-85.05112878, Math.min(85.05112878, lat)) * Math.PI / 180
+  return { x: size * (lng + 180) / 360, y: size * (0.5 - Math.asinh(Math.tan(clamped)) / (2 * Math.PI)) }
+}
+
+function featureBounds(feature: unknown): LatLngBounds | null {
+  let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity
+  const walk = (coordinates: unknown) => {
+    if (!Array.isArray(coordinates)) return
+    const [lng, lat] = coordinates
+    if (typeof lng === 'number' && typeof lat === 'number') {
+      west = Math.min(west, lng)
+      east = Math.max(east, lng)
+      south = Math.min(south, lat)
+      north = Math.max(north, lat)
+    } else for (const part of coordinates) walk(part)
   }
   walk((feature as { geometry?: { coordinates?: unknown } })?.geometry?.coordinates)
-  return w <= e ? [(w + e) / 2, (s + n) / 2] : null
+  return Number.isFinite(west) ? [[south, west], [north, east]] : null
+}
+
+function featureCenter(feature: unknown): [number, number] | null {
+  const bounds = featureBounds(feature)
+  return bounds ? [(bounds[0][1] + bounds[1][1]) / 2, (bounds[0][0] + bounds[1][0]) / 2] : null
+}
+
+function wardLabelCenter(feature: { geometry?: unknown }): [number, number] | null {
+  const bounds = featureBounds(feature)
+  if (!bounds) return null
+  const [[south, west], [north, east]] = bounds
+  // Check the middle first, then nearby points if a concave ward's center is outside it.
+  const offsets = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9]
+  for (const y of offsets) for (const x of offsets) {
+    const lng = west + (east - west) * x
+    const lat = south + (north - south) * y
+    if (pointInGeometry(lng, lat, feature.geometry)) return [lng, lat]
+  }
+  return featureCenter(feature)
 }
 
 /** Census row for a palika: name match first, then the nearest BIPAD centroid
@@ -1183,22 +872,6 @@ function palikaRow(c: { byName: Record<string, PalikaCensus>; rows: PalikaCensus
     if (d < bestD) { bestD = d; best = r }
   }
   return best
-}
-
-/** Fly the view to a picked palika's own bounds (click on the inner map). */
-function MuniFocus({ muni }: { muni: LocalMunicipality | null }) {
-  const map = useMap()
-  const last = useRef<string | null>(null)
-  useEffect(() => {
-    if (!muni) { last.current = null; return }
-    if (last.current === muni.name) return
-    last.current = muni.name
-    try {
-      const b = L.geoJSON(muni.feature as never).getBounds()
-      if (b.isValid()) map.flyToBounds(b, { padding: [40, 40], maxZoom: 17, duration: 1 })
-    } catch { /* geometry unusable: stay put */ }
-  }, [map, muni])
-  return null
 }
 
 type Pt = { lat: number; lng: number }
@@ -1273,151 +946,32 @@ function fmtDistance(m: number): string {
   return m < 10000 ? `${(m / 1000).toFixed(2)} km` : `${(m / 1000).toFixed(1)} km`
 }
 
-function fmtArea(m2: number): string {
-  if (m2 < 1_000_000) return `${Math.round(m2).toLocaleString('en-US')} m²`
-  const km2 = m2 / 1_000_000
-  return km2 < 100 ? `${km2.toFixed(2)} km²` : `${Math.round(km2).toLocaleString('en-US')} km²`
+function fmtElevation(m: number): string {
+  return `${Math.round(m).toLocaleString('en-US')} m`
 }
 
-/** Clicking empty map (not a shape, pin, popup or control) steps one level out. */
-function MapDeselect({ onEmptyClick, suppressedRef }: { onEmptyClick: () => void; suppressedRef?: { current: boolean } }) {
-  const map = useMap()
-  const onClickRef = useRef(onEmptyClick)
-  onClickRef.current = onEmptyClick
-
-  useEffect(() => {
-    const handler = (e: { originalEvent: MouseEvent }) => {
-      if (suppressedRef?.current) return
-      const t = e.originalEvent.target as HTMLElement | null
-      if (t?.closest?.('.leaflet-interactive, .leaflet-popup, .leaflet-control, .atlas-topbar, .atlas-bottom-controls, .atlas-station, .atlas-inspector, .atlas-legend-floating, .atlas-float')) return
-      onClickRef.current()
-    }
-    map.on('click', handler as never)
-    return () => {
-      map.off('click', handler as never)
-    }
-  }, [map])
-  return null
-}
-
-/** Measure tool: clicks add vertices, the cursor rubber-bands a preview and
- *  each finished segment carries its length. Distance mode draws a polyline;
- *  area mode fills the polygon. Double-click (or the parent Done button)
- *  finishes; double-click zoom is parked meanwhile. */
-function MeasureLayer({ mode, points, cursor, finished, onPoint, onCursor, onFinish }: {
-  mode: 'distance' | 'area'
-  points: Pt[]
-  cursor: Pt | null
-  finished: boolean
-  onPoint: (p: Pt) => void
-  onCursor: (p: Pt | null) => void
-  onFinish: () => void
-}) {
-  const map = useMap()
-  const onPointRef = useRef(onPoint)
-  const onCursorRef = useRef(onCursor)
-  const onFinishRef = useRef(onFinish)
-  onPointRef.current = onPoint
-  onCursorRef.current = onCursor
-  onFinishRef.current = onFinish
-
-  useEffect(() => {
-    const container = map.getContainer()
-    container.classList.add('atlas-measuring')
-    map.doubleClickZoom?.disable()
-    let raf = 0
-    let pending: Pt | null = null
-    const flush = () => {
-      raf = 0
-      onCursorRef.current(pending)
-    }
-    const onMove = (e: L.LeafletMouseEvent) => {
-      pending = { lat: e.latlng.lat, lng: e.latlng.lng }
-      if (!raf) raf = requestAnimationFrame(flush)
-    }
-    const onClick = (e: L.LeafletMouseEvent) => onPointRef.current({ lat: e.latlng.lat, lng: e.latlng.lng })
-    const onDblClick = () => onFinishRef.current()
-    const onLeave = () => onCursorRef.current(null)
-    map.on('mousemove', onMove)
-    map.on('click', onClick)
-    map.on('dblclick', onDblClick)
-    container.addEventListener('mouseleave', onLeave)
-    return () => {
-      map.off('mousemove', onMove)
-      map.off('click', onClick)
-      map.off('dblclick', onDblClick)
-      container.removeEventListener('mouseleave', onLeave)
-      container.classList.remove('atlas-measuring')
-      map.doubleClickZoom?.enable()
-      if (raf) cancelAnimationFrame(raf)
-    }
-  }, [map])
-
-  const preview = !finished && cursor && points.length > 0 ? [...points, cursor] : points
-  const positions = preview.map(p => [p.lat, p.lng] as [number, number])
-  const closed = points.length >= 3
-
+/** Compact elevation profile chart for the measure panel. */
+function ElevationSpark({ profile }: { profile: ElevationProfile }) {
+  if (profile.samples.length < 2) return null
+  const W = 208
+  const H = 42
+  const PAD = 5
+  const span = Math.max(1, profile.maxM - profile.minM)
+  const coords = profile.samples.map(sample => {
+    const x = profile.totalM > 0 ? (sample.distanceM / profile.totalM) * W : 0
+    const y = H - PAD - ((sample.elevation - profile.minM) / span) * (H - PAD * 2)
+    return `${x.toFixed(1)},${y.toFixed(1)}`
+  })
+  const line = coords.join(' ')
   return (
-    <>
-      {mode === 'area' && closed && (
-        <Polygon positions={points.map(p => [p.lat, p.lng] as [number, number])} pathOptions={{ color: '#dc2626', weight: 2, fillColor: '#dc2626', fillOpacity: 0.12 }} interactive={false} />
-      )}
-      {positions.length > 1 && (
-        <Polyline positions={positions} pathOptions={{ color: '#dc2626', weight: 2.5, dashArray: '6 4' }} interactive={false} />
-      )}
-      {preview.slice(1).map((b, i) => {
-        const a = preview[i]
-        const mid: [number, number] = [(a.lat + b.lat) / 2, (a.lng + b.lng) / 2]
-        const label = fmtDistance(haversineM(a, b))
-        return (
-          <Marker
-            key={`seg-${i}`}
-            position={mid}
-            interactive={false}
-            icon={L.divIcon({
-              html: `<span class="atlas-measure-seg">${label}</span>`,
-              className: 'atlas-measure-seg-icon',
-              iconSize: [48, 16],
-              iconAnchor: [24, 8],
-            })}
-          />
-        )
-      })}
-      {points.map((p, i) => (
-        <CircleMarker key={i} center={[p.lat, p.lng]} radius={i === 0 && mode === 'area' ? 7 : i === 0 ? 6 : 5} pathOptions={{ color: '#dc2626', fillColor: '#fff', fillOpacity: 1, weight: 2 }} interactive={false} />
-      ))}
-    </>
+    <svg className="atlas-measure-elev-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <polygon points={`0,${H} ${line} ${W},${H}`} fill="rgba(180,83,9,.13)" />
+      <polyline points={line} fill="none" stroke="#b45309" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
   )
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-function makeProvinceEach(selectProvince: (p: string) => void, selected: string | null, quiet = false) {
-  return (f: any, l: any) => {
-    const props: { id?: number; name?: string } = f?.properties ?? {}
-    const label: string = props.name ?? ''
-    const target = (typeof props.id === 'number' && PROVINCE_ID_TO_NAME[props.id]) || null
-    // Outline only: a fill would hide the district boundaries underneath.
-    const base = () => {
-      const isActive = target != null && target === selected
-      return {
-        weight: isActive ? 2.2 : 1.1,
-        fillOpacity: 0,
-        color: isActive ? '#0b4f3e' : '#94a3b8',
-      }
-    }
-    // Re-clicking the province we are already in used to drop the open district
-    // and fly back out to the whole province. Stay put instead.
-    l.on('click', () => { if (target && target !== selected) selectProvince(target) })
-    // With the rain wash on, hovering must not restyle the outline out from under the
-    // readings, so the layer stays quiet: click still drills into the province.
-    if (quiet) return
-    l.bindTooltip(label, { sticky: true, direction: 'top' })
-    l.on('mouseover', () => l.setStyle({ weight: 2.6, fillOpacity: 0, color: '#0b4f3e' }))
-    l.on('mouseout', () => l.setStyle(base()))
-  }
-}
-
+/** Clicking empty map (not a shape, pin, popup or control) steps one level out. */
 function districtStyle(f: any, district: string | null) {
   const active = f?.properties?._district === district
   // Border-only: the active district reads from a thick outline so palika and
@@ -1430,28 +984,6 @@ function districtStyle(f: any, district: string | null) {
     fill: !active,
     color: active ? '#0b4f3e' : '#94a3b8',
     weight: active ? 2.2 : 1.1,
-  }
-}
-
-function makeDistrictEach(onPick: (name: string) => void, quiet = false) {
-  return (f: any, l: any) => {
-    const name: string = f?.properties?._district ?? f?.properties?.name ?? ''
-    if (!quiet) l.bindTooltip(name, { sticky: true, direction: 'top' })
-    l.on('click', () => onPick(name))
-  }
-}
-
-/** Hover/click each palika inside the open district: tooltip names it, click
- *  focuses it (the `<MuniFocus>` child flies the map to its bounds). */
-function makeMuniEach(setMuniSel: (fn: (cur: LocalMunicipality | null) => LocalMunicipality | null) => void, byName: Map<string, LocalMunicipality>) {
-  return (f: any, l: any) => {
-    const name: string = f?.properties?._muni ?? ''
-    const type: string = f?.properties?._type ?? ''
-    l.bindTooltip(`${name}${type ? ` · ${type}` : ''}`, { sticky: true, direction: 'top' })
-    l.on('click', () => {
-      const m = byName.get(name)
-      if (m) setMuniSel(cur => (cur?.name === name ? null : m))
-    })
   }
 }
 
@@ -1500,6 +1032,12 @@ export function NationalMap() {
   // are with each other.
   const [dataMetricId, setDataMetricId] = useState<string | null>(null)
   const [dataYearByFolder, setDataYearByFolder] = useState<Record<string, string>>({})
+  const [copiedPostal, setCopiedPostal] = useState<string | null>(null)
+  const copyPostalCode = useCallback((code: string) => {
+    void navigator.clipboard?.writeText(code).catch(() => {})
+    setCopiedPostal(code)
+    window.setTimeout(() => setCopiedPostal(cur => (cur === code ? null : cur)), 1600)
+  }, [])
   const [dataVariantByMetric, setDataVariantByMetric] = useState<Record<string, string>>({})
   const [yearMenuOpen, setYearMenuOpen] = useState(false)
   const yearForFolder = (folderId: string) => {
@@ -1537,24 +1075,15 @@ export function NationalMap() {
   const [roadSel, setRoadSel] = useState<BipadRoadBlock | null>(null)
   const [highwaySel, setHighwaySel] = useState<{ ref: string; name?: string; bounds?: [[number, number], [number, number]] } | null>(null)
   useEffect(() => {
-    if (!highwaySel) return
-    const bounds = L.latLngBounds([])
-    if (highwaySel.bounds) bounds.extend(highwaySel.bounds)
+    if (!highwaySel || roadSel || (mapMode === '2d' && prebuiltHighways[roadRefKey(highwaySel.ref)])) return
     const key = roadRefKey(highwaySel.ref)
-    for (const row of roadBlocks) {
-      if ((highwaySel.bounds && prebuiltHighways[key]) || !row.point || roadRefKey(row.roadRefno) !== key) continue
-      bounds.extend([row.point.coordinates[1], row.point.coordinates[0]])
-    }
-    if (bounds.isValid()) {
-      if (bounds.getSouthWest().equals(bounds.getNorthEast())) {
-        const center = bounds.getCenter()
-        bounds.extend([center.lat - 0.12, center.lng - 0.12])
-        bounds.extend([center.lat + 0.12, center.lng + 0.12])
-      }
-      mapInstance?.flyToBounds(bounds, { padding: [48, 48], maxZoom: 12, duration: 0.8 })
-    } else {
-      mapInstance?.flyToBounds(NEPAL_BBOX, { padding: [40, 40], maxZoom: 7.2, duration: 0.8 })
-    }
+    const coordinates = highwaySel.bounds ?? roadBlocks.flatMap(report =>
+      report.point && roadRefKey(report.roadRefno) === key ? [report.point.coordinates] : [],
+    ).reduce<LatLngBounds | undefined>((box, [lng, lat]) => box ? [
+      [Math.min(box[0][0], lat), Math.min(box[0][1], lng)],
+      [Math.max(box[1][0], lat), Math.max(box[1][1], lng)],
+    ] : [[lat, lng], [lat, lng]], undefined)
+    mapInstance?.flyToBounds(coordinates ?? NEPAL_BBOX, { padding: [48, 48], maxZoom: coordinates ? 12 : 7.2, duration: 0.8 })
     if (!prebuiltHighways[key]) map3dRef.current?.fitBounds([[80.2, 26.2], [88.3, 30.4]], { padding: 40, maxZoom: 7.2, pitch: 0, bearing: 0, duration: 800 })
   }, [highwaySel?.ref, highwaySel?.name, highwaySel?.bounds, roadBlocks])
   const selectedHighwayReports = useMemo(() => roadBlocks
@@ -1629,6 +1158,9 @@ export function NationalMap() {
   const [stations, setStations] = useState<DhmStation[]>([])
   const [province, setProvince] = useState<string | null>(null)
   const [district, setDistrict] = useState<string | null>(null)
+  // True when a province was chosen on purpose (map click, label, menu,
+  // search); zooming through a province keeps its overview card quiet.
+  const [provincePicked, setProvincePicked] = useState(false)
   const districtsRef = useRef(districts)
   districtsRef.current = districts
   const [stationSel, setStationSel] = useState<DhmStation | null>(null)
@@ -1645,8 +1177,6 @@ export function NationalMap() {
   const [districtsReady, setDistrictsReady] = useState(false)
   const [districtsLive, setDistrictsLive] = useState(false)
   const liveRef = useRef(false)
-  const [localLoading, setLocalLoading] = useState(false)
-  const [polyCount, setPolyCount] = useState<number | null>(null)
   const [munis, setMunis] = useState<LocalMunicipality[]>([])
   const [viewportMunis, setViewportMunis] = useState<LocalMunicipality[]>([])
   const [parks, setParks] = useState<LocalMunicipality[]>([])
@@ -1718,15 +1248,20 @@ export function NationalMap() {
   const [pendingPalika, setPendingPalika] = useState<string | null>(null)
   // Pin dropped for a picked place (search result / OSM place).
   const [placePin, setPlacePin] = useState<{ lat: number; lng: number; label: string } | null>(null)
-  // Measure tool (2D). Mode 'area' fills the polygon and reports its area.
-  const [measureMode, setMeasureMode] = useState<'off' | 'distance' | 'area'>('off')
+  // Smart measure tool (2D): an open path measures distance; clicking back on
+  // the first vertex closes the loop and turns it into an area.
+  const [measureMode, setMeasureMode] = useState<'off' | 'open' | 'closed'>('off')
   const [measurePoints, setMeasurePoints] = useState<Pt[]>([])
   const [measureCursor, setMeasureCursor] = useState<Pt | null>(null)
-  // True once the current measurement is finished (Done, double-click, or the
-  // first point tapped again in area mode): the rubber band stops growing.
+  // True once the current measurement is finished (Done, double-click, or loop
+  // closed): the rubber band stops growing.
   const [measureDone, setMeasureDone] = useState(false)
-  const measuringRef = useRef(false)
-  measuringRef.current = measureMode !== 'off'
+  const [areaUnit, setAreaUnit] = useState<AreaUnitKey>('m2')
+  const [elevation, setElevation] = useState<ElevationProfile | null>(null)
+  const [elevationLoading, setElevationLoading] = useState(false)
+  const [measureCopied, setMeasureCopied] = useState(false)
+  const elevSeq = useRef(0)
+  const copyTimer = useRef(0)
 
   // Nominatim (OpenStreetMap) place search for Nepal, debounced. This is the
   // public instance: keep it polite (800 ms debounce, ≥3 chars, small limit).
@@ -1771,24 +1306,23 @@ export function NationalMap() {
   const [quakeSel, setQuakeSel] = useState<NepalQuake | null>(null)
   const [muniSel, setMuniSel] = useState<LocalMunicipality | null>(null)
   const router = useRouter()
-  const [mapInstance, setMapInstance] = useState<L.Map | null>(null)
-  // Palika name whose ward layer has settled after its fly-to. A layer
-  // mounted mid-flight renders displaced until Leaflet resets the pane
-  // transform, so the ward layer is held back until the flight ends, then
-  // left mounted like every other layer so later pans carry it along.
-  const [wardSettledFor, setWardSettledFor] = useState<string | null>(null)
-  const muniSelNameRef = useRef<string | null>(null)
-  useEffect(() => { muniSelNameRef.current = muniSel?.name ?? null }, [muniSel?.name])
-  useEffect(() => {
-    if (!mapInstance) return
-    const end = () => {
-      if (muniSelNameRef.current) setWardSettledFor(muniSelNameRef.current)
-    }
-    mapInstance.on('moveend zoomend', end)
-    return () => {
-      mapInstance.off('moveend zoomend', end)
-    }
-  }, [mapInstance])
+  const [flatMap, setFlatMap] = useState<MapLibreMap | null>(null)
+  const mapInstance = useMemo(() => flatMap ? {
+    getCenter: () => flatMap.getCenter(),
+    getZoom: () => flatMap.getZoom() + 1,
+    getContainer: () => flatMap.getContainer(),
+    zoomIn: () => flatMap.zoomIn(),
+    zoomOut: () => flatMap.zoomOut(),
+    flyTo: ([lat, lng]: [number, number], zoom: number, options: { duration: number }) =>
+      flatMap.flyTo({ center: [lng, lat], zoom: zoom - 1, duration: options.duration * 1000 }),
+    flyToBounds: ([[south, west], [north, east]]: LatLngBounds, options: { padding: [number, number]; maxZoom?: number; duration: number }) => {
+      flatMap.fitBounds([[west, south], [east, north]], {
+        padding: { top: options.padding[1], bottom: options.padding[1], left: options.padding[0], right: options.padding[0] },
+        maxZoom: options.maxZoom == null ? undefined : options.maxZoom - 1,
+        duration: options.duration * 1000,
+      })
+    },
+  } : null, [flatMap])
   const [zoomLevel, setZoomLevel] = useState(initialMapView?.zoom ?? 7)
   const [centerCoord, setCenterCoord] = useState<{ lat: number; lng: number }>(initialMapView?.center ?? { lat: 28.4, lng: 84.2 })
   const skipNextRegionFit = useRef(Boolean(initialMapView))
@@ -1842,13 +1376,17 @@ export function NationalMap() {
   // so fly the MapLibre camera to the blockage point, zoomed in enough for the
   // highlighted alignment to read. Pitch and bearing stay as they are.
   useEffect(() => {
-    if (mapMode !== '3d' || !roadSel?.point) return
+    if (!roadSel?.point) return
     const [lon, lat] = roadSel.point.coordinates
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) return
+    if (mapMode === '2d') {
+      if (mapInstance) mapInstance.flyTo([lat, lon], Math.max(11, mapInstance.getZoom()), { duration: 0.65 })
+      return
+    }
     const m = map3dRef.current
     if (!m) return
     m.flyTo({ center: [lon, lat], zoom: Math.max(m.getZoom(), 11), duration: 1100 })
-  }, [roadSel?.id, mapMode])
+  }, [roadSel?.id, mapMode, mapInstance])
 
   // 2D/3D switch keeps the same spot, same zoom, same orientation: read the
   // live camera off whichever map is on screen (settled React state can lag
@@ -2015,6 +1553,7 @@ export function NationalMap() {
         const t = e.target as HTMLElement | null
         if (t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA') return
         e.preventDefault()
+        setMeasureMode(mode => (mode === 'closed' ? 'open' : mode))
         setMeasurePoints(prev => prev.slice(0, -1))
         setMeasureDone(false)
         return
@@ -2086,8 +1625,8 @@ export function NationalMap() {
       })
       .catch(() => { if (!cancelled) setDistrictsReady(true) })
     fetchDistrictPolygons()
-      .then(p => { if (!cancelled) { setPolyByName(p.byName); setPolyCount(p.geojson.features.length) } })
-      .catch(() => { if (!cancelled) setPolyCount(0) })
+      .then(p => { if (!cancelled) setPolyByName(p.byName) })
+      .catch(() => {})
     // Per-district seismic risk: 77 rows, one request, keyed by BIPAD district id.
     fetchBipadQuakeRisk().then(list => {
       if (!cancelled) setQuakeRisk(Object.fromEntries(list.map(r => [r.district, r])))
@@ -2173,19 +1712,17 @@ export function NationalMap() {
   // province: never the whole country, never twice.
   useEffect(() => {
     if (!province) {
-      setLocalDistricts([])
+      setLocalDistricts(current => current.length ? [] : current)
       return
     }
     let cancelled = false
     const num = PROVINCE_NAME_TO_NUM[province]
     // Clear the previous province's shapes immediately: never show stale districts.
-    setLocalDistricts([])
-    setLocalLoading(true)
+    setLocalDistricts(current => current.length ? [] : current)
     fetchLocalDistricts(num)
       .then(local => {
         if (cancelled) return
         setLocalDistricts(local)
-        setPolyCount(local.length)
         // Polygon-derived rows only when the API never answered (and only
         // then, so a fallback can never pin one province over another).
         if (!liveRef.current) {
@@ -2193,8 +1730,7 @@ export function NationalMap() {
           setDistrictsReady(true)
         }
       })
-      .catch(() => { if (!cancelled) setPolyCount(0) })
-      .finally(() => { if (!cancelled) setLocalLoading(false) })
+      .catch(() => {})
     return () => { cancelled = true }
   }, [province])
 
@@ -2203,13 +1739,14 @@ export function NationalMap() {
   // switching districts is a pure style change with nothing to refetch.
   useEffect(() => {
     if (!province) {
-      setMunis([])
-      setParks([])
+      setMunis(current => current.length ? [] : current)
+      setParks(current => current.length ? [] : current)
+      setMunisLoading(false)
       return
     }
     let cancelled = false
-    setMunis([])
-    setParks([])
+    setMunis(current => current.length ? [] : current)
+    setParks(current => current.length ? [] : current)
     setMunisLoading(true)
     Promise.all([fetchLocalMunicipalities(province), fetchLocalProtected(province)])
       .then(([allMunis, allParks]) => {
@@ -2234,8 +1771,8 @@ export function NationalMap() {
     if (hit) {
       setMuniSel(hit); setPendingPalika(null)
       try {
-        const b = L.geoJSON(hit.feature as never).getBounds()
-        if (b.isValid()) map3dRef.current?.fitBounds([[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], { padding: 45, maxZoom: 13, pitch: 0, bearing: 0, duration: 800 })
+        const b = featureBounds(hit.feature)
+        if (b) map3dRef.current?.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: 45, maxZoom: 13, pitch: 0, bearing: 0, duration: 800 })
       } catch { /* geometry unusable: the search fly-to already framed it */ }
     }
   }, [pendingPalika, activeMunis])
@@ -2294,12 +1831,12 @@ export function NationalMap() {
   const muniFeatures = useMemo(
     () => ({
       type: 'FeatureCollection',
-      features: munis.map(m => ({
+      features: activeMunis.map(m => ({
         ...(m.feature as object),
         properties: { ...((m.feature as { properties?: object }).properties ?? {}), _muni: m.name, _type: m.type, _dkey: m.district },
       })),
     }),
-    [munis],
+    [activeMunis],
   )
 
   /** Ward boundaries + NSO ward populations for the selected palika, loaded
@@ -2308,14 +1845,8 @@ export function NationalMap() {
     setWardSel(null)
     setWardRaw(null)
     setWardPop(null)
-    setWardSettledFor(null)
     if (!muniSel) return
     let cancelled = false
-    // Fallback settle if the fly-to fires no move events (already framed):
-    // the flight itself takes about a second (see MuniFocus).
-    const settleTimer = window.setTimeout(() => {
-      if (!cancelled) setWardSettledFor(muniSel.name)
-    }, 1300)
     const dSlug = PLACE_DISTRICTS.find(d => canonDistrictKey(d.name) === muniSel.district)?.slug
     const pSlug = LOCAL_UNITS.find(u => canonDistrictKey(u.district) === muniSel.district && normName(u.name) === normName(muniSel.name))?.slug
     if (!dSlug || !pSlug) return
@@ -2337,7 +1868,7 @@ export function NationalMap() {
         .then(v => { if (!cancelled) setWardPop(v) })
         .catch(() => {})
     }
-    return () => { cancelled = true; window.clearTimeout(settleTimer) }
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [muniSel, province])
 
@@ -2358,17 +1889,6 @@ export function NationalMap() {
     }),
   }), [wardRaw, wardPop])
 
-  const parkFeatures = useMemo(
-    () => ({
-      type: 'FeatureCollection',
-      features: parks.map(m => ({
-        ...(m.feature as object),
-        properties: { ...((m.feature as { properties?: object }).properties ?? {}), _muni: m.name, _type: m.type, _dkey: m.district },
-      })),
-    }),
-    [parks],
-  )
-
   const localByName = useMemo(() => new Map(localDistricts.map(d => [normName(d.name), d] as const)), [localDistricts])
 
   const districtHeadquarters = useMemo(() => provinceDistricts.flatMap(d => {
@@ -2380,14 +1900,8 @@ export function NationalMap() {
     const districtKey = canonDistrictKey(d.name)
     const locality = candidates.find(m => canonDistrictKey(m.district) === districtKey) ?? (candidates.length === 1 ? candidates[0] : undefined)
     if (!locality) return []
-    try {
-      const bounds = L.geoJSON(locality.feature as never).getBounds()
-      if (!bounds.isValid()) return []
-      const center = bounds.getCenter()
-      return [{ district: d.name, hq, lat: center.lat, lng: center.lng }]
-    } catch {
-      return []
-    }
+    const center = featureCenter(locality.feature)
+    return center ? [{ district: d.name, hq, lat: center[1], lng: center[0] }] : []
   }), [provinceDistricts, localByName, munis])
 
   const districtFeatures = useMemo(() => {
@@ -2481,27 +1995,17 @@ export function NationalMap() {
     const palika = district && zoomLevel >= 11.5
       ? viewportMunis.find(m => m.district === canonDistrictKey(district.name) && pointInGeometry(lng, lat, (m.feature as { geometry?: unknown })?.geometry)) ?? null
       : null
-    const localProjects = projectPoints.filter(item => {
-      if (item.lat == null || item.lon == null) return false
-      if (palika) return pointInGeometry(item.lon, item.lat, (palika.feature as { geometry?: unknown })?.geometry)
-      if (district) {
-        const key = normName(district.name)
-        const feature = polyByName[key] ?? (NAME_ALIAS[key] ? polyByName[NAME_ALIAS[key]] : undefined)
-        return pointInGeometry(item.lon, item.lat, (feature as { geometry?: unknown } | undefined)?.geometry)
-      }
-      if (provinceFeature) return pointInGeometry(item.lon, item.lat, provinceFeature.geometry)
-      return true
-    }).length
-    return { province: provinceName, district, palika, projects: localProjects }
-  }, [centerCoord, zoomLevel, provinceGeo, districts, polyByName, viewportMunis, projectPoints])
+    return { province: provinceName, district, palika }
+  }, [centerCoord, zoomLevel, provinceGeo, districts, polyByName, viewportMunis])
 
   // Labels follow the camera even when the user pans into a province that is not
   // the currently selected filter. Reuse the open province data when possible;
   // otherwise fetch that province's municipality shapes only at local zoom.
+  const showViewportMunicipalities = zoomLevel >= 11.5
   useEffect(() => {
     const visibleProvince = viewportPlace.province
-    if (!visibleProvince || zoomLevel < 11.5) {
-      setViewportMunis([])
+    if (!visibleProvince || !showViewportMunicipalities) {
+      setViewportMunis(current => current.length ? [] : current)
       return
     }
     const provinceDistrictKeys = new Set(districtsRef.current.filter(d => d.province === visibleProvince).map(d => canonDistrictKey(d.name)))
@@ -2516,29 +2020,30 @@ export function NationalMap() {
       .then(rows => { if (!cancelled) setViewportMunis(rows) })
       .catch(() => { if (!cancelled) setViewportMunis([]) })
     return () => { cancelled = true }
-  }, [viewportPlace.province, zoomLevel, munis])
+  }, [viewportPlace.province, showViewportMunicipalities, munis])
 
+  const scopedDistrict = useMemo(() => districts.find(d => d.name === district), [district, districts])
+  const scopedProvinceDistricts = useMemo(() => province ? districts.filter(d => d.province === province) : [], [districts, province])
   const inScope = useCallback((lat: number | null, lon: number | null): boolean => {
     if (lat == null || lon == null) return false
     if (district) {
-      const d = districts.find(x => x.name === district)
+      const d = scopedDistrict
       if (!d?.bbox) return true
       return lon >= d.bbox[0] && lon <= d.bbox[2] && lat >= d.bbox[1] && lat <= d.bbox[3]
     }
     if (province) {
-      const ds = districts.filter(x => x.province === province)
-      return ds.some(d => d.bbox && lon >= d.bbox[0] && lon <= d.bbox[2] && lat >= d.bbox[1] && lat <= d.bbox[3])
+      return scopedProvinceDistricts.some(d => d.bbox && lon >= d.bbox[0] && lon <= d.bbox[2] && lat >= d.bbox[1] && lat <= d.bbox[3])
     }
     return true
-  }, [district, districts, province])
+  }, [district, scopedDistrict, province, scopedProvinceDistricts])
 
-  const visibleProjects = projectPoints.filter(x => x.lat != null && inScope(x.lat, x.lon))
-  const nationalProjects = projectPoints.filter(x => x.lat == null)
-  const visibleHydro = hydro.filter(
+  const visibleProjects = useMemo(() => projectPoints.filter(x => x.lat != null && inScope(x.lat, x.lon)), [projectPoints, inScope])
+  const nationalProjects = useMemo(() => projectPoints.filter(x => x.lat == null), [projectPoints])
+  const visibleHydro = useMemo(() => hydro.filter(
     h =>
       hydroKinds.includes(hydroKind(h.licenseType)) &&
       inScope(h.lat, h.lng),
-  )
+  ), [hydro, hydroKinds, inScope])
   const hydroTotals = useMemo(() => {
     const t: Record<HydroKind, { n: number; mw: number }> = {
       operation: { n: 0, mw: 0 },
@@ -2553,7 +2058,7 @@ export function NationalMap() {
     return t
   }, [hydro])
 
-  const visibleRivers = riverStations.filter(s => { const c = stationCoord(s); return c ? inScope(c[0], c[1]) : false })
+  const visibleRivers = useMemo(() => riverStations.filter(s => { const c = stationCoord(s); return c ? inScope(c[0], c[1]) : false }), [riverStations, inScope])
   // Heat inputs: in-scope rain gauges carrying a fresh, plausible 24 h reading. A clear
   // day keeps every mm at 0, so the field simply stays empty instead of drawing zeros.
   const rainHeat = useMemo(
@@ -2596,16 +2101,15 @@ export function NationalMap() {
   )
 
   // Every gauge carries its number - tiny at national zoom, legible as you zoom in.
-  const rainZoom = zoomLevel >= 10 ? 'hi' : zoomLevel >= 8 ? 'md' : 'lo'
-  const visibleQuakes = quakes.filter(q => inScope(q.coordinates[1], q.coordinates[0]))
-  const yearQuakes = visibleQuakes.filter(q => q.time >= BS2083_START && q.time < BS2083_END)
-  const pastQuakes = visibleQuakes.filter(q => !(q.time >= BS2083_START && q.time < BS2083_END))
-  const visibleStations = stations.filter(s => inScope(s.latitude, s.longitude))
-  const visibleIncidents = incidents.filter(i => {
+  const visibleQuakes = useMemo(() => quakes.filter(q => inScope(q.coordinates[1], q.coordinates[0])), [quakes, inScope])
+  const yearQuakes = useMemo(() => visibleQuakes.filter(q => q.time >= BS2083_START && q.time < BS2083_END), [visibleQuakes])
+  const pastQuakes = useMemo(() => visibleQuakes.filter(q => !(q.time >= BS2083_START && q.time < BS2083_END)), [visibleQuakes])
+  const visibleStations = useMemo(() => stations.filter(s => inScope(s.latitude, s.longitude)), [stations, inScope])
+  const visibleIncidents = useMemo(() => incidents.filter(i => {
     if (!i.point || !inScope(i.point.coordinates[1], i.point.coordinates[0])) return false
     const t = incidentDate(i)
     return !Number.isNaN(t) && t >= BS2083_START && t < BS2083_END
-  })
+  }), [incidents, inScope])
 
   // Station drawer data — current + PM2.5 + 24h curve for the tapped station.
   useEffect(() => {
@@ -2630,6 +2134,7 @@ export function NationalMap() {
 
   const selectProvince = (p: string | null) => {
     setProvince(p)
+    setProvincePicked(p != null)
     setDistrict(null)
     setDistrictQuiet(false)
   }
@@ -2684,35 +2189,120 @@ export function NationalMap() {
   }
 
   // ── Measure tool ──
-  const startMeasure = (mode: 'distance' | 'area') => {
+  // One smart tool: clicking places vertices. When the path is left open it is
+  // a distance line; clicking the first vertex again closes it into an area.
+  const startMeasure = () => {
     switchMapMode('2d')
-    setMeasureMode(mode)
+    setMeasureMode('open')
     setMeasurePoints([])
     setMeasureCursor(null)
     setMeasureDone(false)
   }
-  const stopMeasure = () => { setMeasureMode('off'); setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false) }
-  const clearMeasure = () => { setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false) }
-  const undoMeasurePoint = () => { setMeasurePoints(prev => prev.slice(0, -1)); setMeasureDone(false) }
+  const stopMeasure = () => {
+    elevSeq.current++
+    setMeasureMode('off'); setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false)
+    setElevation(null); setElevationLoading(false)
+  }
+  const clearMeasure = () => {
+    elevSeq.current++
+    setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false)
+    setMeasureMode(m => (m === 'closed' ? 'open' : m))
+    setElevation(null); setElevationLoading(false)
+  }
+  const undoMeasurePoint = () => {
+    setMeasureMode(m => (m === 'closed' ? 'open' : m))
+    setMeasurePoints(prev => prev.slice(0, -1))
+    setMeasureDone(false)
+  }
   const finishMeasure = () => {
-    if (measurePoints.length >= (measureMode === 'area' ? 3 : 2)) setMeasureDone(true)
+    if (measurePoints.length >= 2) setMeasureDone(true)
+  }
+  const closeMeasure = () => {
+    if (measurePoints.length >= 3) { setMeasureMode('closed'); setMeasureDone(true); setMeasureCursor(null) }
   }
   const addMeasurePoint = (p: Pt) => {
     const prev = measurePoints
+    // Closed shape is locked: undo reopens it, clear starts over.
+    if (measureMode === 'closed') return
     // Double-click lands two clicks on nearly the same spot: keep one vertex.
     if (prev.length && haversineM(prev[prev.length - 1], p) < 2) return
-    // Tapping the first vertex again (within ~12 px) closes an area measure.
-    if (measureMode === 'area' && prev.length >= 3) {
+    // Tapping the first vertex again closes the open path into an area.
+    if (prev.length >= 3) {
       const zoom = mapInstance?.getZoom() ?? 12
-      const mpp = 156543.03392 * Math.cos(p.lat * Math.PI / 180) / Math.pow(2, zoom)
-      if (haversineM(prev[0], p) < Math.max(15, mpp * 12)) { setMeasureDone(true); return }
+      if (haversineM(prev[0], p) < closeSnapMeters(p.lat, zoom)) { closeMeasure(); return }
     }
     setMeasurePoints([...prev, p])
     setMeasureDone(false)
   }
-  const measurePreview = !measureDone && measureCursor && measurePoints.length > 0 ? [...measurePoints, measureCursor] : measurePoints
+
+  const measureActive = measureMode !== 'off'
+  const measureClosed = measureMode === 'closed'
+  // While hovering the first vertex with 3+ points placed, preview the loop as
+  // an area (the same snap click uses).
+  const measureSnapClose = (() => {
+    if (!measureActive || measureDone || measureClosed || !measureCursor || measurePoints.length < 3) return false
+    const zoom = mapInstance?.getZoom() ?? 12
+    return haversineM(measurePoints[0], measureCursor) < closeSnapMeters(measureCursor.lat, zoom)
+  })()
+  const shapeClosed = measureClosed || measureSnapClose
+  const measurePreview = useMemo(
+    () => (shapeClosed ? measurePoints : (!measureDone && measureCursor && measurePoints.length > 0 ? [...measurePoints, measureCursor] : measurePoints)),
+    [shapeClosed, measureDone, measureCursor, measurePoints],
+  )
   const measureDistance = pathDistanceM(measurePreview)
-  const measureArea = measureMode === 'area' ? polygonAreaM2(measurePreview) : 0
+  const measureAreaM2 = shapeClosed && measurePoints.length >= 3 ? polygonAreaM2(measurePoints) : 0
+  const measurePerimeter = shapeClosed && measurePoints.length >= 3 ? pathDistanceM([...measurePoints, measurePoints[0]]) : 0
+  const areaReadout = shapeClosed && measurePoints.length >= 3 ? formatAreaIn(areaUnit, measureAreaM2) : null
+
+  // Elevation profile follows the current path (or enclosed boundary) once it
+  // has enough points, debounced so scrubbing the cursor does not spam tiles.
+  useEffect(() => {
+    if (!measureActive) {
+      elevSeq.current++
+      setElevation(null); setElevationLoading(false)
+      return
+    }
+    const enough = shapeClosed ? measurePoints.length >= 3 : measurePreview.length >= 2
+    if (!enough) {
+      elevSeq.current++
+      setElevation(null); setElevationLoading(false)
+      return
+    }
+    const seq = ++elevSeq.current
+    setElevationLoading(true)
+    const t = window.setTimeout(async () => {
+      const profile = await sampleElevationPath(measurePreview, shapeClosed)
+      if (elevSeq.current !== seq) return
+      setElevation(profile.available ? profile : null)
+      setElevationLoading(false)
+    }, 400)
+    return () => window.clearTimeout(t)
+  }, [measureActive, shapeClosed, measurePreview, measurePoints])
+
+  const copyMeasure = async () => {
+    if (!measurePoints.length) return
+    const lines: string[] = []
+    if (shapeClosed && measurePoints.length >= 3) {
+      lines.push('Measurement: area')
+      lines.push(`Area (${AREA_UNITS.find(u => u.key === areaUnit)?.name ?? areaUnit}): ${formatAreaIn(areaUnit, measureAreaM2)}`)
+      lines.push(`Boundary: ${fmtDistance(measurePerimeter)}`)
+      lines.push(`Metric: ${metricAreaLine(measureAreaM2)}`)
+      lines.push(`Imperial: ${imperialAreaLine(measureAreaM2)}`)
+      lines.push(`Ropani-Aana-Paisa: ${formatAreaIn('ropani', measureAreaM2)}`)
+      lines.push(`Bigha-Kattha-Dhur: ${formatAreaIn('bigha', measureAreaM2)}`)
+      if (elevation) lines.push(`Elevation: min ${fmtElevation(elevation.minM)}, max ${fmtElevation(elevation.maxM)}, avg ${fmtElevation(elevation.avgM)}`)
+    } else {
+      lines.push('Measurement: distance')
+      lines.push(`Distance: ${fmtDistance(measureDistance)}`)
+      if (elevation) lines.push(`Elevation: start ${fmtElevation(elevation.startM)}, end ${fmtElevation(elevation.endM)}, ascent +${fmtElevation(elevation.gainM)}, descent -${fmtElevation(elevation.lossM)}`)
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'))
+      setMeasureCopied(true)
+      window.clearTimeout(copyTimer.current)
+      copyTimer.current = window.setTimeout(() => setMeasureCopied(false), 1500)
+    } catch { /* clipboard blocked: nothing to report */ }
+  }
   const anyLayerOn = (['hydro', 'projects', 'quakes', 'quakesPast', 'incidents', 'rain', 'pm25', 'rivers', 'weather', 'roads', 'parks'] as const).some(k => layers[k])
 
   // Satellite history toggle (top-bar toolbar): opening only arms the
@@ -2768,6 +2358,19 @@ export function NationalMap() {
   }, [])
 
   const handleMapZoom = useCallback((lat: number, lng: number, z: number) => {
+    if (highwaySel) return
+    if (z < 7.2) {
+      if (province || district) {
+        skipNextRegionFit.current = true
+        setProvince(null)
+        setProvincePicked(false)
+        setDistrict(null)
+        setDistrictQuiet(false)
+      }
+      return
+    }
+    if (z < 8) return
+
     const geo = provinceGeo as { features?: { properties?: { id?: number }; geometry?: unknown }[] } | null
     const provinceFeature = geo?.features?.find(feature => {
       const id = feature.properties?.id
@@ -2777,16 +2380,7 @@ export function NationalMap() {
       ? PROVINCE_ID_TO_NAME[provinceFeature.properties.id]
       : undefined
 
-    if (z < 7.2) {
-      if (province || district) {
-        skipNextRegionFit.current = true
-        setProvince(null)
-        setDistrict(null)
-        setDistrictQuiet(false)
-      }
-      return
-    }
-    if (!provinceName || z < 8) return
+    if (!provinceName) return
 
     let districtName: string | null = null
     if (z >= 10) {
@@ -2800,13 +2394,14 @@ export function NationalMap() {
 
     if (province !== provinceName || district !== districtName) {
       skipNextRegionFit.current = true
+      if (province !== provinceName) setProvincePicked(false)
       setProvince(provinceName)
       setDistrict(districtName)
       // Zoom only drills the map down; the place card waits for a click.
       setDistrictQuiet(districtName != null)
       setMuniSel(null)
     }
-  }, [provinceGeo, province, district, districts, polyByName])
+  }, [provinceGeo, province, district, districts, polyByName, highwaySel])
 
   const handleEmptyClick = useCallback(() => {
     // Stepping out of a place only closes the card: yanking the map back to the
@@ -2883,6 +2478,7 @@ export function NationalMap() {
     }
     const seq = ++dataPickSeq.current
     switchMapMode('2d')
+    if (dataMetricId == null) setBasemap('nepal')
     setLayers(l => ({ ...l, rain: false, pm25: false }))
     const resolved = withDataVariant(metric, dataVariantByMetric[metric.id] ?? metric.defaultVariant)
     void (resolved.load?.() ?? Promise.resolve())
@@ -2919,7 +2515,7 @@ export function NationalMap() {
         : dataFolderYear)
     : ''
   const [dataQuery, setDataQuery] = useState('')
-  /** Min/max across the level the metric shades, so the legend reads true. */
+  /** Min/max across the level the metric shades, with place names so the scale bar jumps directly to them. */
   const dataRange = useMemo(() => {
     if (!dataMetric) return null
     const names: string[] = dataMetric.level === 'province'
@@ -2928,11 +2524,18 @@ export function NationalMap() {
           .filter(Boolean)
       : allDistrictFeatures3d.features.flatMap((f: any) =>
           f?.properties?._district ? [f.properties._district as string] : [])
-    const vals = names.flatMap(name => {
+    const entries = names.flatMap(name => {
       const v = dataMetric.valueFor(name, dataMetricYear)
-      return v != null && Number.isFinite(v) ? [v] : []
+      return v != null && Number.isFinite(v) ? [{ name, v }] : []
     })
-    return vals.length ? { lo: Math.min(...vals), hi: Math.max(...vals) } : null
+    if (!entries.length) return null
+    let lo = entries[0]
+    let hi = entries[0]
+    for (const e of entries) {
+      if (e.v < lo.v) lo = e
+      if (e.v > hi.v) hi = e
+    }
+    return { lo: lo.v, hi: hi.v, loName: lo.name, hiName: hi.name }
   }, [dataMetric, dataMetricYear, allDistrictFeatures3d, provinceGeo])
 
   /** A heat wash is up: outlines go quiet so hovering cannot restyle over the field. */
@@ -2972,9 +2575,9 @@ export function NationalMap() {
     if (!layers.parks) setLayers(l => ({ ...l, parks: true }))
     setParkSel(p)
     try {
-      const b = L.geoJSON(p.feature as never).getBounds()
-      if (b.isValid()) mapInstance?.flyToBounds(b, { padding: [40, 40], maxZoom: 13, duration: 1.2 })
-      if (b.isValid()) map3dRef.current?.fitBounds([[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], { padding: 60, maxZoom: 13, duration: 1200 })
+      const b = featureBounds(p.feature)
+      if (b) mapInstance?.flyToBounds(b, { padding: [40, 40], maxZoom: 13, duration: 1.2 })
+      if (b) map3dRef.current?.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: 60, maxZoom: 13, duration: 1200 })
     } catch {}
     setSearchQuery('')
     setSearchFocused(false)
@@ -3022,6 +2625,24 @@ export function NationalMap() {
     })
 
   const atlasAdminLabels = useMemo<Atlas3DFeature[]>(() => {
+    if (muniSel && wardFC.features.length > 0) {
+      return wardFC.features.flatMap((f, index) => {
+        const center = wardLabelCenter(f)
+        if (!center) return []
+        return [{
+          type: 'Feature' as const, id: `ward-label-${index}`,
+          geometry: { type: 'Point' as const, coordinates: center },
+          properties: { kind: 'ward', itemId: String(f.properties._ward), label: String(f.properties._ward), selected: wardSel === f.properties._ward },
+        }]
+      })
+    }
+    if (mapMode === '2d' && activeMunis.length) return activeMunis.flatMap((m, index) => {
+      const center = featureCenter(m.feature)
+      return center ? [{
+        type: 'Feature' as const, id: `palika-label-${index}`, geometry: { type: 'Point', coordinates: center },
+        properties: { kind: 'palika', itemId: m.name, selected: muniSel?.name === m.name },
+      }] : []
+    })
     if (zoomLevel < 7.5) {
       const geo = provinceGeo as { features?: Record<string, unknown>[] } | null
       return (geo?.features ?? []).flatMap((feature, index) => {
@@ -3044,17 +2665,6 @@ export function NationalMap() {
         properties: { kind: 'district', itemId: d.name, selected: district === d.name },
       }))
     }
-    if (zoomLevel >= 13 && muniSel && wardFC.features.length > 0) {
-      return wardFC.features.flatMap((f, index) => {
-        const center = featureCenter(f)
-        if (!center) return []
-        return [{
-          type: 'Feature' as const, id: `ward-label-${index}`,
-          geometry: { type: 'Point' as const, coordinates: center },
-          properties: { kind: 'ward', itemId: `Ward ${f.properties._ward}`, selected: wardSel === f.properties._ward },
-        }]
-      })
-    }
     return viewportMunis.filter(m => m.district === canonDistrictKey(viewportPlace.district!.name)).flatMap((m, index) => {
       const center = featureCenter(m.feature)
       if (!center) return []
@@ -3064,69 +2674,94 @@ export function NationalMap() {
         properties: { kind: 'palika', itemId: m.name, selected: muniSel?.name === m.name },
       }]
     })
-  }, [zoomLevel, provinceGeo, viewportPlace, districts, district, viewportMunis, muniSel?.name, muniSel, wardFC, wardSel])
+  }, [mapMode, zoomLevel, provinceGeo, viewportPlace, districts, district, viewportMunis, activeMunis, muniSel, wardFC, wardSel])
 
   const selectedDistrictBoundary = useMemo(() => district
     ? allDistrictFeatures3d.features.find(feature => (feature.properties as { _district?: string } | undefined)?._district === district)
     : undefined, [allDistrictFeatures3d, district])
-  const selectedDistrictPalikas = useMemo(() => district
-    ? { ...muniFeatures, features: muniFeatures.features.filter(feature => (feature.properties as { _dkey?: string } | undefined)?._dkey === canonDistrictKey(district)) }
-    : { ...muniFeatures, features: [] }, [muniFeatures, district])
-
-  const atlasBoundaries = useMemo<Atlas3DFeature[]>(() => [
+  const atlasBoundaries = useMemo<Atlas3DFeature[]>(() => mapMode === '3d' ? [
     ...asAtlasFeatures(provinceGeo, 'province', province),
     ...asAtlasFeatures(selectedDistrictBoundary ? { features: [selectedDistrictBoundary] } : null, 'district', district),
-    ...asAtlasFeatures(selectedDistrictPalikas, 'palika', muniSel?.name),
+    ...asAtlasFeatures(muniFeatures, 'palika', muniSel?.name),
     ...(muniSel && wardFC.features.length ? asAtlasFeatures(wardFC as any, 'ward', wardSel != null ? `Ward ${wardSel}` : null) : []),
     ...displayParks.flatMap(p => asAtlasFeatures({ features: [p.feature] }, 'park', parkSel?.name)),
-  ], [provinceGeo, province, selectedDistrictBoundary, district, selectedDistrictPalikas, muniSel?.name, muniSel, wardFC, wardSel, displayParks, parkSel?.name])
+  ] : [], [mapMode, provinceGeo, province, selectedDistrictBoundary, district, muniFeatures, muniSel?.name, muniSel, wardFC, wardSel, displayParks, parkSel?.name])
 
   const atlasPoints = useMemo<Atlas3DFeature[]>(() => {
   const atlasPoints: Atlas3DFeature[] = []
-  const addPoint = (kind: string, id: string | number, name: string, lat: number, lng: number, color: string, size = 5, intensity?: number) => {
+  const addPoint = (
+    kind: string, id: string | number, name: string, lat: number, lng: number, color: string, size = 5,
+    extra?: { intensity?: number; icon?: string; pinScale?: number },
+  ) => {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
-    atlasPoints.push({ type: 'Feature', id: `${kind}-${id}`, geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { kind, itemId: String(id), label: name, color, size, ...(intensity === undefined ? {} : { intensity }) } })
+    atlasPoints.push({
+      type: 'Feature', id: `${kind}-${id}`, geometry: { type: 'Point', coordinates: [lng, lat] },
+      properties: {
+        kind, itemId: String(id), label: name, color, size,
+        ...(extra?.intensity === undefined ? {} : { intensity: extra.intensity }),
+        ...(extra?.icon ? { icon: extra.icon, pinScale: extra.pinScale ?? 1 } : {}),
+      },
+    })
   }
   if (layers.projects) for (const x of visibleProjects) addPoint('project', x.p.name, `${x.p.name} · ${x.p.status} · ${projectProgressLabel(x.p)}`, x.lat as number, x.lon as number, STATUS_COLOR[x.p.status] ?? '#0d7c5f', 5.5)
-  if (layers.hydro) for (const h of visibleHydro) addPoint('hydro', h.name, `${h.name} · ${h.mw} MW · ${h.licenseType}`, h.lat, h.lng, HYDRO_KIND_COLOR[hydroKind(h.licenseType)], Math.min(9, 4 + Math.log2(Math.max(1, h.mw))))
-  if (layers.quakes) for (const q of yearQuakes) addPoint('quake', q.id, `M${q.mag.toFixed(1)} · ${q.place}`, q.coordinates[1], q.coordinates[0], q.mag >= 4.5 ? '#dc2626' : '#f59e0b', 4 + Math.min(5, q.mag))
-  if (layers.quakesPast) for (const q of pastQuakes) addPoint('quake', q.id, `Past · M${q.mag.toFixed(1)} · ${q.place}`, q.coordinates[1], q.coordinates[0], '#b45309', 4 + Math.min(4, q.mag))
-  if (layers.weather) for (const s of visibleStations) addPoint('weather', s.id, `${s.name}${s.condition ? ` · ${s.condition}` : ''}`, s.latitude, s.longitude, '#2563eb', 5)
-  if (layers.incidents) for (const i of visibleIncidents) if (i.point) addPoint('incident', i.id, `${i.title}${i.hazard != null ? ` · ${hazards[i.hazard]?.title ?? 'Incident'}` : ''}`, i.point.coordinates[1], i.point.coordinates[0], '#7c3aed', 6)
+  if (layers.hydro) for (const h of visibleHydro) addPoint('hydro', h.name, `${h.name} · ${h.mw} MW · ${h.licenseType}`, h.lat, h.lng, HYDRO_KIND_COLOR[hydroKind(h.licenseType)], Math.min(9, 4 + Math.log2(Math.max(1, h.mw))), { icon: hydroIcon(hydroKind(h.licenseType)), pinScale: hydroPinScale(h.mw) * (hydroSel?.name === h.name ? 1.25 : 1) })
+  if (layers.quakes) for (const q of yearQuakes) {
+    const qc = q.mag >= 4.5 ? '#dc2626' : '#f59e0b'
+    addPoint('quake', q.id, `M${q.mag.toFixed(1)} · ${q.place}`, q.coordinates[1], q.coordinates[0], qc, 4 + Math.min(5, q.mag), { icon: quakeIcon(qc, q.mag >= 4.5 ? 'big' : null), pinScale: quakeSel?.id === q.id ? 1.25 : 1 })
+  }
+  if (layers.quakesPast) for (const q of pastQuakes) {
+    const qc = q.mag >= 4.5 ? '#dc2626' : '#b45309'
+    addPoint('quake', q.id, `Past · M${q.mag.toFixed(1)} · ${q.place}`, q.coordinates[1], q.coordinates[0], qc, 4 + Math.min(4, q.mag), { icon: quakeIcon(qc, 'past'), pinScale: quakeSel?.id === q.id ? 1.25 : 1 })
+  }
+  if (layers.weather) for (const s of visibleStations) addPoint('weather', s.id, `${s.name}${s.condition ? ` · ${s.condition}` : ''}`, s.latitude, s.longitude, '#2563eb', 5, { icon: skyIcon(skyKind(s.condition), !isNptDay()), pinScale: stationSel?.id === s.id ? 1.25 : 1 })
+  if (layers.incidents) for (const i of visibleIncidents) if (i.point) addPoint('incident', i.id, `${i.title}${i.hazard != null ? ` · ${hazards[i.hazard]?.title ?? 'Incident'}` : ''}`, i.point.coordinates[1], i.point.coordinates[0], '#7c3aed', 6, { icon: incidentIcon(i.hazard, i.hazard != null ? hazards[i.hazard]?.color : null), pinScale: INCIDENT_PIN_SCALE * (incidentSel?.id === i.id ? 1.25 : 1) })
   if (layers.roads) for (const r of mappedRoadReports) addPoint('road', r.id, `${r.roadRefno ?? 'Road'} · ${ROAD_STATUS[r.status ?? '']?.label ?? 'Blocked'} · ${r.location ?? r.title}`, r.point!.coordinates[1], r.point!.coordinates[0], ROAD_STATUS[r.status ?? '']?.color ?? '#dc2626', roadClosed(r) ? 7 : 5)
   if (layers.roads && roadSel?.point) addPoint('road-selected', roadSel.id, roadSel.location || roadSel.title, roadSel.point.coordinates[1], roadSel.point.coordinates[0], '#2563eb', 9)
-  if (layers.rain) for (const g of rainHeat) { const rgb = rainColor(g.mm); addPoint('rain', g.id, `${g.name} · ${g.mm.toFixed(1)} mm / 24 h`, g.lat, g.lon, `rgb(${rgb.join(',')})`, 5 + Math.min(3, g.mm / 15), Math.min(1, Math.max(0.08, g.mm / 100))) }
-  if (layers.pm25) for (const p of pm25Heat) { const rgb = pm25Color(p.v); if (inScope(p.lat, p.lon)) addPoint('pm25', p.id, `Model PM2.5 · ${p.v.toFixed(1)} µg/m³`, p.lat, p.lon, `rgb(${rgb.join(',')})`, 4 + Math.min(4, p.v / 25), Math.min(1, Math.max(0.08, p.v / 100))) }
-  if (layers.rivers) for (const s of visibleRivers) { const c = stationCoord(s); if (c) addPoint('river', s.id, `${s.title} · ${s.status ?? 'River station'}`, c[0], c[1], RIVER_LEVEL_COLOR[riverLevel(s)], 6) }
+  if (layers.rain) for (const g of rainHeat) { const rgb = rainColor(g.mm); addPoint('rain', g.id, `${g.name} · ${g.mm.toFixed(1)} mm / 24 h`, g.lat, g.lon, `rgb(${rgb.join(',')})`, 5 + Math.min(3, g.mm / 15), { intensity: Math.min(1, Math.max(0.08, g.mm / 100)) }) }
+  if (layers.pm25) for (const p of pm25Heat) { const rgb = pm25Color(p.v); if (inScope(p.lat, p.lon)) addPoint('pm25', p.id, `Model PM2.5 · ${p.v.toFixed(1)} µg/m³`, p.lat, p.lon, `rgb(${rgb.join(',')})`, 4 + Math.min(4, p.v / 25), { intensity: Math.min(1, Math.max(0.08, p.v / 100)) }) }
+  if (layers.rivers) for (const s of visibleRivers) { const c = stationCoord(s); if (c) addPoint('river', s.id, `${s.title} · ${s.status ?? 'River station'}`, c[0], c[1], RIVER_LEVEL_COLOR[riverLevel(s)], 6, { icon: riverIcon(riverLevel(s)), pinScale: RIVER_PIN_SCALE * (riverSel?.id === s.id ? 1.25 : 1) }) }
   if (layers.capitals) {
-    if (!province || province === 'Bagmati') addPoint('capital', 'national', 'Kathmandu · National capital', COUNTRY_CAPITAL.lat, COUNTRY_CAPITAL.lng, '#475569', 8)
-    for (const [p, c] of Object.entries(PROVINCE_CAPITALS).filter(([p]) => !province || province === p)) addPoint('capital', `province-${p}`, `${p} capital · ${c.name}`, c.lat, c.lng, '#475569', 7)
-    for (const hq of districtHeadquarters) addPoint('capital', `district-${hq.district}`, `${hq.district} district HQ · ${hq.hq}`, hq.lat, hq.lng, '#64748b', 5)
+    if (!province || province === 'Bagmati') addPoint('capital', 'national', 'Kathmandu · National capital', COUNTRY_CAPITAL.lat, COUNTRY_CAPITAL.lng, '#475569', 8, { icon: capitalIcon('country') })
+    for (const [p, c] of Object.entries(PROVINCE_CAPITALS).filter(([p]) => !province || province === p)) addPoint('capital', `province-${p}`, `${p} capital · ${c.name}`, c.lat, c.lng, '#475569', 7, { icon: capitalIcon('province') })
+    for (const hq of districtHeadquarters) addPoint('capital', `district-${hq.district}`, `${hq.district} district HQ · ${hq.hq}`, hq.lat, hq.lng, '#64748b', 5, { icon: capitalIcon('district') })
   }
+  if (mapMode === '2d' && placePin) addPoint('place-pin', 'place', placePin.label, placePin.lat, placePin.lng, '#d97706', 7, { icon: 'place' })
+  if (mapMode === '2d' && gpsPosition && !highwaySel) addPoint('gps', 'current', 'Your location', gpsPosition.lat, gpsPosition.lng, '#2563eb', 8, { icon: 'gps' })
   return atlasPoints
-  }, [layers, projectPoints, inScope, hydro, hydroKinds, quakes, stations, incidents, hazards, roadBlocks, mappedRoadReports, roadSel, rainHeat, pm25Heat, riverStations, province, districtHeadquarters])
+  }, [mapMode, layers, projectPoints, inScope, hydro, hydroKinds, quakes, stations, incidents, hazards, roadBlocks, mappedRoadReports, roadSel, rainHeat, pm25Heat, riverStations, province, districtHeadquarters, placePin, gpsPosition, highwaySel, hydroSel, quakeSel, stationSel, incidentSel, riverSel])
 
   /** Open a blockage without losing its highway: the highway card stays
    *  underneath (synthesised from the ref when the pick came from a dot), so
    *  Back and Escape return to it instead of a bare map. */
   const openRoadBlock = (r: BipadRoadBlock) => {
     setRoadSel(r)
-    if (r.point) {
-      const [lng, lat] = r.point.coordinates
-      mapInstance?.flyTo([lat, lng], Math.max(mapInstance.getZoom(), 11), { duration: 0.6 })
-      map3dRef.current?.easeTo({ center: [lng, lat], zoom: Math.max(map3dRef.current.getZoom(), 11), duration: 600 })
-    }
     setRoadsOverview(false)
     if (r.roadRefno && roadRefKey(r.roadRefno) !== roadRefKey(highwaySel?.ref)) setHighwaySel({ ref: r.roadRefno })
   }
 
   const selectAtlasFeature = (kind: string, id: string) => {
+    if (kind === 'place-pin' || kind === 'gps' || kind === 'pm25') return
+    if (kind === 'data-district') {
+      const selected = districts.find(item => item.name === id)
+      if (selected) selectProvince(selected.province)
+      pickDistrict(id)
+      return
+    }
     if (kind === 'province') {
       handleSelectProvince(id)
       map3dRef.current?.easeTo({ pitch: 0, bearing: 0, duration: 650 })
       return
     }
     if (kind === 'district') {
+      if (mapMode === '2d') {
+        if (district === id) pickDistrict(id)
+        else {
+          const entry = districts.find(item => item.name === id)
+          if (entry && entry.province !== province) selectProvince(entry.province)
+          pickDistrict(id)
+        }
+        return
+      }
       const selectedDistrict = districts.find(item => item.name === id)
       if (selectedDistrict) {
         handleSelectDistrict(selectedDistrict)
@@ -3137,13 +2772,12 @@ export function NationalMap() {
       const m = [...viewportMunis, ...munis].find(item => normName(item.name) === normName(id))
       if (m) {
         const parentDistrict = districts.find(item => canonDistrictKey(item.name) === m.district)
-        if (parentDistrict) handleSelectDistrict(parentDistrict)
+        if (parentDistrict && district !== parentDistrict.name) handleSelectDistrict(parentDistrict)
         setMuniSel(m)
         try {
-          const b = L.geoJSON(m.feature as never).getBounds()
-          if (b.isValid()) {
-            mapInstance?.flyToBounds(b, { padding: [40, 40], maxZoom: 13, duration: 0.8 })
-            map3dRef.current?.fitBounds([[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], { padding: 45, maxZoom: 13, pitch: 0, bearing: 0, duration: 800 })
+          const b = featureBounds(m.feature)
+          if (b) {
+            map3dRef.current?.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: 45, maxZoom: 13, pitch: 0, bearing: 0, duration: 800 })
           }
         } catch {}
       }
@@ -3151,7 +2785,18 @@ export function NationalMap() {
     }
     if (kind === 'ward') {
       const n = Number(String(id).replace(/\D/g, ''))
-      if (Number.isFinite(n) && n > 0) setWardSel(cur => (cur === n ? null : n))
+      if (!Number.isFinite(n) || n <= 0) return
+      const same = wardSel === n
+      setWardSel(same ? null : n)
+      // Like a district click: selecting a ward frames it on the map.
+      if (!same) {
+        const wf = wardFC.features.find(f => f.properties._ward === n)
+        const b = wf ? featureBounds(wf) : null
+        if (b) {
+          mapInstance?.flyToBounds(b, { padding: [72, 72], maxZoom: 16, duration: 0.9 })
+          map3dRef.current?.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: 55, maxZoom: 16, pitch: 0, bearing: 0, duration: 900 })
+        }
+      }
       return
     }
     // Roads work in both renderers: a blockage dot or a highway label opens
@@ -3193,405 +2838,119 @@ export function NationalMap() {
     .filter((part, index, list) => part !== list[index - 1])
   const viewportCrumbs = crumbs.length ? crumbs : [viewportLabel]
 
+  const flatBoundaries = useMemo<Atlas3DFeature[]>(() => {
+    if (mapMode !== '2d') return []
+    const decorate = (items: Atlas3DFeature[], style: (feature: Atlas3DFeature) => BoundaryPaint) => items.map(feature => {
+      const { color, weight, fillColor, fillOpacity } = style(feature)
+      return { ...feature, properties: { ...feature.properties, color: color ?? '#64748b', weight: weight ?? 1, ...(fillColor ? { fillColor } : {}), ...(fillOpacity != null ? { fillOpacity } : {}) } }
+    })
+    const provinces = decorate(asAtlasFeatures(provinceGeo, 'province', province), feature => ({
+      color: feature.properties.selected ? '#0b4f3e' : '#94a3b8', weight: feature.properties.selected ? 2.2 : 1.1,
+    }))
+    const regions = decorate(asAtlasFeatures(districtFeatures, 'district', district), feature => districtStyle(feature, district))
+    const palikas = decorate(asAtlasFeatures(muniFeatures, 'palika', muniSel?.name), feature => muniStyle(feature, activeKey, muniSel?.name ?? null))
+    const wards = muniSel
+      ? decorate(asAtlasFeatures(wardFC, 'ward').map(feature => ({ ...feature, properties: { ...feature.properties, itemId: String(feature.properties._ward) } })), feature => wardStyle(feature, wardSel))
+      : []
+    const protectedAreas = layers.parks ? decorate(displayParks.flatMap(park => asAtlasFeatures({ features: [{
+      ...park.feature as object, properties: { _muni: park.name, _type: park.type, _dkey: park.district },
+    }] }, 'park', parkSel?.name)), feature => parkStyle(feature, activeKey, parkSel?.name ?? null)) : []
+    const yearSuffix = dataFolder && dataFolder.years.length > 1 ? ` (${dataFolder.fy ? 'FY ' : ''}${dataMetricYear})` : ''
+    const data = dataMetric && dataRange
+      ? decorate(asAtlasFeatures(dataMetric.level === 'province' ? provinceGeo : allDistrictFeatures3d, dataMetric.level === 'province' ? 'province' : 'data-district').map(feature => ({
+          ...feature,
+          id: `data-${feature.id}`,
+          properties: { ...feature.properties, label: `${feature.properties.itemId} · ${dataMetric.label}${yearSuffix}` },
+        })), feature => {
+          const name = String(feature.properties.itemId)
+          const value = dataMetric.valueFor(name, dataMetricYear)
+          const picked = name === (dataMetric.level === 'province' ? province : district)
+          const fillColor = value != null ? dataColor(dataMetric, value, dataRange.lo, dataRange.hi) : '#94a3b8'
+          const formatted = value != null ? dataMetric.format(value) : 'Not published'
+          feature.properties = {
+            ...feature.properties,
+            isDataWash: true,
+            tooltipTitle: name,
+            tooltipValue: formatted,
+            tooltipColor: fillColor,
+            label: `${name}: ${formatted}`,
+          }
+          return { fillColor, fillOpacity: value != null ? (picked ? 0.84 : 0.72) : 0.25, color: picked ? '#0b4f3e' : 'rgba(255,255,255,0.9)', weight: picked ? 2.4 : 1 }
+        })
+      : []
+    return [...provinces, ...(!highwaySel ? [...regions, ...palikas, ...wards, ...protectedAreas, ...data] : [])]
+  }, [mapMode, provinceGeo, province, district, districtFeatures, muniFeatures, muniSel, activeKey, wardFC, wardSel, layers.parks, displayParks, parkSel, dataMetric, dataFolder, dataRange, allDistrictFeatures3d, dataMetricYear, highwaySel])
+
+  useMapLibreMeasure(flatMap, mapMode === '2d' && measureActive, measureClosed, measurePoints, measureDone,
+    addMeasurePoint, finishMeasure, setMeasureCursor, (a, b) => fmtDistance(haversineM(a, b)), areaReadout)
+
+  useEffect(() => {
+    if (!flatMap || mapMode !== '2d') return
+    const onZoomEnd = (event: { originalEvent?: Event }) => {
+      if (!event.originalEvent && !autoZoomPending.current) return
+      autoZoomPending.current = false
+      const center = flatMap.getCenter()
+      startTransition(() => handleMapZoom(center.lat, center.lng, flatMap.getZoom() + 1))
+    }
+    flatMap.on('zoomend', onZoomEnd)
+    return () => { flatMap.off('zoomend', onZoomEnd) }
+  }, [flatMap, mapMode, handleMapZoom])
+
+  useEffect(() => {
+    if (!mapInstance || !muniSel) return
+    const bounds = featureBounds(muniSel.feature)
+    if (bounds) mapInstance.flyToBounds(bounds, { padding: [40, 40], maxZoom: 17, duration: 1 })
+  }, [mapInstance, muniSel])
+
   return (
     <>
       <div className="atlas-map">
-        {mapMode === '3d' && <NationalMap3D basemap={basemap} historyRelease={basemap === 'satellite' ? historyRelease : null} center={centerCoord} zoom={zoomLevel} initialPitch={view3dRef.current.pitch} initialBearing={view3dRef.current.bearing} bounds={fit} skipNextFit={skipNextRegionFit} boundaries={atlasBoundaries} adminLabels={atlasAdminLabels} points={atlasPoints} roadsVisible={layers.roads} selectedRoadRef={highwaySel?.ref || roadSel?.roadRefno || null} selectedRoadName={highwaySel?.name ?? null} onSelect={selectAtlasFeature} onMove={(lat, lng, zoom) => { setCenterCoord({ lat, lng }); setZoomLevel(zoom) }} onReady={map => { map3dRef.current = map; if (tiltIntroRef.current && map) { tiltIntroRef.current = false; const tilt = () => { try { map.easeTo({ pitch: 55, duration: 800 }) } catch { /* style still loading: open flat, the user's next drag tilts */ } }; if (map.loaded()) tilt(); else map.once('load', tilt) } }} onFallback={() => switchMapMode('2d', { immediate: true })} />}
-        {mapMode === '2d' && <MapContainer
-          center={[centerCoord.lat, centerCoord.lng] as [number, number]}
-          zoom={zoomLevel}
-          minZoom={0}
-          maxZoom={22}
-          zoomSnap={0}
-          worldCopyJump={true}
-          zoomControl={false}
-          attributionControl={false}
-          style={{ height: '100%', width: '100%', background: '#eef2f0' }}
-        >
-          <TileLayer
-            key={`${basemap}-${historyRelease ?? 'live'}`}
-            url={basemap === 'satellite' && historyYear != null ? waybackTileUrl(historyYear) : BASEMAPS[basemap].url}
-            attribution={basemap === 'satellite' && historyYear != null
-              ? `Tiles &copy; Esri, Maxar · World Imagery Wayback ${historyYear}`
-              : BASEMAPS[basemap].attribution}
-            maxZoom={22}
-            maxNativeZoom={basemap === 'satellite' && historyYear != null ? 19 : BASEMAPS[basemap].maxNativeZoom}
-          />
-          <MapInstanceBridge
-            onMapReady={setMapInstance}
-            onMove={handleMapMove}
-            onZoom={handleMapZoom}
-            autoZoomPending={autoZoomPending}
-          />
-          <FitHelper bbox={fit ?? NEPAL_BBOX} skipNextFit={skipNextRegionFit} />
-          <MuniFocus muni={muniSel} />
-          <RoadFocus road={roadSel} />
-          <MapDeselect onEmptyClick={handleEmptyClick} suppressedRef={measuringRef} />
-          {measureMode !== 'off' && (
-            <MeasureLayer mode={measureMode} points={measurePoints} cursor={measureCursor} finished={measureDone} onPoint={addMeasurePoint} onCursor={setMeasureCursor} onFinish={finishMeasure} />
-          )}
-          {/* Stacking is by pane, not load order: polygons stay low so the
-              asynchronously-loaded shapes can never cover the clickable pins. */}
-          <Pane name="shapes" style={{ zIndex: 390 }} />
-          {/* District borders get their own pane ABOVE the palika fills so the
-              active district's outline is never overpainted (the palika layer
-              mounts later, so load order alone can't guarantee this). */}
-          <Pane name="borders" style={{ zIndex: 430 }} />
-          <Pane name="selectedRoad" style={{ zIndex: 550 }} />
-          <Pane name="points" style={{ zIndex: 620 }} />
-          <Pane name="gps" style={{ zIndex: 700 }} />
-          {placePin && (
-            <Marker
-              pane="gps"
-              interactive={false}
-              position={[placePin.lat, placePin.lng]}
-              icon={L.divIcon({
-                html: '<span class="atlas-place-pin"></span>',
-                className: 'atlas-place-pin-icon',
-                iconSize: [18, 18],
-                iconAnchor: [9, 9],
-              })}
-            >
-              <Tooltip permanent direction="top" offset={[0, -10]}>{placePin.label}</Tooltip>
-            </Marker>
-          )}
-          {!highwaySel && gpsPosition && (
-            <Marker
-              pane="gps"
-              position={[gpsPosition.lat, gpsPosition.lng]}
-              icon={L.divIcon({
-                html: '<span class="atlas-gps-marker"><span class="atlas-gps-ring"></span><span class="atlas-gps-dot"></span></span>',
-                className: 'gps-location-icon',
-                iconSize: [28, 28],
-                iconAnchor: [14, 14],
-              })}
-              interactive={false}
-            />
-          )}
-          {layers.roads && (
-            <OsmRoads
-              visible={layers.roads}
-              selectedRef={highwaySel?.ref ?? roadSel?.roadRefno ?? null}
-              color={highwaySel ? '#b45309' : ROAD_STATUS[roadSel?.status ?? '']?.color ?? '#dc2626'}
-              outline={provinceGeo}
-              pane="selectedRoad"
-              onSelectRef={(ref, name, bounds) => { setHighwaySel({ ref, name, bounds }); setRoadSel(null); setRoadsOverview(false) }}
-              onRouteBounds={(ref, bounds) => setHighwaySel(current =>
-                current && roadRefKey(current.ref) === roadRefKey(ref) ? { ...current, bounds } : current,
-              )}
-            />
-          )}
-          {provinceGeo && (
-            <GeoJSON
-              key={`provinces-${province ?? 'all'}-${washOn}-${dataMetric ? 'data' : 'plain'}`}
-              pane="shapes"
-              data={provinceGeo as any}
-              interactive={!dataMetric}
-              style={(f: any) => {
-                const id: number | undefined = f?.properties?.id
-                const isActive = province != null && id != null && PROVINCE_ID_TO_NAME[id] === province
-                return {
-                  fillColor: 'transparent',
-                  fillOpacity: 0,
-                  color: isActive ? '#0b4f3e' : '#94a3b8',
-                  weight: isActive ? 2.2 : 1.1,
-                  opacity: 1,
-                }
-              }}
-              onEachFeature={makeProvinceEach(selectProvince, province, washOn) as any}
-            />
-          )}
-          {province && districtFeatures.features.length > 0 && (
-            <GeoJSON
-              key={`districts-${province}-${washOn}-${dataMetric ? dataMetric.id : 'plain'}`}
-              pane="borders"
-              data={districtFeatures as any}
-              interactive={!dataMetric}
-              style={(f: any) => districtStyle(f, district)}
-              onEachFeature={makeDistrictEach(pickDistrict, washOn) as any}
-            />
-          )}
-          {dataMetric && dataRange && (dataMetric.level === 'province' ? provinceGeo : allDistrictFeatures3d) && (
-            <GeoJSON
-              key={`datawash-${dataMetric.id}-${dataMetricYear}`}
-              pane="shapes"
-              data={(dataMetric.level === 'province' ? provinceGeo : allDistrictFeatures3d) as any}
-              style={(f: any) => {
-                const name = dataMetric.level === 'province'
-                  ? (f?.properties?.id != null ? PROVINCE_ID_TO_NAME[f.properties.id] : '')
-                  : (f?.properties?._district as string | undefined)
-                const v = name ? dataMetric.valueFor(name, dataMetricYear) : null
-                const picked = dataMetric.level === 'province'
-                  ? province != null && name === province
-                  : district != null && name === district
-                return {
-                  fillColor: v != null ? dataColor(dataMetric, v, dataRange.lo, dataRange.hi) : '#94a3b8',
-                  fillOpacity: v != null ? (picked ? 0.72 : 0.58) : 0.25,
-                  color: picked ? '#0b4f3e' : 'rgba(255,255,255,0.65)',
-                  weight: picked ? 2.2 : 0.8,
-                  opacity: 1,
-                }
-              }}
-              onEachFeature={(f: any, l: any) => {
-                const name: string = dataMetric.level === 'province'
-                  ? (f?.properties?.id != null ? PROVINCE_ID_TO_NAME[f.properties.id] : '')
-                  : (f?.properties?._district ?? '')
-                const v = name ? dataMetric.valueFor(name, dataMetricYear) : null
-                l.bindTooltip(`${name} · ${dataMetric.label}${dataFolder && dataFolder.years.length > 1 ? ` (${dataFolder.fy ? 'FY ' : ''}${dataMetricYear})` : ''}: ${v != null ? dataMetric.format(v) : 'not published'}`, { sticky: true, direction: 'top' })
-                l.on('click', () => {
-                  if (dataMetric.level === 'province') {
-                    selectProvince(name)
-                    return
-                  }
-                  const picked = districtsRef.current.find(item => item.name === name)
-                  if (picked) selectProvince(picked.province)
-                  pickDistrict(name)
-                })
-              }}
-            />
-          )}
-          {district && muniFeatures.features.length > 0 && (
-            <GeoJSON
-              key={`munis-${province}`}
-              pane="shapes"
-              data={muniFeatures as any}
-              style={(f: any) => muniStyle(f, activeKey, muniSel?.name ?? null)}
-              onEachFeature={makeMuniEach(setMuniSel, muniByName) as any}
-            />
-          )}
-          {muniSel && wardFC.features.length > 0 && wardSettledFor === muniSel.name && (
-            <GeoJSON
-              key={`wards-${muniSel.name}`}
-              pane="shapes"
-              data={wardFC as any}
-              style={(f: any) => wardStyle(f, wardSel)}
-              onEachFeature={makeWardEach(n => setWardSel(cur => (cur === n ? null : n))) as any}
-            />
-          )}
-          {layers.parks && displayParks.length > 0 && (
-            <GeoJSON
-              key={`allparks-${displayParks.length}`}
-              pane="shapes"
-              data={{
-                type: 'FeatureCollection',
-                features: displayParks.map(m => ({
-                  ...(m.feature as object),
-                  properties: { ...((m.feature as { properties?: object }).properties ?? {}), _muni: m.name, _type: m.type, _dkey: m.district },
-                })),
-              } as any}
-              style={(f: any) => parkStyle(f, activeKey, parkSel?.name ?? null)}
-              onEachFeature={(f: any, l: any) => {
-                const name: string = f?.properties?._muni ?? ''
-                const type: string = f?.properties?._type ?? ''
-                l.bindTooltip(`${name}${type ? ` · ${type}` : ''}`, { sticky: true, direction: 'top' })
-                l.on('click', () => {
-                  const m = displayParks.find(p => p.name === name)
-                  if (m) setParkSel(cur => (cur?.name === name ? null : m))
-                })
-              }}
-            />
-          )}
-          {layers.capitals && (!province || province === 'Bagmati') && (
-            <Marker position={[COUNTRY_CAPITAL.lat, COUNTRY_CAPITAL.lng]} icon={headquartersIcon('country')} pane="points">
-              <Tooltip direction="top" offset={[0, -9]}>{`National capital · ${COUNTRY_CAPITAL.name}`}</Tooltip>
-            </Marker>
-          )}
-          {layers.capitals && Object.entries(PROVINCE_CAPITALS)
-            .filter(([capitalProvince]) => !province || capitalProvince === province)
-            .map(([capitalProvince, capital]) => (
-              <Marker key={`province-hq-${capitalProvince}`} position={[capital.lat, capital.lng]} icon={headquartersIcon('province')} pane="points">
-                <Tooltip direction="top" offset={[0, -9]}>{`${capitalProvince} provincial capital · ${capital.name}`}</Tooltip>
-              </Marker>
-            ))}
-          {layers.capitals && districtHeadquarters.map(hq => (
-            <Marker
-              key={`district-hq-${hq.district}`}
-              position={[hq.lat, hq.lng]}
-              icon={headquartersIcon('district')}
-              pane="points"
-              eventHandlers={{ click: () => {
-                const selectedDistrict = districts.find(item => item.name === hq.district)
-                if (selectedDistrict) handleSelectDistrict(selectedDistrict)
-              } }}
-            >
-              <Tooltip direction="top" offset={[0, -9]}>{`${hq.district} district HQ · ${hq.hq} (locality marker)`}</Tooltip>
-            </Marker>
-          ))}
-          {layers.projects && visibleProjects.map(({ p, district: dd, provinceLevel, exact, siteLabel, confident, lat, lon }) => (
-            <CircleMarker
-              key={`p-${p.name}`}
-              pane="points"
-              center={[lat as number, lon as number]}
-              radius={exact ? 7 : provinceLevel ? 8 : 6}
-              pathOptions={{
-                color: '#ffffff', weight: 1.5,
-                fillColor: STATUS_COLOR[p.status] ?? '#0d7c5f',
-                fillOpacity: 0.95,
-                dashArray: exact && confident ? undefined : '3 2',
-              }}
-            >
-              <Tooltip direction="top" offset={[0, -8]}>{p.name} · {projectProgressLabel(p)}</Tooltip>
-              <Popup>
-                <div style={{ fontSize: '.75rem', lineHeight: 1.45 }}>
-                  <strong>{p.name}</strong><br />
-                  {p.status} · {projectProgressLabel(p)} · {p.budget}
-                  {exact
-                    ? <><br />◎ {siteLabel}{confident ? ' · GPS verified' : ' · anchor, see registry'}</>
-                    : dd ? <><br />≈ {dd} district</> : <><br />≈ {p.province} (province-level pin)</>}<br />
-                  <a href={`/projects/${slugify(p.name)}`}>Open tracker →</a>
-                </div>
-              </Popup>
-            </CircleMarker>
-          ))}
-          {layers.hydro && visibleHydro.map(h => {
-            const active = hydroSel?.name === h.name
-            return (
-              <Marker
-                key={`h-${h.name}-${h.licNo}`}
-                pane="points"
-                position={[h.lat, h.lng]}
-                icon={hydroIcon(h, active)}
-                eventHandlers={{ click: () => setHydroSel(cur => (cur?.name === h.name ? null : h)) }}
-              >
-                {active
-                  ? <Tooltip permanent direction="top" offset={[0, -6]}>{`⚡ ${h.name} · ${h.mw} MW`}</Tooltip>
-                  : <Tooltip direction="top" offset={[0, -8]}>{h.name} · {h.mw} MW · {h.licenseType}</Tooltip>}
-              </Marker>
-            )
-          })}
-          {layers.quakes && yearQuakes.map(q => {
-            const qc = q.mag >= 4.5 ? '#dc2626' : '#f59e0b'
-            const big = q.mag >= 4.5
-            return (
-              <Marker
-                key={`q-${q.id}`}
-                position={[q.coordinates[1], q.coordinates[0]]}
-                icon={L.divIcon({
-                  html: `<span class="quake-ripples${big ? ' big' : ''}${quakeSel?.id === q.id ? ' selected' : ''}" style="--qc:${qc}"><span class="quake-pin">${quakePinSvg(qc)}</span></span>`,
-                  className: 'quake-pin-wrap',
-                  iconSize: [32, 32],
-                  iconAnchor: [16, 16],
-                })}
-                eventHandlers={{ click: () => setQuakeSel(cur => (cur?.id === q.id ? null : q)) }}
-              >
-                <Tooltip direction="top" offset={[0, -8]}>M{q.mag.toFixed(1)} · {q.place}</Tooltip>
-              </Marker>
-            )
-          })}
-          {layers.quakesPast && pastQuakes.map(q => {
-            const qc = q.mag >= 4.5 ? '#dc2626' : '#b45309'
-            return (
-              <Marker
-                key={`qp-${q.id}`}
-                position={[q.coordinates[1], q.coordinates[0]]}
-                icon={L.divIcon({
-                  html: `<span class="quake-pin" style="opacity:.8">${quakePinSvg(qc)}</span>`,
-                  className: 'quake-pin-wrap',
-                  iconSize: [32, 32],
-                  iconAnchor: [16, 16],
-                })}
-                eventHandlers={{ click: () => setQuakeSel(cur => (cur?.id === q.id ? null : q)) }}
-              >
-                <Tooltip direction="top" offset={[0, -8]}>M{q.mag.toFixed(1)} · {q.place}</Tooltip>
-              </Marker>
-            )
-          })}
-          {layers.weather && visibleStations.map(s => (
-            <Marker
-              key={`w-${s.id}`}
-              position={[s.latitude, s.longitude]}
-              icon={L.divIcon({
-                html: `<span class="sky-pin${stationSel?.id === s.id ? ' active' : ''}">${skyMarkerSvg(skyKind(s.condition), !isNptDay())}</span>`,
-                className: 'sky-pin-wrap',
-                iconSize: [32, 32],
-                iconAnchor: [16, 16],
-              })}
-              eventHandlers={{ click: () => setStationSel(cur => (cur?.id === s.id ? null : s)) }}
-            >
-              <Tooltip direction="top" offset={[0, -18]}>{s.name}{s.condition ? ` · ${s.condition}` : ''}</Tooltip>
-            </Marker>
-          ))}
-          {layers.incidents && visibleIncidents.map(i => {
-            const hz = i.hazard != null ? hazards[i.hazard] : undefined
-            const kind = hz?.title ?? hz?.titleEn ?? 'Incident'
-            return (
-              <Marker
-                key={`i-${i.id}`}
-                pane="points"
-                position={[i.point!.coordinates[1], i.point!.coordinates[0]]}
-                icon={incidentPin(hz, i.hazard)}
-                eventHandlers={{ click: () => setIncidentSel(cur => (cur?.id === i.id ? null : i)) }}
-              >
-                <Tooltip direction="top" offset={[0, -10]}>
-                  <strong>{kind}</strong> · {i.title}
-                </Tooltip>
-              </Marker>
-            )
-          })}
-          {layers.roads && mappedRoadReports.map(r => {
-            const st = ROAD_STATUS[r.status ?? ''] ?? ROAD_STATUS.CLOSED
-            const shut = roadClosed(r)
-            return (
-              <CircleMarker
-                key={`rb-${r.id}`}
-                pane="points"
-                center={[r.point!.coordinates[1], r.point!.coordinates[0]]}
-                radius={roadSel?.id === r.id ? 10 : shut ? 7 : 5}
-                pathOptions={{ color: roadSel?.id === r.id ? '#2563eb' : '#ffffff', weight: roadSel?.id === r.id ? 4 : 1, fillColor: st.color, fillOpacity: 0.95 }}
-                eventHandlers={{ click: () => { if (roadSel?.id === r.id) setRoadSel(null); else openRoadBlock(r) } }}
-              >
-                <Tooltip direction="top" offset={[0, -6]} permanent={shut || roadSel?.id === r.id}>
-                  {roadSel?.id === r.id && <strong>Selected · </strong>}
-                  {shut
-                    ? `${r.roadRefno ?? 'Road'} · closed`
-                    : `${r.roadRefno ?? 'Road'} · ${st.label.toLowerCase()} · ${r.location ?? r.title}`}
-                </Tooltip>
-              </CircleMarker>
-            )
-          })}
-          {layers.rain && (
-            <RainHeatLayer
-              gauges={rainHeat}
-              boundary={rainClip}
-              onPick={id => setRainSel(cur => (cur?.id === id ? null : rainStations.find(s => s.id === id) ?? null))}
-            />
-          )}
-          {layers.pm25 && <Pm25HeatLayer nodes={pm25Heat} boundary={rainClip} />}
-          {layers.rain && rainHeat.map(g => {
-            const wet = g.mm > 0
-            const [R, G, B] = rainColor(g.mm)
-            return (
-              <Marker
-                key={`rm-${g.id}`}
-                pane="points"
-                position={[g.lat, g.lon]}
-                icon={L.divIcon({
-                  html: `<span class="rain-mm${wet ? '' : ' dry'}${rainSel?.id === g.id ? ' active' : ''}" style="--rc:rgb(${R},${G},${B})">${wet ? (g.mm < 10 ? g.mm.toFixed(1) : Math.round(g.mm)) : '0'}</span>`,
-                  className: `rain-mm-wrap ${rainZoom}`,
-                  iconAnchor: [0, 0],
-                })}
-                eventHandlers={{ click: () => setRainSel(cur => (cur?.id === g.id ? null : rainStations.find(s => s.id === g.id) ?? null)) }}
-              >
-                <Tooltip direction="top" offset={[0, -4]}>{g.name}{g.area ? ` · ${g.area}` : ''} · {g.mm.toFixed(1)} mm / 24 h</Tooltip>
-              </Marker>
-            )
-          })}
-          {layers.rivers && visibleRivers.map(s => {
-            const c = stationCoord(s)!
-            const active = riverSel?.id === s.id
-            return (
-              <Marker
-                key={`rv-${s.id}`}
-                pane="points"
-                position={c}
-                icon={riverIcon(s, active)}
-                eventHandlers={{ click: () => setRiverSel(cur => (cur?.id === s.id ? null : s)) }}
-              >
-                <Tooltip direction="top" offset={[0, -8]}>{s.title} · {s.status ?? ''}</Tooltip>
-              </Marker>
-            )
-          })}
-        </MapContainer>}
+        <NationalMap3D
+          key={mapMode}
+          flat={mapMode === '2d'}
+          basemap={basemap}
+          dataVizMode={mapMode === '2d' && basemap === 'nepal'}
+          historyRelease={basemap === 'satellite' ? historyRelease : null}
+          center={centerCoord}
+          zoom={mapMode === '2d' ? zoomLevel - 1 : zoomLevel}
+          initialPitch={mapMode === '3d' ? view3dRef.current.pitch : 0}
+          initialBearing={mapMode === '3d' ? view3dRef.current.bearing : 0}
+          bounds={fit}
+          skipNextFit={skipNextRegionFit}
+          boundaries={mapMode === '2d' ? flatBoundaries : atlasBoundaries}
+          adminLabels={atlasAdminLabels}
+          points={atlasPoints}
+          roadsVisible={layers.roads}
+          selectedRoadRef={highwaySel?.ref || roadSel?.roadRefno || null}
+          selectedRoadName={highwaySel?.name ?? null}
+          focusHighway={!roadSel}
+          measuring={measureMode !== 'off'}
+          onSelect={selectAtlasFeature}
+          onEmptyClick={handleEmptyClick}
+          onMove={(lat, lng, zoom) => {
+            if (mapMode === '2d') startTransition(() => handleMapMove(lat, lng, zoom + 1))
+            else handleMapMove(lat, lng, zoom)
+          }}
+          onReady={map => {
+            if (mapMode === '2d') {
+              setFlatMap(map)
+              if (map && !initialMapView && !skipNextRegionFit.current && !province && !district) {
+                map.fitBounds([[80.2, 26.2], [88.3, 30.4]], { padding: 60, duration: 0 })
+              }
+              return
+            }
+            map3dRef.current = map
+            if (tiltIntroRef.current && map) {
+              tiltIntroRef.current = false
+              const tilt = () => { try { map.easeTo({ pitch: 55, duration: 800 }) } catch {} }
+              if (map.loaded()) tilt()
+              else map.once('load', tilt)
+            }
+          }}
+          onFallback={() => switchMapMode('2d', { immediate: true })}
+        />
+        {mapMode === '2d' && flatMap && layers.rain && <RainHeatLayer map={flatMap} gauges={rainHeat} boundary={rainClip} />}
+        {mapMode === '2d' && flatMap && layers.pm25 && <Pm25HeatLayer map={flatMap} nodes={pm25Heat} boundary={rainClip} />}
       </div>
 
       {/* Top Floating Control Bar */}
@@ -3997,8 +3356,8 @@ export function NationalMap() {
           historyOpen={historyOpen}
           historyYear={historyYear}
           onToggleHistory={toggleHistory}
-          measureMode={measureMode}
-          onMeasureToggle={() => (measureMode === 'off' ? startMeasure('distance') : stopMeasure())}
+          measureMode={measureMode === 'closed' ? 'area' : measureMode === 'open' ? 'distance' : 'off'}
+          onMeasureToggle={() => (measureMode === 'off' ? startMeasure() : stopMeasure())}
         />
 
         {/* Right: Actions */}
@@ -4378,28 +3737,58 @@ export function NationalMap() {
       {muniSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && !parkSel && !roadSel && !highwaySel && !roadsOverview && (
         <div className="atlas-float atlas-station">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <p className="eyebrow" style={{ margin: 0 }}>
                 {canonDistrictKey(district ?? '') === muniSel.district ? (district?.toUpperCase() ?? '') + ' · PALIKA' : 'PALIKA'}
               </p>
-              <strong style={{ fontSize: '1.1rem', display: 'block', marginTop: '.15rem' }}>{muniSel.name} {muniSel.type}</strong>
-              {palikaFact(muniSel.name) && (
-                <p style={{ marginTop: '.1rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
-                  Area: {palikaFact(muniSel.name)?.areaSqKm != null
-                    ? `${palikaFact(muniSel.name)?.areaSqKm?.toLocaleString('en-US')} km²`
-                    : ''}
-                </p>
-              )}
-              <p className="muted" style={{ margin: '.1rem 0 0', fontSize: '.64rem' }}>
-                {activeMunis.length} palikas in {district} · this one highlighted
-              </p>
+              <strong style={{ fontSize: '1.08rem', display: 'block', marginTop: '.15rem', lineHeight: 1.25 }}>{muniSel.name} {muniSel.type}</strong>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.35rem', marginTop: '.4rem' }}>
+                {palikaFact(muniSel.name)?.areaSqKm != null && (
+                  <span className="bg-sunken" style={{ padding: '.2rem .45rem', borderRadius: 6, fontSize: '.64rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                    {palikaFact(muniSel.name)?.areaSqKm?.toLocaleString('en-US')} km²
+                  </span>
+                )}
+                {(() => {
+                  const pc = palikaPostalCode(district ?? muniSel.district, muniSel.name)
+                  if (!pc) return null
+                  const copied = copiedPostal === pc.code
+                  const tip = pc.isDistrictFallback
+                    ? `District post office code (click to copy)`
+                    : `${pc.office} post office (click to copy)`
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => copyPostalCode(pc.code)}
+                      title={tip}
+                      className="bg-sunken"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '.2rem .45rem', borderRadius: 6, border: 0, cursor: 'pointer', fontSize: '.64rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: copied ? 'var(--accent)' : 'var(--text)' }}
+                    >
+                      <span>{pc.code}</span>
+                      {copied ? <Check size={11} aria-hidden /> : <Copy size={11} className="text-tertiary" aria-hidden />}
+                    </button>
+                  )
+                })()}
+                {activeMunis.length > 0 && (
+                  <span className="bg-sunken text-secondary" style={{ padding: '.2rem .45rem', borderRadius: 6, fontSize: '.62rem', fontWeight: 600 }}>
+                    {activeMunis.length} in {district}
+                  </span>
+                )}
+                {wardFC.features.length > 0 && (
+                  <span className="bg-sunken text-secondary" style={{ padding: '.2rem .45rem', borderRadius: 6, fontSize: '.62rem', fontWeight: 600 }}>
+                    {wardFC.features.length} wards
+                  </span>
+                )}
+              </div>
               {wardFC.features.length > 0 && (
-                <p className="muted" style={{ margin: '.25rem 0 0', fontSize: '.64rem' }}>
-                  {wardFC.features.length} wards in this palika · click a ward on the map
+                <p className="muted" style={{ margin: '.35rem 0 0', fontSize: '.6rem' }}>
+                  Click a ward on the map for its population and area.
                 </p>
               )}
             </div>
-            <button onClick={() => setMuniSel(null)} aria-label="Close palika" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+            <button onClick={() => setMuniSel(null)} aria-label="Close palika"
+              className="flex size-7 shrink-0 items-center justify-center rounded-full text-tertiary hover:bg-sunken">
+              <X size={15} />
+            </button>
           </div>
           {(() => {
             const key = `palika:${district ?? ''}:${muniSel.name}`
@@ -4926,45 +4315,72 @@ export function NationalMap() {
         return (
           <div className="atlas-float atlas-station">
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <p className="eyebrow" style={{ margin: 0 }}>{d.province.toUpperCase()} PROVINCE</p>
-                <strong style={{ fontSize: '1.1rem', display: 'block', marginTop: '.15rem' }}>{d.name}</strong>
-                <p className="muted" style={{ margin: '.1rem 0 0', fontSize: '.64rem' }}>
+                <strong style={{ fontSize: '1.1rem', display: 'block', marginTop: '.15rem', lineHeight: 1.25 }}>{d.name}</strong>
+                <p className="muted" style={{ margin: '.15rem 0 0', fontSize: '.63rem' }}>
                   {hq ? `HQ ${hq} · ` : ''}{d.lat.toFixed(2)}°N, {d.lon.toFixed(2)}°E
                   {munisLoading
                     ? ' · loading palikas…'
                     : `${activeMunis.length > 0 ? ` · ${activeMunis.length} palikas` : ''}${activeParks.length > 0 ? ` · ${activeParks.length} protected` : ''}`}
                 </p>
-                {/* The facts that don't change between censuses: land area, people,
-                    literacy — shown first, before anything that costs a call. */}
-                {facts && (facts.areaSqKm != null || facts.literacy != null || facts.population != null) && (
-                  <p style={{ display: 'flex', flexWrap: 'wrap', gap: '.55rem', margin: '.35rem 0 0', fontSize: '.72rem' }} className="text-secondary">
-                    {facts.areaSqKm != null && (
-                      <span title="Land area, OCHA COD boundary"><strong>{facts.areaSqKm.toLocaleString('en-US')}</strong> km²</span>
-                    )}
-                    {facts.population != null && (
-                      <span title={`${facts.population.toLocaleString('en-US')} people${facts.censusYear ? `, Census ${facts.censusYear}` : ''}`}>
-                        <strong>{formatNum(facts.population)}</strong> people
-                      </span>
-                    )}
-                    {facts.literacy != null && (
-                      <span title={`Literate share of the 5+ population${facts.censusYear ? `, Census ${facts.censusYear}` : ''}`}>
-                        <strong>{facts.literacy.toFixed(0)}%</strong> literate
-                      </span>
-                    )}
-                  </p>
-                )}
               </div>
-              <button onClick={() => { skipNextRegionFit.current = true; setDistrict(null); setDistrictQuiet(false) }} aria-label="Close district" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+              <button onClick={() => { skipNextRegionFit.current = true; setDistrict(null); setDistrictQuiet(false) }} aria-label="Close district"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full text-tertiary hover:bg-sunken">
+                <X size={15} />
+              </button>
             </div>
-            {/* Secondary stats — one compact line, only when there's something to
-                show. These live on the layers, so they stay out of the way. */}
-            {(nProj || nHydro || nQuake || nInc) && (
-              <div style={{ display: 'flex', gap: '.5rem', marginTop: '.5rem', padding: '.35rem .1rem', borderRadius: 9, background: 'var(--bg-sunken)' }}>
-                {nProj && <div style={{ minWidth: 0 }} title={`Projects: ${nProj}`}><strong style={{ color: '#0d7c5f', fontSize: '.8rem' }}>{nProj}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.45rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">projects</span></div>}
-                {nHydro && <div style={{ minWidth: 0 }} title={`Hydro plants: ${nHydro}`}><strong style={{ color: '#16a34a', fontSize: '.8rem' }}>{nHydro}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.45rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">hydro</span></div>}
-                {nQuake && <div style={{ minWidth: 0 }} title={`Quakes: ${nQuake}`}><strong style={{ color: '#f59e0b', fontSize: '.8rem' }}>{nQuake}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.45rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">quakes</span></div>}
-                {nInc && <div style={{ minWidth: 0 }} title={`Incidents: ${nInc}`}><strong style={{ color: '#7c3aed', fontSize: '.8rem' }}>{nInc}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.45rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">incidents</span></div>}
+            {/* Headline snapshot tiles: land area, people, literacy, postal code */}
+            {(() => {
+              const postal = districtPostalCode(d.name)
+              const hasAny = facts && (facts.areaSqKm != null || facts.literacy != null || facts.population != null)
+              if (!hasAny && !postal) return null
+              const copied = postal != null && copiedPostal === postal
+              return (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '.38rem', marginTop: '.6rem' }}>
+                  {facts?.areaSqKm != null && (
+                    <div className="bg-sunken rounded-[9px]" style={{ padding: '.42rem .55rem' }} title="Land area, OCHA COD boundary">
+                      <span style={{ fontSize: '.5rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'block' }} className="text-tertiary">Area</span>
+                      <strong style={{ fontSize: '.84rem', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1 }}>{facts.areaSqKm.toLocaleString('en-US')} <span style={{ fontSize: '.58rem', fontWeight: 600 }} className="text-tertiary">km²</span></strong>
+                    </div>
+                  )}
+                  {facts?.population != null && (
+                    <div className="bg-sunken rounded-[9px]" style={{ padding: '.42rem .55rem' }} title={`${facts.population.toLocaleString('en-US')} people${facts.censusYear ? `, Census ${facts.censusYear}` : ''}`}>
+                      <span style={{ fontSize: '.5rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'block' }} className="text-tertiary">Pop.</span>
+                      <strong style={{ fontSize: '.84rem', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1 }}>{formatNum(facts.population)}</strong>
+                    </div>
+                  )}
+                  {facts?.literacy != null && (
+                    <div className="bg-sunken rounded-[9px]" style={{ padding: '.42rem .55rem' }} title={`Literate share of the 5+ population${facts.censusYear ? `, Census ${facts.censusYear}` : ''}`}>
+                      <span style={{ fontSize: '.5rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'block' }} className="text-tertiary">Literacy</span>
+                      <strong style={{ fontSize: '.84rem', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1 }}>{facts.literacy.toFixed(0)}%</strong>
+                    </div>
+                  )}
+                  {postal && (
+                    <button
+                      type="button"
+                      onClick={() => copyPostalCode(postal)}
+                      title={`Click to copy ${d.name} postal code`}
+                      className="bg-sunken rounded-[9px]"
+                      style={{ padding: '.42rem .55rem', border: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}
+                    >
+                      <span style={{ fontSize: '.5rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }} className="text-tertiary">
+                        <span>{copied ? 'Copied' : 'Postal'}</span>
+                        {copied ? <Check size={10} style={{ color: 'var(--accent)' }} aria-hidden /> : <Copy size={10} aria-hidden />}
+                      </span>
+                      <strong style={{ fontSize: '.84rem', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1, color: copied ? 'var(--accent)' : 'var(--text)' }}>{postal}</strong>
+                    </button>
+                  )}
+                </div>
+              )
+            })()}
+            {/* Secondary layer counts — balanced row, only when something is in scope */}
+            {Boolean(nProj || nHydro || nQuake || nInc) && (
+              <div style={{ display: 'flex', justifyContent: 'space-around', gap: '.4rem', marginTop: '.45rem', padding: '.38rem .5rem', borderRadius: 9, background: 'var(--bg-sunken)' }}>
+                {nProj > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Projects: ${nProj}`}><strong style={{ color: '#0d7c5f', fontSize: '.82rem', fontVariantNumeric: 'tabular-nums' }}>{nProj}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.47rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">projects</span></div>}
+                {nHydro > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Hydro plants: ${nHydro}`}><strong style={{ color: '#16a34a', fontSize: '.82rem', fontVariantNumeric: 'tabular-nums' }}>{nHydro}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.47rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">hydro</span></div>}
+                {nQuake > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Quakes: ${nQuake}`}><strong style={{ color: '#f59e0b', fontSize: '.82rem', fontVariantNumeric: 'tabular-nums' }}>{nQuake}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.47rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">quakes</span></div>}
+                {nInc > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Incidents: ${nInc}`}><strong style={{ color: '#7c3aed', fontSize: '.82rem', fontVariantNumeric: 'tabular-nums' }}>{nInc}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.47rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">incidents</span></div>}
               </div>
             )}
             {(() => {
@@ -5011,13 +4427,14 @@ export function NationalMap() {
                     <div style={{ marginTop: '.5rem' }}>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem' }}>
                         {[
+                          ['Population', prof ? prof.population.toLocaleString('en-US') : 'N/A', '#2563eb'],
                           ['Households', prof ? prof.households.toLocaleString('en-US') : 'N/A', '#0891b2'],
                           ['Literate · 5+', prof?.literacy != null ? `${prof.literacy.toFixed(0)}%` : 'N/A', '#16a34a'],
                           ['Seismic risk', risk ? `${risk.riskScore.toFixed(1)} · #${risk.rank}` : 'N/A', '#dc2626'],
                         ].map(([label, val, c]) => (
                           <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
                             <span style={{ fontSize: '.52rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
-                            <strong style={{ display: 'block', fontSize: '.95rem', marginTop: '.05rem', color: c as string }}>{val}</strong>
+                            <strong style={{ display: 'block', fontSize: '.9rem', marginTop: '.05rem', color: c as string, fontVariantNumeric: 'tabular-nums' }}>{val}</strong>
                           </div>
                         ))}
                       </div>
@@ -5055,7 +4472,7 @@ export function NationalMap() {
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem', marginTop: '.3rem' }}>
                             {[
                               ['HDI', vuln.hdi != null ? vuln.hdi.toFixed(3) : 'N/A', '#0d7c5f'],
-                              ['Life expectancy', vuln.lifeExpectancy != null ? `${Math.round(vuln.lifeExpectancy)} yrs` : 'N/A', '#2563eb'],
+                              ['Life exp. (prov.)', vuln.lifeExpectancy != null ? `${vuln.lifeExpectancy.toFixed(1)} yrs` : 'N/A', '#2563eb'],
                               ['Income per person', vuln.percapita != null ? formatNpr(Math.round(vuln.percapita)) : 'N/A', '#b45309'],
                               ['Internet households', vuln.internetPct != null ? `${Math.round(vuln.internetPct)}%` : 'N/A', '#0891b2'],
                               ['Tap water', vuln.tapWaterPct != null ? `${Math.round(vuln.tapWaterPct)}%` : 'N/A', '#0284c7'],
@@ -5172,22 +4589,45 @@ export function NationalMap() {
             // Active heat wash scale on the same row as the distance scale
             // bar, with true current lo/hi and a direction hint.
             const wash = dataMetric && dataRange
-              ? { label: `${dataMetric.label}${dataFolder && dataFolder.years.length > 1 ? ` · ${dataFolder.fy ? 'FY ' : ''}${dataMetricYear}` : ''}`, grad: DATA_GRADIENTS[dataMetric.polarity], lo: dataMetric.format(dataRange.lo), hi: dataMetric.format(dataRange.hi), hint: dataMetric.polarity === 'good' ? 'higher is better' : dataMetric.polarity === 'bad' ? 'lower is better' : '', title: 'Snapshot statistic shaded from the Data drawer' }
+              ? {
+                  label: `${dataMetric.label}${dataFolder && dataFolder.years.length > 1 ? ` · ${dataFolder.fy ? 'FY ' : ''}${dataMetricYear}` : ''}`,
+                  grad: dataGradient(dataMetric),
+                  lo: dataMetric.format(dataRange.lo),
+                  hi: dataMetric.format(dataRange.hi),
+                  loName: dataRange.loName,
+                  hiName: dataRange.hiName,
+                  loKind: dataMetric.level === 'province' ? 'province' : 'data-district',
+                  hint: dataMetric.polarity === 'good' ? 'higher is better' : dataMetric.polarity === 'bad' ? 'lower is better' : '',
+                  title: 'Snapshot statistic shaded from the Data drawer. Click Min or Max to jump to that place.',
+                }
               : layers.rain && rainHeat.length
-                ? { label: 'Rain 24 h', grad: RAIN_HEAT_GRADIENT, lo: '0 mm', hi: `${Math.max(...rainHeat.map(g => g.mm)).toFixed(1)} mm`, hint: '', title: 'Rain-gauge heat field: daily accumulation, gauges reading in the last 48 h. Grey tick means dry.' }
+                ? { label: 'Rain 24 h', grad: RAIN_HEAT_GRADIENT, lo: '0 mm', hi: `${Math.max(...rainHeat.map(g => g.mm)).toFixed(1)} mm`, loName: undefined, hiName: undefined, loKind: undefined, hint: '', title: 'Rain-gauge heat field: daily accumulation, gauges reading in the last 48 h. Grey tick means dry.' }
                 : layers.pm25 && pm25Heat.length
-                  ? { label: 'Air PM2.5', grad: PM25_HEAT_GRADIENT, lo: `${Math.min(...pm25Heat.map(p => p.v)).toFixed(0)} µg/m³`, hi: `${Math.max(...pm25Heat.map(p => p.v)).toFixed(0)} µg/m³`, hint: 'lower is better', title: 'CAMS model PM2.5 on its native ~0.4° grid. Regional picture only, valleys not resolved.' }
+                  ? { label: 'Air PM2.5', grad: PM25_HEAT_GRADIENT, lo: `${Math.min(...pm25Heat.map(p => p.v)).toFixed(0)} µg/m³`, hi: `${Math.max(...pm25Heat.map(p => p.v)).toFixed(0)} µg/m³`, loName: undefined, hiName: undefined, loKind: undefined, hint: 'lower is better', title: 'CAMS model PM2.5 on its native ~0.4° grid. Regional picture only, valleys not resolved.' }
                   : null
             return (
               <div style={{ marginTop: '.5rem', paddingTop: '.45rem', borderTop: '1px solid var(--border-light)', display: 'flex', alignItems: 'flex-end', gap: '.8rem' }}>
                 {wash && (
-                  <div title={wash.title} style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
-                    <span style={{ fontSize: '.58rem', fontWeight: 800, color: 'var(--text)', letterSpacing: '.03em', lineHeight: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div title={wash.title} style={{ flex: 1, minWidth: 'min(220px, 52vw)', display: 'grid', gap: 3 }}>
+                    <span style={{ fontSize: '.58rem', fontWeight: 800, color: 'var(--text)', letterSpacing: '.03em', lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {wash.label}{wash.hint ? <span className="text-tertiary" style={{ fontWeight: 600 }}> · {wash.hint}</span> : null}
                     </span>
                     <div style={{ width: '100%', height: 6, borderRadius: 99, background: wash.grad }} />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.55rem', color: 'var(--text-tertiary)', fontWeight: 700, lineHeight: 1 }}>
-                      <span>{wash.lo}</span><span>{wash.hi}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, fontSize: '.55rem', color: 'var(--text-secondary)', fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>
+                      {wash.loName && wash.loKind ? (
+                        <button type="button" className="atlas-scale-jump" onClick={() => selectAtlasFeature(wash.loKind, wash.loName)} title={`Jump to lowest: ${wash.loName} (${wash.lo})`}>
+                          <span className="text-tertiary" style={{ fontWeight: 600 }}>Min </span>{wash.lo}
+                        </button>
+                      ) : (
+                        <span style={{ whiteSpace: 'nowrap' }}><span className="text-tertiary" style={{ fontWeight: 600 }}>Min </span>{wash.lo}</span>
+                      )}
+                      {wash.hiName && wash.loKind ? (
+                        <button type="button" className="atlas-scale-jump" style={{ textAlign: 'right' }} onClick={() => selectAtlasFeature(wash.loKind, wash.hiName)} title={`Jump to highest: ${wash.hiName} (${wash.hi})`}>
+                          <span className="text-tertiary" style={{ fontWeight: 600 }}>Max </span>{wash.hi}
+                        </button>
+                      ) : (
+                        <span style={{ whiteSpace: 'nowrap', textAlign: 'right' }}><span className="text-tertiary" style={{ fontWeight: 600 }}>Max </span>{wash.hi}</span>
+                      )}
                     </div>
                   </div>
                 )}
@@ -5322,29 +4762,100 @@ export function NationalMap() {
         <div className="atlas-measure-panel" role="toolbar" aria-label="Measure tools">
           <div className="atlas-measure-panel-head">
             <span className="atlas-measure-panel-title"><Ruler size={14} /> Measure</span>
-            <button type="button" onClick={stopMeasure} className="atlas-measure-panel-close" title="Stop measuring (Esc)" aria-label="Stop measuring"><X size={14} /></button>
+            <span className="atlas-measure-panel-head-actions">
+              {measurePoints.length > 0 && (
+                <button type="button" onClick={copyMeasure} className={`atlas-measure-panel-close${measureCopied ? ' is-copied' : ''}`} title={measureCopied ? 'Copied' : 'Copy result'} aria-label="Copy measurement result">
+                  {measureCopied ? <Check size={13} /> : <Copy size={13} />}
+                </button>
+              )}
+              <button type="button" onClick={stopMeasure} className="atlas-measure-panel-close" title="Stop measuring (Esc)" aria-label="Stop measuring"><X size={14} /></button>
+            </span>
           </div>
-          <div className="atlas-measure-panel-modes">
-            <button type="button" onClick={() => { if (measureMode !== 'distance') { setMeasureMode('distance'); setMeasureDone(false) } }} aria-pressed={measureMode === 'distance'} className={measureMode === 'distance' ? 'is-on' : ''}>Distance</button>
-            <button type="button" onClick={() => { if (measureMode !== 'area') { setMeasureMode('area'); setMeasurePoints([]); setMeasureCursor(null); setMeasureDone(false) } }} aria-pressed={measureMode === 'area'} className={measureMode === 'area' ? 'is-on' : ''}>Area</button>
+          <div className="atlas-measure-panel-kind">
+            <span className={`atlas-measure-kind-dot${shapeClosed ? ' is-area' : ''}`} aria-hidden />
+            {measureMode === 'closed'
+              ? 'Enclosed area'
+              : shapeClosed
+                ? 'Click to close this area'
+                : measureDone
+                  ? 'Open path · finished'
+                  : measurePoints.length ? 'Open path' : 'Distance or area'}
           </div>
           <div className="atlas-measure-panel-readout" aria-live="polite">
-            {measureMode === 'distance'
-              ? (measurePoints.length === 0 ? '0 m' : fmtDistance(measureDistance))
-              : (measurePoints.length < 3 ? '0 m²' : fmtArea(measureArea))}
+            {shapeClosed
+              ? (measurePoints.length >= 3 ? formatAreaIn(areaUnit, measureAreaM2) : '0 m²')
+              : (measurePoints.length === 0 ? 'Click the map to start' : fmtDistance(measureDistance))}
           </div>
-          <div className="atlas-measure-panel-hint">
-            {measureDone
-              ? 'Finished. Undo to keep going, or Clear to start again.'
-              : measureMode === 'distance'
-                ? (measurePoints.length === 0 ? 'Click the map to set the first point.' : 'Click to add points. Double-click to finish.')
-                : (measurePoints.length < 3 ? `Click ${3 - measurePoints.length} more point${3 - measurePoints.length === 1 ? '' : 's'} to close the shape.` : 'Tap the first point again to close, or double-click to finish.')}
+          {shapeClosed && measurePoints.length >= 3 && (
+            <div className="atlas-measure-panel-sub">Boundary {fmtDistance(measurePerimeter)}</div>
+          )}
+          {!shapeClosed && measurePoints.length > 0 && (
+            <div className="atlas-measure-panel-sub">{measurePoints.length} point{measurePoints.length === 1 ? '' : 's'} placed</div>
+          )}
+          <div className={`atlas-measure-panel-hint${measureDone || shapeClosed ? ' is-idle' : ''}`}>
+            {measureMode === 'closed'
+              ? 'Closed. Undo reopens the shape, Clear starts again.'
+              : shapeClosed
+                ? 'Click the first point to close the loop into an area.'
+                : measureDone
+                  ? 'Finished. Click the map to keep going, or Clear.'
+                  : measurePoints.length === 0
+                    ? 'Click the map to place the first point.'
+                    : measurePoints.length < 3
+                      ? 'Keep clicking. Double-click to finish a line.'
+                      : 'Click the first point to close an area, or double-click to finish the line.'}
           </div>
+          {shapeClosed && measurePoints.length >= 3 && (
+            <>
+              <div className="atlas-measure-units" role="group" aria-label="Area unit">
+                {AREA_UNITS.map(u => (
+                  <button key={u.key} type="button" aria-pressed={areaUnit === u.key} className={areaUnit === u.key ? 'is-on' : ''} onClick={() => setAreaUnit(u.key)} title={u.name}>{u.chip}</button>
+                ))}
+              </div>
+              <div className="atlas-measure-conv" aria-label="Area in other units">
+                <div><span>Metric</span><b>{metricAreaLine(measureAreaM2)}</b></div>
+                <div><span>Imperial</span><b>{imperialAreaLine(measureAreaM2)}</b></div>
+                <div><span>Hills</span><b>{formatAreaIn('ropani', measureAreaM2)}</b></div>
+                <div><span>Terai</span><b>{formatAreaIn('bigha', measureAreaM2)}</b></div>
+              </div>
+            </>
+          )}
+          {elevation && (
+            <div className="atlas-measure-elev">
+              <div className="atlas-measure-elev-head">
+                <span><Mountain size={12} /> Elevation</span>
+                {elevationLoading && <em>updating…</em>}
+              </div>
+              <ElevationSpark profile={elevation} />
+              <div className="atlas-measure-elev-stats">
+                {shapeClosed ? (
+                  <>
+                    <span>Min <b>{fmtElevation(elevation.minM)}</b></span>
+                    <span>Max <b>{fmtElevation(elevation.maxM)}</b></span>
+                    <span>Avg <b>{fmtElevation(elevation.avgM)}</b></span>
+                  </>
+                ) : (
+                  <>
+                    <span>Start <b>{fmtElevation(elevation.startM)}</b></span>
+                    <span>End <b>{fmtElevation(elevation.endM)}</b></span>
+                    <span>Ascent <b>+{fmtElevation(elevation.gainM)}</b></span>
+                    <span>Descent <b>-{fmtElevation(elevation.lossM)}</b></span>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+          {elevationLoading && !elevation && <div className="atlas-measure-elev-note"><Mountain size={12} /> Reading elevation…</div>}
           <div className="atlas-measure-panel-actions">
             <button type="button" onClick={undoMeasurePoint} disabled={measurePoints.length === 0} className="atlas-measure-action" title="Undo last point (Ctrl+Z)"><Undo2 size={13} /> Undo</button>
             <button type="button" onClick={clearMeasure} disabled={measurePoints.length === 0} className="atlas-measure-action" title="Clear all points"><Eraser size={13} /> Clear</button>
-            <button type="button" onClick={finishMeasure} disabled={measureMode === 'distance' ? measurePoints.length < 2 : measurePoints.length < 3} className="atlas-measure-action is-done" title="Finish (double-click also works)"><Check size={13} /> Done</button>
+            <button type="button" onClick={finishMeasure} disabled={measurePoints.length < 2 || measureDone || shapeClosed} className="atlas-measure-action is-done" title="Finish the open line (double-click also works)"><Check size={13} /> Finish</button>
           </div>
+          {measureMode === 'open' && !measureDone && !shapeClosed && measurePoints.length >= 3 && (
+            <button type="button" onClick={closeMeasure} className="atlas-measure-close-shape" title="Join the last point back to the first and measure the enclosed area">
+              Close loop as area
+            </button>
+          )}
         </div>
       )}
 

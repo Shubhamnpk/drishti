@@ -156,7 +156,7 @@ export function Header() {
     if (query.trim()) router.push(`/search?q=${encodeURIComponent(query.trim())}`)
   }
 
-  if (pathname === '/map' || pathname === '/projects/map') return null
+  if (pathname === '/map' || pathname === '/map/flat-preview' || pathname === '/projects/map') return null
 
   return (
     <>

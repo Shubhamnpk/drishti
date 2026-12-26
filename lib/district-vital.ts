@@ -24,3 +24,20 @@ export function districtVital(name: string | null | undefined): DistrictVital | 
   if (!name) return null
   return BY_KEY.get(canonDistrictKey(name)) ?? null
 }
+
+// BIPAD publishes life expectancy as one province-level value repeated across
+// each province's districts, so province maps read this directly.
+const PROVINCE_LIFE_EXPECTANCY: Record<string, number> = {
+  Koshi: 70.4,
+  Madhesh: 71.8,
+  Bagmati: 72.4,
+  Gandaki: 72.1,
+  Lumbini: 69.5,
+  Karnali: 72.5,
+  Sudurpashchim: 71.3,
+}
+
+export function provinceLifeExpectancy(province: string | null | undefined): number | null {
+  if (!province) return null
+  return PROVINCE_LIFE_EXPECTANCY[province] ?? null
+}
