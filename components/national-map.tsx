@@ -22,6 +22,7 @@ import { formatNpr, formatNprText, formatNum } from '@/lib/currency'
 import { matchDistricts } from '@/lib/geo'
 import { fetchBipadDistricts, fetchDistrictPolygons, fetchLocalDistricts, districtsFromPolygons, provinceBbox, normName, fetchLocalMunicipalities, canonDistrictKey, fetchProvinceShapes, shiftCollection, type BipadDistrict, type LocalDistrict, type LocalMunicipality } from '@/lib/district-geo'
 import { fetchProtectedAreas, type ProtectedArea } from '@/lib/protected-areas'
+import { changedPanels, pushPanels, topPanel, PANEL_ORDER, type PanelSignatures } from '@/lib/panel-stack'
 import { fetchHydroProjects, hydroKind, HYDRO_KIND_COLOR, HYDRO_KIND_LABEL, type HydroProject, type HydroKind } from '@/lib/hydro'
 import { fetchNepalQuakes, fetchCurrentWeather, fetchCurrentPm25, fetchHourlyTemps, fetchPm25Grid, NEPAL_PM25_GRID, type NepalQuake, type CurrentWeather } from '@/lib/meteo'
 import { timeAgoLong } from '@/lib/time'
@@ -1153,6 +1154,7 @@ export function NationalMap() {
   const [munis, setMunis] = useState<LocalMunicipality[]>([])
   const [viewportMunis, setViewportMunis] = useState<LocalMunicipality[]>([])
   const [displayParks, setDisplayParks] = useState<ProtectedArea[]>([])
+  const [parksReady, setParksReady] = useState(false)
   const [munisLoading, setMunisLoading] = useState(false)
   const [mapMode, setMapMode] = useState<'2d' | '3d'>(initialMapView?.mapMode === '3d' ? '3d' : '2d')
   // Weather and roads stay off on open; their data is prefetched like the rest.
@@ -1534,6 +1536,29 @@ export function NationalMap() {
   // the quiet flag through a ref instead of a stale render closure.
   const districtQuietRef = useRef(false)
   useEffect(() => { districtQuietRef.current = districtQuiet }, [districtQuiet])
+  // Side-panel stack (lib/panel-stack.ts): one floating panel at a time, the
+  // most recently opened. Closing it reveals the panel underneath, so
+  // district -> park -> hydro unwinds hydro, park, district. Each panel's
+  // signature is its selected identity, base panels first, so simultaneous
+  // opens (district + palika, highway + blockage) stack in the right order.
+  const [panelStack, setPanelStack] = useState<string[]>([])
+  const panelSeenRef = useRef<Partial<Record<keyof PanelSignatures, string | null>>>({})
+  const panelSignatures: PanelSignatures = {
+    district: district ?? null,
+    muni: muniSel ? `${muniSel.district}:${muniSel.name}` : null,
+    park: parkSel?.name ?? null,
+    incident: incidentSel ? String(incidentSel.id) : null,
+    hydro: hydroSel?.name ?? null,
+    river: riverSel ? String(riverSel.id) : null,
+    rain: rainSel ? String(rainSel.id) : null,
+    quake: quakeSel?.id ?? null,
+    station: stationSel ? String(stationSel.id) : null,
+    roadsOverview: roadsOverview && layers.roads ? 'open' : null,
+    highway: highwaySel && layers.roads ? (highwaySel.ref || highwaySel.name || 'highway') : null,
+    road: roadSel ? String(roadSel.id) : null,
+    sitePhoto: sitePhoto ? `${sitePhoto.title}:${sitePhoto.index}` : null,
+  }
+  const panelTop = topPanel(panelStack, panelSignatures)
   const [isBasemapMenuOpen, setIsBasemapMenuOpen] = useState(false)
   const [isLayersOpen, setIsLayersOpen] = useState(false)
   const [isInspectorOpen, setIsInspectorOpen] = useState(false)
@@ -1634,24 +1659,25 @@ export function NationalMap() {
         else if (isLegendOpen) setIsLegendOpen(false)
         else if (isLayersOpen) setIsLayersOpen(false)
         else if (yearMenuOpen) setYearMenuOpen(false)
-        else if (stationSel) setStationSel(null)
-        else if (hydroSel) setHydroSel(null)
-        else if (riverSel) setRiverSel(null)
-        else if (rainSel) setRainSel(null)
-        else if (incidentSel) setIncidentSel(null)
-        else if (roadSel) setRoadSel(null)
-        else if (highwaySel) setHighwaySel(null)
-        else if (roadsOverview) setRoadsOverview(false)
-        else if (quakeSel) setQuakeSel(null)
-        else if (parkSel) setParkSel(null)
-        else if (muniSel) setMuniSel(null)
-        else if (district) { skipNextRegionFit.current = true; setDistrict(null); setDistrictQuiet(false) }
+        // Escape closes the top panel of the stack; the one below reopens.
+        else if (panelTop === 'station') setStationSel(null)
+        else if (panelTop === 'hydro') setHydroSel(null)
+        else if (panelTop === 'river') setRiverSel(null)
+        else if (panelTop === 'rain') setRainSel(null)
+        else if (panelTop === 'quake') setQuakeSel(null)
+        else if (panelTop === 'incident') setIncidentSel(null)
+        else if (panelTop === 'road') setRoadSel(null)
+        else if (panelTop === 'highway') setHighwaySel(null)
+        else if (panelTop === 'roadsOverview') setRoadsOverview(false)
+        else if (panelTop === 'park') setParkSel(null)
+        else if (panelTop === 'muni') setMuniSel(null)
+        else if (panelTop === 'district') { skipNextRegionFit.current = true; setDistrict(null); setDistrictQuiet(false) }
         else if (province) selectProvince(null)
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [searchFocused, mapMode, measureMode, measurePoints.length, undoMeasurePoint, finishMeasure, stopMeasure, exportMenuOpen, saveAreaDialogOpen, savedAreaLibraryOpen, confirmDeleteAreaId, historyOpen, placePin, isRegionMenuOpen, isInspectorOpen, isLegendOpen, isLayersOpen, yearMenuOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, roadsOverview, sitePhoto, incidentSel, quakeSel, parkSel, muniSel, district, province])
+  }, [searchFocused, mapMode, measureMode, measurePoints.length, undoMeasurePoint, finishMeasure, stopMeasure, exportMenuOpen, saveAreaDialogOpen, savedAreaLibraryOpen, confirmDeleteAreaId, historyOpen, placePin, isRegionMenuOpen, isInspectorOpen, isLegendOpen, isLayersOpen, yearMenuOpen, stationSel, hydroSel, riverSel, rainSel, roadSel, highwaySel, roadsOverview, sitePhoto, incidentSel, quakeSel, parkSel, muniSel, district, province, panelTop])
 
   /** The pin only knows the slim list row; the card joins the full record, the
    *  linked loss row (casualties/damage) and the ward → palika → district names. */
@@ -1748,10 +1774,18 @@ export function NationalMap() {
   }, [layers.hydro, layers.rain, layers.rivers, layers.roads, layers.quakes, layers.quakesPast, layers.weather, layers.incidents, isInspectorOpen])
 
   useEffect(() => {
-    if (layers.parks || isLayersOpen || searchFocused || district) {
-      startFeed('parks', async () => setDisplayParks(await fetchProtectedAreas()))
+    if (layers.parks || isLayersOpen || isInspectorOpen || searchFocused || district) {
+      startFeed('parks', async () => { setDisplayParks(await fetchProtectedAreas()); setParksReady(true) })
     }
-  }, [layers.parks, isLayersOpen, searchFocused, district])
+  }, [layers.parks, isLayersOpen, isInspectorOpen, searchFocused, district])
+
+  // Push newly opened panels onto the stack so the newest one shows on top.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- panelSignatures is rebuilt every render; the listed selections are its inputs
+  useEffect(() => {
+    const changed = changedPanels(panelSeenRef.current, panelSignatures)
+    for (const key of PANEL_ORDER) panelSeenRef.current[key] = panelSignatures[key]
+    if (changed.length) setPanelStack(current => pushPanels(current, changed))
+  }, [district, muniSel, parkSel, incidentSel, hydroSel, riverSel, rainSel, quakeSel, stationSel, roadsOverview, highwaySel, roadSel, sitePhoto, layers.roads])
 
   // The regional PM2.5 model grid is optional; avoid its large multi-coordinate
   // request until the user turns that layer on. Keep a single in-flight request
@@ -3623,7 +3657,7 @@ export function NationalMap() {
         </div>
       </header>
 
-      {stationSel && (
+      {stationSel && panelTop === 'station' && (
         <div className="atlas-float atlas-station">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
             <div>
@@ -3694,7 +3728,7 @@ export function NationalMap() {
         </div>
       )}
 
-      {hydroSel && (
+      {hydroSel && panelTop === 'hydro' && (
         <div className="atlas-float atlas-station" style={{ overflow: 'hidden', padding: 0 }}>
           <div style={{ background: HYDRO_HEADER[hydroKind(hydroSel.licenseType)], color: '#fff', padding: '.9rem 1rem 1rem' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
@@ -3734,7 +3768,7 @@ export function NationalMap() {
         </div>
       )}
 
-      {riverSel && (() => {
+      {riverSel && panelTop === 'river' && (() => {
         const lvl = riverLevel(riverSel)
         const cur = riverSel.waterLevel
         const dang = riverSel.dangerLevel
@@ -3807,7 +3841,7 @@ export function NationalMap() {
         )
       })()}
 
-      {rainSel && (() => {
+      {rainSel && panelTop === 'rain' && (() => {
         const avgs = (Array.isArray(rainSel.averages) ? rainSel.averages : []) as RainInterval[]
         const at = (iv: number) => avgs.find(a => a.interval === iv)
         const seeded = avgs.filter(a => a.value != null)
@@ -3877,7 +3911,7 @@ export function NationalMap() {
         )
       })()}
 
-      {quakeSel && (
+      {quakeSel && panelTop === 'quake' && (
         <div className="atlas-float atlas-station">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
             <div>
@@ -3914,7 +3948,7 @@ export function NationalMap() {
         </div>
       )}
 
-      {muniSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && !parkSel && !roadSel && !highwaySel && !roadsOverview && (
+      {muniSel && panelTop === 'muni' && (
         <div className="atlas-float atlas-station">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
             <div style={{ minWidth: 0 }}>
@@ -4092,7 +4126,7 @@ export function NationalMap() {
       )}
 
       {/* Park / Protected Area info panel */}
-      {parkSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && (
+      {parkSel && panelTop === 'park' && (
         <div className="atlas-float atlas-station" style={{ overflow: 'hidden', padding: 0 }}>
           <div style={{ background: 'linear-gradient(135deg, #064e3b 0%, #065f46 50%, #0f766e 100%)', color: '#fff', padding: '.9rem 1rem 1rem' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
@@ -4124,7 +4158,7 @@ export function NationalMap() {
       )}
 
       {/* Incident card: slim list row + full record + linked loss + ward/palika/district */}
-      {incidentSel && layers.incidents && (() => {
+      {incidentSel && layers.incidents && panelTop === 'incident' && (() => {
         const i = incidentSel
         const hz = i.hazard != null ? hazards[i.hazard] : undefined
         const kind = hz?.title ?? hz?.titleEn ?? 'Incident'
@@ -4247,7 +4281,7 @@ export function NationalMap() {
       })()}
 
       {/* Highway card: opened by clicking an NHxx label on the road layer */}
-      {highwaySel && layers.roads && !roadSel && (() => {
+      {highwaySel && layers.roads && !roadSel && panelTop === 'highway' && (() => {
         const hw = highwaySel.ref
         const key = roadRefKey(hw)
         const rows = selectedHighwayReports
@@ -4342,7 +4376,7 @@ export function NationalMap() {
       })()}
 
       {/* Road blockage card: Department of Roads log carried by BIPAD */}
-      {roadSel && (() => {
+      {roadSel && panelTop === 'road' && (() => {
         const r = roadSel
         const st = ROAD_STATUS[r.status ?? ''] ?? ROAD_STATUS.CLOSED
         const shut = roadClosed(r)
@@ -4417,7 +4451,7 @@ export function NationalMap() {
       {/* All highways overview: every ref in the DoR log with its live block
           count. Reached from a highway or blockage card; a row opens that
           highway's card. */}
-      {roadsOverview && layers.roads && !roadSel && !highwaySel && (() => {
+      {roadsOverview && layers.roads && !roadSel && !highwaySel && panelTop === 'roadsOverview' && (() => {
         const groups = new Map<string, { ref: string; rows: BipadRoadBlock[] }>()
         for (const r of roadBlocks) {
           if (!r.roadRefno) continue
@@ -4474,7 +4508,7 @@ export function NationalMap() {
       })()}
 
       {/* Site photo modal: DoR uploads for the picked blockage, big and browsable. */}
-      {sitePhoto && (
+      {sitePhoto && panelTop === 'sitePhoto' && (
         <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={`Site photos for ${sitePhoto.title}`} onClick={() => setSitePhoto(null)}>
           <div className="gallery-lightbox-shell" onClick={event => event.stopPropagation()}>
             <header className="gallery-lightbox-header">
@@ -4511,7 +4545,7 @@ export function NationalMap() {
         </div>
       )}
 
-      {district && !districtQuiet && !muniSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && !roadSel && !highwaySel && !roadsOverview && (() => {
+      {district && !districtQuiet && !muniSel && !stationSel && !hydroSel && !quakeSel && !riverSel && !rainSel && !roadSel && !highwaySel && !roadsOverview && panelTop === 'district' && (() => {
         const d = districts.find(x => x.name === district)
         if (!d) return null
         // Land area + census basics come from the bundled snapshot: they never
@@ -5357,6 +5391,17 @@ export function NationalMap() {
                 setRoadSel(null)
                 setRoadsOverview(false)
                 setDataMetricId(null)
+                setIsInspectorOpen(false)
+              }}
+              protectedAreas={displayParks}
+              protectedLoading={!parksReady}
+              parksOn={layers.parks}
+              selectedParkName={parkSel?.name ?? null}
+              onToggleParks={() => toggle('parks')}
+              onPickProtected={option => {
+                const area = displayParks.find(p => p.name === option.name)
+                if (!area) return
+                handleSelectPark(area)
                 setIsInspectorOpen(false)
               }}
             />

@@ -11,6 +11,14 @@ export type DataHighwayOption = {
   events: number
 }
 
+export type DataProtectedOption = {
+  name: string
+  type: string
+  districts: string[]
+  /** boundary | park-and-buffer | historical | location (location = no polygon in the data yet) */
+  coverage: string
+}
+
 type Props = {
   folders: DataFolder[]
   dataMetric: DataMetric | null
@@ -30,6 +38,12 @@ type Props = {
   highwaysLoading?: boolean
   selectedHighwayRef?: string | null
   onPickHighway?: (highway: DataHighwayOption) => void
+  protectedAreas?: DataProtectedOption[]
+  protectedLoading?: boolean
+  parksOn?: boolean
+  selectedParkName?: string | null
+  onToggleParks?: () => void
+  onPickProtected?: (area: DataProtectedOption) => void
 }
 
 export function DataCatalogPanel({
@@ -51,6 +65,12 @@ export function DataCatalogPanel({
   highwaysLoading = false,
   selectedHighwayRef = null,
   onPickHighway,
+  protectedAreas = [],
+  protectedLoading = false,
+  parksOn = false,
+  selectedParkName = null,
+  onToggleParks,
+  onPickProtected,
 }: Props) {
   const [sourcesOpen, setSourcesOpen] = useState<Record<string, boolean>>({})
   const activeFolder = dataMetric ? allFolders.find(folder => folder.metrics.includes(dataMetric)) ?? null : null
@@ -72,6 +92,9 @@ export function DataCatalogPanel({
   const query = dataQuery.trim().toLowerCase()
   const visibleHighways = highways.filter(highway =>
     !query || `${highway.ref} ${highway.name ?? ''}`.toLowerCase().replace(/[–—-]/g, ' ').includes(query.replace(/[–—-]/g, ' ')),
+  )
+  const visibleProtected = protectedAreas.filter(area =>
+    !query || `${area.name} ${area.type} ${area.districts.join(' ')}`.toLowerCase().includes(query),
   )
   const totalDatasets = allFolders.reduce((n, folder) => n + folder.metrics.length, 0)
 
@@ -126,8 +149,8 @@ export function DataCatalogPanel({
         <Search size={14} className="atlas-data-search-icon" aria-hidden />
         <input value={dataQuery}
           onChange={e => onQueryChange(e.target.value)}
-          placeholder="Search datasets or highways: literacy, NH03, paddy"
-          aria-label="Search datasets or highways"
+          placeholder="Search datasets, highways or parks: literacy, NH03, Chitwan"
+          aria-label="Search datasets, highways or protected areas"
           autoComplete="off"
           spellCheck={false}
           onKeyDown={e => {
@@ -159,9 +182,9 @@ export function DataCatalogPanel({
             ? [...lists].sort((a, b) => (a.folder.id === activeFolder.id ? -1 : b.folder.id === activeFolder.id ? 1 : 0))
             : lists
 
-          if (!folders.length && !visibleHighways.length && !highwaysLoading) return (
+          if (!folders.length && !visibleHighways.length && !highwaysLoading && !visibleProtected.length && !protectedLoading) return (
             <div className="atlas-data-empty">
-              <p>No dataset or highway matches “{dataQuery.trim()}”. Try a broader word such as literacy, income, paddy or NH03.</p>
+              <p>No dataset, highway or protected area matches “{dataQuery.trim()}”. Try a broader word such as literacy, income, paddy, NH03 or Chitwan.</p>
               <button type="button" className="atlas-data-chip" onClick={() => onQueryChange('')}>Clear search</button>
             </div>
           )
@@ -215,17 +238,87 @@ export function DataCatalogPanel({
               )}
             </div>
           )
+          const protectedBlock = (protectedAreas.length > 0 || protectedLoading) && (
+            <div className="atlas-data-group">
+              <button type="button"
+                onClick={query ? undefined : () => onToggleFolder('protected')}
+                className={`atlas-data-folder${query ? ' is-static' : ''}${selectedParkName ? ' is-active' : ''}`}
+                aria-expanded={query ? true : (folderOpen.protected ?? false)}
+                aria-controls="atlas-data-folder-protected"
+                tabIndex={query ? -1 : undefined}>
+                <ChevronDown size={14} className={`atlas-data-chevron${query || folderOpen.protected ? ' is-open' : ''}`} aria-hidden />
+                <span className="atlas-data-folder-title">Protected areas</span>
+                <span className="atlas-data-count">{protectedLoading && protectedAreas.length === 0 ? '…' : visibleProtected.length}</span>
+              </button>
+              {(query || folderOpen.protected) && (
+                <div className="atlas-data-folder-body" id="atlas-data-folder-protected">
+                  <p className="atlas-data-folder-sub">National parks, conservation areas, a wildlife reserve and a hunting reserve. Turn the layer on to draw them, or select an area to see its details.</p>
+                  <div className="atlas-data-metrics" style={{ marginBottom: '.4rem' }}>
+                    <button type="button" onClick={() => onToggleParks?.()}
+                      className={`atlas-data-metric${parksOn ? ' is-active' : ''}`}
+                      aria-pressed={parksOn}
+                      title={parksOn ? 'Hide protected areas on the map' : 'Show protected areas on the map'}>
+                      <span className={`atlas-data-key is-${parksOn ? 'good' : 'neutral'}`} aria-hidden>
+                        {parksOn && <Check size={10} strokeWidth={3.5} />}
+                      </span>
+                      <span className="atlas-data-metric-copy">
+                        <span className="atlas-data-metric-label">Show layer on map</span>
+                        <span className="atlas-data-metric-hint">{protectedAreas.length} protected areas in Nepal</span>
+                      </span>
+                      <span className="atlas-data-metric-side">
+                        <span className="atlas-data-badge">Layer</span>
+                        <span className="atlas-data-metric-unit">{parksOn ? 'On' : 'Off'}</span>
+                      </span>
+                    </button>
+                  </div>
+                  {protectedLoading && protectedAreas.length === 0 ? (
+                    <p className="atlas-data-folder-sub">Loading protected areas…</p>
+                  ) : visibleProtected.length ? (
+                    <div className="atlas-data-metrics">
+                      {visibleProtected.map(area => {
+                        const active = selectedParkName === area.name
+                        return (
+                          <button key={area.name} type="button" onClick={() => onPickProtected?.(area)}
+                            className={`atlas-data-metric${active ? ' is-active' : ''}`}
+                            aria-pressed={active}
+                            title={active ? `${area.name} is open on the map` : `See ${area.name} on the map`}>
+                            <span className="atlas-data-key is-good" aria-hidden>
+                              {active && <Check size={10} strokeWidth={3.5} />}
+                            </span>
+                            <span className="atlas-data-metric-copy">
+                              <span className="atlas-data-metric-label">{area.name}</span>
+                              <span className="atlas-data-metric-hint">{area.type} · {area.districts.join(', ')}</span>
+                            </span>
+                            <span className="atlas-data-metric-side">
+                              {area.coverage === 'location' && <span className="atlas-data-badge">Location</span>}
+                              {area.coverage === 'historical' && <span className="atlas-data-badge">Historical</span>}
+                              {area.coverage === 'park-and-buffer' && <span className="atlas-data-badge">+ Buffer</span>}
+                              <span className="atlas-data-metric-unit">{area.type === 'National Park' ? 'Park' : area.type === 'Conservation Area' ? 'Conservation' : area.type.split(' ')[0]}</span>
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <p className="atlas-data-folder-sub">No protected area matches “{dataQuery.trim()}”.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )
           const highwaysFirst = Boolean(selectedHighwayRef && !activeFolder)
+          const protectedFirst = Boolean(selectedParkName && !activeFolder && !selectedHighwayRef)
           return (<>
             {query && (
               <div className="atlas-data-result-row">
                 <p className="atlas-data-result-count" aria-live="polite">
-                  {total + visibleHighways.length} result{total + visibleHighways.length === 1 ? '' : 's'} found
+                  {total + visibleHighways.length + visibleProtected.length} result{total + visibleHighways.length + visibleProtected.length === 1 ? '' : 's'} found
                 </p>
                 <button type="button" className="atlas-data-clear" onClick={() => onQueryChange('')} aria-label="Clear search">Clear</button>
               </div>
             )}
             {highwaysFirst && highwaysBlock}
+            {protectedFirst && protectedBlock}
             {folders.map(({ folder, metrics }) => {
               const hasActiveMetric = Boolean(dataMetric && folder.metrics.includes(dataMetric))
               const open = query ? true : (folderOpen[folder.id] ?? false)
@@ -314,12 +407,13 @@ export function DataCatalogPanel({
               )
             })}
             {!highwaysFirst && highwaysBlock}
+            {!protectedFirst && protectedBlock}
           </>)
         })()}
       </div>
 
       <p className="atlas-data-foot">
-        {allFolders.length} folders · {totalDatasets} datasets{highways.length ? ` · ${highways.length} highways` : ''}. District datasets shade all 77 districts, province datasets the 7 provinces. Click a shaded area or highway to focus the map.
+        {allFolders.length} folders · {totalDatasets} datasets{highways.length ? ` · ${highways.length} highways` : ''}{protectedAreas.length ? ` · ${protectedAreas.length} protected areas` : ''}. District datasets shade all 77 districts, province datasets the 7 provinces. Click a shaded area, highway or protected area to focus the map.
       </p>
     </div>
   )
