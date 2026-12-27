@@ -365,7 +365,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         if (!map.getSource('atlas-points')) map.addSource('atlas-points', { type: 'geojson', data: { type: 'FeatureCollection', features: splitPoints() as never[] }, promoteId: 'id', cluster: !flat, clusterRadius: 42, clusterMaxZoom: 11 })
         if (!map.getSource('atlas-rain-heat')) map.addSource('atlas-rain-heat', { type: 'geojson', data: { type: 'FeatureCollection', features: splitPoints('rain') as never[] } })
         if (!map.getSource('atlas-pm25-heat')) map.addSource('atlas-pm25-heat', { type: 'geojson', data: { type: 'FeatureCollection', features: splitPoints('pm25') as never[] } })
-        if (!map.getLayer('atlas-region-fill')) map.addLayer({ id: 'atlas-region-fill', type: 'fill', source: 'atlas-boundaries', ...(flat ? {} : { filter: ['==', ['get', 'kind'], 'province'] }), paint: { 'fill-color': ['coalesce', ['get', 'fillColor'], ['get', 'color'], '#1c9b78'], 'fill-opacity': ['coalesce', ['get', 'fillOpacity'], flat ? 0.005 : 0.09] } })
+        if (!map.getLayer('atlas-region-fill')) map.addLayer({ id: 'atlas-region-fill', type: 'fill', source: 'atlas-boundaries', ...(flat ? {} : { filter: ['any', ['==', ['get', 'kind'], 'province'], ['==', ['get', 'kind'], 'park']] }), paint: { 'fill-color': ['coalesce', ['get', 'fillColor'], ['get', 'color'], '#1c9b78'], 'fill-opacity': ['coalesce', ['get', 'fillOpacity'], flat ? 0.005 : 0.09] } })
         if (!map.getLayer('atlas-region-line')) map.addLayer({ id: 'atlas-region-line', type: 'line', source: 'atlas-boundaries', paint: { 'line-color': ['coalesce', ['get', 'color'], '#0f766e'], 'line-width': ['coalesce', ['get', 'weight'], ['case', ['==', ['get', 'selected'], true], 3, ['==', ['get', 'kind'], 'district'], 0.9, 1.1]], 'line-opacity': ['case', ['==', ['get', 'kind'], 'district'], 0.72, 0.9] } })
         // `sparse` (experimental, MapLibre 6.17+) slices the nearest existing
         // ancestor when a tile 404s, so a missing tile never leaves a hole at
@@ -613,6 +613,17 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         }
         const target = event.originalEvent.target
         if (target instanceof HTMLElement && target.closest('.maplibregl-marker')) return
+        // Protected areas are selectable areas, not orbit anchors: a click
+        // inside one opens its card instead of tilting around that point.
+        if (!measuringRef.current && map.getLayer('atlas-region-fill')) {
+          const parkHit = map.queryRenderedFeatures(event.point, { layers: ['atlas-region-fill'] })
+            .find(feature => feature.properties?.kind === 'park')
+          const parkId = parkHit ? String(parkHit.properties?.itemId ?? '') : ''
+          if (parkId) {
+            onSelectRef.current('park', parkId)
+            return
+          }
+        }
         // Any map surface can be pinned, including a place marker or cluster.
         const nextAnchor = { lng: event.lngLat.lng, lat: event.lngLat.lat }
         anchorRef.current = nextAnchor

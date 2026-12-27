@@ -1748,10 +1748,10 @@ export function NationalMap() {
   }, [layers.hydro, layers.rain, layers.rivers, layers.roads, layers.quakes, layers.quakesPast, layers.weather, layers.incidents, isInspectorOpen])
 
   useEffect(() => {
-    if (layers.parks || searchFocused || district) {
+    if (layers.parks || isLayersOpen || searchFocused || district) {
       startFeed('parks', async () => setDisplayParks(await fetchProtectedAreas()))
     }
-  }, [layers.parks, searchFocused, district])
+  }, [layers.parks, isLayersOpen, searchFocused, district])
 
   // The regional PM2.5 model grid is optional; avoid its large multi-coordinate
   // request until the user turns that layer on. Keep a single in-flight request
@@ -4116,7 +4116,7 @@ export function NationalMap() {
                 : 'The overlay shows the conservation area or reserve boundary.'}
             </p>
             {parkSel.coverage !== 'location' && (
-              <a href="https://github.com/stepps00/Protected-Areas-Data-Nepal" target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline">Boundary data ? CC BY 4.0</a>
+              <a href="https://github.com/stepps00/Protected-Areas-Data-Nepal" target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline">Boundary data · CC BY 4.0</a>
             )}
             <a href="https://dnpwc.gov.np" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', marginTop: '.3rem', fontSize: '.68rem', fontWeight: 700, color: '#0f766e' }}>DNPWC Nepal →</a>
           </div>
@@ -5051,6 +5051,7 @@ export function NationalMap() {
                     <button type="button" className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-border-light px-2 text-left text-xs hover:bg-sunken" onClick={() => openSavedMeasureArea(area)}>
                       <MapPin size={13} className="shrink-0 text-accent" aria-hidden />
                       <span className="min-w-0 flex-1 truncate font-semibold" title={area.name}>{area.name}</span>
+                      <span className="shrink-0 text-text-secondary">{formatAreaIn(area.unit as AreaUnitKey, area.areaM2)}</span>
                       <ChevronRight size={13} className="shrink-0 text-text-secondary" aria-hidden />
                     </button>
                   </li>
