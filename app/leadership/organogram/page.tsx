@@ -2,6 +2,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Building2 } from 'lucide-react'
 import { Organogram } from '@/components/organogram'
+import { OrganogramNavigation } from '@/components/organogram-navigation'
+import { InstitutionOrganogram } from '@/components/institution-organogram'
+import { StateOrganogramCharts } from '@/components/institution-organogram-dialog'
 import { ORG_AS_OF } from '@/lib/organogram'
 import { pageMetadata } from '@/lib/seo'
 
@@ -33,7 +36,13 @@ export default function OrganogramPage() {
           </Link>
         </div>
       </header>
-      <Organogram />
+      <StateOrganogramCharts charts={{
+        'nepal-police': <InstitutionOrganogram institution="nepal-police" embedded />,
+        'nepal-army': <InstitutionOrganogram institution="nepal-army" embedded />,
+      }}>
+        <OrganogramNavigation current="state" />
+        <Organogram />
+      </StateOrganogramCharts>
     </main>
   )
 }

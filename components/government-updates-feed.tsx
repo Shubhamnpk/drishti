@@ -1,27 +1,18 @@
 'use client'
 
 import { FormEvent, useMemo, useState } from 'react'
-import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import Link from 'next/link'
-import { ArrowDown, ArrowUpRight, Check, Expand, FileText, RefreshCw, Search, Share2, SlidersHorizontal, X } from 'lucide-react'
-import { useDocViewer } from '@/components/document-viewer-provider'
-import { NepalFlag, UkFlag } from '@/components/language-flags'
-import { OriginalArticle } from '@/components/original-article'
-import { TranslatedArticle } from '@/components/translated-article'
+import { ArrowDown, ArrowUpRight, FileText, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
 import {
   formatNepalGovDate,
   isNepaliText,
-  nepalGovUpdatePageUrl,
   nepalGovThumbnailUrl,
-  nepalGovAttachmentUrl,
-  nepalGovAttachmentImageUrl,
+  type NepalGovSearchResult,
   type NepalGovUpdate,
   type NepalGovUpdatesResponse,
 } from '@/lib/nepal-gov-updates'
-import { translateWithMyMemory, type TranslationLanguage } from '@/lib/translation'
 
 type Props = { initial: NepalGovUpdatesResponse; initiallyUnavailable: boolean }
-type SearchResult = { id: string; title: string; description: string }
 type SortMode = 'newest' | 'oldest' | 'liked' | 'title'
 type DateWindow = 'all' | '7' | '30'
 
@@ -69,19 +60,10 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
   const [sort, setSort] = useState<SortMode>('newest')
   const [dateWindow, setDateWindow] = useState<DateWindow>('all')
   const [query, setQuery] = useState('')
-  const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null)
-  const [readerLoadingId, setReaderLoadingId] = useState<string | null>(null)
+  const [searchResults, setSearchResults] = useState<NepalGovSearchResult[] | null>(null)
   const [searchSort, setSearchSort] = useState<'relevance' | 'title'>('relevance')
-  const [selected, setSelected] = useState<NepalGovUpdate | null>(null)
   const [category, setCategory] = useState('')
-  const [copied, setCopied] = useState(false)
-  const [translation, setTranslation] = useState<{ id: string; target: TranslationLanguage; text: string } | null>(null)
-  const [readerView, setReaderView] = useState<'original' | 'translated'>('original')
-  const [translationBusy, setTranslationBusy] = useState(false)
-  const [translationError, setTranslationError] = useState('')
-  const [imagePreview, setImagePreview] = useState<{ src: string; alt: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const { openDocument } = useDocViewer()
   const [error, setError] = useState(initiallyUnavailable ? 'The official feed is temporarily unavailable. Please try again.' : '')
   const departments = useMemo(() => [...new Set([...knownDepartments, ...items.map(departmentOf).filter(value => value !== 'Government of Nepal')])].sort((a, b) => a.localeCompare(b)), [items, knownDepartments])
   const categories = useMemo(() => [...new Set(items.flatMap(topicsOf).filter((value): value is string => typeof value === 'string' && Boolean(value.trim())))].sort((a, b) => a.localeCompare(b)), [items])
@@ -98,51 +80,6 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
   const visibleSearchResults = useMemo(() => searchSort === 'title' && searchResults
     ? [...searchResults].sort((a, b) => a.title.localeCompare(b.title))
     : searchResults, [searchResults, searchSort])
-
-  useEscapeScrollLock(Boolean(selected || imagePreview), () => {
-    if (imagePreview) setImagePreview(null)
-    else setSelected(null)
-  })
-
-  async function shareUpdate(item: NepalGovUpdate) {
-    const url = `${window.location.origin}/news/${encodeURIComponent(item.id)}`
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: item.title, url })
-        return
-      }
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
-    } catch {
-      try {
-        await navigator.clipboard.writeText(url)
-        setCopied(true)
-        window.setTimeout(() => setCopied(false), 1800)
-      } catch { /* Sharing can be unavailable in insecure contexts. */ }
-    }
-  }
-
-  async function translateUpdate(item: NepalGovUpdate) {
-    if (translation?.id === item.id) {
-      setReaderView('translated')
-      return
-    }
-    const source: TranslationLanguage = isNepaliText(`${item.title} ${item.content}`) ? 'ne' : 'en'
-    const target: TranslationLanguage = source === 'ne' ? 'en' : 'ne'
-    setReaderView('translated')
-    setTranslationBusy(true)
-    setTranslationError('')
-    try {
-      const text = await translateWithMyMemory(`${item.title}\n\n${item.content}`, source, target)
-      setTranslation({ id: item.id, target, text })
-      setReaderView('translated')
-    } catch (cause) {
-      setTranslationError(cause instanceof Error ? cause.message : 'Translation failed. Please try again.')
-    } finally {
-      setTranslationBusy(false)
-    }
-  }
 
   async function loadFeed(nextDepartment = department, append = false, refresh = false) {
     setBusy(true); setError('')
@@ -172,31 +109,9 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
       const response = await fetch(`/api/government-updates?q=${encodeURIComponent(query.trim())}`)
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error || 'Search is temporarily unavailable.')
-      setSearchResults(payload.updates as SearchResult[])
+      setSearchResults(payload.updates as NepalGovSearchResult[])
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Search is temporarily unavailable.') }
     finally { setBusy(false) }
-  }
-
-  function openCard(item: NepalGovUpdate, target: EventTarget | null) {
-    if (target instanceof Element && target.closest('a, button, input, select')) return
-    setTranslationError('')
-    setReaderView('original')
-    setSelected(item)
-  }
-
-  async function openSearchResult(result: SearchResult) {
-    setReaderLoadingId(result.id)
-    setError('')
-    try {
-      const response = await fetch(`/api/government-updates/${encodeURIComponent(result.id)}`)
-      const payload = await response.json()
-      if (!response.ok) throw new Error(payload.error || 'Could not open this update.')
-      setTranslationError('')
-      setReaderView('original')
-      setSelected(payload as NepalGovUpdate)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not open this update.')
-    } finally { setReaderLoadingId(null) }
   }
 
   return (
@@ -231,71 +146,44 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
       {error && <div className="gov-feed-message" role="status">{error}<button onClick={() => void loadFeed()}>Retry</button></div>}
       {busy && <p className="gov-loading" role="status">Loading government updates…</p>}
       {!busy && visibleSearchResults && visibleSearchResults.length === 0 && <div className="gov-empty">No matching updates were found. Try a different phrase.</div>}
-      {!busy && visibleSearchResults && visibleSearchResults.length > 0 && <div className="gov-update-list">{visibleSearchResults.map(result => <article className="gov-search-result" key={result.id} tabIndex={0} onClick={() => void openSearchResult(result)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void openSearchResult(result) } }}>
-        <div><span className="gov-tag">Search match</span><h3 lang={isNepaliText(result.title) ? 'ne' : 'en'}>{result.title}</h3><p lang={isNepaliText(result.description) ? 'ne' : 'en'}>{result.description}</p></div>{readerLoadingId === result.id ? <span className="gov-loading-small">Opening…</span> : <ArrowUpRight size={18} />}
-      </article>)}</div>}
+      {!busy && visibleSearchResults && visibleSearchResults.length > 0 && (
+        <div className="gov-update-list">
+          {visibleSearchResults.map(result => (
+            <Link className="gov-search-result text-text no-underline" key={result.id} href={`/news/${encodeURIComponent(result.id)}`} aria-labelledby={`search-title-${result.id}`}>
+              <div>
+                <span className="gov-tag">Search match</span>
+                <h3 id={`search-title-${result.id}`} lang={isNepaliText(result.title) ? 'ne' : 'en'}>{result.title}</h3>
+                <p lang={isNepaliText(result.description) ? 'ne' : 'en'}>{result.description}</p>
+              </div>
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </Link>
+          ))}
+        </div>
+      )}
       {!busy && !searchResults && visibleItems.length === 0 && <div className="gov-empty">No updates are available for this department right now.</div>}
       {!searchResults && <div className="gov-update-list">{visibleItems.map(item => {
         const titleLang = isNepaliText(item.title) ? 'ne' : 'en'
         const summary = item.content.replace(/\s+/g, ' ').trim().slice(0, 300)
-        return <article className={`gov-update-card${selected?.id === item.id ? ' selected' : ''}`} key={item.id} tabIndex={0} onClick={event => openCard(item, event.target)} onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(item) } }} aria-label={`Read update: ${item.title}`}>
-          {item.thumbnailFilename && <button type="button" className="gov-update-image" onClick={event => { event.stopPropagation(); setImagePreview({ src: nepalGovThumbnailUrl(item.id), alt: item.title }) }} aria-label={`View image for ${item.title}`}><img src={nepalGovThumbnailUrl(item.id)} alt="" loading="lazy" /></button>}
-          <div className="gov-update-main"><div className="gov-update-meta"><span className="gov-tag">{departmentOf(item)}</span><time dateTime={item.updatedAt || item.createdAt}>{formatNepalGovDate(item.updatedAt || item.createdAt)}</time></div>
-            <h3 lang={titleLang}><span className="gov-title-button">{item.title}</span></h3>
-            {summary && <p className="gov-update-summary" lang={isNepaliText(summary) ? 'ne' : 'en'}>{summary}{item.content.length > summary.length ? '…' : ''}</p>}
-            <div className="gov-update-footer"><span>{item.attachments.length > 0 && <><FileText size={14} /> {item.attachments.length} {item.attachments.length === 1 ? 'attachment' : 'attachments'}</>}</span><div><span className="gov-card-open-hint">Click anywhere to read <ArrowUpRight size={13} /></span></div></div>
-          </div>
-        </article>
+        return (
+          <Link className="gov-update-card text-text no-underline" key={item.id} href={`/news/${encodeURIComponent(item.id)}`} aria-labelledby={`update-title-${item.id}`}>
+            {item.thumbnailFilename && <span className="gov-update-image"><img src={nepalGovThumbnailUrl(item.id)} alt="" loading="lazy" /></span>}
+            <div className="gov-update-main">
+              <div className="gov-update-meta">
+                <span className="gov-tag">{departmentOf(item)}</span>
+                <time dateTime={item.updatedAt || item.createdAt}>{formatNepalGovDate(item.updatedAt || item.createdAt)}</time>
+              </div>
+              <h3 id={`update-title-${item.id}`} className="font-bold" lang={titleLang}>{item.title}</h3>
+              {summary && <p className="gov-update-summary" lang={isNepaliText(summary) ? 'ne' : 'en'}>{summary}{item.content.length > summary.length ? '…' : ''}</p>}
+              <div className="gov-update-footer">
+                <span>{item.attachments.length > 0 && <><FileText size={14} aria-hidden="true" /> {item.attachments.length} {item.attachments.length === 1 ? 'attachment' : 'attachments'}</>}</span>
+                <div><span className="gov-card-open-hint">Read update <ArrowUpRight size={13} aria-hidden="true" /></span></div>
+              </div>
+            </div>
+          </Link>
+        )
       })}</div>}
       {!searchResults && cursor && <button className="gov-load-more" disabled={busy} onClick={() => void loadFeed(department, true)}>{busy ? 'Loading…' : <>Load more <ArrowDown size={15} /></>}</button>}
       {searchResults && <button className="gov-back-feed" onClick={() => { setSearchResults(null); setQuery('') }}>Back to recent updates</button>}
-      {selected && <div className="gov-reader-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelected(null) }}>
-        <aside className="gov-reader-panel" role="dialog" aria-modal="true" aria-label="Read government update">
-          <div className="gov-reader-head">
-            <div><span className="eyebrow">GOVERNMENT UPDATE</span></div>
-            <button className="gov-reader-close" onClick={() => setSelected(null)} aria-label="Close reader"><X size={19} /></button>
-          </div>
-          <div className="gov-reader-body">
-            <header className="gov-reader-lead">
-              <div className="gov-reader-lead-meta">
-                <span className="gov-reader-department">{departmentOf(selected)}</span>
-                <time dateTime={selected.updatedAt || selected.createdAt}>{formatNepalGovDate(selected.updatedAt || selected.createdAt)}</time>
-              </div>
-              <h2 lang={isNepaliText(selected.title) ? 'ne' : 'en'}>{selected.title}</h2>
-              {selected.author?.name && <p className="gov-reader-author">{selected.author.name}</p>}
-              {topicsOf(selected).length > 0 && <div className="gov-reader-tags">{topicsOf(selected).map(tag => <span className="gov-tag" key={tag}>{tag}</span>)}</div>}
-              {selected.thumbnailFilename && <button className="gov-reader-image-button" onClick={() => setImagePreview({ src: nepalGovThumbnailUrl(selected.id), alt: selected.title })} aria-label="Enlarge update image"><img className="gov-reader-image" src={nepalGovThumbnailUrl(selected.id)} alt="Update image; select to enlarge" /><span className="gov-reader-image-expand"><Expand size={15} /> View image</span></button>}
-            </header>
-            <div className="gov-reader-toolbar">
-              <div className="gov-lang-switch" role="tablist" aria-label="Article language">
-                <button role="tab" aria-selected={readerView === 'original'} className={readerView === 'original' ? 'active' : ''} onClick={() => setReaderView('original')} title={isNepaliText(`${selected.title} ${selected.content}`) ? 'Original: Nepali' : 'Original: English'}>{isNepaliText(`${selected.title} ${selected.content}`) ? <NepalFlag size={17} /> : <UkFlag size={17} />} {isNepaliText(`${selected.title} ${selected.content}`) ? 'NP' : 'EN'}</button>
-                <button role="tab" aria-selected={readerView === 'translated'} className={readerView === 'translated' ? 'active' : ''} disabled={translationBusy} onClick={() => { if (translation?.id === selected.id) setReaderView('translated'); else void translateUpdate(selected) }} title={isNepaliText(`${selected.title} ${selected.content}`) ? 'Translate to English' : 'Translate to Nepali'}>{isNepaliText(`${selected.title} ${selected.content}`) ? <UkFlag size={17} /> : <NepalFlag size={17} />} {isNepaliText(`${selected.title} ${selected.content}`) ? 'EN' : 'NP'}</button>
-              </div>
-              <div className="gov-reader-toolbar-actions">
-                <button type="button" onClick={() => void shareUpdate(selected)}>{copied ? <Check size={15} /> : <Share2 size={15} />} Share</button>
-                <Link href={`/news/${encodeURIComponent(selected.id)}`}>Full page <ArrowUpRight size={14} /></Link>
-              </div>
-            </div>
-            {readerView === 'original' && <OriginalArticle text={selected.content} target={isNepaliText(selected.content) ? 'ne' : 'en'} />}
-            {readerView === 'translated' && (
-              <div className="gov-reader-translation" aria-live="polite">
-                {translationBusy && <div className="gov-translation-skeleton"><span /><span /><span /><span /></div>}
-                {!translationBusy && translationError && <div className="gov-translation-error" role="status">{translationError}<button onClick={() => void translateUpdate(selected)}>Retry</button></div>}
-                {!translationBusy && !translationError && translation?.id === selected.id && <TranslatedArticle text={translation.text} target={translation.target} />}
-              </div>
-            )}
-            {translationError && readerView === 'original' && <div className="gov-translation-error" role="status">{translationError}</div>}
-            {selected.attachments.length > 0 && <section className="gov-reader-files"><h3>Documents & attachments</h3>{selected.attachments.map(file => {
-              const url = nepalGovAttachmentUrl(selected.id, file.id)
-              const isPdf = file.mimeType.toLowerCase().includes('pdf') || file.filename.toLowerCase().endsWith('.pdf')
-              const isImage = file.mimeType.toLowerCase().startsWith('image/')
-              return <div className={`gov-reader-file${isImage ? ' has-image' : ''}`} key={file.id}>{isImage ? <button className="gov-attachment-image" onClick={() => setImagePreview({ src: nepalGovAttachmentImageUrl(selected.id, file.id), alt: file.filename })} aria-label={`Enlarge ${file.filename}`}><img src={nepalGovAttachmentImageUrl(selected.id, file.id)} alt={file.filename} loading="lazy" /></button> : <FileText size={17} />}<span><strong>{file.filename}</strong><small>{file.mimeType} · {(file.size / 1024).toFixed(0)} KB</small></span>{isPdf && <button onClick={() => openDocument(url, file.filename)}>Preview PDF</button>}<a href={url} target="_blank" rel="noreferrer" aria-label={`Open ${file.filename}`}><ArrowUpRight size={15} /></a></div>
-            })}</section>}
-          </div>
-          <p className="gov-translation-disclosure">Article text and the project contact email are sent to MyMemory. Machine translations may be inaccurate.</p>
-        </aside>
-      </div>}
-      {imagePreview && <div className="gov-image-lightbox" role="dialog" aria-modal="true" aria-label={imagePreview.alt} onMouseDown={event => { if (event.target === event.currentTarget) setImagePreview(null) }} onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape') setImagePreview(null) }}><button className="gov-image-close" onClick={() => setImagePreview(null)} aria-label="Close image"><X size={22} /></button><img src={imagePreview.src} alt={imagePreview.alt} /><p>{imagePreview.alt}<span>Click outside or press Esc to close</span></p></div>}
     </section>
   )
 }

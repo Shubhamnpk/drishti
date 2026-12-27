@@ -32,6 +32,8 @@ export type BlogPostMeta = {
 
 export type BlogPost = BlogPostMeta & {
   content: string
+  interactive?: 'paddy-comparison'
+  exercise?: { question: string; answer: string }
 }
 
 function estimateReadingTime(markdown: string): { words: number; minutes: number } {
@@ -81,13 +83,17 @@ function parsePostFile(fileName: string): BlogPost {
           }))
       : [],
     content,
+    interactive: data.interactive === 'paddy-comparison' ? data.interactive : undefined,
+    exercise: typeof data.exercise?.question === 'string' && typeof data.exercise?.answer === 'string'
+      ? { question: data.exercise.question, answer: data.exercise.answer }
+      : undefined,
   }
 }
 
 export function getAllPosts(): BlogPostMeta[] {
   if (!fs.existsSync(POSTS_DIR)) return []
   const files = fs.readdirSync(POSTS_DIR).filter(file => /\.mdx?$/.test(file))
-  const posts = files.map(parsePostFile).map(({ content: _content, ...meta }) => meta)
+  const posts = files.map(parsePostFile).map(({ content: _content, interactive: _interactive, exercise: _exercise, ...meta }) => meta)
   return posts.sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
 }
 
@@ -121,7 +127,7 @@ export function getRelatedPosts(currentSlug: string, limit = 3): BlogPostMeta[] 
       }
       return { post, score }
     })
-    .sort((a, b) => b.score - a.score || (a.post.date > b.post.date ? -1 : 1))
+    .sort((a, b) => b.score - a.score || b.post.date.localeCompare(a.post.date) || a.post.title.localeCompare(b.post.title))
     .slice(0, limit)
     .map(entry => entry.post)
 }

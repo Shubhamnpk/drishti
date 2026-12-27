@@ -70,6 +70,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/market/open-end-funds', 0.6, 'weekly'],
     ['/leadership', 0.7, 'monthly'],
     ['/leadership/organogram', 0.6, 'monthly'],
+    ['/leadership/organogram/nepal-police', 0.6, 'monthly'],
+    ['/leadership/organogram/nepal-army', 0.6, 'monthly'],
     ['/parties', 0.7, 'monthly'],
     ['/agencies', 0.6, 'monthly'],
     ['/datasets', 0.6, 'monthly'],

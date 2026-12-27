@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { loadHighway, prebuiltHighways, roadRefKey } from '@/lib/prebuilt-highways'
 import { ChevronDown, PersonStanding, RotateCcw, Send } from 'lucide-react'
 import { syncAtlasPinImages } from './map/atlas-pin-icons'
+import { enableTrackpadZoom } from './map/trackpad-zoom'
 import type { ErrorEvent, Map as MapLibreMap, MapLayerMouseEvent, MapMouseEvent, GeoJSONSource, Marker, Popup } from 'maplibre-gl'
 
 type Geometry = { type: string; coordinates: any }
@@ -318,10 +319,12 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         // Keep more zoom levels in the in-memory tile cache, so zooming back out
         // and then in again to where you were costs nothing instead of refetching.
         maxTileCacheZoomLevels: 8,
+        pixelRatio: flat ? Math.min(window.devicePixelRatio || 1, 1.5) : undefined,
         canvasContextAttributes: { antialias: !flat },
         fadeDuration: 0,
       })
       mapRef.current = map
+      const removeTrackpadZoom = flat ? enableTrackpadZoom(map) : undefined
       if (flat) map.touchZoomRotate.disableRotation()
       onReady(map)
 
@@ -598,7 +601,12 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
           if (measuringRef.current) return
           const pickLayers = ['atlas-points-layer', 'atlas-pins-layer', 'atlas-selected-block-dot', 'atlas-rain-point-markers', 'atlas-pm25-point-markers', 'atlas-ward-labels', 'atlas-admin-labels', 'atlas-road-labels', 'atlas-region-fill']
           const hits = map.queryRenderedFeatures(event.point, { layers: pickLayers.filter(id => map.getLayer(id)) })
-          const picked = pickLayers.map(id => hits.find(feature => feature.layer.id === id)).find(Boolean)
+          let picked = pickLayers.map(id => hits.find(feature => feature.layer.id === id)).find(Boolean)
+          // Parks layer priority: a park under the cursor wins over the
+          // district, palika, ward or data wash beneath it. Markers above
+          // the parks still pick first, as before.
+          const parkHit = hits.find(feature => feature.layer.id === 'atlas-region-fill' && feature.properties?.kind === 'park')
+          if (parkHit && picked?.layer.id === 'atlas-region-fill') picked = parkHit
           if (!picked) { emptyClickRef.current?.(); return }
           const { kind, itemId, label, ref, name, name_en: englishName } = picked.properties ?? {}
           if (picked.layer.id === 'atlas-road-labels') {
@@ -746,7 +754,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         if (ratioWrite) return
         applyPixelRatio(fullPixelRatio)
       }
-      if (fullPixelRatio >= 2) {
+      if (!flat && fullPixelRatio >= 2) {
         map.on('movestart', dropPixelRatio)
         map.on('moveend', restorePixelRatio)
       }
@@ -903,7 +911,6 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
           }
         }
       }
-      map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
       map.scrollZoom.setWheelZoomRate(1 / 420)
       map.on('error', (event: ErrorEvent) => {
         console.warn('3D map resource error:', event.error.message)
@@ -912,6 +919,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
       map.once('idle', finishLoading)
       const loadingTimeout = window.setTimeout(finishLoading, 7000)
       cleanup = () => {
+        removeTrackpadZoom?.()
         window.clearTimeout(loadingTimeout)
         window.clearTimeout(hintTimer)
         if (imageTimer !== null) window.clearTimeout(imageTimer)
@@ -937,7 +945,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         map.off('zoomstart', markZoomStart)
         map.off('idle', reportZoom)
         delete (window as unknown as Record<string, unknown>).__atlasPerf
-        if (fullPixelRatio >= 2) {
+        if (!flat && fullPixelRatio >= 2) {
           map.off('movestart', dropPixelRatio)
           map.off('moveend', restorePixelRatio)
         }

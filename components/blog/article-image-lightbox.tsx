@@ -44,6 +44,20 @@ function ImageLightbox({
   )
 }
 
+export function ArticleAttachmentImage({ src, alt }: PreviewImage) {
+  const [open, setOpen] = useState(false)
+  useEscapeScrollLock(open, () => setOpen(false))
+
+  return (
+    <>
+      <button type="button" className="gov-attachment-image" onClick={() => setOpen(true)} aria-label={`Enlarge ${alt}`}>
+        <img src={src} alt="" loading="lazy" />
+      </button>
+      <ImageLightbox preview={open ? { src, alt } : null} onClose={() => setOpen(false)} />
+    </>
+  )
+}
+
 export function BlogCoverImage({
   src,
   alt,

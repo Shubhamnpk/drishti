@@ -74,6 +74,7 @@ export function MapLayerBar({
       <div className="atlas-layer-bar">
         <button type="button" onClick={onToggleLayers} className={`atlas-toolbtn${isLayersOpen ? ' is-on' : ''}`} aria-pressed={isLayersOpen} aria-expanded={isLayersOpen} title="Layers" aria-label="Layers">
           <LayersIcon size={16} />
+          <span className="atlas-layers-label" aria-hidden="true">Layers</span>
           {anyLayerOn && <span className="atlas-toolbtn-dot" aria-hidden="true" />}
         </button>
         <span className="atlas-tool-divider" aria-hidden="true" />

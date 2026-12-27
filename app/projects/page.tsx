@@ -133,6 +133,7 @@ export default function ProjectsPage() {
         <details className="projects-data-note">
           <summary>About project data and reporting dates</summary>
           <p>National Pride figures use the NPC cumulative progress report through FY 2082/83; other projects may use different reporting dates. {PROJECT_FX_NOTE} <a href={PROJECT_FX_SOURCE} target="_blank" rel="noreferrer">Rate source</a></p>
+          <p><Link href="/blog/nepal-infrastructure-project-progress">How to read physical and financial progress</Link></p>
         </details>
         <SearchFilterBar
           className="projects-toolbar"

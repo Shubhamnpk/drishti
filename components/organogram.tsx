@@ -1310,6 +1310,17 @@ export function Organogram() {
         <div className="org-modal-scroll" ref={modalScrollRef}>
           <p className="org-panel-summary">{selected.summary}</p>
 
+          {(selected.id === 'ministry-home' || selected.title === 'Nepal Police Headquarters') && (
+            <Link href="/leadership/organogram/nepal-police" data-institution-chart="nepal-police" className="org-back">
+              Nepal Police organogram <ArrowRight size={13} aria-hidden />
+            </Link>
+          )}
+          {(selected.id === 'ministry-defence' || selected.id === 'president') && (
+            <Link href="/leadership/organogram/nepal-army" data-institution-chart="nepal-army" className="org-back">
+              Nepal Army organogram <ArrowRight size={13} aria-hidden />
+            </Link>
+          )}
+
           {selected.article && (
             <p className="org-panel-article">
               <BookOpen size={14} />

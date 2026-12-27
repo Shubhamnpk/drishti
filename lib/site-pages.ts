@@ -81,6 +81,22 @@ export const SITE_PAGES: SitePageEntry[] = [
     keywords: 'organogram hierarchy org chart orgchart structure power map flowchart diagram tree chain of command government structure state structure executive legislature judiciary ministries constitution supreme court cabinet president prime minister constitutional bodies',
   },
   {
+    id: 'nepal-police-organogram',
+    title: 'Nepal Police organogram',
+    section: 'Government',
+    href: '/leadership/organogram/nepal-police',
+    desc: 'Police headquarters, seven provincial offices and the Inspector General to Constable rank ladder',
+    keywords: 'nepal police organogram structure hierarchy rank ranks insignia igp aig dig inspector constable headquarters manoj kumar kc provincial police नेपाल प्रहरी दर्जा',
+  },
+  {
+    id: 'nepal-army-organogram',
+    title: 'Nepal Army organogram',
+    section: 'Government',
+    href: '/leadership/organogram/nepal-army',
+    desc: 'Army leadership, regional divisions and the General to Private rank ladder',
+    keywords: 'nepal army nepali army organogram structure hierarchy rank ranks insignia general colonel warrant officer coas headquarters ashok raj sigdel नेपाली सेना दर्जा',
+  },
+  {
     id: 'parties',
     title: 'Political parties',
     section: 'Government',

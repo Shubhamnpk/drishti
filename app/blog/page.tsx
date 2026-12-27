@@ -4,8 +4,8 @@ import { getAllPosts } from '@/lib/blog'
 import { pageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Blog · Field notes & guides',
-  description: 'Plain-English guides on Drishti, how to read Nepal public data, NEPSE market tools, local census profiles, and honest engineering notes.',
+  title: 'Nepal Public Data Guides',
+  description: 'Find Nepal’s district census and crop figures, compare satellite imagery and look up the records behind national projects and Parliament bills.',
   path: '/blog',
 })
 

@@ -1,12 +1,12 @@
 import { parseArticleText } from '@/lib/article-text-parser'
 
-type Props = { text: string; target: 'en' | 'ne' }
+type Props = { text: string; target: 'en' | 'ne'; bare?: boolean }
 
-export function OriginalArticle({ text, target }: Props) {
+export function OriginalArticle({ text, target, bare }: Props) {
   const blocks = parseArticleText(text, target)
 
   return (
-    <section className="gov-original-result" aria-label={target === 'ne' ? 'Original Nepali article' : 'Original English article'} lang={target}>
+    <section className={bare ? undefined : 'gov-original-result'} aria-label={target === 'ne' ? 'Original Nepali article' : 'Original English article'} lang={target}>
       <div className="gov-original-body gov-translation-body">
         {blocks.map((block, index) => {
           if (block.type === 'heading') return <h3 className="gov-translation-heading" lang={target} key={`block-${index}`}>{block.lines.join(' ')}</h3>

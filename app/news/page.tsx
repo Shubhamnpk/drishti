@@ -27,7 +27,6 @@ export default async function NewsPage() {
           <h1>GOV News</h1>
           <p>Official news, public information and notices from Nepal’s government portal, gathered in one searchable feed.</p>
         </div>
-        <a className="gov-source-link" href="https://nepal.gov.np/" target="_blank" rel="noreferrer">Visit nepal.gov.np <span aria-hidden="true">↗</span></a>
       </div>
       <GovernmentUpdatesFeed initial={initial} initiallyUnavailable={unavailable} />
     </main>

@@ -5,7 +5,7 @@ import { Check, Copy, Languages, Pause, Play, Square, Volume2 } from 'lucide-rea
 import { parseArticleText } from '@/lib/article-text-parser'
 
 type TargetLanguage = 'en' | 'ne'
-type Props = { text: string; target: TargetLanguage }
+type Props = { text: string; target: TargetLanguage; bare?: boolean }
 
 function renderHighlighted(text: string, keyPrefix: string) {
   const pattern = /((?:(?:रु|रू)\.?|Rs\.?|NPR|\$|€)\s?[\p{Nd}][\p{Nd},]*(?:\.[\p{Nd}]+)?|[\p{Nd}]{1,3}(?:,[\p{Nd}]{3})+(?:\.[\p{Nd}]+)?|[\p{Nd}]+(?:\.[\p{Nd}]+)?\s?(?:%|percent|प्रतिशत|million|billion|crore|lakh|करोड|लाख|अर्ब|खर्ब)|[\p{Nd}]{3,}(?:\.[\p{Nd}]+)?)/giu
@@ -17,7 +17,7 @@ function renderHighlighted(text: string, keyPrefix: string) {
   ))
 }
 
-export function TranslatedArticle({ text, target }: Props) {
+export function TranslatedArticle({ text, target, bare }: Props) {
   const [copied, setCopied] = useState(false)
   const blocks = parseArticleText(text, target)
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
@@ -30,7 +30,15 @@ export function TranslatedArticle({ text, target }: Props) {
   useEffect(() => {
     if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance === 'undefined') return
     const synth = window.speechSynthesis
-    const updateVoices = () => setVoices(synth.getVoices())
+    const updateVoices = () => {
+      const seen = new Set<string>()
+      setVoices(synth.getVoices().filter(voice => {
+        const key = voice.voiceURI || `${voice.name}:${voice.lang}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      }))
+    }
     setSpeechSupported(true)
     updateVoices()
     synth.addEventListener('voiceschanged', updateVoices)
@@ -77,7 +85,7 @@ export function TranslatedArticle({ text, target }: Props) {
   }
 
   return (
-    <section className="gov-translation-result">
+    <section className={bare ? undefined : 'gov-translation-result'}>
       <div className="gov-translation-result-head">
         <div><Languages size={15} /><strong>{target === 'en' ? 'English translation' : 'नेपाली अनुवाद'}</strong></div>
         <div className="gov-translation-result-meta"><span>MyMemory</span>
@@ -88,7 +96,7 @@ export function TranslatedArticle({ text, target }: Props) {
         <label className="gov-translation-voice"><Volume2 size={15} /><span className="sr-only">Speech voice</span>
           <select value={voiceUri} onChange={event => setVoiceUri(event.target.value)} disabled={!speechSupported || voices.length === 0} aria-label="Choose a speech voice">
             <option value="">Automatic voice</option>
-            {voices.map(voice => <option value={voice.voiceURI} key={voice.voiceURI}>{voice.name} · {voice.lang}</option>)}
+            {voices.map((voice, index) => <option value={voice.voiceURI} key={`${voice.voiceURI || voice.name}:${voice.lang}:${index}`}>{voice.name} · {voice.lang}</option>)}
           </select>
         </label>
         {!speaking ? <button type="button" onClick={startReading} disabled={!speechSupported}><Play size={14} /> Read aloud</button> : <>

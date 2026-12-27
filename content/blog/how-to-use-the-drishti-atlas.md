@@ -1,16 +1,18 @@
 ---
-title: "A tour of the Drishti Atlas: Nepal's live map, explained"
-subtitle: "From hydropower stages and live earthquakes to 2014–2026 satellite history and district-level data maps, here is what sits inside /map and how to use it."
-excerpt: "Drishti's National Atlas combines 12 toggleable live and reference layers, a choropleth Data Catalog covering 77 districts, a 2D/3D switcher, a measure tool, and historical satellite imagery back to 2014."
+title: "How to use the Nepal Atlas on Drishti"
+excerpt: "Find a district, ward or road on Nepal’s interactive map. Learn when to use Layers and Data, and how to switch map styles, satellite years and measurement tools."
 date: "2026-12-24"
-author: "Shubham & contributors"
+updated: "2026-12-27"
+author: "Drishti"
 authorRole: "Drishti maintainers"
-category: "Atlas"
-tags: ["atlas", "map", "layers", "data catalog", "satellite", "nepal"]
+category: "Atlas & maps"
+tags: ["Nepal Atlas", "Nepal map", "map layers", "data catalog", "satellite imagery"]
 coverImage: "/images/blog/map.webp"
 coverAlt: "Drishti National Atlas showing Nepal in satellite view with province outlines and project markers"
 coverCaption: "The full-screen National Atlas at /map with province boundaries, project pins, and the layer toolbar."
-featured: true
+exercise:
+  question: "You want to see both the location of a hydropower project and how many people live in its district. Which control would you use for each?"
+  answer: "Turn on Hydro under Layers for the project marker. Open Data and pick Census → Population for a shaded view of the districts. The marker describes a site, while the population figure describes the whole district."
 relatedRoutes:
   - href: "/map"
     label: "Open National Atlas"
@@ -23,77 +25,35 @@ relatedRoutes:
     desc: "Live BIPAD incident feed with losses and relief records"
 ---
 
-Most maps of Nepal give you one thing: roads, or borders, or weather radar. When you want to compare where the rain is falling against which highway is blocked, or see which districts have the highest literacy rate next to their hydropower plants, you usually end up switching between three apps and squinting.
+Type "Lalitpur" in the [Nepal Atlas](/map) search box. Check the result’s type before you select it. If you want data for the whole district, choose the district match. For a ward, find the municipality first and open its ward controls. There’s a [separate guide to ward and district profiles](/blog/check-your-own-ward-and-district) if those are the pages you came for.
 
-We built the **National Atlas** at **[/map](/map)** so those questions live on one full-screen canvas. ==There is no account needed and no plugin to install.== Here is what is actually inside it and how to get the most out of it.
+## Use Layers to put a feature on the map
 
-## Start with the three main controls
+Open **Layers** for things with a location or an outline. **Hydro** shows hydropower sites, with filters for operating, generation and survey stages. **Projects** shows records from the [national projects tracker](/projects). **Roads** adds the road network and reported blockages. **Protected** draws the park and reserve footprints where available. **Capitals** helps you locate province and district headquarters.
 
-When you open `/map`, the screen drops the usual site header so the map gets the whole viewport. The floating bar at the side holds three everyday tools:
+For earthquakes, **Earthquake** shows recent events and **History** shows older ones. The **Satellite history** clock is a separate control for archived imagery. Weather, rain, rivers, air quality and incidents also have their own toggles. Open the marker to read the source information and timestamp where the feed provides them.
 
-- **Layers** opens the toggle panel with 12 live and reference overlays you can stack on top of each other.
-- **Satellite history** (the clock icon) opens a timeline slider that scrubs Esri satellite imagery from **2014 to 2026**. It is handy for checking how a road corridor, riverbed, or town changed over a decade.
-- **Measure** (the ruler icon) lets you click points directly on the map to read distance or area without guessing from a scale bar.
+The earthquake maps use USGS. BIPAD supplies incidents, river gauges and reported roadblocks. Weather and air layers use feeds from sources such as DHM and Open-Meteo. If an overlay is empty, check which feed and time window it uses before drawing a conclusion. [Drishti source registry](/sources).
 
-You can also search any province, district, or palika name to fly straight there, and switch between **2D (Leaflet)** and **3D (MapLibre)** views with satellite, terrain, or street basemaps.
+## Use Data to compare whole districts or provinces
 
-## What each of the 12 layers shows
+Open **Data** for statistical maps. Try searching for **Literacy rate**, choose **Female**, and then choose the census year. The district shading represents a rate for the people covered by that indicator. Its legend gives the range and unit. For a report, select the two districts you care about and record the values as well as the map colours.
 
-Every layer can be turned on alone or combined with others. The chip panel shows live counts next to the layers that pull fresh feeds.
+| Folder | One question it can help answer |
+| --- | --- |
+| Census | How did reported literacy in a district change between censuses? |
+| Agriculture | How much paddy did a district harvest in a selected fiscal year? |
+| Economy | What share of employed people work in agriculture? |
+| Wellbeing | What life expectancy estimate does the district snapshot show? |
+| Women’s safety | What share of women aged 15 to 49 reported feeling safe walking alone after dark in the NSO and UNICEF survey? |
+| Police | Which province and fiscal year does a reported case count refer to? |
 
-| Layer | What it draws | Where the data comes from |
-| :--- | :--- | :--- |
-| **Hydro** | Hydropower projects split by stage: operation, generation, and survey | Public hydropower registry |
-| **Projects** | National infrastructure projects colored by status (Completed, On track, At risk, Delayed) | Drishti project records |
-| **Earthquake** | Recent earthquakes inside the Nepal bounding box | USGS earthquake catalogue |
-| **History** | Older seismic events for regional context | USGS historical feed |
-| **Incidents** | Disaster incidents with detail drawers for losses and place info | BIPAD (Ministry of Home Affairs) |
-| **Rain 24 h** | Rainfall stations across the country | BIPAD / DHM stations |
-| **Air PM2.5** | Fine-particle air quality readings across a Nepal grid | Open-Meteo air quality API |
-| **Rivers** | River flood gauges flagged as normal, warning, or danger level | BIPAD river monitoring |
-| **Weather** | Live sky conditions and forecasts | Open-Meteo & DHM MFD |
-| **Roads** | Reported roadblocks alongside OpenStreetMap road context | BIPAD & OSM |
-| **Protected** | National parks, wildlife reserves, and conservation areas | Bundled boundary GeoJSON |
-| **Capitals** | Province and district headquarters | Bundled place constants |
+Data also contains the **Highways** and **Protected areas** directories. Searching "NH03" or a park name there lets you select the route or footprint directly. Choosing a statistical map switches the Atlas to 2D and turns off the rain and PM2.5 surfaces so the district shading can be read.
 
-> [!TIP]
-> On the **Hydro** layer, use the sub-filters inside the panel to isolate just operational plants, projects under generation, or sites still in survey stage.
+The color ramp depends on the indicator. Neutral quantities such as population use amber. For a measure such as literacy, the scale uses green. A large district can dominate a totals map, so some totals use a logarithmic scale to make smaller values distinguishable. Look at the legend before comparing two screenshots.
 
-## Drilling from province down to your palika
+## Change the view or take a measurement
 
-Clicking a province highlights its districts. Clicking a district opens up its **local units (palikas)**, drawn with borders only so the terrain and satellite imagery underneath stay readable.
+Use **Map style** to switch between satellite, terrain and street views. Keep **2D** for tracing an area. The ruler starts a line or polygon, and the folder reopens saved areas. The clock opens the satellite timeline when the satellite basemap is selected.
 
-We color-coded the palika outlines by type so you can tell urban and rural areas apart at a glance:
-- **Purple** for *Mahanagarpalika* (metropolitan cities)
-- **Blue** for *Upamahanagarpalika* (sub-metropolitan cities)
-- **Teal** for *Nagarpalika* (municipalities)
-- **Green** for *Gaunpalika* (rural municipalities)
-
-Click any district or palika to pull up its summary panel, census snapshot, and direct link to its full profile page on Drishti.
-
-## The Data Catalog: shading all 77 districts
-
-One feature many first-time visitors miss is the **Data Catalog** inside the atlas. Instead of dropping pins, it ==shades Nepal's 7 provinces or 77 districts like a choropleth map== using official multi-year tables.
-
-Right now the catalog organizes datasets into six folders:
-
-1. **Women’s safety** — Province-level perceived safety after dark from the NSO and UNICEF MICS 2024–25 survey.
-2. **Census** — 2011 and 2021 district history covering population, density, literacy (total, female, and male), households, population share, growth rate, sex ratio, birth registration, and age brackets.
-3. **Wellbeing** — Census 2021 vulnerability aggregates via BIPAD, including HDI, life expectancy, and household amenities.
-4. **Economy** — District economic activity from Census 2021 alongside per-capita income figures from BIPAD.
-5. **Agriculture** — Ministry of Agriculture and Livestock Development (MoALD) tables for crops (going back to FY 2060/61), livestock and products (from FY 2073/74), fruit, and fish through FY 2081/82.
-6. **Police and safety** — Province-level Nepal Police figures via OpenDataNepal and CID Magazine, including crime cases for FY 2079/80 and 2080/81.
-
-Each shaded map shows the active unit, year selector, and source link directly in the panel. Metrics where higher is better shade green, metrics where higher is worse shade red, and neutral counts use amber. Skewed totals (where Kathmandu dwarfs smaller districts) switch to a log scale so the rest of the country does not flatten into one color.
-
-> [!NOTE]
-> Large Census JSON files load only when you pick that metric, so opening `/map` stays fast even on a slow mobile connection.
-
-## Four practical ways to use it
-
-- **Check a monsoon travel corridor:** Turn on **Rain 24 h**, **Rivers**, and **Roads** together to see where heavy rainfall lines up with river warning gauges and roadblocks.
-- **Inspect a decade of land change:** Zoom into your hometown, open **Satellite history**, and drag between 2014 and 2026.
-- **Compare districts for a report:** Open the **Data Catalog**, pick **Literacy rate → Female**, switch between **2011** and **2021**, and watch which districts moved the fastest.
-- **Plan around air quality:** Toggle **Air PM2.5** and **Weather** together before a hike or morning run across the valley.
-
-Whenever a live feed goes quiet, the atlas leaves that layer empty instead of inventing placeholder markers. If you notice a project pin sitting slightly off its real site or a dataset missing a note, send the coordinates and source link through our [GitHub issue tracker](https://github.com/Shubhamnpk/drishti/issues).
+There are walkthroughs for [measuring in ropani and bigha](/blog/measure-area-in-nepal-atlas), [comparing satellite imagery](/blog/nepal-satellite-imagery-history), and [checking park and buffer-zone boundaries](/blog/nepal-protected-areas-map).

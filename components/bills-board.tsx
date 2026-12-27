@@ -383,6 +383,9 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
             <p className="bills-hero-intro">
               Both houses, with the record behind every stage.
             </p>
+            <Link href="/blog/nepal-parliament-bill-tracker" className="text-button mt-2">
+              How to find a bill and its official documents
+            </Link>
             <div className="bills-hero-stats" aria-label="Bill totals">
               <div>
                 <span>Bills tracked</span>

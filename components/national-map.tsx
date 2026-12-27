@@ -7,7 +7,7 @@ import {
   Waves, CalendarDays, MapPin, ArrowLeft, Zap, Building2, Activity, History,
   AlertTriangle, CloudRain, SunMedium, Navigation, Landmark, TreePine,
   Plus, Minus, RotateCcw, SlidersHorizontal, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, X, Sun, Moon,
-  Maximize, Minimize, Expand, Search, Check, Eraser, Clock3, Undo2, Layers as LayersIcon, Ruler, Copy, Mountain, Download, Save, Trash2, FolderOpen,
+  Maximize, Minimize, Expand, Search, Check, Eraser, Clock3, Undo2, Layers as LayersIcon, Ruler, Copy, Link2, Mountain, Download, Save, Trash2, FolderOpen,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { snapsToMeasureStart, useMapLibreMeasure } from '@/components/map/maplibre-measure'
@@ -22,7 +22,7 @@ import { formatNpr, formatNprText, formatNum } from '@/lib/currency'
 import { matchDistricts } from '@/lib/geo'
 import { fetchBipadDistricts, fetchDistrictPolygons, fetchLocalDistricts, districtsFromPolygons, provinceBbox, normName, fetchLocalMunicipalities, canonDistrictKey, fetchProvinceShapes, shiftCollection, type BipadDistrict, type LocalDistrict, type LocalMunicipality } from '@/lib/district-geo'
 import { fetchProtectedAreas, type ProtectedArea } from '@/lib/protected-areas'
-import { changedPanels, pushPanels, topPanel, PANEL_ORDER, type PanelSignatures } from '@/lib/panel-stack'
+import { changedPanels, pushPanels, topPanel, PANEL_ORDER, type PanelKey, type PanelSignatures } from '@/lib/panel-stack'
 import { fetchHydroProjects, hydroKind, HYDRO_KIND_COLOR, HYDRO_KIND_LABEL, type HydroProject, type HydroKind } from '@/lib/hydro'
 import { fetchNepalQuakes, fetchCurrentWeather, fetchCurrentPm25, fetchHourlyTemps, fetchPm25Grid, NEPAL_PM25_GRID, type NepalQuake, type CurrentWeather } from '@/lib/meteo'
 import { timeAgoLong } from '@/lib/time'
@@ -178,15 +178,17 @@ function makeWardEach(onPick: (ward: number) => void) {
   }
 }
 
-/** Protected areas — globally visible when parks layer is on.
- *  Selected park gets strongest highlight; active-district parks get medium;
- *  all others show as a faint translucent green presence. */
+/** Protected areas — a dark green rim with a bright translucent fill. The rim is
+ *  what carries contrast on satellite imagery, where a mid-green fill over
+ *  green forest camouflages itself. Core boundaries fill stronger than
+ *  park-and-buffer footprints; a selected park gets the deepest rim. */
 function parkStyle(f: any, activeKey: string | null, selectedPark: string | null) {
   const inActiveDistrict = activeKey != null && f?.properties?._dkey === activeKey
   const isSelected = selectedPark != null && f?.properties?._muni === selectedPark
-  if (isSelected) return { color: '#065f46', weight: 2.2, fillColor: '#10b981', fillOpacity: 0.28, dashArray: undefined, opacity: 1 }
-  if (inActiveDistrict) return { color: '#0f766e', weight: 1.6, fillColor: '#0f766e', fillOpacity: 0.18, dashArray: '6 4', opacity: 0.95 }
-  return { color: '#0f766e', weight: 0.8, fillColor: '#0f766e', fillOpacity: 0.06, dashArray: '4 3', opacity: 0.55 }
+  const core = f?.properties?.coverage !== 'park-and-buffer'
+  if (isSelected) return { color: '#052e16', weight: 3.2, fillColor: '#4ade80', fillOpacity: 0.55, opacity: 1 }
+  if (inActiveDistrict) return { color: '#14532d', weight: 2.8, fillColor: '#22c55e', fillOpacity: core ? 0.5 : 0.36, opacity: 1 }
+  return { color: '#14532d', weight: 2.2, fillColor: '#22c55e', fillOpacity: core ? 0.42 : 0.26, opacity: 1 }
 }
 
 /** Hydropower marker: a water drop with a lightning bolt cut into it (hydro +
@@ -985,11 +987,17 @@ export function NationalMap() {
     const zoomValue = params.get('zoom')
     const requestedZoom = zoomValue === null || zoomValue.trim() === '' ? 11 : Number(zoomValue)
     const layer = params.get('layer')
+    const mapMode = params.get('view') === '3d' ? '3d' : '2d'
+    const pitch = Number(params.get('pitch'))
+    const bearing = Number(params.get('bearing'))
     return {
       center: { lat, lng },
-      zoom: Number.isFinite(requestedZoom) ? Math.min(22, Math.max(0, requestedZoom)) : 11,
+      zoom: Number.isFinite(requestedZoom) ? Math.min(mapMode === '3d' ? 22 : 23, Math.max(0, requestedZoom)) : 11,
       quakeLayer: layer === 'earthquakes' ? 'all' : layer === 'quakes' || layer === 'quakesPast' ? layer : null,
-      mapMode: params.get('view') === '3d' ? '3d' : '2d',
+      mapMode,
+      pitch: Number.isFinite(pitch) ? Math.min(85, Math.max(0, pitch)) : 0,
+      bearing: Number.isFinite(bearing) ? bearing % 360 : 0,
+      basemap: BASEMAP_KEYS.find(key => key === params.get('basemap')) ?? 'satellite',
     }
   })
   const [provinceGeo, setProvinceGeo] = useState<Record<string, unknown> | null>(null)
@@ -1215,6 +1223,23 @@ export function NationalMap() {
   const [osmPlaces, setOsmPlaces] = useState<OsmPlace[]>([])
   const [osmLoading, setOsmLoading] = useState(false)
   const searchWrapRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const wrap = searchWrapRef.current
+    const viewport = window.visualViewport
+    if (!searchFocused || !wrap || !viewport) return
+    const update = () => {
+      const available = viewport.height + viewport.offsetTop - wrap.getBoundingClientRect().bottom - 12
+      wrap.style.setProperty('--atlas-search-space', `${Math.max(72, available)}px`)
+    }
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+      wrap.style.removeProperty('--atlas-search-space')
+    }
+  }, [searchFocused])
   const searchActiveRef = useRef(0)
   const osmSeq = useRef(0)
   // A palika picked from search whose geometry is not loaded yet: resolved
@@ -1405,7 +1430,7 @@ export function NationalMap() {
     // Default fallback: return directly to the home page
     router.push('/')
   }, [router])
-  const [basemap, setBasemap] = useState<BasemapKey>('satellite')
+  const [basemap, setBasemap] = useState<BasemapKey>(initialMapView?.basemap ?? 'satellite')
   // Satellite history year (Esri Wayback). null = live satellite imagery.
   const [historyYear, setHistoryYear] = useState<number | null>(null)
   // Timeline armed (slider shown) but still on live imagery until scrubbed.
@@ -1425,7 +1450,51 @@ export function NationalMap() {
   // re-entering 3D must open exactly like the 2D frame the user was just
   // looking at, never restore a stale rotation. Kept as a ref so the
   // NationalMap3D camera props stay stable across renders.
-  const view3dRef = useRef({ pitch: 0, bearing: 0 })
+  const view3dRef = useRef({ pitch: initialMapView?.pitch ?? 0, bearing: initialMapView?.bearing ?? 0 })
+  const attributionRef = useRef<HTMLDivElement>(null)
+  const [mapLinkStatus, setMapLinkStatus] = useState('')
+
+  useEffect(() => {
+    const attribution = attributionRef.current
+    const page = attribution?.parentElement
+    if (!attribution || !page) return
+    const update = () => page.style.setProperty('--atlas-attribution-height', `${attribution.offsetHeight}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(attribution)
+    return () => {
+      observer.disconnect()
+      page.style.removeProperty('--atlas-attribution-height')
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!mapLinkStatus) return
+    const timer = window.setTimeout(() => setMapLinkStatus(''), 3500)
+    return () => window.clearTimeout(timer)
+  }, [mapLinkStatus])
+
+  const copyMapLink = async () => {
+    const map = mapMode === '3d' ? map3dRef.current : flatMap
+    if (!map) return
+    const { lat, lng } = map.getCenter().wrap()
+    const url = new URL('/map', window.location.origin)
+    url.searchParams.set('lat', Math.min(85.0511, Math.max(-85.0511, lat)).toFixed(6))
+    url.searchParams.set('lng', lng.toFixed(6))
+    url.searchParams.set('zoom', (map.getZoom() + (mapMode === '2d' ? 1 : 0)).toFixed(3))
+    url.searchParams.set('basemap', basemap)
+    if (mapMode === '3d') {
+      url.searchParams.set('view', '3d')
+      url.searchParams.set('pitch', map.getPitch().toFixed(2))
+      url.searchParams.set('bearing', map.getBearing().toFixed(2))
+    }
+    try {
+      await navigator.clipboard.writeText(url.toString())
+      setMapLinkStatus('Map link copied')
+    } catch {
+      setMapLinkStatus('Could not copy map link')
+    }
+  }
 
   // A picked blockage also travels: in 3D there is no RoadFocus (Leaflet-only),
   // so fly the MapLibre camera to the blockage point, zoomed in enough for the
@@ -1544,7 +1613,11 @@ export function NationalMap() {
   const [panelStack, setPanelStack] = useState<string[]>([])
   const panelSeenRef = useRef<Partial<Record<keyof PanelSignatures, string | null>>>({})
   const panelSignatures: PanelSignatures = {
-    district: district ?? null,
+    // A quiet district (pre-selected by zoom/pan, card waiting for a click) is
+    // not an opened panel: giving it a signature pushed it to the top of the
+    // stack on zoom, burying the visible park/palika panel behind a district
+    // card that renders nothing while quiet.
+    district: district && !districtQuiet ? district : null,
     muni: muniSel ? `${muniSel.district}:${muniSel.name}` : null,
     park: parkSel?.name ?? null,
     incident: incidentSel ? String(incidentSel.id) : null,
@@ -1559,13 +1632,71 @@ export function NationalMap() {
     sitePhoto: sitePhoto ? `${sitePhoto.title}:${sitePhoto.index}` : null,
   }
   const panelTop = topPanel(panelStack, panelSignatures)
+
+  // Panels still selected but covered by a newer one: they dock as chips at
+  // the bottom of the map instead of vanishing. Most recently covered first.
+  // Clicking a chip promotes that panel back to the top (the covered panel
+  // docks in its place); closing the top panel reveals the next one with the
+  // normal card animation.
+  const dockedPanels = (() => {
+    const active = (key: string) => key !== panelTop && panelSignatures[key as PanelKey] != null
+    const stacked = [...panelStack.filter(active)].reverse()
+    for (const key of PANEL_ORDER) if (active(key) && !stacked.includes(key)) stacked.push(key)
+    return stacked as PanelKey[]
+  })()
+  const bringPanelToFront = (key: PanelKey) => {
+    setPanelStack(current => [...current.filter(k => k !== key && panelSignatures[k as PanelKey] != null), key])
+  }
+  // Dock position: a slim strip directly under the visible card, same width.
+  // Measured from the card's layout box (offsetTop/offsetHeight ignore the
+  // entry-glide transform), re-measured when the card itself resizes, so
+  // opening a fold inside a card pushes the dock down with it.
+  const [panelDockTop, setPanelDockTop] = useState<number | null>(null)
+  useEffect(() => {
+    const update = () => {
+      const card = document.querySelector<HTMLElement>('.atlas-page > .atlas-station')
+      // Measure in place instead of blanking first: the incoming card is
+      // already in the DOM when this runs, so the dock glides from the old
+      // card's bottom to the new one's without a vanishing frame.
+      setPanelDockTop(card ? card.offsetTop + card.offsetHeight + 8 : null)
+    }
+    update()
+    const timer = window.setTimeout(update, 280)
+    let ro: ResizeObserver | null = null
+    const card = document.querySelector<HTMLElement>('.atlas-page > .atlas-station')
+    if (card && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(update)
+      ro.observe(card)
+    }
+    return () => { window.clearTimeout(timer); ro?.disconnect() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- .atlas-station is the single visible panel card; it remounts when panelTop or any selection changes
+  }, [panelTop, district, muniSel, parkSel, incidentSel, hydroSel, riverSel, rainSel, quakeSel, stationSel, roadsOverview, highwaySel, roadSel])
+  const panelChip = (key: PanelKey): { icon: ReactElement; label: string } => {
+    switch (key) {
+      case 'district': return { icon: <MapPin size={12} />, label: district ?? 'District' }
+      case 'muni': return { icon: <Building2 size={12} />, label: muniSel?.name ?? 'Palika' }
+      case 'park': return { icon: <TreePine size={12} />, label: parkSel?.name ?? 'Protected area' }
+      case 'incident': return { icon: <AlertTriangle size={12} />, label: incidentSel?.title ?? 'Incident' }
+      case 'hydro': return { icon: <Zap size={12} />, label: hydroSel?.name ?? 'Hydropower' }
+      case 'river': return { icon: <Waves size={12} />, label: riverSel?.title ?? 'River station' }
+      case 'rain': return { icon: <CloudRain size={12} />, label: rainSel?.title ?? 'Rain gauge' }
+      case 'quake': return { icon: <Activity size={12} />, label: quakeSel ? `M ${quakeSel.mag.toFixed(1)} quake` : 'Earthquake' }
+      case 'station': return { icon: <SunMedium size={12} />, label: stationSel?.name ?? 'Weather station' }
+      case 'roadsOverview': return { icon: <Ruler size={12} />, label: 'Road blockages' }
+      case 'highway': return { icon: <Navigation size={12} />, label: highwaySel?.name ?? highwaySel?.ref ?? 'Highway' }
+      case 'road': return { icon: <Navigation size={12} />, label: roadSel?.roadRefno ?? roadSel?.title ?? 'Blockage' }
+      case 'sitePhoto': return { icon: <History size={12} />, label: sitePhoto?.title ?? 'Site photos' }
+    }
+  }
   const [isBasemapMenuOpen, setIsBasemapMenuOpen] = useState(false)
   const [isLayersOpen, setIsLayersOpen] = useState(false)
   const [isInspectorOpen, setIsInspectorOpen] = useState(false)
   const [isLegendOpen, setIsLegendOpen] = useState(false)
   const [isRegionMenuOpen, setIsRegionMenuOpen] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [isLegendExpanded, setIsLegendExpanded] = useState(true)
+  const [isLegendExpanded, setIsLegendExpanded] = useState(() =>
+    typeof window === 'undefined' ||
+    !window.matchMedia('(max-width: 640px), (max-height: 480px) and (pointer: coarse)').matches)
   const [gpsLoading, setGpsLoading] = useState(false)
   const [gpsPosition, setGpsPosition] = useState<{ lat: number; lng: number; accuracy: number } | null>(null)
   const [gpsError, setGpsError] = useState<string | null>(null)
@@ -2783,6 +2914,7 @@ export function NationalMap() {
   const handleSelectDistrict = (d: BipadDistrict) => {
     selectProvince(d.province)
     setDistrict(d.name)
+    setDistrictQuiet(false)
     const bounds: [[number, number], [number, number]] = d.bbox
       ? [[d.bbox[1], d.bbox[0]], [d.bbox[3], d.bbox[2]]]
       : [[d.lat - 0.4, d.lon - 0.4], [d.lat + 0.4, d.lon + 0.4]]
@@ -2880,7 +3012,20 @@ export function NationalMap() {
     ...asAtlasFeatures(selectedDistrictBoundary ? { features: [selectedDistrictBoundary] } : null, 'district', district),
     ...asAtlasFeatures(muniFeatures, 'palika', muniSel?.name),
     ...(muniSel && wardFC.features.length ? asAtlasFeatures(wardFC as any, 'ward', wardSel != null ? `Ward ${wardSel}` : null) : []),
-    ...(layers.parks ? asAtlasFeatures({ features: displayParks.filter(area => area.coverage !== 'location').map(area => area.feature) }, 'park', parkSel?.name) : []),
+    ...(layers.parks ? asAtlasFeatures({ features: displayParks.filter(area => area.coverage !== 'location').map(area => area.feature) }, 'park', parkSel?.name)
+      .map(feature => {
+        const core = feature.properties.coverage !== 'park-and-buffer'
+        return {
+          ...feature,
+          properties: {
+            ...feature.properties,
+            color: feature.properties.selected ? '#052e16' : '#14532d',
+            weight: feature.properties.selected ? 3.2 : 2.2,
+            fillColor: feature.properties.selected ? '#4ade80' : '#22c55e',
+            fillOpacity: feature.properties.selected ? 0.55 : core ? 0.42 : 0.26,
+          },
+        }
+      }) : []),
   ] : [], [mapMode, provinceGeo, province, selectedDistrictBoundary, district, muniFeatures, muniSel?.name, muniSel, wardFC, wardSel, displayParks, layers.parks, parkSel?.name])
 
   const atlasPoints = useMemo<Atlas3DFeature[]>(() => {
@@ -2902,7 +3047,7 @@ export function NationalMap() {
   if (layers.parks) for (const area of displayParks) {
     if (area.feature.geometry.type !== 'Point') continue
     const [lng, lat] = area.feature.geometry.coordinates
-    addPoint('park', area.name, `${area.name} · approximate location`, lat, lng, '#0f766e', 6)
+    addPoint('park', area.name, `${area.name} · approximate location`, lat, lng, '#15803d', 7)
   }
   if (layers.projects) for (const x of visibleProjects) addPoint('project', x.p.name, `${x.p.name} · ${x.p.status} · ${projectProgressLabel(x.p)}`, x.lat as number, x.lon as number, STATUS_COLOR[x.p.status] ?? '#0d7c5f', 5.5)
   if (layers.hydro) for (const h of visibleHydro) addPoint('hydro', h.name, `${h.name} · ${h.mw} MW · ${h.licenseType}`, h.lat, h.lng, HYDRO_KIND_COLOR[hydroKind(h.licenseType)], Math.min(9, 4 + Math.log2(Math.max(1, h.mw))), { icon: hydroIcon(hydroKind(h.licenseType)), pinScale: hydroPinScale(h.mw) * (hydroSel?.name === h.name ? 1.25 : 1) })
@@ -3082,7 +3227,9 @@ export function NationalMap() {
           return { fillColor, fillOpacity: value != null ? (picked ? 0.84 : 0.72) : 0.25, color: picked ? '#0b4f3e' : 'rgba(255,255,255,0.9)', weight: picked ? 2.4 : 1 }
         })
       : []
-    return [...provinces, ...(!highwaySel ? [...regions, ...palikas, ...wards, ...protectedAreas, ...data] : [])]
+    // Protected areas draw last when their layer is on, above districts,
+    // palikas, wards and any active data wash: the layer owns the top.
+    return [...provinces, ...(!highwaySel ? [...regions, ...palikas, ...wards, ...data, ...protectedAreas] : [])]
   }, [mapMode, provinceGeo, province, district, districtFeatures, muniFeatures, muniSel, activeKey, wardFC, wardSel, layers.parks, displayParks, activeParks, parkSel, dataMetric, dataFolder, dataRange, allDistrictFeatures3d, dataMetricYear, highwaySel])
 
   useMapLibreMeasure(flatMap, mapMode === '2d' && measureActive, measureClosed, measurePoints, measureDone,
@@ -3163,15 +3310,16 @@ export function NationalMap() {
       {/* Top Floating Control Bar */}
       <header className="atlas-topbar">
         {/* Left: Back Link & Region Selector */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <div className="atlas-map-nav">
           <button
             type="button"
             onClick={handleGoBack}
-            className="atlas-topbar-pill text-accent"
+            className="atlas-topbar-pill atlas-map-back text-accent"
             style={{ fontSize: '.74rem', fontWeight: 700, padding: '5px 10px', height: 34, background: 'var(--bg-elevated)', cursor: 'pointer', border: '1px solid var(--border-light)', display: 'inline-flex', alignItems: 'center', gap: 6 }}
             title="Go back or return to home"
+            aria-label="Back"
           >
-            <ArrowLeft size={14} /> Back
+            <ArrowLeft size={14} /> <span>Back</span>
           </button>
 
           <div className="atlas-view-switch" role="group" aria-label="Map dimension">
@@ -3182,7 +3330,7 @@ export function NationalMap() {
           <div style={{ position: 'relative' }}>
             <button
               onClick={() => setIsRegionMenuOpen(o => !o)}
-              className="atlas-topbar-pill text-ink"
+              className="atlas-topbar-pill atlas-region-trigger text-ink"
               style={{
                 fontSize: '.72rem',
                 fontWeight: 600,
@@ -3196,6 +3344,7 @@ export function NationalMap() {
               }}
               title={`${viewportLabel}. Click to select Province or District.`}
               aria-label={`Current map location: ${viewportCrumbs.join(' › ')}. Open place selector.`}
+              aria-expanded={isRegionMenuOpen}
             >
               <MapPin size={13} className={viewportPlace.province ? 'text-accent' : 'text-tertiary'} />
               <span className="atlas-current-place">
@@ -3211,7 +3360,7 @@ export function NationalMap() {
 
             {isRegionMenuOpen && (
               <div
-                className="atlas-float"
+                className="atlas-float atlas-region-menu"
                 style={{
                   position: 'absolute',
                   top: 'calc(100% + 8px)',
@@ -3321,7 +3470,7 @@ export function NationalMap() {
           {viewportPlace.province && (
             <button
               onClick={() => selectProvince(null)}
-              className="atlas-topbar-pill text-tertiary"
+              className="atlas-topbar-pill atlas-region-reset text-tertiary"
               style={{ fontSize: '.68rem', fontWeight: 600, padding: '5px 8px', height: 34, cursor: 'pointer' }}
               title="Reset view to whole country"
             >
@@ -3331,17 +3480,24 @@ export function NationalMap() {
         </div>
 
         {/* Center: Search Bar */}
-        <div className="atlas-search-wrap" ref={searchWrapRef}>
+        <div className="atlas-search-wrap" ref={searchWrapRef}
+          onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false)
+          }}
+          onMouseDown={event => {
+            if (event.target instanceof Element && event.target.closest('.atlas-search-row')) event.preventDefault()
+          }}>
           <div className={`atlas-search-box${searchFocused ? ' is-focused' : ''}`}>
             <Search size={14} className={searchFocused ? 'text-accent' : 'text-tertiary'} style={{ flexShrink: 0 }} />
             <input
               ref={searchRef}
               type="text"
-              placeholder="Search places, projects, hydro, parks…"
+              enterKeyHint="search"
+              aria-label="Search the map"
+              placeholder="Search the map"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               onFocus={() => setSearchFocused(true)}
-              onBlur={() => setTimeout(() => setSearchFocused(false), 240)}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                   const rows = searchWrapRef.current?.querySelectorAll<HTMLElement>('button.atlas-search-row')
@@ -3356,7 +3512,7 @@ export function NationalMap() {
                   const activeBtn = searchWrapRef.current?.querySelectorAll<HTMLButtonElement>('button.atlas-search-row')[searchActiveRef.current]
                   if (activeBtn) {
                     e.preventDefault()
-                    activeBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+                    activeBtn.click()
                     return
                   }
                   e.preventDefault()
@@ -3396,7 +3552,7 @@ export function NationalMap() {
                 .map(u => (
                   <button
                     key={`pop-${u.slug}-${u.district}`}
-                    onMouseDown={(e) => { e.preventDefault(); handleSelectPalika(u) }}
+                    onClick={() => handleSelectPalika(u)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
@@ -3450,7 +3606,7 @@ export function NationalMap() {
                 {projMatches.map(pt => (
                   <button
                     key={`sproj-${pt.p.name}`}
-                    onMouseDown={(e) => { e.preventDefault(); handleSelectProject(pt) }}
+                    onClick={() => handleSelectProject(pt)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
@@ -3466,7 +3622,7 @@ export function NationalMap() {
                 {hydroMatches.map(h => (
                   <button
                     key={`shydro-${h.name}-${h.licNo}`}
-                    onMouseDown={(e) => { e.preventDefault(); handleSelectHydro(h) }}
+                    onClick={() => handleSelectHydro(h)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
@@ -3482,7 +3638,7 @@ export function NationalMap() {
                 {distMatches.map(d => (
                   <button
                     key={`sd-${d.id}`}
-                    onMouseDown={(e) => { e.preventDefault(); handleSelectDistrict(d) }}
+                    onClick={() => handleSelectDistrict(d)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
@@ -3495,7 +3651,7 @@ export function NationalMap() {
                 {palikaMatches.map(u => (
                   <button
                     key={`spal-${u.slug}-${u.district}`}
-                    onMouseDown={(e) => { e.preventDefault(); handleSelectPalika(u) }}
+                    onClick={() => handleSelectPalika(u)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
@@ -3508,7 +3664,7 @@ export function NationalMap() {
                 {provMatches.map(p => (
                   <button
                     key={`sp-${p}`}
-                    onMouseDown={(e) => { e.preventDefault(); handleSelectProvince(p) }}
+                    onClick={() => handleSelectProvince(p)}
                     style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
@@ -3522,7 +3678,6 @@ export function NationalMap() {
                   <button
                     type="button"
                     key={`sk-${p.name}`}
-                    onMouseDown={event => event.preventDefault()}
                     onClick={() => handleSelectPark(p)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
@@ -3536,7 +3691,7 @@ export function NationalMap() {
                 {osmShown.map((p, i) => (
                   <button
                     key={`sosm-${i}-${p.lat}-${p.lon}`}
-                    onMouseDown={(e) => { e.preventDefault(); handleSelectOsmPlace(p) }}
+                    onClick={() => handleSelectOsmPlace(p)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
@@ -3575,7 +3730,7 @@ export function NationalMap() {
         />
 
         {/* Right: Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <div className="atlas-map-actions">
           <button
             onClick={() => setIsInspectorOpen(o => !o)}
             className={`atlas-topbar-pill ${isInspectorOpen ? 'text-accent' : 'text-ink'}`}
@@ -3603,7 +3758,7 @@ export function NationalMap() {
 
           {/* Active data year, outside the drawer: flip years without reopening Data */}
           {dataMetric && dataFolder && (
-            <div style={{ position: 'relative' }}>
+            <div className="atlas-year-shortcut" style={{ position: 'relative' }}>
               <button type="button" onClick={() => setYearMenuOpen(o => !o)}
                 className="atlas-topbar-pill text-accent"
                 aria-expanded={yearMenuOpen} aria-haspopup="menu"
@@ -3637,7 +3792,7 @@ export function NationalMap() {
 
           <button
             onClick={toggleTheme}
-            className="atlas-topbar-pill text-ink"
+            className="atlas-topbar-pill atlas-desktop-action text-ink"
             style={{ width: 34, height: 34, padding: 0, justifyContent: 'center', cursor: 'pointer' }}
             title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             aria-label="Toggle theme"
@@ -3647,7 +3802,7 @@ export function NationalMap() {
 
           <button
             onClick={toggleFullscreen}
-            className="atlas-topbar-pill text-ink"
+            className="atlas-topbar-pill atlas-desktop-action text-ink"
             style={{ width: 34, height: 34, padding: 0, justifyContent: 'center', cursor: 'pointer' }}
             title={isFullscreen ? 'Exit full screen' : 'Full screen map'}
             aria-label="Toggle full screen"
@@ -4143,6 +4298,26 @@ export function NationalMap() {
               <MapPin size={14} style={{ color: '#0f766e', flexShrink: 0 }} />
               {parkSel.districts.join(', ')}
             </span>
+            {parkSel.areaKm2 != null && (
+              <span style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }} className="text-secondary">
+                <Ruler size={14} style={{ color: '#0f766e', flexShrink: 0 }} />
+                <span>
+                  <strong style={{ color: 'var(--text)' }}>
+                    {parkSel.areaKm2 >= 100 ? Math.round(parkSel.areaKm2).toLocaleString('en-US') : parkSel.areaKm2.toFixed(1)} km²
+                  </strong>
+                  {parkSel.coverage === 'park-and-buffer' ? ' mapped including buffer zone' : ' mapped area'}
+                </span>
+              </span>
+            )}
+            {parkSel.establishedYear != null && (
+              <span style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }} className="text-secondary">
+                <CalendarDays size={14} style={{ color: '#0f766e', flexShrink: 0 }} />
+                <span>
+                  Established <strong style={{ color: 'var(--text)' }}>{parkSel.establishedYear}</strong>
+                  {parkSel.establishedNote ? ` (${parkSel.establishedNote})` : ''}
+                </span>
+              </span>
+            )}
             <p style={{ margin: 0, fontSize: '.68rem' }} className="text-secondary">
               {parkSel.coverage === 'location' ? 'Approximate location. The updated boundary is unavailable in the map data.'
                 : parkSel.coverage === 'historical' ? 'Historical park and buffer zone footprint, before Chhayanath was established.'
@@ -4759,10 +4934,10 @@ export function NationalMap() {
       {/* Bottom-left: Legend + Scale Bar */}
       <div className="atlas-bottom-left">
         <div className="atlas-legend-dock">
-          <div className="legend-header" onClick={() => setIsLegendExpanded(v => !v)}>
-            <span style={{ fontSize: '.58rem', letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--text-tertiary)', fontWeight: 800 }}>🗺 Map Legend</span>
+          <button type="button" className="legend-header" aria-expanded={isLegendExpanded} onClick={() => setIsLegendExpanded(v => !v)}>
+            <span className="text-xs font-semibold text-text-secondary">Legend</span>
             <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)' }}>{isLegendExpanded ? '▲' : '▼'}</span>
-          </div>
+          </button>
           {isLegendExpanded && (
             <div className="legend-items">
               {([
@@ -4776,7 +4951,7 @@ export function NationalMap() {
                 { key: 'incidents', color: '#7c3aed', label: 'Incidents' },
                 { key: 'weather', color: '#2563eb', label: 'Weather Stn' },
                 { key: 'roads', color: '#b45309', label: 'Roads' },
-                { key: 'parks', color: '#0f766e', label: 'Protected Areas' },
+                { key: 'parks', color: '#14532d', label: 'Protected Areas' },
               ] as { key: keyof Layers; color: string; label: string }[]).map(({ key, color, label }, i) => (
                 <button key={`${key}-${i}`} onClick={() => toggle(key)} className="atlas-legend-dot"
                   style={{ opacity: layers[key] ? 1 : 0.45, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontWeight: 700, fontSize: '.63rem' }}
@@ -4805,11 +4980,6 @@ export function NationalMap() {
                     <span style={{ width: 7, height: 7, borderRadius: 99, background: '#f59e0b' }} />
                   </span>
                   {counts.roadClosed} closed · {counts.roadPartial} partial
-                </span>
-              )}
-              {layers.roads && (
-                <span className="atlas-hq-legend-item" style={{ fontSize: '.52rem', opacity: 0.65 }} title="Road geometry: OpenStreetMap via OpenFreeMap vector tiles">
-                  Road lines © OpenStreetMap contributors · OpenFreeMap
                 </span>
               )}
               {[
@@ -4909,7 +5079,7 @@ export function NationalMap() {
         </div>
 
         {/* Basemap toggle + Zoom row */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+        <div className="atlas-navigation-row">
           <div className="atlas-basemap-picker">
             <button className="atlas-basemap-trigger" type="button" onClick={() => setIsBasemapMenuOpen(open => !open)} aria-expanded={isBasemapMenuOpen} aria-haspopup="dialog" aria-label={`Basemap: ${BASEMAPS[basemap].name}`}>
               <BasemapPreview kind={basemap} className="atlas-basemap-trigger-preview" />
@@ -4931,7 +5101,7 @@ export function NationalMap() {
             <button onClick={() => { autoZoomPending.current = true; window.setTimeout(() => { autoZoomPending.current = false }, 1500); mapInstance?.zoomIn(); map3dRef.current?.zoomIn() }} className="atlas-zoom-btn" title="Zoom In (+)" aria-label="Zoom in"><Plus size={16} /></button>
             <div className="atlas-zoom-badge">Z{zoomLevel}</div>
             <button onClick={() => { autoZoomPending.current = true; window.setTimeout(() => { autoZoomPending.current = false }, 1500); mapInstance?.zoomOut(); map3dRef.current?.zoomOut() }} className="atlas-zoom-btn" title="Zoom Out (−)" aria-label="Zoom out"><Minus size={16} /></button>
-            <button onClick={() => { selectProvince(null); mapInstance?.flyToBounds(NEPAL_BBOX, { padding: [40, 40], duration: 0.8 }); map3dRef.current?.fitBounds([[80.2, 26.2], [88.3, 30.4]], { padding: 40, duration: 800 }) }} className="atlas-zoom-btn" title="Reset view" aria-label="Fit Nepal" style={{ borderTop: '1px solid var(--border-light)' }}><RotateCcw size={14} /></button>
+            <button onClick={() => { selectProvince(null); mapInstance?.flyToBounds(NEPAL_BBOX, { padding: [40, 40], duration: 0.8 }); map3dRef.current?.fitBounds([[80.2, 26.2], [88.3, 30.4]], { padding: 40, duration: 800 }) }} className="atlas-zoom-btn atlas-desktop-action" title="Reset view" aria-label="Fit Nepal" style={{ borderTop: '1px solid var(--border-light)' }}><RotateCcw size={14} /></button>
             <button
               onClick={locateMe}
               className={`atlas-zoom-btn${gpsPosition ? ' gps-active' : ''}`}
@@ -4947,8 +5117,15 @@ export function NationalMap() {
                 <Navigation size={14} style={{ color: gpsPosition ? '#2563eb' : 'var(--text)' }} />
               )}
             </button>
+            <button type="button" onClick={copyMapLink} className="atlas-zoom-btn atlas-desktop-action border-t! border-border-light!" title="Copy link to this map view" aria-label="Copy map link">
+              <Link2 size={15} />
+            </button>
           </div>
 
+        </div>
+
+        <div role="status" className={mapLinkStatus ? 'atlas-float pointer-events-none! absolute right-0 top-0 -translate-y-[calc(100%+8px)] whitespace-nowrap px-2.5 py-1.5 text-xs' : 'sr-only'}>
+          {mapLinkStatus}
         </div>
 
         {/* GPS error snackbar */}
@@ -5321,14 +5498,32 @@ export function NationalMap() {
         </div>
       )}
 
+      {/* Docked panels: the covered ones park here until brought back */}
+      {dockedPanels.length > 0 && panelDockTop != null && (
+        <div className="atlas-panel-dock" role="group" aria-label="Other open panels" style={{ top: panelDockTop }}>
+          {dockedPanels.map(key => {
+            const { icon, label } = panelChip(key)
+            return (
+              <button key={key} type="button" onClick={() => bringPanelToFront(key)}
+                title={`Bring back: ${label}`}
+                aria-label={`Show the ${label} panel again`}>
+                {icon}
+                <span>{label}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       {/* Attribution bar */}
-      <div className="atlas-attribution">
+      <div className="atlas-attribution" ref={attributionRef}>
         {basemap === 'satellite' && historyYear != null
           ? <>Tiles © Esri, Maxar · World Imagery Wayback {historyYear}</>
           : CREDIT_JSX[basemap]}
-        {' · Drishti v2 · BIPAD · DHM · USGS'}
+        {mapMode === '3d' && basemap === 'nepal' && <> · {CREDIT_JSX.osm}</>}
         {mapMode === '3d' ? ' · Terrain: Mapzen / SRTM (USGS), AWS Open Data' : ''}
-        {mapMode === '3d' && layers.roads ? ' · Roads: OpenFreeMap / OpenStreetMap' : ''}
+        {layers.roads && <> · Roads via <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a>{basemap !== 'osm' && basemap !== 'terrain' && !(mapMode === '3d' && basemap === 'nepal') && <> · {CREDIT_JSX.osm}</>}</>}
+        {' · Drishti v2 · BIPAD · DHM · USGS'}
       </div>
 
       {/* Slide-over Inspector: data maps first, open district profile below */}

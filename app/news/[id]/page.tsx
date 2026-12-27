@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowUpRight, CalendarDays, Download, ExternalLink, FileText, Heart, Languages, MessageCircle, Newspaper } from 'lucide-react'
-import { GovUpdateTranslator } from '@/components/gov-update-translator'
-import { OriginalArticle } from '@/components/original-article'
-import { fetchNepalGovUpdate, formatNepalGovDate, isNepaliText, NEPAL_GOV_UPDATES_API, nepalGovAttachmentUrl, nepalGovThumbnailUrl, nepalGovUpdatePageUrl } from '@/lib/nepal-gov-updates'
-import { pageMetadata, truncate } from '@/lib/seo'
+import { ArrowLeft, ArrowUpRight, CalendarDays, Clock, Download, FileText, Heart, MessageCircle } from 'lucide-react'
+import { ArticleAttachmentImage, BlogCoverImage } from '@/components/blog/article-image-lightbox'
+import { ShareButton } from '@/components/blog/share-button'
+import { FilingDocuments } from '@/components/filing-documents'
+import { NewsArticleBody } from '@/components/news-article-body'
+import { timeAgo } from '@/lib/time'
+import { fetchNepalGovUpdate, formatNepalGovDate, isNepaliText, NEPAL_GOV_UPDATES_API, nepalGovAttachmentImageUrl, nepalGovAttachmentUrl, nepalGovThumbnailUrl, nepalGovUpdatePageUrl } from '@/lib/nepal-gov-updates'
+import { absoluteUrl, pageMetadata, truncate } from '@/lib/seo'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -35,60 +38,109 @@ export default async function NewsDetailPage({ params }: Props) {
 
   const lang = isNepaliText(`${item.title} ${item.content}`) ? 'ne' : 'en'
   const department = item.author?.departmentUnit?.name || item.author?.department || 'Government of Nepal'
-  const translateText = `${item.title}\n\n${item.content}`
   const date = item.updatedAt || item.createdAt
+  const relativeDate = timeAgo(date)
+  const readingMinutes = Math.max(1, Math.round(item.content.trim().split(/\s+/u).filter(Boolean).length / 200))
 
   return (
-    <main id="main-content" className="content-wrap gov-updates-page gov-detail-page">
-      <nav className="gov-news-crumbs" aria-label="Breadcrumb">
-        <Link href="/news"><ArrowLeft size={15} /> All news</Link>
-        <span>/</span>
-        <span>{department}</span>
-      </nav>
-      <article className="gov-detail-card">
-        <header className="gov-article-header">
-          <div className="gov-article-meta">
-            <span className="gov-article-section"><Newspaper size={14} /> Official government update</span>
-            <span className="gov-article-date"><CalendarDays size={14} /><time dateTime={date}>{formatNepalGovDate(date)}</time></span>
+    <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-7 sm:px-8 lg:pt-10">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/news"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary transition-colors hover:text-accent"
+        >
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
+          All news
+        </Link>
+        <ShareButton title={item.title} url={absoluteUrl(`/news/${encodeURIComponent(item.id)}`)} />
+      </div>
+
+      <article>
+        <header>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-tertiary">
+            <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-[0.68rem] font-bold text-accent">{department}</span>
+            <span className="inline-flex items-center gap-1">
+              <CalendarDays className="size-3" aria-hidden="true" />
+              <time dateTime={date}>{formatNepalGovDate(date)}</time>
+            </span>
+            {relativeDate && <span>{relativeDate}</span>}
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3" aria-hidden="true" />
+              {readingMinutes} min read
+            </span>
+            <span>Official government update</span>
           </div>
-          <p className="gov-article-department">{department}</p>
-          <h1 lang={isNepaliText(item.title) ? 'ne' : 'en'}>{item.title}</h1>
-          {item.author?.name && <p className="gov-byline">Published by <strong>{item.author.name}</strong></p>}
-          <a className="gov-article-source" href={nepalGovUpdatePageUrl(item.id)} target="_blank" rel="noreferrer">Read original on nepal.gov.np <ExternalLink size={14} /></a>
+
+          <h1
+            lang={isNepaliText(item.title) ? 'ne' : 'en'}
+            className="mt-3.5 text-balance font-[family-name:var(--font-editorial-serif)] text-3xl font-medium leading-[1.12] tracking-[-0.03em] text-text sm:text-5xl"
+          >
+            {item.title}
+          </h1>
+
+          {item.author?.name && (
+            <div className="mt-6 border-t border-border-light pt-4 text-sm text-text-secondary">
+              Published by <strong className="font-semibold text-text">{item.author.name}</strong>
+            </div>
+          )}
         </header>
 
         {item.thumbnailFilename && (
-          <figure className="gov-detail-image">
-            <a href={nepalGovThumbnailUrl(item.id)} target="_blank" rel="noreferrer">
-              <img src={nepalGovThumbnailUrl(item.id)} alt={`Image accompanying: ${item.title}`} />
-              <span>Open image <ArrowUpRight size={14} /></span>
-            </a>
-          </figure>
+          <div className="mt-8">
+            <BlogCoverImage
+              src={nepalGovThumbnailUrl(item.id)}
+              alt={`Image accompanying: ${item.title}`}
+              caption="Image from the official source record on nepal.gov.np."
+            />
+          </div>
         )}
 
-        <div className="gov-detail-layout">
-          <section className="gov-detail-story" aria-label="News story">
-            <OriginalArticle text={item.content} target={lang} />
-          </section>
-          <aside className="gov-detail-rail" aria-label="Story tools and documents">
-            <section className="gov-detail-translation-panel">
-              <div className="gov-detail-panel-kicker"><Languages size={15} /> LANGUAGE</div>
-              <h2>Read in {lang === 'ne' ? 'English' : 'Nepali'}</h2>
-              <p>Open a translated version alongside the original story.</p>
-              <GovUpdateTranslator text={translateText} />
-            </section>
-            {item.attachments.length > 0 && <section className="gov-detail-sidecard gov-attachments">
-              <h2><FileText size={16} /> Documents &amp; attachments</h2>
-              <ul>{item.attachments.map(file => <li key={file.id}><FileText size={17} /><span><strong>{file.filename}</strong><small>{file.mimeType} · {(file.size / 1024).toFixed(0)} KB</small></span><a href={nepalGovAttachmentUrl(item.id, file.id)} target="_blank" rel="noreferrer" aria-label={`Open ${file.filename}`}><Download size={16} /></a></li>)}</ul>
-            </section>}
-            {(item.likes.length > 0 || item.comments.length > 0) && <section className="gov-detail-sidecard gov-engagement" aria-label="Reader engagement">
-              {item.likes.length > 0 && <span><Heart size={15} /> {item.likes.length} likes</span>}
-              {item.comments.length > 0 && <span><MessageCircle size={15} /> {item.comments.length} comments</span>}
-            </section>}
-          </aside>
-        </div>
+        <section className={item.thumbnailFilename ? 'mt-0' : 'mt-8'} aria-label="News story">
+          <NewsArticleBody text={item.content} lang={lang} bare />
+        </section>
 
-        <footer className="gov-detail-source">This story is reproduced from the Government of Nepal portal.<a href={nepalGovUpdatePageUrl(item.id)} target="_blank" rel="noreferrer">Open source record <ArrowUpRight size={13} /></a></footer>
+        {item.attachments.length > 0 && (
+          <section className="mt-10 border-t border-border-light pt-6" aria-label="Documents and attachments">
+            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-text"><FileText size={16} aria-hidden="true" /> Documents &amp; attachments</h2>
+            <ul className="divide-y divide-border-light">
+              {item.attachments.map(file => {
+                const url = nepalGovAttachmentUrl(item.id, file.id)
+                const isPdf = file.mimeType.toLowerCase().includes('pdf') || file.filename.toLowerCase().endsWith('.pdf')
+                const isImage = file.mimeType.toLowerCase().startsWith('image/')
+
+                return (
+                  <li key={file.id} className="flex items-center gap-3 py-3">
+                    {isImage
+                      ? <ArticleAttachmentImage src={nepalGovAttachmentImageUrl(item.id, file.id)} alt={file.filename} />
+                      : <FileText size={17} className="shrink-0 text-accent" aria-hidden="true" />}
+                    <span className="grid min-w-0 flex-1 gap-0.5">
+                      <strong className="truncate text-sm font-semibold text-text">{file.filename}</strong>
+                      <small className="text-xs text-text-tertiary">{file.mimeType} · {(file.size / 1024).toFixed(0)} KB</small>
+                    </span>
+                    {isPdf && <FilingDocuments documents={[{ name: file.filename, url }]} title={file.filename} label="Preview PDF" />}
+                    <a href={url} target="_blank" rel="noreferrer" aria-label={`Open ${file.filename}`} className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-bg-elevated text-text-secondary transition-colors hover:border-accent hover:text-accent">
+                      <Download size={16} aria-hidden="true" />
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+
+        {(item.likes.length > 0 || item.comments.length > 0) && (
+          <div className="mt-8 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-text-secondary" aria-label="Reader engagement">
+            {item.likes.length > 0 && <span className="inline-flex items-center gap-1.5"><Heart size={15} aria-hidden="true" /> {item.likes.length} likes</span>}
+            {item.comments.length > 0 && <span className="inline-flex items-center gap-1.5"><MessageCircle size={15} aria-hidden="true" /> {item.comments.length} comments</span>}
+          </div>
+        )}
+
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5 text-xs text-text-tertiary">
+          <span>This story is reproduced from the Government of Nepal portal.</span>
+          <a className="inline-flex items-center gap-1 font-semibold text-accent hover:underline" href={nepalGovUpdatePageUrl(item.id)} target="_blank" rel="noreferrer">
+            Open source record <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
+        </footer>
       </article>
     </main>
   )

@@ -77,7 +77,7 @@ export function DataCatalogPanel({
   const activeVariant = dataMetric?.variants?.find(v => v.id === activeVariantId)
     ?? dataMetric?.variants?.find(v => v.id === dataMetric.defaultVariant)
     ?? dataMetric?.variants?.[0]
-  const activeYears = dataMetric?.years ?? activeFolder?.years ?? []
+  const activeYears = activeVariant?.years ?? dataMetric?.years ?? activeFolder?.years ?? []
   const activeFolderYear = activeFolder ? yearForFolder(activeFolder.id) : ''
   const activeYear = activeYears.includes(activeFolderYear) ? activeFolderYear : (activeYears.at(-1) ?? activeFolderYear)
   const yearLabel = (folder: DataFolder, year: string) => (folder.fy ? `FY ${year}` : year)
@@ -322,7 +322,7 @@ export function DataCatalogPanel({
             {folders.map(({ folder, metrics }) => {
               const hasActiveMetric = Boolean(dataMetric && folder.metrics.includes(dataMetric))
               const open = query ? true : (folderOpen[folder.id] ?? false)
-              const years = hasActiveMetric && dataMetric?.years ? dataMetric.years : folder.years
+              const years = hasActiveMetric ? activeYears : folder.years
               const shownYear = hasActiveMetric ? activeYear : yearForFolder(folder.id)
               const bodyId = `atlas-data-folder-${folder.id}`
               const sources = folder.sources ?? (folder.sourceHref ? [{ href: folder.sourceHref, label: folder.sourceLabel ?? 'Open source ↗' }] : [])
@@ -345,7 +345,16 @@ export function DataCatalogPanel({
                       {years.length > 1 && (
                         <div className="atlas-data-years">
                           <span className="atlas-data-years-label">Year</span>
-                          {years.map(y => {
+                          {years.length > 3 ? (
+                            <select
+                              aria-label={`${folder.title} data year`}
+                              value={shownYear}
+                              onChange={event => onSetYear(folder.id, event.target.value)}
+                              className="min-h-8 cursor-pointer rounded-lg border border-border bg-bg-elevated px-2 py-1 text-xs font-semibold text-text focus-visible:outline-2 focus-visible:outline-accent"
+                            >
+                              {years.map(year => <option key={year} value={year}>{yearLabel(folder, year)}</option>)}
+                            </select>
+                          ) : years.map(y => {
                             const active = shownYear === y
                             return (
                               <button key={y} type="button" onClick={() => onSetYear(folder.id, y)}

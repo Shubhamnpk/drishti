@@ -4,12 +4,13 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Calendar, Clock, ExternalLink } from 'lucide-react'
 import { ArticleToc } from '@/components/blog/article-toc'
 import { PostCover } from '@/components/blog/post-cover'
+import { PaddyComparison } from '@/components/blog/paddy-comparison'
 import { BlogCoverImage, BlogProseLightbox } from '@/components/blog/article-image-lightbox'
 import { ReadingProgress } from '@/components/blog/reading-progress'
 import { ShareButton } from '@/components/blog/share-button'
 import { formatPostDate, getAllSlugs, getPostBySlug, getRelatedPosts } from '@/lib/blog'
 import { renderMarkdown } from '@/lib/markdown'
-import { absoluteUrl, OG_IMAGE, truncate } from '@/lib/seo'
+import { absoluteUrl, dynamicOgUrl, truncate } from '@/lib/seo'
 import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 import { STN as SITE_NAME, SITE_URL } from '@/lib/site'
 
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const summary = truncate(post.excerpt)
   const image = post.coverImage
     ? { url: absoluteUrl(post.coverImage), alt: post.coverAlt ?? post.title }
-    : OG_IMAGE
+    : { url: dynamicOgUrl({ title: post.title, description: summary, kicker: post.category }), width: 1200, height: 630, alt: post.title }
 
   return {
     title: post.title,
@@ -65,6 +66,14 @@ export default async function BlogPostPage({ params }: Props) {
   if (!post) notFound()
 
   const { html, toc } = await renderMarkdown(post.content)
+  const paddyData = post.interactive === 'paddy-comparison'
+    ? await Promise.all([
+        import('@/lib/map-data/agriculture/prod-paddy.json'),
+        import('@/lib/map-data/agriculture/paddy-yield.json'),
+      ])
+    : null
+  if (paddyData) toc.push({ id: 'compare-paddy', text: 'Compare paddy across districts', level: 2 })
+  if (post.exercise) toc.push({ id: 'try-it-yourself', text: 'Try it yourself', level: 2 })
   const related = getRelatedPosts(post.slug, 3)
   const canonicalUrl = absoluteUrl(`/blog/${post.slug}`)
 
@@ -76,14 +85,16 @@ export default async function BlogPostPage({ params }: Props) {
     datePublished: post.date,
     dateModified: post.updated ?? post.date,
     author: {
-      '@type': 'Person',
+      '@type': post.author === SITE_NAME ? 'Organization' : 'Person',
       name: post.author,
+      ...(post.author === SITE_NAME ? { url: absoluteUrl('/about') } : {}),
     },
     publisher: {
       '@type': 'Organization',
       name: SITE_NAME,
       url: SITE_URL,
     },
+    articleSection: post.category,
     mainEntityOfPage: canonicalUrl,
     ...(post.coverImage ? { image: absoluteUrl(post.coverImage) } : {}),
   }
@@ -105,7 +116,7 @@ export default async function BlogPostPage({ params }: Props) {
         />
 
         {/* Top back link */}
-        <div className="mb-6">
+        <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link
             href="/blog"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary transition-colors hover:text-accent"
@@ -113,6 +124,11 @@ export default async function BlogPostPage({ params }: Props) {
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             All articles
           </Link>
+          {post.slug !== 'drishti-guides' && (
+            <Link href="/blog/drishti-guides" className="text-xs font-semibold text-text-secondary transition-colors hover:text-accent">
+              Guide index
+            </Link>
+          )}
         </div>
 
         <article>
@@ -154,18 +170,16 @@ export default async function BlogPostPage({ params }: Props) {
                 />
               )}
               <BlogProseLightbox html={html} />
-
-              {post.tags.length > 0 && (
-                <div className="mt-10 flex flex-wrap gap-2 border-t border-border-light pt-6" aria-label="Tags">
-                  {post.tags.map(tag => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-bg-sunken px-3 py-1 text-xs font-medium text-text-secondary"
-                    >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
+              {paddyData && <PaddyComparison production={paddyData[0].default.years} yieldPerHectare={paddyData[1].default.years} />}
+              {post.exercise && (
+                <section id="try-it-yourself" className="mt-8 scroll-mt-24 rounded-2xl border border-border bg-bg-elevated p-4 sm:p-6">
+                  <h2 className="font-[family-name:var(--font-editorial-serif)] text-2xl font-medium text-text">Try it yourself</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-text">{post.exercise.question}</p>
+                  <details className="mt-4 border-t border-border pt-3 text-sm">
+                    <summary className="cursor-pointer font-semibold text-accent">Show what to look for</summary>
+                    <p className="mt-2 leading-relaxed text-text-secondary">{post.exercise.answer}</p>
+                  </details>
+                </section>
               )}
 
               <footer className="mt-8 rounded-2xl border border-border bg-bg-elevated p-5 sm:p-6">

@@ -1,0 +1,56 @@
+.story {
+  --story-text-size: 1.125rem;
+  --story-text-color: color-mix(in srgb, var(--text) 92%, var(--bg));
+}
+
+.story[data-text-size='1'] {
+  --story-text-size: 1.25rem;
+}
+
+.story[data-text-size='2'] {
+  --story-text-size: 1.375rem;
+}
+
+.story[data-text-size='3'] {
+  --story-text-size: 1.5rem;
+}
+
+.sizeControls button:disabled {
+  cursor: default;
+}
+
+.story :global(.gov-translation-body) :is(p, ul, ol) {
+  color: var(--story-text-color);
+  font-size: var(--story-text-size);
+  line-height: 1.8;
+}
+
+.story :global(.gov-translation-body) :is(p, ul, ol):lang(ne) {
+  font-family: var(--font-devanagari), sans-serif;
+  font-size: calc(var(--story-text-size) + 0.0625rem);
+  line-height: 1.95;
+  letter-spacing: normal;
+}
+
+.story :global(.gov-translation-body) li:lang(ne) {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.story :global(.gov-translation-body) p:not(:last-child) {
+  margin-block-end: 0.95em;
+}
+
+.story :global(.gov-translation-body) :global(.gov-translation-heading) {
+  font-size: calc(var(--story-text-size) + 0.125rem);
+  line-height: 1.5;
+}
+
+.story :global(.gov-translation-body) :global(.gov-translation-heading):lang(ne) {
+  font-family: var(--font-devanagari), sans-serif;
+  line-height: 1.65;
+}
+
+.story :global(.gov-hl) {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}

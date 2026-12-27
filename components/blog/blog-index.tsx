@@ -46,12 +46,11 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
   )
 
   const filteredPosts = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return posts.filter(post => {
       if (selectedCategory !== 'All' && post.category !== selectedCategory) return false
-      if (!q) return true
       const haystack = `${post.title} ${post.subtitle ?? ''} ${post.excerpt} ${post.category} ${post.tags.join(' ')}`.toLowerCase()
-      return haystack.includes(q)
+      return terms.every(term => haystack.includes(term))
     })
   }, [posts, selectedCategory, query])
 
@@ -66,19 +65,13 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
       <header className="flex flex-col gap-4 border-b-2 border-text pb-7 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           <h1 className="font-[family-name:var(--font-editorial-serif)] text-4xl font-medium leading-[1.02] tracking-[-0.03em] text-text sm:text-[3.4rem]">
-            Field notes &amp; guides
+            Guides to Nepal’s public data
           </h1>
           <p className="mt-3 max-w-xl text-[0.95rem] leading-relaxed text-text-secondary">
-            Short, plain-English guides on Nepal&apos;s public data, how to read the maps and markets, and what we learn building Drishti.
+            Look up district census figures, compare crop harvests, or find the document behind a project update.
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3 text-xs text-text-tertiary">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg-elevated px-3 py-1 font-medium text-text-secondary">
-            <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-            {posts.length} stories, free to read
-          </span>
-        </div>
       </header>
 
       {/* Featured story: the one loud moment on the page, cover always present */}
@@ -101,7 +94,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
             <div className="flex flex-col p-6 sm:p-9">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-tertiary">
                 <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-[0.68rem] font-bold text-accent">
-                  {featuredPost.category}, featured
+                  {featuredPost.category}
                 </span>
                 <time dateTime={featuredPost.date}>{formatDate(featuredPost.date)}</time>
                 <span className="inline-flex items-center gap-1">
@@ -114,9 +107,9 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
                 {featuredPost.title}
               </h2>
 
-              {featuredPost.subtitle && (
+              {(featuredPost.subtitle || featuredPost.excerpt) && (
                 <p className="mt-3 text-[0.95rem] leading-relaxed text-text-secondary">
-                  {featuredPost.subtitle}
+                  {featuredPost.subtitle || featuredPost.excerpt}
                 </p>
               )}
 

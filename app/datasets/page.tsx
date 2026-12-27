@@ -59,7 +59,10 @@ export default async function DatasetsPage() {
         </p>
         <p className="led-crosslink">
           <Link href="/sources" className="text-button">
-            Want the provenance instead? Open the source registry <ArrowRight size={13} aria-hidden />
+            Open the source registry <ArrowRight size={13} aria-hidden />
+          </Link>
+          <Link href="/blog/how-to-cite-nepal-public-data" className="text-button ml-4">
+            How to cite Nepal public data <ArrowRight size={13} aria-hidden />
           </Link>
         </p>
         </div>
