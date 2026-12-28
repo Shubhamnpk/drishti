@@ -70,7 +70,7 @@ function InstitutionOrganogramDialog({ label, href, trigger, close, children }: 
         section.scrollIntoView({ block: 'start' })
         section.focus({ preventScroll: true })
       }}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-xl border border-border bg-bg-elevated p-0 text-text shadow-xl backdrop:bg-black/55 sm:max-h-[90dvh] sm:w-[calc(100%-3rem)]">
+      className="fixed inset-0 max-sm:w-full max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none max-sm:border-0 max-sm:pb-[env(safe-area-inset-bottom)] max-sm:[&_summary]:min-h-11 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-xl border border-border bg-bg-elevated p-0 text-text shadow-xl backdrop:bg-black/55 sm:max-h-[90dvh] sm:w-[calc(100%-3rem)]">
       <div className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-border-light bg-bg-elevated px-3 py-1">
         <Link href={href} className="org-back min-h-9">Open full page</Link>
         <button type="button" onClick={close} aria-label="Close organogram"

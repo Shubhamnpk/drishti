@@ -190,6 +190,20 @@ function EconomyModalInner({
   const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart')
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [citationCopied, setCitationCopied] = useState(false)
+  // Switching data inside an open modal (the market index sidebar) swaps the
+  // content in place: every scroll position, including the sidebar's own,
+  // stays exactly where the user left it. Only a change of rangeMode
+  // (period vs annual data) invalidates the range selection, so reset the
+  // affected state during render — the official "adjust state on prop
+  // change" pattern, cheaper than the remount `key` this replaced.
+  const [lastMode, setLastMode] = useState(modal.rangeMode)
+  if (modal.rangeMode !== lastMode) {
+    setLastMode(modal.rangeMode)
+    setTimeRange(isPeriodModal ? (modal.path === '/market' ? '1W' : '1M') : 'max')
+    setCustomStart(sortedKeys[0] ?? '')
+    setCustomEnd(sortedKeys[sortedKeys.length - 1] ?? '')
+    setViewMode('chart')
+  }
   const chartRef = useRef<HTMLDivElement>(null)
   const exportMenuRef = useRef<HTMLDivElement>(null)
 
@@ -871,5 +885,9 @@ export function EconomyModal({
   onSelectSideOption?: (id: string) => void
 }) {
   if (!modal) return null
-  return <EconomyModalInner key={`${modal.label}-${modal.rangeMode ?? 'annual'}`} modal={modal} imfSource={imfSource} onClose={onClose} sideOptions={sideOptions} onSelectSideOption={onSelectSideOption} />
+  // Deliberately NOT keyed by label/rangeMode: keying remounted the whole
+  // dialog on every sidebar pick, resetting its scroll (and the sidebar's
+  // own) to the top. EconomyModalInner adjusts its range state during render
+  // when the data mode changes, so no remount is needed.
+  return <EconomyModalInner modal={modal} imfSource={imfSource} onClose={onClose} sideOptions={sideOptions} onSelectSideOption={onSelectSideOption} />
 }

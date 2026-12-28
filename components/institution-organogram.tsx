@@ -15,13 +15,13 @@ export function InstitutionOrganogram({ institution, embedded = false }: { insti
 
   return (
     <>
-      <header className="org-page-header">
-        <div className="org-page-title">
+      <header className="org-page-header max-sm:gap-2! max-sm:pb-2! max-sm:mb-3!">
+        <div className="org-page-title max-sm:[&>:first-child]:text-xl!">
           <Title className={embedded ? 'font-serif text-2xl font-medium leading-tight tracking-tight text-text' : undefined}>{chart.title} organogram</Title>
           <p className="org-page-sub" lang="ne">{chart.nepali}</p>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">{chart.description}</p>
         </div>
-        <a href={`#${ranksId}`} className="org-back">Rank ladder <ArrowDown size={13} aria-hidden /></a>
+        <a href={`#${ranksId}`} className="org-back max-sm:min-h-9">Rank ladder <ArrowDown size={13} aria-hidden /></a>
       </header>
 
       <div className="mx-auto max-w-5xl">

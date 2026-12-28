@@ -17,14 +17,14 @@ export const metadata: Metadata = pageMetadata({
 
 export default function OrganogramPage() {
   return (
-    <main className="content-wrap org-page">
-      <header className="org-page-header">
+    <main className="content-wrap org-page max-sm:[&~footer_.footer-links]:hidden!">
+      <header className="org-page-header max-sm:gap-1! max-sm:pb-0! max-sm:mb-3! max-sm:border-0!">
         <div className="org-page-title">
-          <p className="eyebrow">CONSTITUTION OF NEPAL 2015 · AS OF {ORG_AS_OF.toUpperCase()}</p>
-          <h1>State Organogram</h1>
-          <p className="org-page-sub">नेपालको संवैधानिक तथा प्रशासनिक संरचना (संघ, प्रदेश, जिल्ला र स्थानीय तह)</p>
+          <p className="eyebrow max-sm:hidden!">CONSTITUTION OF NEPAL 2015 · AS OF {ORG_AS_OF.toUpperCase()}</p>
+          <h1 className="max-sm:text-xl! max-sm:leading-tight!">State Organogram</h1>
+          <p className="org-page-sub max-sm:hidden!">नेपालको संवैधानिक तथा प्रशासनिक संरचना (संघ, प्रदेश, जिल्ला र स्थानीय तह)</p>
         </div>
-        <div className="org-page-actions">
+        <div className="org-page-actions max-sm:hidden!">
           <Link href="/agencies" className="org-back">
             <Building2 size={13} />
             Agencies directory
@@ -42,6 +42,13 @@ export default function OrganogramPage() {
       }}>
         <OrganogramNavigation current="state" />
         <Organogram />
+        <p className="mt-4 text-sm leading-relaxed text-secondary">
+          A note on this organogram: it is a work in progress. We are still researching and verifying
+          officeholders, structures and sources, so some information may not be exact yet. We try our
+          best to get every detail right, and where sources disagree we flag the uncertainty. If you
+          spot a problem, or you have a better source, please{' '}
+          <a href="https://github.com/Shubhamnpk/drishti/issues" target="_blank" rel="noreferrer" className="text-accent">report it on GitHub</a>.
+        </p>
       </StateOrganogramCharts>
     </main>
   )

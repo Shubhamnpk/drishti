@@ -22,6 +22,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   ShieldCheck,
   Users,
   Vote,
@@ -345,6 +346,7 @@ type ChildSlot =
   | { kind: 'branch'; id: string }
   | { kind: 'stack'; ids: string[]; hasBus: boolean }
 type OrgLayout = {
+  openingCenter?: number
   positions: Map<string, OrgPos>
   shiftX: number
   shiftY: number
@@ -506,7 +508,11 @@ export function Organogram() {
   const [selectedId, setSelectedId] = useState('president')
   const [query, setQuery] = useState('')
   const [branchFilter, setBranchFilter] = useState<OrgBranch | null>(null)
+  const [mobileOptions, setMobileOptions] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
+  const [mobileChart, setMobileChart] = useState(false)
+  const gesture = useRef<{ x: number; y: number; distance: number; scale: number } | null>(null)
+  const pinchScroll = useRef<{ left: number; top: number } | null>(null)
   const [zoom, setZoom] = useState(1)
   const [isPanning, setIsPanning] = useState(false)
 
@@ -752,15 +758,45 @@ export function Organogram() {
       resetScrollRef.current = true
     }
 
+    const mobile = window.matchMedia('(width < 40rem)').matches
+    setMobileChart(mobile)
+    if (mobile && resetScrollRef.current) {
+      const root = visible.rootIds[0]
+      const branches = view === 'branch'
+        ? ['executive', 'legislature', 'judiciary']
+        : (visible.kids[root] ?? []).slice(0, 3)
+      const centers = branches.flatMap(id => {
+        const pos = positions.get(id)
+        return pos ? [pos.x + shiftX] : []
+      })
+      if (centers.length) {
+        const left = Math.min(...centers)
+        const right = Math.max(...centers)
+        nextLayout.openingCenter = (left + right) / 2
+        // Keep labels readable on narrow phones, even if the outer cards peek offscreen.
+        setZoom(Math.min(1, Math.max(0.85, (canvasW - 12) / (right - left + m.w))))
+      } else {
+        nextLayout.openingCenter = (positions.get(root)?.x ?? 0) + shiftX
+        setZoom(1)
+      }
+    } else if (!mobile && mobileChart) {
+      setZoom(1)
+    }
     layoutRef.current = nextLayout
     setLayout(nextLayout)
   }, [view, rawQuery, searching, matches, visible, expandableIds, env])
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current
+    // Wait for the measured mobile layout before consuming its initial scroll position.
+    if (layoutRef.current?.openingCenter != null && layout !== layoutRef.current) return
     if (layout && canvas && displayMode === 'chart') {
-      if (resetScrollRef.current) {
-        canvas.scrollLeft = Math.max(0, (layout.stageWidth * zoom - canvas.clientWidth) / 2)
+      if (pinchScroll.current) {
+        canvas.scrollTo(pinchScroll.current)
+        pinchScroll.current = null
+      } else if (resetScrollRef.current) {
+        const center = layout.openingCenter ?? layout.stageWidth / 2
+        canvas.scrollLeft = Math.max(0, center * zoom - canvas.clientWidth / 2)
         canvas.scrollTop = 0
       } else if (scrollTargetRef.current) {
         canvas.scrollLeft = Math.max(0, scrollTargetRef.current.x * zoom - canvas.clientWidth / 2)
@@ -782,15 +818,60 @@ export function Organogram() {
     resetScrollRef.current = false
   }, [layout, zoom, displayMode])
 
+  const minZoom = mobileChart && layout ? Math.min(0.4, env.canvasW / layout.stageWidth) : 0.4
+  const maxZoom = mobileChart ? 2 : 1.3
+
+  // Track the chart coordinate under the fingers, including centering space at low zoom.
+  function startGesture(event: React.TouchEvent<HTMLDivElement>) {
+    if (!mobileChart || !layout) return
+    const [a, b = a] = Array.from(event.touches)
+    if (!a) {
+      gesture.current = null
+      return
+    }
+    const canvas = event.currentTarget
+    const box = canvas.getBoundingClientRect()
+    const x = (a.clientX + b.clientX) / 2 - box.left - canvas.clientLeft
+    const y = (a.clientY + b.clientY) / 2 - box.top - canvas.clientTop
+    gesture.current = {
+      x: (canvas.scrollLeft + x - Math.max(0, (canvas.clientWidth - layout.stageWidth * zoom) / 2)) / zoom,
+      y: (canvas.scrollTop + y - Math.max(0, (canvas.clientHeight - layout.stageHeight * zoom) / 2)) / zoom,
+      distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+      scale: zoom,
+    }
+  }
+
+  function moveGesture(event: React.TouchEvent<HTMLDivElement>) {
+    const start = gesture.current
+    if (!start || !layout || !mobileChart) return
+    const [a, b = a] = Array.from(event.touches)
+    const canvas = event.currentTarget
+    const box = canvas.getBoundingClientRect()
+    const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+    const scale = start.distance ? Math.min(maxZoom, Math.max(minZoom, start.scale * distance / start.distance)) : start.scale
+    const left = start.x * scale - (a.clientX + b.clientX) / 2 + box.left + canvas.clientLeft
+    const top = start.y * scale - (a.clientY + b.clientY) / 2 + box.top + canvas.clientTop
+    if (scale === zoom) canvas.scrollTo(left, top)
+    else {
+      pinchScroll.current = { left, top }
+      setZoom(scale)
+    }
+  }
+
   const fitToScreen = () => {
     const canvas = canvasRef.current
     if (!canvas || !layout) return
+    if (mobileChart) {
+      canvas.scrollTo(0, 0)
+      setZoom(Math.min(1, canvas.clientWidth / layout.stageWidth))
+      return
+    }
     const next = Math.min(1, Math.max(0.4, (canvas.clientWidth - 12) / layout.stageWidth))
     setZoom(Math.round(next * 100) / 100)
   }
 
   const handleCanvasPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return
+    if ((mobileChart && event.pointerType === 'touch') || event.button !== 0) return
     const target = event.target as HTMLElement
     if (target.closest('button, a, input')) return
     const canvas = canvasRef.current
@@ -927,7 +1008,7 @@ export function Organogram() {
           {hasKids ? (
             <button
               type="button"
-              className="org-outline-toggle"
+              className="org-outline-toggle max-sm:min-w-8 max-sm:min-h-9"
               aria-expanded={isExpanded}
               aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${node.title}`}
               onClick={() => toggleNode(node.id)}
@@ -941,7 +1022,7 @@ export function Organogram() {
 
           <span className="org-outline-dot" />
 
-          <button type="button" className="org-outline-btn" onClick={() => selectNode(node.id)}>
+          <button type="button" className="org-outline-btn max-sm:min-h-9" onClick={() => selectNode(node.id)}>
             <span className="org-outline-title">
               {node.rank !== undefined && <span className="org-outline-rank">{node.rank}</span>}
               {language === 'ne' ? node.titleNe ?? node.title : node.title}
@@ -1015,8 +1096,13 @@ export function Organogram() {
 
   return (
     <section className="org-root" data-view={view} ref={rootRef} aria-label="Interactive organogram of Nepal's government">
-      <div className="org-toolbar">
-        <div className="org-view-switch" role="group" aria-label="Organogram view">
+      <div className="org-toolbar max-sm:gap-2! max-sm:mb-2.5 max-sm:[&>div>button]:flex-1 max-sm:[&>div>button]:justify-center max-sm:[&>div>button]:px-1!">
+        <button type="button" className="hidden max-sm:inline-flex max-sm:items-center max-sm:gap-1.5 max-sm:min-h-9 max-sm:px-3 max-sm:rounded-lg max-sm:border max-sm:border-border max-sm:text-xs max-sm:font-semibold max-sm:text-text-secondary max-sm:aria-expanded:bg-accent-light max-sm:aria-expanded:text-accent max-sm:aria-expanded:border-accent" aria-expanded={mobileOptions}
+          onClick={() => setMobileOptions(open => !open)}>
+          <SlidersHorizontal size={15} aria-hidden />
+          Options{branchFilter && ' (1)'}
+        </button>
+        <div className={`org-view-switch max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label="Organogram view">
           {(Object.keys(ORG_VIEWS) as ViewKey[]).map(key => (
             <button
               key={key}
@@ -1030,7 +1116,7 @@ export function Organogram() {
           ))}
         </div>
 
-        <div className="org-view-switch" role="group" aria-label="Display mode">
+        <div className="org-view-switch max-sm:-order-1 max-sm:flex-1" role="group" aria-label="Display mode">
           <button
             type="button"
             className={displayMode === 'chart' ? 'is-active' : ''}
@@ -1049,23 +1135,23 @@ export function Organogram() {
           </button>
         </div>
 
-        <label className="org-search">
+        <label className="org-search max-sm:-order-2! max-sm:py-1.5!">
           <Search size={15} />
           <input
-            type="search"
+            type="search" className="max-sm:text-base! max-sm:truncate max-sm:placeholder:text-xs"
             value={query}
             onChange={event => setQuery(event.target.value)}
             placeholder="Find ministry, agency, court, province, or holder…"
             aria-label="Search offices and holders"
           />
           {query && (
-            <button type="button" className="org-search-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+            <button type="button" className="org-search-clear max-sm:size-6!" aria-label="Clear search" onClick={() => setQuery('')}>
               <X size={14} />
             </button>
           )}
         </label>
 
-        <div className="org-view-switch org-language-switch" role="group" aria-label="Organogram language">
+        <div className={`org-view-switch org-language-switch max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label="Organogram language">
           <button type="button" className={language === 'en' ? 'is-active' : ''} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
             English
           </button>
@@ -1074,8 +1160,8 @@ export function Organogram() {
           </button>
         </div>
 
-        <div className="org-toolbar-actions" role="group" aria-label="Expand chart to level">
-          <span className="org-toolbar-label">Depth</span>
+        <div className={`org-toolbar-actions max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label="Expand chart to level">
+          <span className="org-toolbar-label max-sm:basis-auto!">Depth</span>
           {levelSets.map(({ level, set }) => (
             <button
               key={level}
@@ -1106,14 +1192,14 @@ export function Organogram() {
         </div>
       </div>
 
-      <div className="org-legend" aria-label="Filter by branch">
+      <div className={`org-legend max-sm:mt-0! max-sm:gap-1! ${mobileOptions ? "" : "max-sm:hidden!"}`} aria-label="Filter by branch">
         {BRANCH_ORDER.map(branch => {
           const active = branchFilter === branch
           return (
             <button
               key={branch}
               type="button"
-              className={`org-legend-btn${active ? ' is-active' : ''}`}
+              className={`org-legend-btn max-sm:min-h-8${active ? ' is-active' : ''}`}
               data-branch={branch}
               aria-pressed={active}
               onClick={() => setBranchFilter(current => (current === branch ? null : branch))}
@@ -1123,7 +1209,7 @@ export function Organogram() {
             </button>
           )
         })}
-        <span className="org-legend-hint">
+        <span className="org-legend-hint max-sm:hidden!">
           {searching
             ? `${matches.size} ${matches.size === 1 ? 'match' : 'matches'} in ${ORG_VIEWS[view].label.toLowerCase()}`
             : `${totalInView} bodies · Click a box to inspect or drag to pan`}
@@ -1132,9 +1218,18 @@ export function Organogram() {
 
       {displayMode === 'chart' ? (
         <div className="org-canvas-wrap">
+          {layout && zoom * layout.stageHeight < 360 && (
+            <p className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto hidden w-fit rounded-full bg-bg-elevated/90 px-3 py-1 text-xs text-text-secondary max-sm:block">
+              Pinch to zoom · Drag to move
+            </p>
+          )}
           <div
-            className={`org-canvas${isPanning ? ' is-panning' : ''}`}
+            className={`org-canvas max-sm:grid max-sm:grid-cols-[100%] max-sm:grid-rows-[100%] max-sm:touch-none max-sm:select-none max-sm:[overflow-anchor:none]${isPanning ? ' is-panning' : ''}`}
             ref={canvasRef}
+            onTouchStart={startGesture}
+            onTouchEnd={startGesture}
+            onTouchCancel={() => { gesture.current = null }}
+            onTouchMove={moveGesture}
             onPointerDown={handleCanvasPointerDown}
             onPointerMove={handleCanvasPointerMove}
             onPointerUp={handleCanvasPointerUp}
@@ -1150,7 +1245,7 @@ export function Organogram() {
                 </button>
               </div>
             ) : layout ? (
-              <div
+              <div className="max-sm:overflow-clip max-sm:m-auto"
                 style={{
                   width: layout.stageWidth * zoom,
                   height: layout.stageHeight * zoom,
@@ -1183,13 +1278,13 @@ export function Organogram() {
           </div>
 
           {layout && !(searching && matches.size === 0) && (
-            <div className="org-zoom-dock" role="group" aria-label="Chart zoom controls">
+            <div className="org-zoom-dock max-sm:right-1/2! max-sm:translate-x-1/2 max-sm:[&>button]:min-w-8! max-sm:[&>button]:h-8!" role="group" aria-label="Chart zoom controls">
               <button
                 type="button"
                 aria-label="Zoom out"
                 title="Zoom out"
-                disabled={zoom <= 0.4}
-                onClick={() => setZoom(z => Math.max(0.4, Math.round((z - 0.15) * 100) / 100))}
+                disabled={zoom <= minZoom}
+                onClick={() => setZoom(z => Math.max(minZoom, Math.round((z - 0.15) * 100) / 100))}
               >
                 <Minus size={13} />
               </button>
@@ -1200,8 +1295,8 @@ export function Organogram() {
                 type="button"
                 aria-label="Zoom in"
                 title="Zoom in"
-                disabled={zoom >= 1.3}
-                onClick={() => setZoom(z => Math.min(1.3, Math.round((z + 0.15) * 100) / 100))}
+                disabled={zoom >= maxZoom}
+                onClick={() => setZoom(z => Math.min(maxZoom, Math.round((z + 0.15) * 100) / 100))}
               >
                 <Plus size={13} />
               </button>
