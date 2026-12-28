@@ -1,97 +1,116 @@
 /**
- * Hand-written meta descriptions for Nepal's 77 districts and 7 provinces.
- *
- * Figures are Census 2021 totals summed from BIPAD palika rows, the same numbers
- * the district pages display. Each line is under 158 characters and contains no
- * em dashes or en dashes, so it survives SERP truncation cleanly.
+ * Hand-written district introductions, with census totals derived from the
+ * canonical official NSO snapshot. Social sharing and search previews must
+ * agree with the district/province profile, including institutional residents.
  */
-export const DISTRICT_SEO: Record<string, string> = {
-  'achham': 'Mangalsen, the Budhiganga valley and far-western hills. Census 2021: 227,725 people in 10 local units, with weather, maps and local profiles.',
-  'arghakhanchi': 'Sandhikharka, the Mahabharat ridges and terraced farms. Census 2021: 176,427 people in 6 local units, with weather, maps and local profiles.',
-  'baglung': 'Baglung Bazaar, the Kali Gandaki suspension bridge and Dhaulagiri views. Census 2021: 247,130 people in 10 local units, with weather, maps and local profiles.',
-  'baitadi': 'Dasharathchand, the Mahakali hills and far-western ridges. Census 2021: 241,425 people in 10 local units, with weather, maps and local profiles.',
-  'bajhang': 'Chainpur, the Seti river and the Saipal Himal. Census 2021: 188,729 people in 12 local units, with weather, maps and local profiles.',
-  'bajura': 'Martadi, the Badimalika trail and remote far-western hills. Census 2021: 137,732 people in 9 local units, with weather, maps and local profiles.',
-  'banke': 'Nepalgunj, Bageshwori temple and the western trade corridor. Census 2021: 597,299 people in 8 local units, with weather, maps and local profiles.',
-  'bara': 'Kalaiya, the Pathlaiya junction and the Birgunj corridor. Census 2021: 761,256 people in 16 local units, with weather, maps and local profiles.',
-  'bardiya': 'Bardia National Park, tigers and the Karnali floodplain. Census 2021: 457,612 people in 8 local units, with weather, maps and local profiles.',
-  'bhaktapur': 'Newar brickwork, pottery and the car-free Bhaktapur Durbar Square. Census 2021: 427,060 people in 4 local units, with weather, maps and local profiles.',
-  'bhojpur': 'Bhojpur bazaar, kukri craft and the Arun valley. Census 2021: 156,611 people in 9 local units, with weather, maps and local profiles.',
-  'chitawan': 'Chitwan National Park, one-horned rhinos and the Narayani floodplain. Census 2021: 711,277 people in 7 local units, with weather, maps and local profiles.',
-  'dadeldhura': 'Amargadhi, the Mahabharat ridge and the far-west highway. Census 2021: 138,538 people in 7 local units, with weather, maps and local profiles.',
-  'dailekh': 'Dailekh Bazaar, Masto temples and the Karnali hills. Census 2021: 251,647 people in 11 local units, with weather, maps and local profiles.',
-  'dang': 'Ghorahi, Tulsipur and the broad Dang valley. Census 2021: 670,352 people in 10 local units, with weather, maps and local profiles.',
-  'darchula': 'Darchula, the Mahakali border and Api Nampa. Census 2021: 132,226 people in 9 local units, with weather, maps and local profiles.',
-  'dhading': 'The Prithvi Highway, Trishuli river and Ganesh Himal foothills. Census 2021: 323,704 people in 13 local units, with weather, maps and local profiles.',
-  'dhankuta': 'Dhankuta bazaar, citrus orchards and the eastern hills. Census 2021: 148,730 people in 7 local units, with weather, maps and local profiles.',
-  'dhanusa': 'Janakpur, Janaki Mandir and the Mithila heartland. Census 2021: 865,032 people in 18 local units, with weather, maps and local profiles.',
-  'dolakha': 'Kalinchok, Jiri and the Bhote Koshi road toward Tibet. Census 2021: 171,278 people in 9 local units, with weather, maps and local profiles.',
-  'dolpa': 'Phoksundo lake, Shey Phoksundo park and the trans-Himalaya. Census 2021: 42,164 people in 8 local units, with weather, maps and local profiles.',
-  'doti': 'Dipayal, the Seti valley and the old Doti kingdom. Census 2021: 201,778 people in 9 local units, with weather, maps and local profiles.',
-  'gorkha': 'Gorkha Durbar, ancestral seat of the Shah kings. Census 2021: 248,287 people in 11 local units, with weather, maps and local profiles.',
-  'gulmi': 'Tamghas, coffee farms and the Mahabharat ridges. Census 2021: 245,874 people in 12 local units, with weather, maps and local profiles.',
-  'humla': 'Simikot, the Limi valley and the old Kailash route. Census 2021: 53,884 people in 7 local units, with weather, maps and local profiles.',
-  'ilam': 'Ilam tea gardens, Mai Pokhari and the Mechi hills. Census 2021: 278,128 people in 10 local units, with weather, maps and local profiles.',
-  'jajarkot': 'Khalanga, the Bheri river and the 2023 earthquake epicentre. Census 2021: 188,301 people in 7 local units, with weather, maps and local profiles.',
-  'jhapa': 'Bhadrapur, tea estates and the eastern Terai plain. Census 2021: 992,796 people in 15 local units, with weather, maps and local profiles.',
-  'jumla': 'Jumla bazaar, apple orchards and Chandannath temple. Census 2021: 117,268 people in 8 local units, with weather, maps and local profiles.',
-  'kailali': 'Dhangadhi, Ghodaghodi lake and the far-western Terai. Census 2021: 899,558 people in 13 local units, with weather, maps and local profiles.',
-  'kalikot': 'Manma, the Karnali gorge and remote hill villages. Census 2021: 144,828 people in 9 local units, with weather, maps and local profiles.',
-  'kanchanpur': 'Bhimdatta, Shuklaphanta park and the Mahakali border. Census 2021: 511,026 people in 9 local units, with weather, maps and local profiles.',
-  'kapilbastu': 'Tilaurakot, the Shakya capital and the Lumbini plain. Census 2021: 678,685 people in 10 local units, with weather, maps and local profiles.',
-  'kaski': 'Pokhara, Phewa lake and the Annapurna trailhead. Census 2021: 589,534 people in 5 local units, with weather, maps and local profiles.',
-  'kathmandu': 'Nepal\'s capital, from Singha Durbar to Pashupatinath. Census 2021: 1,994,555 people in 11 local units, with weather, maps and local profiles.',
-  'kavrepalanchok': 'Dhulikhel, Banepa and the old Arniko Highway to the valley rim. Census 2021: 358,722 people in 13 local units, with weather, maps and local profiles.',
-  'khotang': 'Diktel, Halesi Mahadev cave and the Dudh Koshi hills. Census 2021: 173,920 people in 10 local units, with weather, maps and local profiles.',
-  'lalitpur': 'Patan Durbar Square, Godavari and the southern Kathmandu Valley. Census 2021: 543,311 people in 6 local units, with weather, maps and local profiles.',
-  'lamjung': 'Besisahar, the traditional start of the Annapurna Circuit. Census 2021: 154,330 people in 8 local units, with weather, maps and local profiles.',
-  'mahottari': 'Jaleshwar, old Mithila towns and Terai farmland. Census 2021: 705,912 people in 15 local units, with weather, maps and local profiles.',
-  'makwanpur': 'Hetauda, Indra Sarobar and the East-West Highway gateway. Census 2021: 458,494 people in 10 local units, with weather, maps and local profiles.',
-  'manang': 'Chame, Thorong La and the high Annapurna route. Census 2021: 4,938 people in 4 local units, with weather, maps and local profiles.',
-  'morang': 'Biratnagar, Nepal\'s industrial belt and the Koshi plain. Census 2021: 1,141,971 people in 17 local units, with weather, maps and local profiles.',
-  'mugu': 'Rara lake, Gamgadhi and the remotest Karnali valleys. Census 2021: 63,858 people in 4 local units, with weather, maps and local profiles.',
-  'mustang': 'Jomsom, Muktinath and the Kali Gandaki gorge. Census 2021: 11,326 people in 5 local units, with weather, maps and local profiles.',
-  'myagdi': 'Beni, Dhaulagiri base camps and the Myagdi Khola. Census 2021: 104,770 people in 6 local units, with weather, maps and local profiles.',
-  'nawalparasi-east': 'Kawasoti, Gaindakot and the Narayani riverbank. Census 2021: 376,192 people in 8 local units, with weather, maps and local profiles.',
-  'nawalparasi-west': 'Parasi, the Gandaki border and the Mahendra Highway. Census 2021: 383,750 people in 7 local units, with weather, maps and local profiles.',
-  'nuwakot': 'Bidur, the Trishuli river and the seven-storey Nuwakot Durbar. Census 2021: 260,648 people in 12 local units, with weather, maps and local profiles.',
-  'okhaldhunga': 'Siddhicharan, the Rumjatar plateau and Everest views. Census 2021: 138,989 people in 8 local units, with weather, maps and local profiles.',
-  'palpa': 'Tansen, the hill bazaar and Rani Mahal. Census 2021: 241,951 people in 10 local units, with weather, maps and local profiles.',
-  'panchthar': 'Phidim, the Tamor river and the Tinjure rhododendron ridge. Census 2021: 171,047 people in 8 local units, with weather, maps and local profiles.',
-  'parbat': 'Kusma, the Modi river and Annapurna south views. Census 2021: 130,151 people in 7 local units, with weather, maps and local profiles.',
-  'parsa': 'Birgunj, the dry port and Nepal\'s southern trade gate. Census 2021: 651,290 people in 14 local units, with weather, maps and local profiles.',
-  'pyuthan': 'Pyuthan bazaar, the Jhimruk valley and Magar villages. Census 2021: 230,679 people in 9 local units, with weather, maps and local profiles.',
-  'ramechhap': 'Manthali airport, the winter runway for Lukla flights. Census 2021: 169,035 people in 8 local units, with weather, maps and local profiles.',
-  'rasuwa': 'Langtang valley, Dhunche and the Kodari road to the border. Census 2021: 45,475 people in 5 local units, with weather, maps and local profiles.',
-  'rautahat': 'Gaur, the Bagmati plain and dense Terai settlements. Census 2021: 813,269 people in 18 local units, with weather, maps and local profiles.',
-  'rolpa': 'Liwang, the Thabang trail and the Rolpa hills. Census 2021: 233,343 people in 10 local units, with weather, maps and local profiles.',
-  'rukum-east': 'Rukumkot, the Sisma and high Magar country. Census 2021: 56,671 people in 3 local units, with weather, maps and local profiles.',
-  'rukum-west': 'Musikot, the Bheri corridor and Magar hill country. Census 2021: 165,460 people in 6 local units, with weather, maps and local profiles.',
-  'rupandehi': 'Lumbini, Butwal and the Siddharthanagar industrial belt. Census 2021: 1,112,589 people in 16 local units, with weather, maps and local profiles.',
-  'salyan': 'Salyan bazaar, the Bheri and Sharada rivers. Census 2021: 237,387 people in 10 local units, with weather, maps and local profiles.',
-  'sankhuwasabha': 'Khandbari, Makalu and the Arun valley hydro projects. Census 2021: 154,743 people in 10 local units, with weather, maps and local profiles.',
-  'saptari': 'Rajbiraj, the Koshi floodplain and Mithila culture. Census 2021: 704,359 people in 18 local units, with weather, maps and local profiles.',
-  'sarlahi': 'Malangwa, the Bagmati plain and the East-West Highway. Census 2021: 860,251 people in 20 local units, with weather, maps and local profiles.',
-  'sindhuli': 'Sindhuli Gadhi, the Bardiwas road and the Kamala valley. Census 2021: 297,099 people in 9 local units, with weather, maps and local profiles.',
-  'sindhupalchok': 'Chautara, Tatopani and the upper Bhote Koshi valley. Census 2021: 260,345 people in 12 local units, with weather, maps and local profiles.',
-  'siraha': 'Siraha, the Kamala river and the central Terai. Census 2021: 739,328 people in 17 local units, with weather, maps and local profiles.',
-  'solukhumbu': 'Everest, Khumbu and the Sagarmatha National Park. Census 2021: 102,987 people in 8 local units, with weather, maps and local profiles.',
-  'sunsari': 'Itahari, the Koshi barrage and the eastern industrial corridor. Census 2021: 921,246 people in 12 local units, with weather, maps and local profiles.',
-  'surkhet': 'Birendranagar, Bulbule lake and the Karnali highway junction. Census 2021: 410,407 people in 9 local units, with weather, maps and local profiles.',
-  'syangja': 'Putalibazar, Waling and orange orchards on the ridges. Census 2021: 252,064 people in 11 local units, with weather, maps and local profiles.',
-  'tanahu': 'Damauli, Bandipur and the Marsyangdi river. Census 2021: 317,799 people in 10 local units, with weather, maps and local profiles.',
-  'taplejung': 'Kanchenjunga, Pathibhara and the Tamor headwaters. Census 2021: 119,450 people in 9 local units, with weather, maps and local profiles.',
-  'terhathum': 'Myanglung, cardamom terraces and the Tamor hills. Census 2021: 88,279 people in 6 local units, with weather, maps and local profiles.',
-  'udayapur': 'Triyuga, the Inner Terai and the Koshi hills. Census 2021: 339,189 people in 8 local units, with weather, maps and local profiles.',
+import { districtFacts, provinceFacts } from '@/lib/district-facts'
+import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
+
+const DISTRICT_INTRO: Record<string, string> = {
+  'achham': 'Mangalsen, the Budhiganga valley and far-western hills.',
+  'arghakhanchi': 'Sandhikharka, the Mahabharat ridges and terraced farms.',
+  'baglung': 'Baglung Bazaar, the Kali Gandaki suspension bridge and Dhaulagiri views.',
+  'baitadi': 'Dasharathchand, the Mahakali hills and far-western ridges.',
+  'bajhang': 'Chainpur, the Seti river and the Saipal Himal.',
+  'bajura': 'Martadi, the Badimalika trail and remote far-western hills.',
+  'banke': 'Nepalgunj, Bageshwori temple and the western trade corridor.',
+  'bara': 'Kalaiya, the Pathlaiya junction and the Birgunj corridor.',
+  'bardiya': 'Bardia National Park, tigers and the Karnali floodplain.',
+  'bhaktapur': 'Newar brickwork, pottery and the car-free Bhaktapur Durbar Square.',
+  'bhojpur': 'Bhojpur bazaar, kukri craft and the Arun valley.',
+  'chitawan': 'Chitwan National Park, one-horned rhinos and the Narayani floodplain.',
+  'dadeldhura': 'Amargadhi, the Mahabharat ridge and the far-west highway.',
+  'dailekh': 'Dailekh Bazaar, Masto temples and the Karnali hills.',
+  'dang': 'Ghorahi, Tulsipur and the broad Dang valley.',
+  'darchula': 'Darchula, the Mahakali border and Api Nampa.',
+  'dhading': 'The Prithvi Highway, Trishuli river and Ganesh Himal foothills.',
+  'dhankuta': 'Dhankuta bazaar, citrus orchards and the eastern hills.',
+  'dhanusa': 'Janakpur, Janaki Mandir and the Mithila heartland.',
+  'dolakha': 'Kalinchok, Jiri and the Bhote Koshi road toward Tibet.',
+  'dolpa': 'Phoksundo lake, Shey Phoksundo park and the trans-Himalaya.',
+  'doti': 'Dipayal, the Seti valley and the old Doti kingdom.',
+  'gorkha': 'Gorkha Durbar, ancestral seat of the Shah kings.',
+  'gulmi': 'Tamghas, coffee farms and the Mahabharat ridges.',
+  'humla': 'Simikot, the Limi valley and the old Kailash route.',
+  'ilam': 'Ilam tea gardens, Mai Pokhari and the Mechi hills.',
+  'jajarkot': 'Khalanga, the Bheri river and the 2023 earthquake epicentre.',
+  'jhapa': 'Bhadrapur, tea estates and the eastern Terai plain.',
+  'jumla': 'Jumla bazaar, apple orchards and Chandannath temple.',
+  'kailali': 'Dhangadhi, Ghodaghodi lake and the far-western Terai.',
+  'kalikot': 'Manma, the Karnali gorge and remote hill villages.',
+  'kanchanpur': 'Bhimdatta, Shuklaphanta park and the Mahakali border.',
+  'kapilbastu': 'Tilaurakot, the Shakya capital and the Lumbini plain.',
+  'kaski': 'Pokhara, Phewa lake and the Annapurna trailhead.',
+  'kathmandu': 'Nepal\'s capital, from Singha Durbar to Pashupatinath.',
+  'kavrepalanchok': 'Dhulikhel, Banepa and the old Arniko Highway to the valley rim.',
+  'khotang': 'Diktel, Halesi Mahadev cave and the Dudh Koshi hills.',
+  'lalitpur': 'Patan Durbar Square, Godavari and the southern Kathmandu Valley.',
+  'lamjung': 'Besisahar, the traditional start of the Annapurna Circuit.',
+  'mahottari': 'Jaleshwar, old Mithila towns and Terai farmland.',
+  'makwanpur': 'Hetauda, Indra Sarobar and the East-West Highway gateway.',
+  'manang': 'Chame, Thorong La and the high Annapurna route.',
+  'morang': 'Biratnagar, Nepal\'s industrial belt and the Koshi plain.',
+  'mugu': 'Rara lake, Gamgadhi and the remotest Karnali valleys.',
+  'mustang': 'Jomsom, Muktinath and the Kali Gandaki gorge.',
+  'myagdi': 'Beni, Dhaulagiri base camps and the Myagdi Khola.',
+  'nawalparasi-east': 'Kawasoti, Gaindakot and the Narayani riverbank.',
+  'nawalparasi-west': 'Parasi, the Gandaki border and the Mahendra Highway.',
+  'nuwakot': 'Bidur, the Trishuli river and the seven-storey Nuwakot Durbar.',
+  'okhaldhunga': 'Siddhicharan, the Rumjatar plateau and Everest views.',
+  'palpa': 'Tansen, the hill bazaar and Rani Mahal.',
+  'panchthar': 'Phidim, the Tamor river and the Tinjure rhododendron ridge.',
+  'parbat': 'Kusma, the Modi river and Annapurna south views.',
+  'parsa': 'Birgunj, the dry port and Nepal\'s southern trade gate.',
+  'pyuthan': 'Pyuthan bazaar, the Jhimruk valley and Magar villages.',
+  'ramechhap': 'Manthali airport, the winter runway for Lukla flights.',
+  'rasuwa': 'Langtang valley, Dhunche and the Kodari road to the border.',
+  'rautahat': 'Gaur, the Bagmati plain and dense Terai settlements.',
+  'rolpa': 'Liwang, the Thabang trail and the Rolpa hills.',
+  'rukum-east': 'Rukumkot, the Sisma and high Magar country.',
+  'rukum-west': 'Musikot, the Bheri corridor and Magar hill country.',
+  'rupandehi': 'Lumbini, Butwal and the Siddharthanagar industrial belt.',
+  'salyan': 'Salyan bazaar, the Bheri and Sharada rivers.',
+  'sankhuwasabha': 'Khandbari, Makalu and the Arun valley hydro projects.',
+  'saptari': 'Rajbiraj, the Koshi floodplain and Mithila culture.',
+  'sarlahi': 'Malangwa, the Bagmati plain and the East-West Highway.',
+  'sindhuli': 'Sindhuli Gadhi, the Bardiwas road and the Kamala valley.',
+  'sindhupalchok': 'Chautara, Tatopani and the upper Bhote Koshi valley.',
+  'siraha': 'Siraha, the Kamala river and the central Terai.',
+  'solukhumbu': 'Everest, Khumbu and the Sagarmatha National Park.',
+  'sunsari': 'Itahari, the Koshi barrage and the eastern industrial corridor.',
+  'surkhet': 'Birendranagar, Bulbule lake and the Karnali highway junction.',
+  'syangja': 'Putalibazar, Waling and orange orchards on the ridges.',
+  'tanahu': 'Damauli, Bandipur and the Marsyangdi river.',
+  'taplejung': 'Kanchenjunga, Pathibhara and the Tamor headwaters.',
+  'terhathum': 'Myanglung, cardamom terraces and the Tamor hills.',
+  'udayapur': 'Triyuga, the Inner Terai and the Koshi hills.',
 }
 
-export const PROVINCE_SEO: Record<string, string> = {
-  'koshi': 'Explore Koshi Province, Nepal: 14 districts, 137 local units, 4,928,086 people at the 2021 census, plus weather, maps and district profiles.',
-  'madhesh': 'Explore Madhesh Province, Nepal: 8 districts, 136 local units, 6,100,697 people at the 2021 census, plus weather, maps and district profiles.',
-  'bagmati': 'Explore Bagmati Province, Nepal: 13 districts, 119 local units, 6,021,003 people at the 2021 census, plus weather, maps and district profiles.',
-  'gandaki': 'Explore Gandaki Province, Nepal: 11 districts, 85 local units, 2,436,521 people at the 2021 census, plus weather, maps and district profiles.',
-  'lumbini': 'Explore Lumbini Province, Nepal: 12 districts, 109 local units, 5,085,232 people at the 2021 census, plus weather, maps and district profiles.',
-  'karnali': 'Explore Karnali Province, Nepal: 10 districts, 79 local units, 1,675,204 people at the 2021 census, plus weather, maps and district profiles.',
-  sudurpashchim: 'Explore Sudurpashchim Province, Nepal: 9 districts, 88 local units, 2,678,737 people at the 2021 census, plus weather, maps and district profiles.',
-  'sudur-paschim': 'Explore Sudurpashchim Province, Nepal: 9 districts, 88 local units, 2,678,737 people at the 2021 census, plus weather, maps and district profiles.',
-}
+const number = new Intl.NumberFormat('en-US')
+
+export const DISTRICT_SEO: Record<string, string> = Object.fromEntries(
+  DISTRICTS.map(district => {
+    const intro = DISTRICT_INTRO[district.slug] ?? `${district.name} District, Nepal.`
+    const facts = districtFacts(district.name)
+    const units = LOCAL_UNITS.filter(unit => unit.district === district.name).length
+    const census = facts?.population != null && facts.censusYear
+      ? `Census ${facts.censusYear}: ${number.format(facts.population)} people in ${units} local units, with weather, maps and local profiles.`
+      : `Explore ${units} local units, weather, maps and local profiles.`
+    return [district.slug, `${intro} ${census}`]
+  }),
+)
+
+export const PROVINCE_SEO: Record<string, string> = Object.fromEntries(
+  PROVINCES.map(province => {
+    const facts = provinceFacts(province.name)
+    const districts = DISTRICTS.filter(district => district.province === province.name).length
+    const units = LOCAL_UNITS.filter(unit => unit.province === province.name).length
+    const census = facts?.population != null
+      ? `, ${number.format(facts.population)} people at the 2021 census`
+      : ''
+    return [province.slug, `Explore ${province.name} Province, Nepal: ${districts} districts, ${units} local units${census}, plus weather, maps and district profiles.`]
+  }),
+)
+
+// Preserve the legacy spelling for consumers of this description map.
+PROVINCE_SEO['sudur-paschim'] = PROVINCE_SEO.sudurpashchim

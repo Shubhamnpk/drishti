@@ -6,7 +6,8 @@
 // keep unique keys with no palika loss beyond the known upstream gaps.
 // Run it after regenerating any snapshot. It reads only bundled files.
 import { readdirSync, readFileSync } from 'node:fs'
-import { DISTRICTS, LOCAL_UNITS } from '../lib/geo-constants.ts'
+import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '../lib/geo-constants.ts'
+import { DISTRICT_SEO, PROVINCE_SEO } from '../lib/place-seo.ts'
 
 const failures = []
 const check = (label, ok, detail = '') => {
@@ -39,6 +40,30 @@ for (const p of provinces) {
     .reduce((s, r) => s + r.population, 0)
   check(`province ${p.name} matches its district sum`, districtSum === p.population, `${districtSum} vs ${p.population}`)
 }
+
+// SEO metadata and social previews must use the same official totals as the
+// profile cards, rather than an older hard-coded copy of the palika sum.
+const districtSeoMismatches = DISTRICTS.filter(d => {
+  const row = facts.find(r => r.name === d.name)
+  const match = DISTRICT_SEO[d.slug]?.match(/Census (\d{4}): ([\d,]+) people in (\d+) local units/)
+  const units = LOCAL_UNITS.filter(u => u.district === d.name).length
+  return !row || !match || match[1] !== row.censusYear ||
+    Number(match[2].replaceAll(',', '')) !== row.population || Number(match[3]) !== units
+}).map(d => d.slug)
+check('SEO district descriptions match all 77 official NSO totals and local unit counts',
+  DISTRICTS.length === 77 && districtSeoMismatches.length === 0, districtSeoMismatches.join(', ') || '77/77')
+const provinceSeoMismatches = PROVINCES.filter(p => {
+  const row = provinces.find(r => r.name === p.name)
+  const match = PROVINCE_SEO[p.slug]?.match(/(\d+) districts, (\d+) local units, ([\d,]+) people at the 2021 census/)
+  const districts = DISTRICTS.filter(d => d.province === p.name).length
+  const units = LOCAL_UNITS.filter(u => u.province === p.name).length
+  return !row || !match || Number(match[1]) !== districts || Number(match[2]) !== units ||
+    Number(match[3].replaceAll(',', '')) !== row.population
+}).map(p => p.slug)
+check('SEO province descriptions match all 7 official NSO totals and administrative counts',
+  PROVINCES.length === 7 && provinceSeoMismatches.length === 0, provinceSeoMismatches.join(', ') || '7/7')
+check('SEO legacy Sudurpashchim alias uses the canonical description',
+  PROVINCE_SEO['sudur-paschim'] === PROVINCE_SEO.sudurpashchim)
 
 // 3. 2011 history: Annex 2 split districts filled, total reconciles. Metrics
 // Annex 2 does not cover stay null for exactly those four districts.

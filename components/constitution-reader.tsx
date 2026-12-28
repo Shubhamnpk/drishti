@@ -65,7 +65,7 @@ export function ConstitutionReader({ entries, pageCount }: { entries: Provision[
         if (disposed) return
         worker = new Worker(new URL('./constitution-pdf-worker.mjs', import.meta.url), { type: 'module' })
         worker.addEventListener('error', () => { if (!disposed) setError(true) })
-        pdfWorker = new PDFWorker({ port: worker })
+        pdfWorker = PDFWorker.create({ port: worker })
         task = getDocument({ url: CONSTITUTION_PDF, worker: pdfWorker })
         const document = await task.promise
         if (!disposed) setPdf(document)
