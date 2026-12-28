@@ -453,7 +453,7 @@ export const NEPAL_CABINET = {
     },
     {
       "name": "Geeta Chaudhary",
-      "portfolio": "Minister of Agriculture, Forests and Environment",
+      "portfolio": "Minister of Agriculture, Forest and Environment",
       "tookOffice": "27 March 2026",
       "leaderId": "pr-2082-3766",
       "photo": "/images/leaders/pr-3766.jpg",

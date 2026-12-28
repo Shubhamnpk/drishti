@@ -1,3 +1,5 @@
+import { constitutionHref } from '@/lib/constitution'
+
 export const ORGANOGRAM_PATH = '/leadership/organogram'
 
 export const ORGANOGRAM_PAGES = [
@@ -24,7 +26,6 @@ export type InstitutionOrganogram = {
   notes?: { title: string; body: string; source: Source }
 }
 
-const constitution = 'https://aaorampur.moha.gov.np/upload/1a68c67a86f780513d61357d9d6149fd/files/Constitution_of_Nepal_English_with_1st_Amendment_2_0%281%29.pdf'
 const policeDirectory = 'https://www.nepalpolice.gov.np/ne/structure/departments/'
 const policeSecretariat = 'https://nepalpolice.gov.np/igp-secretariat/'
 const valleyPolice = 'https://ktmvalley.nepalpolice.gov.np/about-us/introduction/'
@@ -49,7 +50,7 @@ export const INSTITUTION_ORGANOGRAMS: Record<InstitutionSlug, InstitutionOrganog
       title: 'Ministry of Home Affairs',
       nepali: 'गृह मन्त्रालय',
       relationship: 'Federal oversight',
-      source: { title: 'Constitution of Nepal, Article 268', href: `${constitution}#page=198` },
+      source: { title: 'Constitution of Nepal, Article 268', href: constitutionHref('article', 268) },
     },
     leader: {
       title: 'Inspector General of Police',
@@ -152,7 +153,7 @@ export const INSTITUTION_ORGANOGRAMS: Record<InstitutionSlug, InstitutionOrganog
       title: 'President of Nepal',
       nepali: 'नेपालका राष्ट्रपति',
       relationship: 'Supreme Commander-in-Chief',
-      source: { title: 'Constitution of Nepal, Article 267', href: `${constitution}#page=197` },
+      source: { title: 'Constitution of Nepal, Article 267', href: constitutionHref('article', 267) },
     },
     leader: {
       title: 'Chief of Army Staff',

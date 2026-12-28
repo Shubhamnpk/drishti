@@ -1,0 +1,3137 @@
+{
+  "pages": 202,
+  "entries": [
+    {
+      "id": "preamble",
+      "title": "Preamble",
+      "page": 1,
+      "top": 0.32632,
+      "endPage": 2,
+      "bottom": 0.37977
+    },
+    {
+      "id": "part-1",
+      "title": "Preliminary",
+      "page": 3,
+      "top": 0.1176,
+      "endPage": 4,
+      "bottom": 0.65434
+    },
+    {
+      "id": "article-1",
+      "title": "Constitution as Fundamental Law",
+      "part": 1,
+      "page": 3,
+      "top": 0.18092,
+      "endPage": 3,
+      "bottom": 0.28139
+    },
+    {
+      "id": "article-2",
+      "title": "Sovereignty and State Power",
+      "part": 1,
+      "page": 3,
+      "top": 0.29354,
+      "endPage": 3,
+      "bottom": 0.36235
+    },
+    {
+      "id": "article-3",
+      "title": "Nation",
+      "part": 1,
+      "page": 3,
+      "top": 0.37425,
+      "endPage": 3,
+      "bottom": 0.46788
+    },
+    {
+      "id": "article-4",
+      "title": "State of Nepal",
+      "part": 1,
+      "page": 3,
+      "top": 0.47975,
+      "endPage": 3,
+      "bottom": 0.74958
+    },
+    {
+      "id": "article-5",
+      "title": "National Interest",
+      "part": 1,
+      "page": 3,
+      "top": 0.76147,
+      "endPage": 3,
+      "bottom": 0.91
+    },
+    {
+      "id": "article-6",
+      "title": "Languages of Nation",
+      "part": 1,
+      "page": 4,
+      "top": 0.08567,
+      "endPage": 4,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-7",
+      "title": "Official Language",
+      "part": 1,
+      "page": 4,
+      "top": 0.14186,
+      "endPage": 4,
+      "bottom": 0.32358
+    },
+    {
+      "id": "article-8",
+      "title": "National Flag",
+      "part": 1,
+      "page": 4,
+      "top": 0.33545,
+      "endPage": 4,
+      "bottom": 0.48527
+    },
+    {
+      "id": "article-9",
+      "title": "National Anthem and so on",
+      "part": 1,
+      "page": 4,
+      "top": 0.49742,
+      "endPage": 4,
+      "bottom": 0.65434
+    },
+    {
+      "id": "part-2",
+      "title": "Citizenship",
+      "page": 5,
+      "top": 0.1176,
+      "endPage": 7,
+      "bottom": 0.21096
+    },
+    {
+      "id": "article-10",
+      "title": "Not to Deprive of Citizenship",
+      "part": 2,
+      "page": 5,
+      "top": 0.18092,
+      "endPage": 5,
+      "bottom": 0.28139
+    },
+    {
+      "id": "article-11",
+      "title": "To be Citizens of Nepal",
+      "part": 2,
+      "page": 5,
+      "top": 0.29354,
+      "endPage": 6,
+      "bottom": 0.58364
+    },
+    {
+      "id": "article-12",
+      "title": "Citizenship based on Descent along with Gender Identity",
+      "part": 2,
+      "page": 6,
+      "top": 0.59579,
+      "endPage": 6,
+      "bottom": 0.68915
+    },
+    {
+      "id": "article-13",
+      "title": "Acquisition, Reacquisition and Termination of Citizenship",
+      "part": 2,
+      "page": 6,
+      "top": 0.7013,
+      "endPage": 6,
+      "bottom": 0.77011
+    },
+    {
+      "id": "article-14",
+      "title": "Power to Grant non-resident Nepali Citizenship",
+      "part": 2,
+      "page": 6,
+      "top": 0.782,
+      "endPage": 7,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-15",
+      "title": "Other Provisions relating to Citizenship of Nepal",
+      "part": 2,
+      "page": 7,
+      "top": 0.14186,
+      "endPage": 7,
+      "bottom": 0.21096
+    },
+    {
+      "id": "part-3",
+      "title": "Fundamental Rights and Duties",
+      "page": 8,
+      "top": 0.1176,
+      "endPage": 21,
+      "bottom": 0.22521
+    },
+    {
+      "id": "article-16",
+      "title": "Right to Live with Dignity",
+      "part": 3,
+      "page": 8,
+      "top": 0.18092,
+      "endPage": 8,
+      "bottom": 0.23234
+    },
+    {
+      "id": "article-17",
+      "title": "Right to Freedom",
+      "part": 3,
+      "page": 8,
+      "top": 0.24423,
+      "endPage": 10,
+      "bottom": 0.25286
+    },
+    {
+      "id": "article-18",
+      "title": "Right to Equality",
+      "part": 3,
+      "page": 10,
+      "top": 0.26503,
+      "endPage": 10,
+      "bottom": 0.84396
+    },
+    {
+      "id": "article-19",
+      "title": "Right to Communication",
+      "part": 3,
+      "page": 10,
+      "top": 0.85586,
+      "endPage": 11,
+      "bottom": 0.62583
+    },
+    {
+      "id": "article-20",
+      "title": "Rights relating to Justice",
+      "part": 3,
+      "page": 11,
+      "top": 0.63769,
+      "endPage": 12,
+      "bottom": 0.67889
+    },
+    {
+      "id": "article-21",
+      "title": "Right of Victim of Crime",
+      "part": 3,
+      "page": 12,
+      "top": 0.69075,
+      "endPage": 12,
+      "bottom": 0.79151
+    },
+    {
+      "id": "article-22",
+      "title": "Right against Torture",
+      "part": 3,
+      "page": 12,
+      "top": 0.80338,
+      "endPage": 13,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-23",
+      "title": "Right against Preventive Detention",
+      "part": 3,
+      "page": 13,
+      "top": 0.16666,
+      "endPage": 13,
+      "bottom": 0.42909
+    },
+    {
+      "id": "article-24",
+      "title": "Right against Untouchability and Discrimination",
+      "part": 3,
+      "page": 13,
+      "top": 0.44095,
+      "endPage": 14,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-25",
+      "title": "Right relating to Property",
+      "part": 3,
+      "page": 14,
+      "top": 0.14186,
+      "endPage": 14,
+      "bottom": 0.75272
+    },
+    {
+      "id": "article-26",
+      "title": "Right to Freedom of Religion",
+      "part": 3,
+      "page": 14,
+      "top": 0.76461,
+      "endPage": 15,
+      "bottom": 0.28481
+    },
+    {
+      "id": "article-27",
+      "title": "Right to Information",
+      "part": 3,
+      "page": 15,
+      "top": 0.29668,
+      "endPage": 15,
+      "bottom": 0.39745
+    },
+    {
+      "id": "article-28",
+      "title": "Right to Privacy",
+      "part": 3,
+      "page": 15,
+      "top": 0.40931,
+      "endPage": 15,
+      "bottom": 0.47814
+    },
+    {
+      "id": "article-29",
+      "title": "Right against Exploitation",
+      "part": 3,
+      "page": 15,
+      "top": 0.49029,
+      "endPage": 15,
+      "bottom": 0.79151
+    },
+    {
+      "id": "article-30",
+      "title": "Right to Clean Environment",
+      "part": 3,
+      "page": 15,
+      "top": 0.80338,
+      "endPage": 16,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-31",
+      "title": "Right relating to Education",
+      "part": 3,
+      "page": 16,
+      "top": 0.16666,
+      "endPage": 16,
+      "bottom": 0.48527
+    },
+    {
+      "id": "article-32",
+      "title": "Right to Language and Culture",
+      "part": 3,
+      "page": 16,
+      "top": 0.49742,
+      "endPage": 16,
+      "bottom": 0.65434
+    },
+    {
+      "id": "article-33",
+      "title": "Right to Employment",
+      "part": 3,
+      "page": 16,
+      "top": 0.66624,
+      "endPage": 16,
+      "bottom": 0.76697
+    },
+    {
+      "id": "article-34",
+      "title": "Right to Labour",
+      "part": 3,
+      "page": 16,
+      "top": 0.77886,
+      "endPage": 17,
+      "bottom": 0.18644
+    },
+    {
+      "id": "article-35",
+      "title": "Right relating to Health",
+      "part": 3,
+      "page": 17,
+      "top": 0.19831,
+      "endPage": 17,
+      "bottom": 0.3869
+    },
+    {
+      "id": "article-36",
+      "title": "Right relating to Food",
+      "part": 3,
+      "page": 17,
+      "top": 0.39905,
+      "endPage": 17,
+      "bottom": 0.53145
+    },
+    {
+      "id": "article-37",
+      "title": "Right to Housing",
+      "part": 3,
+      "page": 17,
+      "top": 0.54332,
+      "endPage": 17,
+      "bottom": 0.61927
+    },
+    {
+      "id": "article-38",
+      "title": "Rights of Women",
+      "part": 3,
+      "page": 17,
+      "top": 0.63142,
+      "endPage": 18,
+      "bottom": 0.18644
+    },
+    {
+      "id": "article-39",
+      "title": "Rights of Child",
+      "part": 3,
+      "page": 18,
+      "top": 0.19831,
+      "endPage": 18,
+      "bottom": 0.82315
+    },
+    {
+      "id": "article-40",
+      "title": "Rights of Dalit",
+      "part": 3,
+      "page": 18,
+      "top": 0.8353,
+      "endPage": 19,
+      "bottom": 0.56623
+    },
+    {
+      "id": "article-41",
+      "title": "Rights of Senior Citizens",
+      "part": 3,
+      "page": 19,
+      "top": 0.57812,
+      "endPage": 19,
+      "bottom": 0.6227
+    },
+    {
+      "id": "article-42",
+      "title": "Right to Social Justice",
+      "part": 3,
+      "page": 19,
+      "top": 0.63456,
+      "endPage": 20,
+      "bottom": 0.47102
+    },
+    {
+      "id": "article-43",
+      "title": "Right to Social Security",
+      "part": 3,
+      "page": 20,
+      "top": 0.48317,
+      "endPage": 20,
+      "bottom": 0.57652
+    },
+    {
+      "id": "article-44",
+      "title": "Rights of Consumer",
+      "part": 3,
+      "page": 20,
+      "top": 0.58866,
+      "endPage": 20,
+      "bottom": 0.68915
+    },
+    {
+      "id": "article-45",
+      "title": "Right against Exile",
+      "part": 3,
+      "page": 20,
+      "top": 0.7013,
+      "endPage": 20,
+      "bottom": 0.72108
+    },
+    {
+      "id": "article-46",
+      "title": "Right to Constitutional Remedies",
+      "part": 3,
+      "page": 20,
+      "top": 0.73294,
+      "endPage": 20,
+      "bottom": 0.80177
+    },
+    {
+      "id": "article-47",
+      "title": "Implementation of Fundamental Rights",
+      "part": 3,
+      "page": 20,
+      "top": 0.81392,
+      "endPage": 20,
+      "bottom": 0.88277
+    },
+    {
+      "id": "article-48",
+      "title": "Duties of Citizens",
+      "part": 3,
+      "page": 20,
+      "top": 0.89463,
+      "endPage": 21,
+      "bottom": 0.22521
+    },
+    {
+      "id": "part-4",
+      "title": "Directive Principles, Policies and Obligations of the State",
+      "page": 22,
+      "top": 0.1176,
+      "endPage": 33,
+      "bottom": 0.55198
+    },
+    {
+      "id": "article-49",
+      "title": "To be as Guidelines",
+      "part": 4,
+      "page": 22,
+      "top": 0.18092,
+      "endPage": 22,
+      "bottom": 0.28139
+    },
+    {
+      "id": "article-50",
+      "title": "Directive Principles",
+      "part": 4,
+      "page": 22,
+      "top": 0.29354,
+      "endPage": 23,
+      "bottom": 0.23547
+    },
+    {
+      "id": "article-51",
+      "title": "Policies of the State",
+      "part": 4,
+      "page": 23,
+      "top": 0.24736,
+      "endPage": 33,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-52",
+      "title": "Obligations of the State",
+      "part": 4,
+      "page": 33,
+      "top": 0.14186,
+      "endPage": 33,
+      "bottom": 0.25999
+    },
+    {
+      "id": "article-53",
+      "title": "To Submit Report",
+      "part": 4,
+      "page": 33,
+      "top": 0.27216,
+      "endPage": 33,
+      "bottom": 0.39032
+    },
+    {
+      "id": "article-54",
+      "title": "Provisions relating to Monitoring",
+      "part": 4,
+      "page": 33,
+      "top": 0.40219,
+      "endPage": 33,
+      "bottom": 0.49582
+    },
+    {
+      "id": "article-55",
+      "title": "Questions not to be raised in Court",
+      "part": 4,
+      "page": 33,
+      "top": 0.50768,
+      "endPage": 33,
+      "bottom": 0.55198
+    },
+    {
+      "id": "part-5",
+      "title": "Structure of State and Distribution of State Power",
+      "page": 34,
+      "top": 0.11674,
+      "endPage": 37,
+      "bottom": 0.47102
+    },
+    {
+      "id": "article-56",
+      "title": "Structure of State",
+      "part": 5,
+      "page": 34,
+      "top": 0.17978,
+      "endPage": 34,
+      "bottom": 0.6532
+    },
+    {
+      "id": "article-57",
+      "title": "Distribution of State Power",
+      "part": 5,
+      "page": 34,
+      "top": 0.66538,
+      "endPage": 35,
+      "bottom": 0.54485
+    },
+    {
+      "id": "article-58",
+      "title": "Residuary Powers",
+      "part": 5,
+      "page": 35,
+      "top": 0.55674,
+      "endPage": 35,
+      "bottom": 0.65035
+    },
+    {
+      "id": "article-59",
+      "title": "Exercise of Financial Powers",
+      "part": 5,
+      "page": 35,
+      "top": 0.66225,
+      "endPage": 36,
+      "bottom": 0.47102
+    },
+    {
+      "id": "article-60",
+      "title": "Distribution of Sources of Revenue",
+      "part": 5,
+      "page": 36,
+      "top": 0.48317,
+      "endPage": 37,
+      "bottom": 0.47102
+    },
+    {
+      "id": "part-6",
+      "title": "President and Vice-President",
+      "page": 38,
+      "top": 0.1176,
+      "endPage": 41,
+      "bottom": 0.21096
+    },
+    {
+      "id": "article-61",
+      "title": "President",
+      "part": 6,
+      "page": 38,
+      "top": 0.18092,
+      "endPage": 38,
+      "bottom": 0.34496
+    },
+    {
+      "id": "article-62",
+      "title": "Election of President",
+      "part": 6,
+      "page": 38,
+      "top": 0.35686,
+      "endPage": 39,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-63",
+      "title": "Term of Office of President",
+      "part": 6,
+      "page": 39,
+      "top": 0.14186,
+      "endPage": 39,
+      "bottom": 0.26714
+    },
+    {
+      "id": "article-64",
+      "title": "Qualification for President",
+      "part": 6,
+      "page": 39,
+      "top": 0.27929,
+      "endPage": 39,
+      "bottom": 0.49952
+    },
+    {
+      "id": "article-65",
+      "title": "Vacation of Office of President",
+      "part": 6,
+      "page": 39,
+      "top": 0.51167,
+      "endPage": 39,
+      "bottom": 0.70739
+    },
+    {
+      "id": "article-66",
+      "title": "Functions, Duties and Powers of President",
+      "part": 6,
+      "page": 39,
+      "top": 0.71926,
+      "endPage": 40,
+      "bottom": 0.21096
+    },
+    {
+      "id": "article-67",
+      "title": "Vice-President",
+      "part": 6,
+      "page": 40,
+      "top": 0.22282,
+      "endPage": 40,
+      "bottom": 0.37977
+    },
+    {
+      "id": "article-68",
+      "title": "Vacation of Office of Vice-President",
+      "part": 6,
+      "page": 40,
+      "top": 0.39192,
+      "endPage": 40,
+      "bottom": 0.58763
+    },
+    {
+      "id": "article-69",
+      "title": "Other provisions relating to Vice-President",
+      "part": 6,
+      "page": 40,
+      "top": 0.5995,
+      "endPage": 40,
+      "bottom": 0.66859
+    },
+    {
+      "id": "article-70",
+      "title": "President and Vice-President to Belong to Different Sex or Community",
+      "part": 6,
+      "page": 40,
+      "top": 0.68049,
+      "endPage": 40,
+      "bottom": 0.74958
+    },
+    {
+      "id": "article-71",
+      "title": "Oath by President and Vice-President",
+      "part": 6,
+      "page": 40,
+      "top": 0.76147,
+      "endPage": 40,
+      "bottom": 0.83028
+    },
+    {
+      "id": "article-72",
+      "title": "Remuneration and Facilities of President and Vice-President",
+      "part": 6,
+      "page": 40,
+      "top": 0.84243,
+      "endPage": 40,
+      "bottom": 0.91
+    },
+    {
+      "id": "article-73",
+      "title": "Office of President and Vice-President",
+      "part": 6,
+      "page": 41,
+      "top": 0.08567,
+      "endPage": 41,
+      "bottom": 0.21096
+    },
+    {
+      "id": "part-7",
+      "title": "Federal Executive",
+      "page": 42,
+      "top": 0.1176,
+      "endPage": 45,
+      "bottom": 0.75985
+    },
+    {
+      "id": "article-74",
+      "title": "Form of Governance",
+      "part": 7,
+      "page": 42,
+      "top": 0.18092,
+      "endPage": 42,
+      "bottom": 0.24973
+    },
+    {
+      "id": "article-75",
+      "title": "Executive Power",
+      "part": 7,
+      "page": 42,
+      "top": 0.26161,
+      "endPage": 42,
+      "bottom": 0.52432
+    },
+    {
+      "id": "article-76",
+      "title": "Constitution of Council of Ministers",
+      "part": 7,
+      "page": 42,
+      "top": 0.53619,
+      "endPage": 43,
+      "bottom": 0.84396
+    },
+    {
+      "id": "article-77",
+      "title": "Vacation of Office of Prime Minister and Minister",
+      "part": 7,
+      "page": 43,
+      "top": 0.85586,
+      "endPage": 44,
+      "bottom": 0.59476
+    },
+    {
+      "id": "article-78",
+      "title": "Non-Member of Federal Parliament to become Minister",
+      "part": 7,
+      "page": 44,
+      "top": 0.60662,
+      "endPage": 45,
+      "bottom": 0.17932
+    },
+    {
+      "id": "article-79",
+      "title": "Remuneration and other Facilities of Prime Minister and Ministers",
+      "part": 7,
+      "page": 45,
+      "top": 0.19118,
+      "endPage": 45,
+      "bottom": 0.28481
+    },
+    {
+      "id": "article-80",
+      "title": "Oath",
+      "part": 7,
+      "page": 45,
+      "top": 0.29668,
+      "endPage": 45,
+      "bottom": 0.39032
+    },
+    {
+      "id": "article-81",
+      "title": "To inform President",
+      "part": 7,
+      "page": 45,
+      "top": 0.40219,
+      "endPage": 45,
+      "bottom": 0.6227
+    },
+    {
+      "id": "article-82",
+      "title": "Transaction of Business of Government of Nepal",
+      "part": 7,
+      "page": 45,
+      "top": 0.63456,
+      "endPage": 45,
+      "bottom": 0.75985
+    },
+    {
+      "id": "part-8",
+      "title": "Federal Legislature",
+      "page": 46,
+      "top": 0.1176,
+      "endPage": 58,
+      "bottom": 0.83684
+    },
+    {
+      "id": "article-83",
+      "title": "Federal Legislature",
+      "part": 8,
+      "page": 46,
+      "top": 0.18092,
+      "endPage": 46,
+      "bottom": 0.24973
+    },
+    {
+      "id": "article-84",
+      "title": "Composition of House of Representatives",
+      "part": 8,
+      "page": 46,
+      "top": 0.26161,
+      "endPage": 47,
+      "bottom": 0.63296
+    },
+    {
+      "id": "article-85",
+      "title": "Term of House of Representatives",
+      "part": 8,
+      "page": 47,
+      "top": 0.64482,
+      "endPage": 47,
+      "bottom": 0.85109
+    },
+    {
+      "id": "article-86",
+      "title": "Composition of National Assembly and Term of Office of its Members",
+      "part": 8,
+      "page": 47,
+      "top": 0.86299,
+      "endPage": 48,
+      "bottom": 0.81945
+    },
+    {
+      "id": "article-87",
+      "title": "Qualifications for Member",
+      "part": 8,
+      "page": 48,
+      "top": 0.83131,
+      "endPage": 49,
+      "bottom": 0.4924
+    },
+    {
+      "id": "article-88",
+      "title": "Oath",
+      "part": 8,
+      "page": 49,
+      "top": 0.50455,
+      "endPage": 49,
+      "bottom": 0.57338
+    },
+    {
+      "id": "article-89",
+      "title": "Vacation of Seat",
+      "part": 8,
+      "page": 49,
+      "top": 0.58524,
+      "endPage": 50,
+      "bottom": 0.18644
+    },
+    {
+      "id": "article-90",
+      "title": "Decision as to Disqualification of Member",
+      "part": 8,
+      "page": 50,
+      "top": 0.19831,
+      "endPage": 50,
+      "bottom": 0.29194
+    },
+    {
+      "id": "article-91",
+      "title": "Speaker and Deputy Speaker of House of Representatives",
+      "part": 8,
+      "page": 50,
+      "top": 0.3038,
+      "endPage": 51,
+      "bottom": 0.42196
+    },
+    {
+      "id": "article-92",
+      "title": "Chairperson and Vice-Chairperson of National Assembly",
+      "part": 8,
+      "page": 51,
+      "top": 0.43383,
+      "endPage": 52,
+      "bottom": 0.31645
+    },
+    {
+      "id": "article-93",
+      "title": "Summoning and Prorogation of Session",
+      "part": 8,
+      "page": 52,
+      "top": 0.32832,
+      "endPage": 52,
+      "bottom": 0.68915
+    },
+    {
+      "id": "article-94",
+      "title": "Quorum",
+      "part": 8,
+      "page": 52,
+      "top": 0.7013,
+      "endPage": 52,
+      "bottom": 0.77011
+    },
+    {
+      "id": "article-95",
+      "title": "Address by President",
+      "part": 8,
+      "page": 52,
+      "top": 0.782,
+      "endPage": 53,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-96",
+      "title": "Deputy Prime Minister, Minister, Minister of State and Assistant Minister entitled to take part in both Houses",
+      "part": 8,
+      "page": 53,
+      "top": 0.16666,
+      "endPage": 53,
+      "bottom": 0.31645
+    },
+    {
+      "id": "article-97",
+      "title": "Constitution of Committees",
+      "part": 8,
+      "page": 53,
+      "top": 0.32832,
+      "endPage": 53,
+      "bottom": 0.55198
+    },
+    {
+      "id": "article-98",
+      "title": "Transaction of Business In case of Vacancy of Seat of a Member",
+      "part": 8,
+      "page": 53,
+      "top": 0.56386,
+      "endPage": 53,
+      "bottom": 0.68202
+    },
+    {
+      "id": "article-99",
+      "title": "Voting",
+      "part": 8,
+      "page": 53,
+      "top": 0.69417,
+      "endPage": 53,
+      "bottom": 0.81945
+    },
+    {
+      "id": "article-100",
+      "title": "Provisions relating to Vote of Confidence and Motion of No Confidence",
+      "part": 8,
+      "page": 53,
+      "top": 0.83131,
+      "endPage": 54,
+      "bottom": 0.72108
+    },
+    {
+      "id": "article-101",
+      "title": "Impeachment",
+      "part": 8,
+      "page": 54,
+      "top": 0.73294,
+      "endPage": 56,
+      "bottom": 0.31645
+    },
+    {
+      "id": "article-102",
+      "title": "Penalty for Unauthorized Presence or Voting",
+      "part": 8,
+      "page": 56,
+      "top": 0.32832,
+      "endPage": 56,
+      "bottom": 0.47102
+    },
+    {
+      "id": "article-103",
+      "title": "Privileges",
+      "part": 8,
+      "page": 56,
+      "top": 0.48317,
+      "endPage": 57,
+      "bottom": 0.74559
+    },
+    {
+      "id": "article-104",
+      "title": "Procedures relating to Conduct of Business",
+      "part": 8,
+      "page": 57,
+      "top": 0.75748,
+      "endPage": 58,
+      "bottom": 0.17932
+    },
+    {
+      "id": "article-105",
+      "title": "Restriction on Discussion",
+      "part": 8,
+      "page": 58,
+      "top": 0.19118,
+      "endPage": 58,
+      "bottom": 0.36552
+    },
+    {
+      "id": "article-106",
+      "title": "Secretary General and Secretary of Federal Parliament",
+      "part": 8,
+      "page": 58,
+      "top": 0.37767,
+      "endPage": 58,
+      "bottom": 0.62583
+    },
+    {
+      "id": "article-107",
+      "title": "Secretariat of Federal Parliament",
+      "part": 8,
+      "page": 58,
+      "top": 0.63769,
+      "endPage": 58,
+      "bottom": 0.70682
+    },
+    {
+      "id": "article-108",
+      "title": "Remuneration",
+      "part": 8,
+      "page": 58,
+      "top": 0.71869,
+      "endPage": 58,
+      "bottom": 0.83684
+    },
+    {
+      "id": "part-9",
+      "title": "Federal Legislative Procedures",
+      "page": 59,
+      "top": 0.1176,
+      "endPage": 62,
+      "bottom": 0.8337
+    },
+    {
+      "id": "article-109",
+      "title": "Legislative Powers of Federal Parliament",
+      "part": 9,
+      "page": 59,
+      "top": 0.18092,
+      "endPage": 59,
+      "bottom": 0.24973
+    },
+    {
+      "id": "article-110",
+      "title": "Procedures for Introduction of Bills",
+      "part": 9,
+      "page": 59,
+      "top": 0.26161,
+      "endPage": 60,
+      "bottom": 0.29194
+    },
+    {
+      "id": "article-111",
+      "title": "Procedures for Adoption of Bills",
+      "part": 9,
+      "page": 60,
+      "top": 0.3038,
+      "endPage": 61,
+      "bottom": 0.6646
+    },
+    {
+      "id": "article-112",
+      "title": "Withdrawal of Bills",
+      "part": 9,
+      "page": 61,
+      "top": 0.6765,
+      "endPage": 61,
+      "bottom": 0.72108
+    },
+    {
+      "id": "article-113",
+      "title": "Authentication on Bills",
+      "part": 9,
+      "page": 61,
+      "top": 0.73294,
+      "endPage": 62,
+      "bottom": 0.31645
+    },
+    {
+      "id": "article-114",
+      "title": "Provisions relating to Ordinance",
+      "part": 9,
+      "page": 62,
+      "top": 0.32832,
+      "endPage": 62,
+      "bottom": 0.8337
+    },
+    {
+      "id": "part-10",
+      "title": "Federal Financial Procedures",
+      "page": 63,
+      "top": 0.1176,
+      "endPage": 66,
+      "bottom": 0.47814
+    },
+    {
+      "id": "article-115",
+      "title": "No tax to be levied or Loan to be raised",
+      "part": 10,
+      "page": 63,
+      "top": 0.18092,
+      "endPage": 63,
+      "bottom": 0.28139
+    },
+    {
+      "id": "article-116",
+      "title": "Federal Consolidated Fund",
+      "part": 10,
+      "page": 63,
+      "top": 0.29354,
+      "endPage": 63,
+      "bottom": 0.43622
+    },
+    {
+      "id": "article-117",
+      "title": "Expenditures from Federal Consolidated Fund or Federal Government Fund",
+      "part": 10,
+      "page": 63,
+      "top": 0.4481,
+      "endPage": 63,
+      "bottom": 0.79864
+    },
+    {
+      "id": "article-118",
+      "title": "Expenditures Chargeable on Federal Consolidated Fund",
+      "part": 10,
+      "page": 63,
+      "top": 0.8105,
+      "endPage": 64,
+      "bottom": 0.65434
+    },
+    {
+      "id": "article-119",
+      "title": "Estimates of Revenues and Expenditures",
+      "part": 10,
+      "page": 64,
+      "top": 0.66624,
+      "endPage": 65,
+      "bottom": 0.25999
+    },
+    {
+      "id": "article-120",
+      "title": "Appropriation Act",
+      "part": 10,
+      "page": 65,
+      "top": 0.27216,
+      "endPage": 65,
+      "bottom": 0.31645
+    },
+    {
+      "id": "article-121",
+      "title": "Supplementary Estimate",
+      "part": 10,
+      "page": 65,
+      "top": 0.32832,
+      "endPage": 65,
+      "bottom": 0.61557
+    },
+    {
+      "id": "article-122",
+      "title": "Votes on Account",
+      "part": 10,
+      "page": 65,
+      "top": 0.62743,
+      "endPage": 65,
+      "bottom": 0.85822
+    },
+    {
+      "id": "article-123",
+      "title": "Votes of Credit",
+      "part": 10,
+      "page": 65,
+      "top": 0.87011,
+      "endPage": 66,
+      "bottom": 0.20383
+    },
+    {
+      "id": "article-124",
+      "title": "Federal Contingency Fund",
+      "part": 10,
+      "page": 66,
+      "top": 0.2157,
+      "endPage": 66,
+      "bottom": 0.39745
+    },
+    {
+      "id": "article-125",
+      "title": "Act relating to Financial Procedures",
+      "part": 10,
+      "page": 66,
+      "top": 0.40931,
+      "endPage": 66,
+      "bottom": 0.47814
+    },
+    {
+      "id": "part-11",
+      "title": "Judiciary",
+      "page": 67,
+      "top": 0.1176,
+      "endPage": 81,
+      "bottom": 0.76042
+    },
+    {
+      "id": "article-126",
+      "title": "Courts to Exercise Powers relating to Justice",
+      "part": 11,
+      "page": 67,
+      "top": 0.18092,
+      "endPage": 67,
+      "bottom": 0.30619
+    },
+    {
+      "id": "article-127",
+      "title": "Courts",
+      "part": 11,
+      "page": 67,
+      "top": 0.31806,
+      "endPage": 67,
+      "bottom": 0.51378
+    },
+    {
+      "id": "article-128",
+      "title": "Supreme Court",
+      "part": 11,
+      "page": 67,
+      "top": 0.52593,
+      "endPage": 67,
+      "bottom": 0.88676
+    },
+    {
+      "id": "article-129",
+      "title": "Appointment and Qualification of Chief Justice of Nepal and Justices of Supreme Court",
+      "part": 11,
+      "page": 68,
+      "top": 0.08567,
+      "endPage": 68,
+      "bottom": 0.76298
+    },
+    {
+      "id": "article-130",
+      "title": "Conditions of Service and Facilities of Chief Justice and Justices",
+      "part": 11,
+      "page": 68,
+      "top": 0.77487,
+      "endPage": 69,
+      "bottom": 0.37265
+    },
+    {
+      "id": "article-131",
+      "title": "Vacation of office of Chief Justice or Justice of Supreme Court",
+      "part": 11,
+      "page": 69,
+      "top": 0.3848,
+      "endPage": 69,
+      "bottom": 0.81603
+    },
+    {
+      "id": "article-132",
+      "title": "Chief Justice and Justice of Supreme Court not to be engaged in Any Other Office",
+      "part": 11,
+      "page": 69,
+      "top": 0.82818,
+      "endPage": 70,
+      "bottom": 0.23547
+    },
+    {
+      "id": "article-133",
+      "title": "Jurisdiction of Supreme Court",
+      "part": 11,
+      "page": 70,
+      "top": 0.24736,
+      "endPage": 71,
+      "bottom": 0.39032
+    },
+    {
+      "id": "article-134",
+      "title": "Power to Transfer Cases",
+      "part": 11,
+      "page": 71,
+      "top": 0.40219,
+      "endPage": 71,
+      "bottom": 0.65035
+    },
+    {
+      "id": "article-135",
+      "title": "Not to be engaged in Practice of Law",
+      "part": 11,
+      "page": 71,
+      "top": 0.66225,
+      "endPage": 71,
+      "bottom": 0.73134
+    },
+    {
+      "id": "article-136",
+      "title": "Responsibility of Chief Justice",
+      "part": 11,
+      "page": 71,
+      "top": 0.7432,
+      "endPage": 71,
+      "bottom": 0.81232
+    },
+    {
+      "id": "article-137",
+      "title": "Constitution of Constitutional Bench",
+      "part": 11,
+      "page": 71,
+      "top": 0.82419,
+      "endPage": 72,
+      "bottom": 0.47814
+    },
+    {
+      "id": "article-138",
+      "title": "Annual Report",
+      "part": 11,
+      "page": 72,
+      "top": 0.49029,
+      "endPage": 72,
+      "bottom": 0.72108
+    },
+    {
+      "id": "article-139",
+      "title": "High Courts",
+      "part": 11,
+      "page": 72,
+      "top": 0.73294,
+      "endPage": 72,
+      "bottom": 0.91
+    },
+    {
+      "id": "article-140",
+      "title": "Appointment and Qualification of Chief Judge and Judges of High Court",
+      "part": 11,
+      "page": 73,
+      "top": 0.08567,
+      "endPage": 73,
+      "bottom": 0.69257
+    },
+    {
+      "id": "article-141",
+      "title": "Conditions of Service and Facilities of Chief Judge and Judges",
+      "part": 11,
+      "page": 73,
+      "top": 0.70444,
+      "endPage": 74,
+      "bottom": 0.26714
+    },
+    {
+      "id": "article-142",
+      "title": "Vacation of office of Chief Judge or Judge",
+      "part": 11,
+      "page": 74,
+      "top": 0.27929,
+      "endPage": 75,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-143",
+      "title": "Chief Judge and Judges not to be engaged in any Other Office and Provisions relating to Transfer",
+      "part": 11,
+      "page": 75,
+      "top": 0.16666,
+      "endPage": 75,
+      "bottom": 0.39745
+    },
+    {
+      "id": "article-144",
+      "title": "Jurisdiction of High Court",
+      "part": 11,
+      "page": 75,
+      "top": 0.40931,
+      "endPage": 75,
+      "bottom": 0.90015
+    },
+    {
+      "id": "article-145",
+      "title": "Power to Transfer Cases",
+      "part": 11,
+      "page": 76,
+      "top": 0.08567,
+      "endPage": 76,
+      "bottom": 0.33384
+    },
+    {
+      "id": "article-146",
+      "title": "Allowed to be engaged in Practice of Law",
+      "part": 11,
+      "page": 76,
+      "top": 0.34574,
+      "endPage": 76,
+      "bottom": 0.43935
+    },
+    {
+      "id": "article-147",
+      "title": "Responsibility of Chief Judge",
+      "part": 11,
+      "page": 76,
+      "top": 0.45124,
+      "endPage": 76,
+      "bottom": 0.56939
+    },
+    {
+      "id": "article-148",
+      "title": "District Court",
+      "part": 11,
+      "page": 76,
+      "top": 0.58154,
+      "endPage": 76,
+      "bottom": 0.70682
+    },
+    {
+      "id": "article-149",
+      "title": "Appointment, Qualification, Remuneration and Other Conditions of Service of Judges of District Courts",
+      "part": 11,
+      "page": 76,
+      "top": 0.71869,
+      "endPage": 78,
+      "bottom": 0.63296
+    },
+    {
+      "id": "article-150",
+      "title": "District Judges not to be engaged in any Other Office and Provisions relating to Transfer",
+      "part": 11,
+      "page": 78,
+      "top": 0.64482,
+      "endPage": 78,
+      "bottom": 0.87564
+    },
+    {
+      "id": "article-151",
+      "title": "Jurisdiction of District Court",
+      "part": 11,
+      "page": 79,
+      "top": 0.08567,
+      "endPage": 79,
+      "bottom": 0.33384
+    },
+    {
+      "id": "article-152",
+      "title": "Specialized Courts",
+      "part": 11,
+      "page": 79,
+      "top": 0.34574,
+      "endPage": 79,
+      "bottom": 0.55198
+    },
+    {
+      "id": "article-153",
+      "title": "Judicial Council",
+      "part": 11,
+      "page": 79,
+      "top": 0.56386,
+      "endPage": 80,
+      "bottom": 0.73533
+    },
+    {
+      "id": "article-154",
+      "title": "Judicial Service Commission",
+      "part": 11,
+      "page": 80,
+      "top": 0.74719,
+      "endPage": 81,
+      "bottom": 0.57423
+    },
+    {
+      "id": "article-155",
+      "title": "Provisions relating to Conditions of Service and Facilities",
+      "part": 11,
+      "page": 81,
+      "top": 0.5861,
+      "endPage": 81,
+      "bottom": 0.65491
+    },
+    {
+      "id": "article-156",
+      "title": "Provisions relating to Provincial Judicial Service Commission",
+      "part": 11,
+      "page": 81,
+      "top": 0.66709,
+      "endPage": 81,
+      "bottom": 0.76042
+    },
+    {
+      "id": "part-12",
+      "title": "Attorney General",
+      "page": 82,
+      "top": 0.1176,
+      "endPage": 85,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-157",
+      "title": "Attorney General",
+      "part": 12,
+      "page": 82,
+      "top": 0.18092,
+      "endPage": 82,
+      "bottom": 0.61927
+    },
+    {
+      "id": "article-158",
+      "title": "Functions, Duties and Powers of Attorney General",
+      "part": 12,
+      "page": 82,
+      "top": 0.63142,
+      "endPage": 83,
+      "bottom": 0.80177
+    },
+    {
+      "id": "article-159",
+      "title": "Annual Report",
+      "part": 12,
+      "page": 83,
+      "top": 0.81392,
+      "endPage": 84,
+      "bottom": 0.25286
+    },
+    {
+      "id": "article-160",
+      "title": "Chief Attorney",
+      "part": 12,
+      "page": 84,
+      "top": 0.26503,
+      "endPage": 84,
+      "bottom": 0.91
+    },
+    {
+      "id": "article-161",
+      "title": "Provisions relating to Conditions of Service and Facilities",
+      "part": 12,
+      "page": 85,
+      "top": 0.08567,
+      "endPage": 85,
+      "bottom": 0.15448
+    },
+    {
+      "id": "part-13",
+      "title": "Provincial Executive",
+      "page": 86,
+      "top": 0.1176,
+      "endPage": 91,
+      "bottom": 0.29907
+    },
+    {
+      "id": "article-162",
+      "title": "Executive Power of Province",
+      "part": 13,
+      "page": 86,
+      "top": 0.18092,
+      "endPage": 86,
+      "bottom": 0.71053
+    },
+    {
+      "id": "article-163",
+      "title": "Provisions relating to Chief of Province",
+      "part": 13,
+      "page": 86,
+      "top": 0.72268,
+      "endPage": 87,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-164",
+      "title": "Qualification for Chief of Province",
+      "part": 13,
+      "page": 87,
+      "top": 0.14186,
+      "endPage": 87,
+      "bottom": 0.28139
+    },
+    {
+      "id": "article-165",
+      "title": "Vacation of Office of Chief of Province",
+      "part": 13,
+      "page": 87,
+      "top": 0.29354,
+      "endPage": 87,
+      "bottom": 0.53858
+    },
+    {
+      "id": "article-166",
+      "title": "Functions, Duties and Powers of Chief of Province",
+      "part": 13,
+      "page": 87,
+      "top": 0.55047,
+      "endPage": 87,
+      "bottom": 0.85508
+    },
+    {
+      "id": "article-167",
+      "title": "Oath by Chief of Province",
+      "part": 13,
+      "page": 87,
+      "top": 0.86698,
+      "endPage": 87,
+      "bottom": 0.91
+    },
+    {
+      "id": "article-168",
+      "title": "Constitution of Provincial Council of Ministers",
+      "part": 13,
+      "page": 88,
+      "top": 0.08567,
+      "endPage": 89,
+      "bottom": 0.42196
+    },
+    {
+      "id": "article-169",
+      "title": "Vacation of Office of Chief Minister and Minister",
+      "part": 13,
+      "page": 89,
+      "top": 0.43383,
+      "endPage": 90,
+      "bottom": 0.21096
+    },
+    {
+      "id": "article-170",
+      "title": "Non-Member of Provincial Assembly may Become Minister",
+      "part": 13,
+      "page": 90,
+      "top": 0.22282,
+      "endPage": 90,
+      "bottom": 0.58364
+    },
+    {
+      "id": "article-171",
+      "title": "Remuneration and other Facilities of Chief Minister and Minister",
+      "part": 13,
+      "page": 90,
+      "top": 0.59579,
+      "endPage": 90,
+      "bottom": 0.68915
+    },
+    {
+      "id": "article-172",
+      "title": "Oath",
+      "part": 13,
+      "page": 90,
+      "top": 0.7013,
+      "endPage": 90,
+      "bottom": 0.79465
+    },
+    {
+      "id": "article-173",
+      "title": "To Give Information to Chief of Province",
+      "part": 13,
+      "page": 90,
+      "top": 0.8068,
+      "endPage": 91,
+      "bottom": 0.16164
+    },
+    {
+      "id": "article-174",
+      "title": "Transaction of Business of Provincial Government",
+      "part": 13,
+      "page": 91,
+      "top": 0.17379,
+      "endPage": 91,
+      "bottom": 0.29907
+    },
+    {
+      "id": "part-14",
+      "title": "Provincial Legislature",
+      "page": 92,
+      "top": 0.11674,
+      "endPage": 101,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-175",
+      "title": "Provincial Legislature",
+      "part": 14,
+      "page": 92,
+      "top": 0.17978,
+      "endPage": 92,
+      "bottom": 0.22436
+    },
+    {
+      "id": "article-176",
+      "title": "Composition of Provincial Assembly",
+      "part": 14,
+      "page": 92,
+      "top": 0.23622,
+      "endPage": 93,
+      "bottom": 0.72108
+    },
+    {
+      "id": "article-177",
+      "title": "Term of Provincial Assembly",
+      "part": 14,
+      "page": 93,
+      "top": 0.73294,
+      "endPage": 94,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-178",
+      "title": "Qualification for a Member of Provincial Assembly",
+      "part": 14,
+      "page": 94,
+      "top": 0.16666,
+      "endPage": 94,
+      "bottom": 0.66146
+    },
+    {
+      "id": "article-179",
+      "title": "Oath of Member of Provincial Assembly",
+      "part": 14,
+      "page": 94,
+      "top": 0.67336,
+      "endPage": 94,
+      "bottom": 0.74246
+    },
+    {
+      "id": "article-180",
+      "title": "Vacation of Seat of a Member of Provincial Assembly",
+      "part": 14,
+      "page": 94,
+      "top": 0.75434,
+      "endPage": 95,
+      "bottom": 0.27427
+    },
+    {
+      "id": "article-181",
+      "title": "Decision as to Disqualification of Member",
+      "part": 14,
+      "page": 95,
+      "top": 0.28641,
+      "endPage": 95,
+      "bottom": 0.37977
+    },
+    {
+      "id": "article-182",
+      "title": "Speaker and Deputy Speaker of Provincial Assembly",
+      "part": 14,
+      "page": 95,
+      "top": 0.39192,
+      "endPage": 96,
+      "bottom": 0.56623
+    },
+    {
+      "id": "article-183",
+      "title": "Summoning and Prorogation of Session of Provincial Assembly",
+      "part": 14,
+      "page": 96,
+      "top": 0.57812,
+      "endPage": 97,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-184",
+      "title": "Address by Chief of Province",
+      "part": 14,
+      "page": 97,
+      "top": 0.14186,
+      "endPage": 97,
+      "bottom": 0.26714
+    },
+    {
+      "id": "article-185",
+      "title": "Quorum of Provincial Assembly",
+      "part": 14,
+      "page": 97,
+      "top": 0.27929,
+      "endPage": 97,
+      "bottom": 0.3481
+    },
+    {
+      "id": "article-186",
+      "title": "Voting in Provincial Assembly",
+      "part": 14,
+      "page": 97,
+      "top": 0.36,
+      "endPage": 97,
+      "bottom": 0.48527
+    },
+    {
+      "id": "article-187",
+      "title": "Privileges of Provincial Assembly",
+      "part": 14,
+      "page": 97,
+      "top": 0.49742,
+      "endPage": 98,
+      "bottom": 0.74559
+    },
+    {
+      "id": "article-188",
+      "title": "Provisions relating to Vote of Confidence and Motion of No confidence",
+      "part": 14,
+      "page": 98,
+      "top": 0.75748,
+      "endPage": 99,
+      "bottom": 0.59077
+    },
+    {
+      "id": "article-189",
+      "title": "Minister, Minister of State and Assistant Minister entitled to Take part in Meetings of Provincial Assembly",
+      "part": 14,
+      "page": 99,
+      "top": 0.60292,
+      "endPage": 99,
+      "bottom": 0.82657
+    },
+    {
+      "id": "article-190",
+      "title": "Penalty for unauthorized Presence or Voting in Provincial Assembly",
+      "part": 14,
+      "page": 99,
+      "top": 0.83844,
+      "endPage": 100,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-191",
+      "title": "Restriction on Discussion",
+      "part": 14,
+      "page": 100,
+      "top": 0.16666,
+      "endPage": 100,
+      "bottom": 0.25999
+    },
+    {
+      "id": "article-192",
+      "title": "Transaction of Business in Case of Vacancy in Seat of Member",
+      "part": 14,
+      "page": 100,
+      "top": 0.27216,
+      "endPage": 100,
+      "bottom": 0.39032
+    },
+    {
+      "id": "article-193",
+      "title": "Power of Provincial Assembly to Constitute Committees",
+      "part": 14,
+      "page": 100,
+      "top": 0.40219,
+      "endPage": 100,
+      "bottom": 0.47102
+    },
+    {
+      "id": "article-194",
+      "title": "Procedures relating to Conduct of Business of Provincial Assembly",
+      "part": 14,
+      "page": 100,
+      "top": 0.48317,
+      "endPage": 100,
+      "bottom": 0.60132
+    },
+    {
+      "id": "article-195",
+      "title": "Secretary and Secretariat of Provincial Assembly",
+      "part": 14,
+      "page": 100,
+      "top": 0.61318,
+      "endPage": 100,
+      "bottom": 0.84396
+    },
+    {
+      "id": "article-196",
+      "title": "Remuneration",
+      "part": 14,
+      "page": 101,
+      "top": 0.08567,
+      "endPage": 101,
+      "bottom": 0.15448
+    },
+    {
+      "id": "part-15",
+      "title": "Provincial Legislative Procedures",
+      "page": 102,
+      "top": 0.1176,
+      "endPage": 104,
+      "bottom": 0.5172
+    },
+    {
+      "id": "article-197",
+      "title": "Legislative Powers of Provincial Assembly",
+      "part": 15,
+      "page": 102,
+      "top": 0.18092,
+      "endPage": 102,
+      "bottom": 0.22521
+    },
+    {
+      "id": "article-198",
+      "title": "Procedures for Introduction of Bills in Provincial Assembly",
+      "part": 15,
+      "page": 102,
+      "top": 0.23707,
+      "endPage": 103,
+      "bottom": 0.21096
+    },
+    {
+      "id": "article-199",
+      "title": "Procedures for Adoption of Bills",
+      "part": 15,
+      "page": 103,
+      "top": 0.22282,
+      "endPage": 103,
+      "bottom": 0.37977
+    },
+    {
+      "id": "article-200",
+      "title": "Withdrawal of Bills",
+      "part": 15,
+      "page": 103,
+      "top": 0.39192,
+      "endPage": 103,
+      "bottom": 0.43622
+    },
+    {
+      "id": "article-201",
+      "title": "Authentication on Bills",
+      "part": 15,
+      "page": 103,
+      "top": 0.4481,
+      "endPage": 104,
+      "bottom": 0.10545
+    },
+    {
+      "id": "article-202",
+      "title": "Ordinance",
+      "part": 15,
+      "page": 104,
+      "top": 0.11731,
+      "endPage": 104,
+      "bottom": 0.5172
+    },
+    {
+      "id": "part-16",
+      "title": "Province Financial Procedures",
+      "page": 105,
+      "top": 0.1176,
+      "endPage": 108,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-203",
+      "title": "No Tax to be levied or Loan to be raised",
+      "part": 16,
+      "page": 105,
+      "top": 0.18092,
+      "endPage": 105,
+      "bottom": 0.28139
+    },
+    {
+      "id": "article-204",
+      "title": "Provincial Consolidated Fund",
+      "part": 16,
+      "page": 105,
+      "top": 0.29354,
+      "endPage": 105,
+      "bottom": 0.43622
+    },
+    {
+      "id": "article-205",
+      "title": "Expenditures from Provincial Consolidated Fund or Provincial Government Fund",
+      "part": 16,
+      "page": 105,
+      "top": 0.4481,
+      "endPage": 105,
+      "bottom": 0.74958
+    },
+    {
+      "id": "article-206",
+      "title": "Expenditures Chargeable on Province Consolidated Fund",
+      "part": 16,
+      "page": 105,
+      "top": 0.76147,
+      "endPage": 106,
+      "bottom": 0.32358
+    },
+    {
+      "id": "article-207",
+      "title": "Estimates of Revenues and Expenditures",
+      "part": 16,
+      "page": 106,
+      "top": 0.33545,
+      "endPage": 106,
+      "bottom": 0.65434
+    },
+    {
+      "id": "article-208",
+      "title": "Provincial Appropriation Act",
+      "part": 16,
+      "page": 106,
+      "top": 0.66624,
+      "endPage": 106,
+      "bottom": 0.73533
+    },
+    {
+      "id": "article-209",
+      "title": "Supplementary Estimates",
+      "part": 16,
+      "page": 106,
+      "top": 0.74719,
+      "endPage": 107,
+      "bottom": 0.2426
+    },
+    {
+      "id": "article-210",
+      "title": "Votes on Account",
+      "part": 16,
+      "page": 107,
+      "top": 0.25449,
+      "endPage": 107,
+      "bottom": 0.51007
+    },
+    {
+      "id": "article-211",
+      "title": "Votes of Credit",
+      "part": 16,
+      "page": 107,
+      "top": 0.52194,
+      "endPage": 107,
+      "bottom": 0.6646
+    },
+    {
+      "id": "article-212",
+      "title": "Provincial Contingency Fund",
+      "part": 16,
+      "page": 107,
+      "top": 0.6765,
+      "endPage": 107,
+      "bottom": 0.88277
+    },
+    {
+      "id": "article-213",
+      "title": "Act relating to Financial Procedures",
+      "part": 16,
+      "page": 108,
+      "top": 0.08567,
+      "endPage": 108,
+      "bottom": 0.15448
+    },
+    {
+      "id": "part-17",
+      "title": "Local Executive",
+      "page": 109,
+      "top": 0.1176,
+      "endPage": 114,
+      "bottom": 0.21096
+    },
+    {
+      "id": "article-214",
+      "title": "Executive Power of Local Level",
+      "part": 17,
+      "page": 109,
+      "top": 0.18092,
+      "endPage": 109,
+      "bottom": 0.59789
+    },
+    {
+      "id": "article-215",
+      "title": "Provisions relating to Chairperson and Vice-Chairperson of Rural Municipal Executive",
+      "part": 17,
+      "page": 109,
+      "top": 0.61004,
+      "endPage": 110,
+      "bottom": 0.91
+    },
+    {
+      "id": "article-216",
+      "title": "Provisions relating to Mayor and Deputy Mayor of Municipal Executive",
+      "part": 17,
+      "page": 111,
+      "top": 0.08567,
+      "endPage": 112,
+      "bottom": 0.29907
+    },
+    {
+      "id": "article-217",
+      "title": "Judicial Committee",
+      "part": 17,
+      "page": 112,
+      "top": 0.31093,
+      "endPage": 112,
+      "bottom": 0.48527
+    },
+    {
+      "id": "article-218",
+      "title": "Conduct of Business of Rural Municipal Executive and Municipal Executive",
+      "part": 17,
+      "page": 112,
+      "top": 0.49742,
+      "endPage": 112,
+      "bottom": 0.59077
+    },
+    {
+      "id": "article-219",
+      "title": "Other Provisions relating to Local Level Executive",
+      "part": 17,
+      "page": 112,
+      "top": 0.60292,
+      "endPage": 112,
+      "bottom": 0.67176
+    },
+    {
+      "id": "article-220",
+      "title": "District Assembly and District Coordination Committee",
+      "part": 17,
+      "page": 112,
+      "top": 0.68363,
+      "endPage": 114,
+      "bottom": 0.21096
+    },
+    {
+      "id": "part-18",
+      "title": "Local Legislature",
+      "page": 115,
+      "top": 0.1176,
+      "endPage": 117,
+      "bottom": 0.62583
+    },
+    {
+      "id": "article-221",
+      "title": "Legislative Powers of Local Level",
+      "part": 18,
+      "page": 115,
+      "top": 0.18092,
+      "endPage": 115,
+      "bottom": 0.33071
+    },
+    {
+      "id": "article-222",
+      "title": "Composition of Rural Municipal Assembly",
+      "part": 18,
+      "page": 115,
+      "top": 0.34257,
+      "endPage": 116,
+      "bottom": 0.21808
+    },
+    {
+      "id": "article-223",
+      "title": "Composition of Municipal Assembly",
+      "part": 18,
+      "page": 116,
+      "top": 0.22995,
+      "endPage": 116,
+      "bottom": 0.88676
+    },
+    {
+      "id": "article-224",
+      "title": "Chairperson and Vice-Chairperson of Rural Municipal Assembly and Municipal Assembly",
+      "part": 18,
+      "page": 117,
+      "top": 0.08567,
+      "endPage": 117,
+      "bottom": 0.20383
+    },
+    {
+      "id": "article-225",
+      "title": "Term of Rural Municipal Assembly and Municipal Assembly",
+      "part": 18,
+      "page": 117,
+      "top": 0.2157,
+      "endPage": 117,
+      "bottom": 0.30933
+    },
+    {
+      "id": "article-226",
+      "title": "Powers to Make Law",
+      "part": 18,
+      "page": 117,
+      "top": 0.32119,
+      "endPage": 117,
+      "bottom": 0.44648
+    },
+    {
+      "id": "article-227",
+      "title": "Other Matters relating to Rural Municipal Assembly and Municipal Assembly",
+      "part": 18,
+      "page": 117,
+      "top": 0.45837,
+      "endPage": 117,
+      "bottom": 0.62583
+    },
+    {
+      "id": "part-19",
+      "title": "Local Financial Procedures",
+      "page": 118,
+      "top": 0.1176,
+      "endPage": 118,
+      "bottom": 0.7282
+    },
+    {
+      "id": "article-228",
+      "title": "No Tax to be levied or Loan to be raised",
+      "part": 19,
+      "page": 118,
+      "top": 0.18092,
+      "endPage": 118,
+      "bottom": 0.30619
+    },
+    {
+      "id": "article-229",
+      "title": "Local Consolidated Fund",
+      "part": 19,
+      "page": 118,
+      "top": 0.31806,
+      "endPage": 118,
+      "bottom": 0.4924
+    },
+    {
+      "id": "article-230",
+      "title": "Estimates of Revenues and Expenditures of Rural Municipality and Municipality",
+      "part": 19,
+      "page": 118,
+      "top": 0.50455,
+      "endPage": 118,
+      "bottom": 0.7282
+    },
+    {
+      "id": "part-20",
+      "title": "Interrelations between Federation, Province and Local Level",
+      "page": 119,
+      "top": 0.11674,
+      "endPage": 121,
+      "bottom": 0.72108
+    },
+    {
+      "id": "article-231",
+      "title": "Legislative Interrelations between Federation and Provinces",
+      "part": 20,
+      "page": 119,
+      "top": 0.17978,
+      "endPage": 119,
+      "bottom": 0.38605
+    },
+    {
+      "id": "article-232",
+      "title": "Relations between Federation, Province and Local Level",
+      "part": 20,
+      "page": 119,
+      "top": 0.39791,
+      "endPage": 120,
+      "bottom": 0.47102
+    },
+    {
+      "id": "article-233",
+      "title": "Relations between Provinces",
+      "part": 20,
+      "page": 120,
+      "top": 0.48317,
+      "endPage": 120,
+      "bottom": 0.68915
+    },
+    {
+      "id": "article-234",
+      "title": "Inter-Province Council",
+      "part": 20,
+      "page": 120,
+      "top": 0.7013,
+      "endPage": 121,
+      "bottom": 0.2426
+    },
+    {
+      "id": "article-235",
+      "title": "Coordination between Federation, Province and Local Level",
+      "part": 20,
+      "page": 121,
+      "top": 0.25449,
+      "endPage": 121,
+      "bottom": 0.48527
+    },
+    {
+      "id": "article-236",
+      "title": "Inter-Province Commerce",
+      "part": 20,
+      "page": 121,
+      "top": 0.49742,
+      "endPage": 121,
+      "bottom": 0.64008
+    },
+    {
+      "id": "article-237",
+      "title": "Not to Affect Jurisdiction of Constitutional Bench of Supreme Court",
+      "part": 20,
+      "page": 121,
+      "top": 0.65198,
+      "endPage": 121,
+      "bottom": 0.72108
+    },
+    {
+      "id": "part-21",
+      "title": "Commission for the Investigation of Abuse of Authority",
+      "page": 122,
+      "top": 0.1176,
+      "endPage": 124,
+      "bottom": 0.78039
+    },
+    {
+      "id": "article-238",
+      "title": "Commission for the Investigation of Abuse of Authority",
+      "part": 21,
+      "page": 122,
+      "top": 0.18092,
+      "endPage": 123,
+      "bottom": 0.75985
+    },
+    {
+      "id": "article-239",
+      "title": "Functions, Duties and Powers of Commission for the Investigation of Abuse of Authority",
+      "part": 21,
+      "page": 123,
+      "top": 0.77173,
+      "endPage": 124,
+      "bottom": 0.78039
+    },
+    {
+      "id": "part-22",
+      "title": "Auditor General",
+      "page": 125,
+      "top": 0.1176,
+      "endPage": 127,
+      "bottom": 0.29194
+    },
+    {
+      "id": "article-240",
+      "title": "Auditor General",
+      "part": 22,
+      "page": 125,
+      "top": 0.18092,
+      "endPage": 126,
+      "bottom": 0.54171
+    },
+    {
+      "id": "article-241",
+      "title": "Functions, Duties and Powers of Auditor-General",
+      "part": 22,
+      "page": 126,
+      "top": 0.5536,
+      "endPage": 127,
+      "bottom": 0.29194
+    },
+    {
+      "id": "part-23",
+      "title": "Public Service Commission",
+      "page": 128,
+      "top": 0.1176,
+      "endPage": 132,
+      "bottom": 0.18644
+    },
+    {
+      "id": "article-242",
+      "title": "Public Service Commission",
+      "part": 23,
+      "page": 128,
+      "top": 0.18092,
+      "endPage": 129,
+      "bottom": 0.81603
+    },
+    {
+      "id": "article-243",
+      "title": "Functions, Duties and Powers of Public Service Commission",
+      "part": 23,
+      "page": 129,
+      "top": 0.82818,
+      "endPage": 131,
+      "bottom": 0.84396
+    },
+    {
+      "id": "article-244",
+      "title": "Provisions relating to Provincial Public Service Commission",
+      "part": 23,
+      "page": 131,
+      "top": 0.85586,
+      "endPage": 132,
+      "bottom": 0.18644
+    },
+    {
+      "id": "part-24",
+      "title": "Election Commission",
+      "page": 133,
+      "top": 0.1176,
+      "endPage": 135,
+      "bottom": 0.47102
+    },
+    {
+      "id": "article-245",
+      "title": "Election Commission",
+      "part": 24,
+      "page": 133,
+      "top": 0.18092,
+      "endPage": 134,
+      "bottom": 0.7282
+    },
+    {
+      "id": "article-246",
+      "title": "Functions, Duties and Powers of Election Commission",
+      "part": 24,
+      "page": 134,
+      "top": 0.74007,
+      "endPage": 135,
+      "bottom": 0.36552
+    },
+    {
+      "id": "article-247",
+      "title": "To provide Necessary Assistance to Election Commission",
+      "part": 24,
+      "page": 135,
+      "top": 0.37767,
+      "endPage": 135,
+      "bottom": 0.47102
+    },
+    {
+      "id": "part-25",
+      "title": "National Human Rights Commission",
+      "page": 136,
+      "top": 0.1176,
+      "endPage": 140,
+      "bottom": 0.18644
+    },
+    {
+      "id": "article-248",
+      "title": "National Human Rights Commission",
+      "part": 25,
+      "page": 136,
+      "top": 0.18092,
+      "endPage": 138,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-249",
+      "title": "Functions, Duties and Powers of National Human Rights Commission",
+      "part": 25,
+      "page": 138,
+      "top": 0.14186,
+      "endPage": 140,
+      "bottom": 0.18644
+    },
+    {
+      "id": "part-26",
+      "title": "National Natural Resources and Fiscal Commission",
+      "page": 141,
+      "top": 0.11674,
+      "endPage": 144,
+      "bottom": 0.20383
+    },
+    {
+      "id": "article-250",
+      "title": "National Natural Resources and Fiscal Commission",
+      "part": 26,
+      "page": 141,
+      "top": 0.17978,
+      "endPage": 142,
+      "bottom": 0.75272
+    },
+    {
+      "id": "article-251",
+      "title": "Functions, Duties and Powers of National Natural Resources and Fiscal Commission",
+      "part": 26,
+      "page": 142,
+      "top": 0.76461,
+      "endPage": 144,
+      "bottom": 0.20383
+    },
+    {
+      "id": "part-27",
+      "title": "Other Commissions",
+      "page": 145,
+      "top": 0.1176,
+      "endPage": 155,
+      "bottom": 0.21096
+    },
+    {
+      "id": "article-252",
+      "title": "National Women Commission",
+      "part": 27,
+      "page": 145,
+      "top": 0.18092,
+      "endPage": 146,
+      "bottom": 0.7034
+    },
+    {
+      "id": "article-253",
+      "title": "Functions, Duties and Powers of National Women Commission",
+      "part": 27,
+      "page": 146,
+      "top": 0.71555,
+      "endPage": 147,
+      "bottom": 0.78752
+    },
+    {
+      "id": "article-254",
+      "title": "Powers to Establish Offices in Provinces",
+      "part": 27,
+      "page": 147,
+      "top": 0.79967,
+      "endPage": 147,
+      "bottom": 0.84396
+    },
+    {
+      "id": "article-255",
+      "title": "National Dalit Commission",
+      "part": 27,
+      "page": 147,
+      "top": 0.85586,
+      "endPage": 149,
+      "bottom": 0.51007
+    },
+    {
+      "id": "article-256",
+      "title": "Functions, Duties and Powers of National Dalit Commission",
+      "part": 27,
+      "page": 149,
+      "top": 0.52194,
+      "endPage": 150,
+      "bottom": 0.65747
+    },
+    {
+      "id": "article-257",
+      "title": "Powers to Establish Offices in Provinces",
+      "part": 27,
+      "page": 150,
+      "top": 0.66937,
+      "endPage": 150,
+      "bottom": 0.71395
+    },
+    {
+      "id": "article-258",
+      "title": "National Inclusion Commission",
+      "part": 27,
+      "page": 150,
+      "top": 0.72581,
+      "endPage": 152,
+      "bottom": 0.44648
+    },
+    {
+      "id": "article-259",
+      "title": "Functions, Duties and Powers of National Inclusion Commission",
+      "part": 27,
+      "page": 152,
+      "top": 0.45837,
+      "endPage": 153,
+      "bottom": 0.58364
+    },
+    {
+      "id": "article-260",
+      "title": "Powers to Establish Offices in Provinces",
+      "part": 27,
+      "page": 153,
+      "top": 0.59579,
+      "endPage": 153,
+      "bottom": 0.64008
+    },
+    {
+      "id": "article-261",
+      "title": "Indigenous Nationalities Commission",
+      "part": 27,
+      "page": 153,
+      "top": 0.65198,
+      "endPage": 154,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-262",
+      "title": "Madhesi Commission",
+      "part": 27,
+      "page": 154,
+      "top": 0.14186,
+      "endPage": 154,
+      "bottom": 0.40457
+    },
+    {
+      "id": "article-263",
+      "title": "Tharu Commission",
+      "part": 27,
+      "page": 154,
+      "top": 0.41644,
+      "endPage": 154,
+      "bottom": 0.67889
+    },
+    {
+      "id": "article-264",
+      "title": "Muslim Commission",
+      "part": 27,
+      "page": 154,
+      "top": 0.69075,
+      "endPage": 155,
+      "bottom": 0.12996
+    },
+    {
+      "id": "article-265",
+      "title": "Review of Commissions",
+      "part": 27,
+      "page": 155,
+      "top": 0.14186,
+      "endPage": 155,
+      "bottom": 0.21096
+    },
+    {
+      "id": "part-28",
+      "title": "Provisions Relating to National Security",
+      "page": 156,
+      "top": 0.1176,
+      "endPage": 157,
+      "bottom": 0.75272
+    },
+    {
+      "id": "article-266",
+      "title": "National Security Council",
+      "part": 28,
+      "page": 156,
+      "top": 0.18092,
+      "endPage": 156,
+      "bottom": 0.71452
+    },
+    {
+      "id": "article-267",
+      "title": "Provisions relating to Nepal Army",
+      "part": 28,
+      "page": 156,
+      "top": 0.72638,
+      "endPage": 157,
+      "bottom": 0.50295
+    },
+    {
+      "id": "article-268",
+      "title": "Provisions Relating to Nepal Police, Armed Police Force, Nepal and National Investigation Department",
+      "part": 28,
+      "page": 157,
+      "top": 0.51481,
+      "endPage": 157,
+      "bottom": 0.75272
+    },
+    {
+      "id": "part-29",
+      "title": "Provisions Relating to Political Parties",
+      "page": 158,
+      "top": 0.1176,
+      "endPage": 159,
+      "bottom": 0.73134
+    },
+    {
+      "id": "article-269",
+      "title": "Formation, Registration and Operation of Political Parties",
+      "part": 29,
+      "page": 158,
+      "top": 0.18092,
+      "endPage": 159,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-270",
+      "title": "Restrictions on Imposition of Prohibition on Political Parties",
+      "part": 29,
+      "page": 159,
+      "top": 0.16666,
+      "endPage": 159,
+      "bottom": 0.43935
+    },
+    {
+      "id": "article-271",
+      "title": "Registration required for Securing Recognition for the Purpose of Contesting Elections as Political Party",
+      "part": 29,
+      "page": 159,
+      "top": 0.45124,
+      "endPage": 159,
+      "bottom": 0.65035
+    },
+    {
+      "id": "article-272",
+      "title": "Other Provisions relating to Political Parties",
+      "part": 29,
+      "page": 159,
+      "top": 0.66225,
+      "endPage": 159,
+      "bottom": 0.73134
+    },
+    {
+      "id": "part-30",
+      "title": "Emergency Powers",
+      "page": 160,
+      "top": 0.1176,
+      "endPage": 161,
+      "bottom": 0.78752
+    },
+    {
+      "id": "article-273",
+      "title": "Emergency Provisions",
+      "part": 30,
+      "page": 160,
+      "top": 0.18092,
+      "endPage": 161,
+      "bottom": 0.78752
+    },
+    {
+      "id": "part-31",
+      "title": "Amendment to Constitution",
+      "page": 162,
+      "top": 0.1176,
+      "endPage": 163,
+      "bottom": 0.31645
+    },
+    {
+      "id": "article-274",
+      "title": "Amendment to Constitution",
+      "part": 31,
+      "page": 162,
+      "top": 0.18092,
+      "endPage": 163,
+      "bottom": 0.31645
+    },
+    {
+      "id": "part-32",
+      "title": "Miscellaneous",
+      "page": 164,
+      "top": 0.1176,
+      "endPage": 172,
+      "bottom": 0.64008
+    },
+    {
+      "id": "article-275",
+      "title": "Provisions relating to Referendum",
+      "part": 32,
+      "page": 164,
+      "top": 0.18092,
+      "endPage": 164,
+      "bottom": 0.33071
+    },
+    {
+      "id": "article-276",
+      "title": "Pardons",
+      "part": 32,
+      "page": 164,
+      "top": 0.34257,
+      "endPage": 164,
+      "bottom": 0.4117
+    },
+    {
+      "id": "article-277",
+      "title": "Titles, Honours and Decorations",
+      "part": 32,
+      "page": 164,
+      "top": 0.42357,
+      "endPage": 164,
+      "bottom": 0.52432
+    },
+    {
+      "id": "article-278",
+      "title": "Power to Conclude Treaty",
+      "part": 32,
+      "page": 164,
+      "top": 0.53619,
+      "endPage": 164,
+      "bottom": 0.74246
+    },
+    {
+      "id": "article-279",
+      "title": "Ratification of, Accession to, Acceptance or Approval of, Treaties or Agreements",
+      "part": 32,
+      "page": 164,
+      "top": 0.75434,
+      "endPage": 165,
+      "bottom": 0.52432
+    },
+    {
+      "id": "article-280",
+      "title": "Special provision relating to Discharge of Functions of President",
+      "part": 32,
+      "page": 165,
+      "top": 0.53619,
+      "endPage": 165,
+      "bottom": 0.65434
+    },
+    {
+      "id": "article-281",
+      "title": "Appraisal and Review of Special Rights",
+      "part": 32,
+      "page": 165,
+      "top": 0.66624,
+      "endPage": 165,
+      "bottom": 0.75985
+    },
+    {
+      "id": "article-282",
+      "title": "Ambassadors and Special Emissaries",
+      "part": 32,
+      "page": 165,
+      "top": 0.77173,
+      "endPage": 165,
+      "bottom": 0.89702
+    },
+    {
+      "id": "article-283",
+      "title": "Appointments to be made in accordance with Inclusive Principle",
+      "part": 32,
+      "page": 166,
+      "top": 0.08567,
+      "endPage": 166,
+      "bottom": 0.15448
+    },
+    {
+      "id": "article-284",
+      "title": "Provisions relating to Constitutional Council",
+      "part": 32,
+      "page": 166,
+      "top": 0.16666,
+      "endPage": 166,
+      "bottom": 0.83028
+    },
+    {
+      "id": "article-285",
+      "title": "Constitution of Government Service",
+      "part": 32,
+      "page": 166,
+      "top": 0.84243,
+      "endPage": 167,
+      "bottom": 0.29194
+    },
+    {
+      "id": "article-286",
+      "title": "Election Constituency Delimitation Commission",
+      "part": 32,
+      "page": 167,
+      "top": 0.3038,
+      "endPage": 169,
+      "bottom": 0.29194
+    },
+    {
+      "id": "article-287",
+      "title": "Language Commission",
+      "part": 32,
+      "page": 169,
+      "top": 0.3038,
+      "endPage": 170,
+      "bottom": 0.63695
+    },
+    {
+      "id": "article-288",
+      "title": "Capital",
+      "part": 32,
+      "page": 170,
+      "top": 0.64881,
+      "endPage": 170,
+      "bottom": 0.80576
+    },
+    {
+      "id": "article-289",
+      "title": "Special Provision relating to Citizenship of Officials",
+      "part": 32,
+      "page": 170,
+      "top": 0.81763,
+      "endPage": 171,
+      "bottom": 0.36552
+    },
+    {
+      "id": "article-290",
+      "title": "Provisions relating to Guthi (trusts)",
+      "part": 32,
+      "page": 171,
+      "top": 0.37767,
+      "endPage": 171,
+      "bottom": 0.47814
+    },
+    {
+      "id": "article-291",
+      "title": "Not to be Eligible for Appointment",
+      "part": 32,
+      "page": 171,
+      "top": 0.49029,
+      "endPage": 171,
+      "bottom": 0.77011
+    },
+    {
+      "id": "article-292",
+      "title": "Provisions relating to Parliamentary Hearings",
+      "part": 32,
+      "page": 171,
+      "top": 0.782,
+      "endPage": 172,
+      "bottom": 0.26714
+    },
+    {
+      "id": "article-293",
+      "title": "Monitoring of Functioning of Constitutional Bodies",
+      "part": 32,
+      "page": 172,
+      "top": 0.27929,
+      "endPage": 172,
+      "bottom": 0.39745
+    },
+    {
+      "id": "article-294",
+      "title": "Annual Reports of Constitutional Bodies",
+      "part": 32,
+      "page": 172,
+      "top": 0.40931,
+      "endPage": 172,
+      "bottom": 0.64008
+    },
+    {
+      "id": "part-33",
+      "title": "Transitional Provisions",
+      "page": 173,
+      "top": 0.11674,
+      "endPage": 181,
+      "bottom": 0.39032
+    },
+    {
+      "id": "article-295",
+      "title": "Constitution of Federal Commission",
+      "part": 33,
+      "page": 173,
+      "top": 0.17978,
+      "endPage": 173,
+      "bottom": 0.56537
+    },
+    {
+      "id": "article-296",
+      "title": "Constituent Assembly to be converted into Legislature-Parliament",
+      "part": 33,
+      "page": 173,
+      "top": 0.57726,
+      "endPage": 174,
+      "bottom": 0.54485
+    },
+    {
+      "id": "article-297",
+      "title": "Provisions relating to President and Vice-President",
+      "part": 33,
+      "page": 174,
+      "top": 0.55674,
+      "endPage": 175,
+      "bottom": 0.67176
+    },
+    {
+      "id": "article-298",
+      "title": "Provisions relating to Constitution of Council of Ministers",
+      "part": 33,
+      "page": 175,
+      "top": 0.68363,
+      "endPage": 177,
+      "bottom": 0.7034
+    },
+    {
+      "id": "article-299",
+      "title": "Provisions relating to Speaker and Deputy Speaker",
+      "part": 33,
+      "page": 177,
+      "top": 0.71555,
+      "endPage": 178,
+      "bottom": 0.86534
+    },
+    {
+      "id": "article-300",
+      "title": "Provisions relating to Judiciary",
+      "part": 33,
+      "page": 179,
+      "top": 0.08567,
+      "endPage": 179,
+      "bottom": 0.86135
+    },
+    {
+      "id": "article-301",
+      "title": "Provisions relating to Constitutional Bodies and Officials thereof",
+      "part": 33,
+      "page": 179,
+      "top": 0.87325,
+      "endPage": 180,
+      "bottom": 0.39032
+    },
+    {
+      "id": "article-302",
+      "title": "Formation and Operation of Government Services at Province and Local Levels",
+      "part": 33,
+      "page": 180,
+      "top": 0.40219,
+      "endPage": 180,
+      "bottom": 0.57652
+    },
+    {
+      "id": "article-303",
+      "title": "Provisions relating to Local Bodies",
+      "part": 33,
+      "page": 180,
+      "top": 0.58866,
+      "endPage": 180,
+      "bottom": 0.79465
+    },
+    {
+      "id": "article-304",
+      "title": "Existing Laws to Remain in Force",
+      "part": 33,
+      "page": 180,
+      "top": 0.8068,
+      "endPage": 181,
+      "bottom": 0.21096
+    },
+    {
+      "id": "article-305",
+      "title": "Power to Remove Difficulties",
+      "part": 33,
+      "page": 181,
+      "top": 0.22282,
+      "endPage": 181,
+      "bottom": 0.39032
+    },
+    {
+      "id": "part-34",
+      "title": "Definitions and Interpretations",
+      "page": 182,
+      "top": 0.1176,
+      "endPage": 183,
+      "bottom": 0.52033
+    },
+    {
+      "id": "article-306",
+      "title": "Definitions and Interpretations",
+      "part": 34,
+      "page": 182,
+      "top": 0.18092,
+      "endPage": 183,
+      "bottom": 0.52033
+    },
+    {
+      "id": "part-35",
+      "title": "Short Title, Commencement and Repeal",
+      "page": 184,
+      "top": 0.1176,
+      "endPage": 184,
+      "bottom": 0.33783
+    },
+    {
+      "id": "article-307",
+      "title": "Short Title and Commencement",
+      "part": 35,
+      "page": 184,
+      "top": 0.18092,
+      "endPage": 184,
+      "bottom": 0.30619
+    },
+    {
+      "id": "article-308",
+      "title": "Repeal",
+      "part": 35,
+      "page": 184,
+      "top": 0.31806,
+      "endPage": 184,
+      "bottom": 0.33783
+    },
+    {
+      "id": "schedule-1",
+      "title": "National Flag of Nepal",
+      "page": 185,
+      "top": 0.08596,
+      "endPage": 187,
+      "bottom": 0.40457
+    },
+    {
+      "id": "schedule-2",
+      "title": "National Anthem of Nepal",
+      "page": 188,
+      "top": 0.08596,
+      "endPage": 188,
+      "bottom": 0.45446
+    },
+    {
+      "id": "schedule-3",
+      "title": "Coat of Arms of Nepal",
+      "page": 189,
+      "top": 0.08581,
+      "endPage": 189,
+      "bottom": 0.91
+    },
+    {
+      "id": "schedule-4",
+      "title": "Provinces, and Districts to be included in the concerned Provinces",
+      "page": 190,
+      "top": 0.1176,
+      "endPage": 192,
+      "bottom": 0.56509
+    },
+    {
+      "id": "schedule-5",
+      "title": "List of Federal Powers",
+      "page": 193,
+      "top": 0.1176,
+      "endPage": 195,
+      "bottom": 0.37778
+    },
+    {
+      "id": "schedule-6",
+      "title": "List of Provincial Powers",
+      "page": 196,
+      "top": 0.1176,
+      "endPage": 197,
+      "bottom": 0.39004
+    },
+    {
+      "id": "schedule-7",
+      "title": "List of Concurrent Powers of Federation and Province",
+      "page": 198,
+      "top": 0.08596,
+      "endPage": 199,
+      "bottom": 0.56737
+    },
+    {
+      "id": "schedule-8",
+      "title": "List of Local Level Powers",
+      "page": 200,
+      "top": 0.1176,
+      "endPage": 201,
+      "bottom": 0.45332
+    },
+    {
+      "id": "schedule-9",
+      "title": "List of Concurrent Powers of Federation, Province and Local Level",
+      "page": 202,
+      "top": 0.1176,
+      "endPage": 202,
+      "bottom": 0.81802
+    }
+  ]
+}

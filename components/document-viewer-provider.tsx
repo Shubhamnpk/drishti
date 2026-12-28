@@ -71,7 +71,7 @@ export function DocumentViewerProvider({ children }: { children: ReactNode }) {
       if (!target) return
 
       const anchor = target.closest('a') as HTMLAnchorElement | null
-      if (!anchor || !anchor.href) return
+      if (!anchor || !anchor.href || anchor.hasAttribute('download')) return
 
       const href = anchor.href
       const isExplicitDoc =

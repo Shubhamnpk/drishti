@@ -13,6 +13,7 @@ import {
 import { PROVINCE_INFO } from '@/lib/province-info'
 import { NEPAL_CABINET, NEPAL_LEADERSHIP, type NepalTally } from '@/lib/nepal-snapshot'
 import { ORG_KEY_HOLDERS, ORG_PHOTOS } from '@/lib/organogram'
+import { constitutionHref } from '@/lib/constitution'
 import { NepalMinisters } from '@/components/nepal-ministers'
 import { partyBranding } from '@/lib/party-branding'
 import { fetchWhoNpl, WHO_CODES } from '@/lib/who'
@@ -664,7 +665,7 @@ export default async function NepalPage() {
         hierarchy (7 / 77 / 753) via DataNepal places snapshot in lib/geo-constants · map province and district
         outlines dissolved from the same municipality boundaries in public/geo (so province, district and palika lines
         share vertices), district centres via DataNepal and popular places via Wikidata and Wikipedia.
-        National symbols follow the <a className="text-accent underline underline-offset-2" href="https://old.oag.gov.np/uploads/files/f54-Constitution-of-Nepal-Revised-and-re-edited-English-version-as-amended.pdf#page=11" target="_blank" rel="noreferrer">Constitution of Nepal, Articles 8–9</a> and its first three schedules ·
+        National symbols follow the Constitution of Nepal, <Link className="text-accent underline underline-offset-2" href={constitutionHref('article', 8)}>Article 8</Link> and <Link className="text-accent underline underline-offset-2" href={constitutionHref('article', 9)}>Article 9</Link>, and its first three schedules ·
         the national sport follows the government&apos;s <a className="text-accent underline underline-offset-2" href="https://giwmscdnone.gov.np/media/pdf_upload/Statistical%20Pocket%20book%20-%20Nepal%202024-compressed_cdxhdwp_9ucxoce.pdf#page=25" target="_blank" rel="noreferrer">Statistical Pocket Book 2024</a>.
       </p>
     </main>

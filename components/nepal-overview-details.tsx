@@ -8,8 +8,8 @@ import {
 } from 'lucide-react'
 import { NPR_CODE } from '@/lib/currency'
 import { NepalFlag } from '@/components/language-flags'
+import { constitutionHref } from '@/lib/constitution'
 
-const CONSTITUTION_URL = 'https://lawcommission.gov.np/content/13437/the-constitution-of-nepal/'
 const POCKET_BOOK_URL = 'https://giwmscdnone.gov.np/media/pdf_upload/Statistical%20Pocket%20book%20-%20Nepal%202024-compressed_cdxhdwp.pdf#page=25'
 
 type Detail = {
@@ -34,7 +34,7 @@ const BASICS: Detail[] = [
   {
     label: 'Official language', value: 'Nepali', icon: Languages,
     description: 'Nepali, written in Devanagari, is Nepal’s official language. The Constitution also recognizes the mother tongues spoken in Nepal as languages of the nation.',
-    source: 'Constitution of Nepal · Article 6', href: CONSTITUTION_URL,
+    source: 'Constitution of Nepal · Article 7', href: constitutionHref('article', 7),
     sections: [
       { heading: 'One official language, many national languages', body: 'Nepali in Devanagari is the official language for federal government use. The Constitution also recognizes all mother tongues spoken in Nepal as languages of the nation. Provinces may designate additional official languages by provincial law.' },
       { heading: 'What the 2021 Census recorded', body: 'Nepali was the mother tongue of 44.9% of the population counted in Census 2021. The census recorded 124 mother tongues, showing why “official language” and “language of the nation” are different categories.', source: 'National Statistics Office · Language in Nepal, Census 2021', href: 'https://censusnepal.cbs.gov.np/results/files/result-folder/Language%20in%20Nepal.pdf#page=12' },
@@ -85,7 +85,7 @@ const SYMBOLS: Detail[] = [
   {
     label: 'National flag', value: 'Crimson double-pennon', flag: true,
     description: 'The flag is made from two connected triangular pennons. Its crimson field has a deep blue border, with a white crescent moon in the upper pennon and a white sun in the lower one.',
-    source: 'Constitution of Nepal · Schedule 1', href: CONSTITUTION_URL,
+    source: 'Constitution of Nepal · Schedule 1', href: constitutionHref('schedule', 1),
     sections: [
       { heading: 'What the design specifies', body: 'The Constitution calls for eight visible rays of the sixteen-ray moon and a twelve-rayed sun. Schedule 1 gives the construction method for the flag’s proportions and geometry.' },
       { heading: 'Constitutional history', body: 'Nepal’s 1990 Constitution described the two-pennon flag as one handed down by tradition. The Constitution published in 2015 retained the design and set out its construction in Schedule 1.', source: 'Constitution of the Kingdom of Nepal · 1990', href: 'https://constitutionnet.org/sites/default/files/1990_constitution_english.pdf#page=4' },
@@ -95,7 +95,7 @@ const SYMBOLS: Detail[] = [
   {
     label: 'National anthem', value: 'Sayaun Thunga Phool Ka', icon: Music2,
     description: '“Sayaun Thunga Phool Ka” is Nepal’s national anthem. Its official designation and complete text are recorded in Schedule 2 of the Constitution.',
-    source: 'Constitution of Nepal · Schedule 2', href: CONSTITUTION_URL,
+    source: 'Constitution of Nepal · Schedule 2', href: constitutionHref('schedule', 2),
     lyrics: {
       nepali: [
         { title: 'अन्तरा १', lines: [
@@ -138,7 +138,7 @@ const SYMBOLS: Detail[] = [
   {
     label: 'National emblem', value: 'Coat of arms of Nepal', icon: Shield,
     description: 'Nepal’s national emblem is the country’s coat of arms. The Constitution includes its official design in Schedule 3.',
-    source: 'Constitution of Nepal · Schedule 3', href: CONSTITUTION_URL,
+    source: 'Constitution of Nepal · Schedule 3', href: constitutionHref('schedule', 3),
     image: { src: 'https://commons.wikimedia.org/wiki/Special:FilePath/Coat%20of%20arms%20of%20Nepal.svg?width=900', alt: 'The national emblem of Nepal, with the flag above a Himalayan landscape surrounded by a rhododendron wreath', credit: 'Wikimedia Commons · CC BY-SA 4.0', href: 'https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Nepal.svg' },
     sections: [
       { heading: 'What appears in the emblem', body: 'The constitutional emblem brings together the national flag, a map of Nepal, Himalayan and hill landscapes, clasped hands, a wreath of rhododendron and a red scroll bearing the national motto. Its design places geographic, civic and national symbols in one composition.' },
@@ -148,7 +148,7 @@ const SYMBOLS: Detail[] = [
   {
     label: 'National animal', value: 'Cow', icon: Beef,
     description: 'The cow is Nepal’s national animal, as listed in the Constitution’s schedule of national symbols.',
-    source: 'Constitution of Nepal · Article 9', href: CONSTITUTION_URL,
+    source: 'Constitution of Nepal · Article 9', href: constitutionHref('article', 9),
     image: { src: 'https://commons.wikimedia.org/wiki/Special:FilePath/Cattle%20(Bos%20taurus)%20in%20morang%20district-2543.jpg?width=1000', alt: 'A cow photographed in Morang District, Nepal', credit: 'Photo by Bijay Chaurasia · CC0, Wikimedia Commons', href: 'https://commons.wikimedia.org/wiki/File:Cattle_(Bos_taurus)_in_morang_district-2543.jpg' },
     sections: [
       { heading: 'Constitutional recognition', body: 'Article 9(3) names the cow as Nepal’s national animal. This is the legal source for the designation.' },
@@ -158,7 +158,7 @@ const SYMBOLS: Detail[] = [
   {
     label: 'National bird', value: 'Danphe · Himalayan monal', icon: Bird,
     description: 'Danphe, the Himalayan monal (Lophophorus impejanus), is Nepal’s national bird. The male’s iridescent plumage is especially vivid.',
-    source: 'Constitution of Nepal · Article 9', href: CONSTITUTION_URL,
+    source: 'Constitution of Nepal · Article 9', href: constitutionHref('article', 9),
     image: { src: 'https://commons.wikimedia.org/wiki/Special:FilePath/Himalayan%20Monal%20at%20Sagarmatha%20National%20Park%2C%20Nepal.jpg?width=1000', alt: 'Himalayan monal photographed in Sagarmatha National Park, Nepal', credit: 'Photo by Pratap Gurung · Wikimedia Commons', href: 'https://commons.wikimedia.org/wiki/File:Himalayan_Monal_at_Sagarmatha_National_Park,_Nepal.jpg' },
     sections: [
       { heading: 'Recognizing a danphe', body: 'The Himalayan monal is a pheasant native to the Himalayan region. Adult males have a metallic, multicoloured crest and plumage, while females are more cryptically patterned. The photograph is from Sagarmatha National Park.', source: 'Wikimedia Commons · Himalayan Monal in Sagarmatha National Park', href: 'https://commons.wikimedia.org/wiki/File:Himalayan_Monal_at_Sagarmatha_National_Park,_Nepal.jpg' },
@@ -358,7 +358,7 @@ export function NepalOverviewDetails() {
               </div>)}
             </div>
             <div className="border-t border-border-light px-3.5 py-2.5 sm:px-4">
-              <a href={CONSTITUTION_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline">Compare with Schedule 2 of the Constitution <ArrowUpRight size={12} aria-hidden="true" /></a>
+              <Link href={constitutionHref('schedule', 2)} className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline">Compare with Schedule 2 of the Constitution <ArrowUpRight size={12} aria-hidden="true" /></Link>
             </div>
           </section>}
           {selected.sections?.map(section => <section key={section.heading} className="mt-3 rounded-xl border border-border-light p-3.5">
@@ -366,10 +366,10 @@ export function NepalOverviewDetails() {
             <p className="mt-1.5 text-xs leading-5 text-text-secondary">{section.body}</p>
             {section.source && section.href && <a href={section.href} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-accent hover:underline">{section.source}<ArrowUpRight size={12} aria-hidden="true" /></a>}
           </section>)}
-          <a href={selected.href} target="_blank" rel="noreferrer" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border-light px-3 py-3 text-xs font-medium text-text-secondary transition hover:bg-bg-sunken hover:text-accent">
+          <Link href={selected.href} target={selected.href.startsWith('/') ? undefined : '_blank'} rel="noreferrer" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border-light px-3 py-3 text-xs font-medium text-text-secondary transition hover:bg-bg-sunken hover:text-accent">
             <span><span className="block text-[10px] uppercase tracking-wide text-text-tertiary">Reference source</span><span className="mt-0.5 block">{selected.source}</span></span>
             <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
-          </a>
+          </Link>
         </div>
       </div>
     </div>}

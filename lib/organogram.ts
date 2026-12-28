@@ -1,5 +1,9 @@
+import { MINISTRY_BY_NAME, PORTFOLIO_CHANGES, PORTFOLIO_SOURCES } from './federal-ministries'
+import { DIVISIONS } from './organogram-divisions'
+import { PROVINCIAL_PORTFOLIOS } from './organogram-provinces'
 import { MINISTERS, PRIME_MINISTER } from '@/lib/cabinet'
 import { PROVINCES as ADMIN_PROVINCES } from '@/lib/geo-constants'
+import { CONSTITUTION_READER } from '@/lib/constitution'
 
 // Structure of the Government of Nepal from the Constitution of Nepal 2015
 // (as amended) plus the current holders verified in December 2026.
@@ -7,6 +11,17 @@ import { PROVINCES as ADMIN_PROVINCES } from '@/lib/geo-constants'
 // This file is imported by a client component, so keep it plain data with no
 // server-only imports. A node can appear in both trees (by branch and by
 // tier): the node map holds the facts, the tree types hold the placement.
+
+// Protocol ranks refer to people at official functions, never to their institutions.
+export const PROTOCOL_URL = 'https://giwmscdnone.gov.np/media/files/Protocol%20and%20Consular%20Handbook-2024%20%281%29_7fgiprz_inecjqi.pdf#page=84'
+export const PROTOCOL: Partial<Record<string, { office: string; order: number }>> = {
+  president: { office: 'President', order: 1 },
+  'vice-president': { office: 'Vice President', order: 2 },
+  pm: { office: 'Prime Minister', order: 3 },
+  'supreme-court': { office: 'Chief Justice', order: 4 },
+  hor: { office: 'Speaker', order: 5 },
+  na: { office: 'Chairperson', order: 5 },
+}
 
 export type OrgBranch = 'executive' | 'legislature' | 'judiciary' | 'constitutional' | 'state'
 export type OrgTier = 'national' | 'provincial' | 'district' | 'local'
@@ -28,7 +43,7 @@ export type OrgNode = {
   romanNe?: string
   branch: OrgBranch
   tier: OrgTier
-  rank?: 1 | 2 | 3 | 4
+  rank?: 1 | 2 | 3
   kind?: string
   summary: string
   tagline?: string
@@ -69,7 +84,8 @@ type ProvinceRow = {
   governorNote?: string
   cm: string
   seats: number
-  speaker: string
+  speaker: string | null
+  sources: [chief: string, cabinet: string, assembly: string]
   highCourt: string
 }
 
@@ -82,20 +98,35 @@ const PROVINCE_OFFICIALS: Record<string, ProvinceOfficeSeed> = {
     cm: 'Hikmat Kumar Karki',
     seats: 93,
     speaker: 'Ambar Bahadur Bista',
+    sources: [
+      'https://english.ratopati.com/story/88382/the-position-of-koshi-province-chief-has-been-transferred-to-madhes-province-chief',
+      'https://english.onlinekhabar.com/koshi-chief-minister-karki-rules-out-resignation-says-no-change-in-government-is-imminent.html',
+      'https://old.psc.koshi.gov.np/files/document/20250123135343.pdf#page=7',
+    ],
     highCourt: 'Biratnagar',
   },
   Madhesh: {
     governor: 'Surendra Labh Karna',
     cm: 'Saroj Kumar Yadav',
     seats: 107,
-    speaker: 'Ram Chandra Mandal',
+    speaker: 'Ram Ashish Yadav',
+    sources: [
+      'https://radionepalonline.com/en/2026/12/27/440619.html',
+      'https://kathmandupost.com/politics/2026/12/27/madhesh-chief-minister-yadav-wins-confidence-vote',
+      'https://english.onlinekhabar.com/ram-ashish-yadav-of-jsp-nepal-elected-speaker-of-madhesh-province-assembly.html',
+    ],
     highCourt: 'Janakpur',
   },
   Bagmati: {
     governor: 'Deepak Prasad Devkota',
     cm: 'Kiran Thapa Magar',
     seats: 110,
-    speaker: 'Bhuwan Kumar Pathak',
+    speaker: null,
+    sources: [
+      'https://english.ratopati.com/story/89304/emphasis-on-ensuring-the-rights-of-persons-with-disabilities',
+      'https://thehimalayantimes.com/nepal/kiran-thapa-magar-appointed-bagmati-chief-minister',
+      'https://ekantipur.com/bagmati-pradesh/2026/11/24/bagmati-speakers-post-has-been-vacant-for-14-months-uml-ncp-unable-to-reach-consensus-17-26.html',
+    ],
     highCourt: 'Patan',
   },
   Gandaki: {
@@ -103,6 +134,11 @@ const PROVINCE_OFFICIALS: Record<string, ProvinceOfficeSeed> = {
     cm: 'Surendra Raj Pandey',
     seats: 60,
     speaker: 'Krishna Prasad Dhital',
+    sources: [
+      'https://oph.gandaki.gov.np/minister-detail/',
+      'https://english.ratopati.com/story/92267/what-will-happen-to-oli-prachandas-3-point-agreement-in-dharap-gandaki-and-lumbini',
+      'https://www.risingnepaldaily.com/news/90028',
+    ],
     highCourt: 'Pokhara',
   },
   Lumbini: {
@@ -110,20 +146,35 @@ const PROVINCE_OFFICIALS: Record<string, ProvinceOfficeSeed> = {
     cm: 'Chet Narayan Acharya',
     seats: 87,
     speaker: 'Tularam Gharti Magar',
+    sources: [
+      'https://ocos.lumbini.gov.np/',
+      'https://english.ratopati.com/story/92095/the-provincial-government-has-been-prioritizing-all-religions-customs-and-cultures-chief-minister-acharya',
+      'https://english.ratopati.com/story/91560/meeting-between-speaker-aryal-and-lumbini-provincial-assembly-speaker',
+    ],
     highCourt: 'Tulsipur',
   },
   Karnali: {
     governor: 'Yagya Raj Joshi',
-    cm: 'Yam Lal Kandel',
+    cm: 'Mangal Bahadur Shahi',
     seats: 40,
     speaker: 'Nanda Gurung',
+    sources: [
+      'https://oph.karnali.gov.np/',
+      'https://kppc.karnali.gov.np/?page=1',
+      'https://assembly.karnali.gov.np/en',
+    ],
     highCourt: 'Surkhet',
   },
   Sudurpashchim: {
     governor: 'Najir Miya',
-    cm: 'Kamal Bahadur Shah',
+    cm: 'Khagraj Bhatta',
     seats: 53,
     speaker: 'Bhim Bahadur Bhandari',
+    sources: [
+      'https://oph.sudurpashchim.gov.np/pages/national-the-chief-of-the-provinces-so-3/',
+      'https://ocmcm.sudurpashchim.gov.np/minister-detail/',
+      'https://assembly.sudurpashchim.gov.np/office-bearers',
+    ],
     highCourt: 'Dipayal',
   },
 }
@@ -153,31 +204,6 @@ function orgSlug(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
 
-type MinistryMetadata = { id: string; titleNe: string; romanNe?: string }
-
-const MINISTRY_BY_NAME: Record<string, MinistryMetadata> = {
-  'Office of the Prime Minister and Council of Ministers': {
-    id: 'ministry-opmcm', titleNe: 'प्रधानमन्त्री तथा मन्त्रिपरिषद्को कार्यालय', romanNe: 'Pradhanmantri tatha Mantriparishadko Karyalaya',
-  },
-  'Ministry of Defence': { id: 'ministry-defence', titleNe: 'रक्षा मन्त्रालय', romanNe: 'Raksha Mantralaya' },
-  'Ministry of Finance': { id: 'ministry-finance', titleNe: 'अर्थ मन्त्रालय', romanNe: 'Arth Mantralaya' },
-  'Ministry of Law, Justice and Parliamentary Affairs': { id: 'ministry-law', titleNe: 'कानून, न्याय तथा संसदीय मामिला मन्त्रालय', romanNe: 'Kanun, Nyaya tatha Sansadiya Mamala Mantralaya' },
-  'Ministry of Foreign Affairs': { id: 'ministry-foreign', titleNe: 'परराष्ट्र मन्त्रालय', romanNe: 'Pararashtra Mantralaya' },
-  'Ministry of Energy, Water Resources and Irrigation': { id: 'ministry-energy', titleNe: 'ऊर्जा, जलस्रोत तथा सिँचाइ मन्त्रालय', romanNe: 'Urja, Jalsrota tatha Sinchai Mantralaya' },
-  'Ministry of Home Affairs': { id: 'ministry-home', titleNe: 'गृह मन्त्रालय', romanNe: 'Griha Mantralaya' },
-  'Ministry of Infrastructure Development': { id: 'ministry-infra', titleNe: 'भौतिक पूर्वाधार विकास मन्त्रालय', romanNe: 'Bhaudhik Purvadhar Bikash Mantralaya' },
-  'Ministry of Science, Technology and Innovation': { id: 'ministry-science', titleNe: 'विज्ञान, प्रविधि तथा नवप्रवर्तन मन्त्रालय', romanNe: 'Vigyan, Pravidhi tatha Nava-pravartan Mantralaya' },
-  'Ministry of Women, Children, Gender and Sexual Minorities and Social Security': { id: 'ministry-women', titleNe: 'महिला, बालबालिका तथा सामाजिक सुरक्षा मन्त्रालय', romanNe: 'Mahila, Balbalika tatha Samajik Suraksha Mantralaya' },
-  'Ministry of Land Management, Cooperatives, Federal Affairs and General Administration': { id: 'ministry-land', titleNe: 'भूमि व्यवस्था, सहकारी तथा संघीय मामिला मन्त्रालय', romanNe: 'Bhumi Byabastha, Sahakari tatha Sanghiya Mamala Mantralaya' },
-  'Ministry of Health and Food Safety': { id: 'ministry-health', titleNe: 'स्वास्थ्य तथा खाद्य सुरक्षा मन्त्रालय', romanNe: 'Swasthya tatha Khadya Suraksha Mantralaya' },
-  'Ministry of Education and Sports': { id: 'ministry-education', titleNe: 'शिक्षा तथा खेलकुद मन्त्रालय', romanNe: 'Shiksha tatha Khelkud Mantralaya' },
-  'Ministry of Culture, Tourism and Civil Aviation': { id: 'ministry-culture', titleNe: 'संस्कृति, पर्यटन तथा नागरिक उड्डयन मन्त्रालय', romanNe: 'Sanskriti, Paryatan tatha Nagarik Uddyan Mantralaya' },
-  'Ministry of Information and Communication': { id: 'ministry-communication', titleNe: 'सञ्चार तथा सूचना प्रविधि मन्त्रालय', romanNe: 'Sanchar tatha Suchana Pravidhi Mantralaya' },
-  'Ministry of Agriculture, Forests and Environment': { id: 'ministry-agriculture', titleNe: 'कृषि, वन तथा वातावरण मन्त्रालय', romanNe: 'Krishi, Van tatha Vatavaran Mantralaya' },
-  'Ministry of Industry, Commerce and Supplies': { id: 'ministry-industry', titleNe: 'उद्योग, वाणिज्य तथा आपूर्ति मन्त्रालय', romanNe: 'Udyog, Banijya tatha Aapurti Mantralaya' },
-  'Ministry of Youth, Labour and Employment': { id: 'ministry-youth', titleNe: 'युवा, श्रम तथा रोजगार मन्त्रालय', romanNe: 'Yuva, Shram tatha Rojgar Mantralaya' },
-}
-
 // Ministry identity must survive a cabinet reshuffle. The slug fallback covers
 // new ministries until they receive an explicit compact identifier.
 export function getMinistryNodeId(ministryName: string): string {
@@ -189,6 +215,12 @@ export function getMinistryNodeId(ministryName: string): string {
 // department branches into offices across the country.
 const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   'ministry-opmcm': [
+    {
+      name: 'Information Technology and Digital Governance Office',
+      kind: 'Office',
+      summary: 'Coordinates government digital infrastructure, interoperability and information systems. It replaced the Department of Information Technology in 2083 BS.',
+      website: 'https://www.doit.gov.np/pages/introduction-3/',
+    },
     {
       name: 'National Statistics Office',
       acronym: 'NSO',
@@ -209,26 +241,6 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       website: 'https://bolpatra.gov.np',
       services: ['e-GP Procurement Portal', 'Standard Bidding Documents', 'Contractor Blacklisting', 'Procurement Audits'],
       links: [{ label: 'Live procurement tenders', href: '/procurement' }],
-    },
-    {
-      name: 'Department of Revenue Investigation',
-      acronym: 'DRI',
-      kind: 'Department',
-      summary:
-        'Investigates revenue leakage, tax evasion, and foreign exchange violations across federal customs and domestic revenue streams.',
-      address: 'Pulchowk, Lalitpur',
-      website: 'https://dri.gov.np',
-      services: ['Revenue Leakage Investigation', 'VCTS Freight Tracking', 'Tax Evasion Enforcement'],
-    },
-    {
-      name: 'Department of Money Laundering Investigation',
-      acronym: 'DMLI',
-      kind: 'Department',
-      summary:
-        'Investigates money laundering, terrorist financing, and illicit asset accumulation in coordination with Nepal Rastra Bank FIU.',
-      address: 'Pulchowk, Lalitpur',
-      website: 'https://dmli.gov.np',
-      services: ['Anti-Money Laundering Inquiries', 'Asset Freezing Orders', 'Financial Crime Prosecution'],
     },
     {
       name: 'National Investigation Department',
@@ -279,6 +291,38 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-finance': [
     {
+      name: 'Public Finance Management Training Center',
+      kind: 'Training centre',
+      summary: 'Trains public officials in public finance, revenue administration and government accounting.',
+      website: 'https://pfmtc.gov.np/pages/introduction/',
+    },
+    {
+      name: 'Department of Revenue Investigation',
+      acronym: 'DRI',
+      kind: 'Status under review',
+      summary:
+        'Finance lists the department. A parliamentary committee approved a report on the abolition bill in December 2026. Final commencement and the receiving office for pending cases remain unconfirmed.',
+      links: [
+        { label: 'Ministry directory', href: 'https://www.mof.gov.np/pages/office-department/' },
+        { label: 'December committee report', href: 'https://www.ratopati.com/story/613533/report-on-bill-to-abolish-revenue-investigation-department-passed-by-parliamentary-committee' },
+        { label: 'Pending cases, November 2026', href: 'https://bizmandu.com/content/20261125163343.html' },
+        { label: 'Finance Ministry reform report', href: 'https://risingnepaldaily.com/news/83033' },
+        { label: 'Case transfer and proposed legislation', href: 'https://www.newbusinessage.com/news/50519/when-dri-goes--what-happens-to-its-cases-/' },
+      ],
+      address: 'Pulchowk, Lalitpur',
+      website: 'https://dri.gov.np',
+    },
+    {
+      name: 'Department of Money Laundering Investigation',
+      acronym: 'DMLI',
+      kind: 'Department',
+      summary:
+        'Investigates money laundering, terrorist financing, and illicit asset accumulation in coordination with Nepal Rastra Bank FIU.',
+      address: 'Pulchowk, Lalitpur',
+      website: 'https://dmli.gov.np',
+      services: ['Anti-Money Laundering Inquiries', 'Asset Freezing Orders', 'Financial Crime Prosecution'],
+    },
+    {
       name: 'Inland Revenue Department',
       acronym: 'IRD',
       summary:
@@ -305,6 +349,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     },
     {
       name: 'Financial Comptroller General Office',
+      kind: 'Central office',
       acronym: 'FCGO',
       summary:
         'Maintains the single treasury account, controls government payments, disburses salaries and pensions and produces consolidated public accounts.',
@@ -314,6 +359,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     },
     {
       name: 'Public Debt Management Office',
+      kind: 'Central office',
       acronym: 'PDMO',
       summary:
         'Manages domestic and external public debt, records loan agreements and prepares debt sustainability and repayment reports for the government.',
@@ -324,9 +370,10 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     {
       name: 'Nepal Rastra Bank',
       acronym: 'NRB',
-      kind: 'Central bank',
+      kind: 'Autonomous central bank',
+      links: [{ label: 'Nepal Rastra Bank Act, section 3', href: 'https://www.nrb.org.np/contents/uploads/2020/04/nepal_rastra_bank_act_2002_english.pdf#page=4' }],
       summary:
-        'The central bank of Nepal: issues currency, conducts monetary policy, supervises banks and financial institutions and manages foreign exchange reserves.',
+        'Nepal Rastra Bank is an autonomous body under section 3 of its Act. It issues currency, conducts monetary policy, supervises banks and financial institutions and manages foreign exchange reserves.',
       address: 'Baluwatar, Kathmandu',
       website: 'https://nrb.org.np',
       services: ['Monetary policy', 'Bank supervision', 'Foreign exchange regulation', 'Currency issuance'],
@@ -346,34 +393,6 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       website: 'https://lawcommission.gov.np',
       services: ['Legal drafting', 'Law reform studies', 'Publication of laws'],
     },
-    {
-      name: 'Legislation Drafting Division',
-      kind: 'Division',
-      summary:
-        'Prepares bills, ordinances and subordinate legislation for the government and checks draft laws for consistency with the Constitution.',
-      services: ['Bill drafting', 'Ordinance drafting', 'Legal vetting'],
-    },
-    {
-      name: 'Justice Administration and Reform Division',
-      kind: 'Division',
-      summary:
-        'Coordinates court reform, legal aid and justice sector policy among the judiciary, prosecutors and correctional institutions.',
-      services: ['Court reform', 'Legal aid coordination', 'Justice sector policy'],
-    },
-    {
-      name: 'Parliamentary Affairs Division',
-      kind: 'Division',
-      summary:
-        'Coordinates the government legislative agenda with Federal Parliament, tracks bills and manages responses to parliamentary committees.',
-      services: ['Bill tracking', 'Committee coordination', 'Parliamentary questions'],
-    },
-    {
-      name: 'Treaty and International Law Division',
-      kind: 'Division',
-      summary:
-        'Advises on international law, reviews treaties before ratification and coordinates reporting under international conventions.',
-      services: ['Treaty review', 'International law advice', 'Convention reporting'],
-    },
   ],
   'ministry-foreign': [
     {
@@ -389,39 +408,12 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       ],
     },
     {
-      name: 'Consular Services Division',
-      kind: 'Division',
+      name: 'Department of Consular Services',
+      website: 'https://www.nepalconsular.gov.np/pages/contact-address-7/',
+      kind: 'Department',
       summary:
         'Protects Nepali citizens abroad, coordinates consular assistance with missions and handles consular authentication and welfare cases.',
       services: ['Citizen welfare abroad', 'Consular authentication', 'Repatriation support'],
-    },
-    {
-      name: 'United Nations and International Organizations Division',
-      kind: 'Division',
-      summary:
-        'Handles Nepal’s engagement with the United Nations, specialised agencies and multilateral bodies.',
-      services: ['UN affairs', 'Multilateral negotiations', 'Treaty bodies'],
-    },
-    {
-      name: 'Regional Organizations Division',
-      kind: 'Division',
-      summary:
-        'Coordinates Nepal’s participation in SAARC, BIMSTEC and other regional groupings.',
-      services: ['SAARC', 'BIMSTEC', 'Regional cooperation'],
-    },
-    {
-      name: 'Bilateral Affairs Division',
-      kind: 'Division',
-      summary:
-        'Manages relations with individual countries, joint commissions and bilateral agreements.',
-      services: ['Bilateral dialogues', 'Joint commissions', 'Agreements'],
-    },
-    {
-      name: 'Protocol Division',
-      kind: 'Division',
-      summary:
-        'Handles diplomatic protocol, immunities and privileges of foreign missions in Kathmandu.',
-      services: ['Diplomatic protocol', 'Mission accreditation', 'State visits'],
     },
     {
       name: 'Nepali Diplomatic Missions Abroad',
@@ -509,6 +501,16 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-home': [
     {
+      name: 'Department for Management of Proceeds of Crime',
+      summary: 'Manages assets and proceeds of crime in accordance with court orders and applicable law.',
+      links: [{ label: 'Home Affairs directory', href: 'https://www.moha.gov.np/en/offices' }],
+    },
+    {
+      name: 'Department of Narcotics Control',
+      summary: 'Coordinates government narcotics control programmes under the Ministry of Home Affairs.',
+      links: [{ label: 'Home Affairs directory', href: 'https://www.moha.gov.np/en/offices' }],
+    },
+    {
       name: 'Nepal Police Headquarters',
       acronym: 'NP',
       kind: 'Police force',
@@ -519,7 +521,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Emergency response 100', 'Criminal investigation', 'Police clearance report', 'Traffic control'],
       children: [
         { name: 'Central Investigation Bureau', acronym: 'CIB', kind: 'Bureau', summary: 'Specialised investigations into organised and serious crime.' },
-        { name: '77 District Police Offices', kind: 'Field network', summary: 'District-level police command and community policing units.' },
+        { name: 'District Police Offices', kind: 'Field network', summary: 'District-level police command and community policing units.' },
       ],
     },
     {
@@ -549,15 +551,12 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       ],
     },
     {
-      name: 'National ID and Civil Registration Department',
+      name: 'Department of National ID and Civil Registration',
       kind: 'Department',
       summary:
         'Coordinates civil registration including birth, death and marriage records and the national identity card programme.',
       address: 'Kathmandu',
       services: ['Citizenship and civil registration records', 'National ID enrolment', 'Vital statistics'],
-      children: [
-        { name: 'District Administration Offices', kind: 'Field network', summary: '77 DAOs deliver citizenship, registration and national ID services at district level.' },
-      ],
     },
     {
       name: 'National Disaster Risk Reduction and Management Authority',
@@ -580,6 +579,11 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     },
   ],
   'ministry-infra': [
+    {
+      name: 'Department of Local Infrastructure Development',
+      summary: 'Supports local and provincial infrastructure projects and technical coordination across the seven provinces.',
+      website: 'https://doli.gov.np/pages/introductions/',
+    },
     {
       name: 'Department of Roads',
       acronym: 'DoR',
@@ -606,7 +610,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       ],
     },
     {
-      name: 'Department of Railways',
+      name: 'Department of Railway',
       kind: 'Department',
       summary:
         'Plans and develops railway lines and rail transport services, including cross-border links and urban rail studies.',
@@ -645,47 +649,13 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       website: 'https://nast.gov.np',
       services: ['Science research grants', 'Science policy advice', 'National laboratories', 'Science awards'],
     },
-    {
-      name: 'National Innovation Centre',
-      acronym: 'NIC',
-      kind: 'Centre',
-      summary:
-        'Supports startups, inventors and technology innovators with incubation, prototyping and commercialisation facilities.',
-      address: 'Kathmandu',
-      services: ['Startup incubation', 'Prototyping labs', 'Innovation grants', 'Technology transfer'],
-    },
-    {
-      name: 'Science, Technology and Innovation Policy Division',
-      kind: 'Division',
-      summary:
-        'Formulates science, technology and innovation policy, coordinates research priorities and manages international technology cooperation.',
-      services: ['STI policy', 'Research coordination', 'Technology cooperation'],
-    },
-    {
-      name: 'Research and Development Division',
-      kind: 'Division',
-      summary:
-        'Coordinates applied research programmes, standards for research institutions and monitoring of public research funding.',
-      services: ['Applied research programmes', 'Research standards', 'Grant monitoring'],
-    },
   ],
   'ministry-women': [
     {
-      name: 'Department of Women and Children',
-      kind: 'Department',
-      summary:
-        'Runs programmes for women’s empowerment, child development and protection, and coordinates one-stop crisis management centres.',
-      services: ['Child protection', 'Women’s empowerment', 'Gender-based violence response', 'Child helpline 1098'],
-      children: [
-        { name: 'One-Stop Crisis Management Centres', kind: 'Service centre', summary: 'Hospitals-based centres offering medical, legal and psychosocial support to survivors.' },
-      ],
-    },
-    {
-      name: 'National Women Commission',
-      kind: 'Commission',
-      summary:
-        'Monitors gender equality, investigates complaints of discrimination against women and recommends policy and legal reform.',
-      services: ['Complaint investigation', 'Gender equality monitoring', 'Policy recommendations'],
+      name: 'Social Welfare Council',
+      kind: 'Statutory council',
+      summary: 'Coordinates social welfare activities and the affiliation of social organizations.',
+      links: [{ label: 'Ministry mandate', href: 'https://www.mowcsc.gov.np/pages/intro-6/' }],
     },
     {
       name: 'National Child Rights Council',
@@ -697,19 +667,13 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     {
       name: 'Social Security Fund',
       acronym: 'SSF',
+      links: [{ label: 'Social security portfolio under the 2083 rules', href: 'https://www.mowcsc.gov.np/pages/scope-16/' }],
       kind: 'Fund',
       summary:
         'Contributory social security scheme providing pensions, medical benefits and accident cover to formal and informal workers.',
       address: 'Kathmandu',
       website: 'https://ssf.gov.np',
       services: ['Old-age pension', 'Medical insurance', 'Accident and maternity benefits', 'Scheme registration'],
-    },
-    {
-      name: 'Gender Equality and Social Inclusion Division',
-      kind: 'Division',
-      summary:
-        'Mainstreams gender equality and social inclusion across government budget, policy and programme design.',
-      services: ['GESI mainstreaming', 'Gender budget audit', 'Social inclusion policy'],
     },
   ],
   'ministry-land': [
@@ -725,7 +689,8 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       ],
     },
     {
-      name: 'Department of Land Reform and Management',
+      name: 'Department of Land Management and Archive',
+      website: 'https://www.dolma.gov.np/office/dept/content',
       kind: 'Department',
       summary:
         'Implements land reform policy, manages public land and land records and runs land administration training and research.',
@@ -735,25 +700,50 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       ],
     },
     {
-      name: 'Department of Cooperatives',
-      kind: 'Department',
-      summary:
-        'Registers and regulates cooperatives, audits their accounts and promotes the cooperative sector.',
-      address: 'Lalitpur',
-      services: ['Cooperative registration', 'Cooperative audit', 'Regulatory supervision', 'Sector promotion'],
-      children: [
-        { name: 'Cooperative Offices', kind: 'Field network', summary: 'Division and district offices registering and supervising cooperatives.' },
-      ],
+      name: 'Office of the Registrar of Cooperatives',
+      kind: 'Registrar',
+      website: 'https://ocor.gov.np/',
+      address: 'New Baneshwor, Kathmandu',
+      summary: 'Handles registration and oversight for cooperatives under federal jurisdiction.',
     },
     {
-      name: 'Federal Affairs and General Administration Division',
-      kind: 'Division',
-      summary:
-        'Coordinates relations between the federal government, provinces and local units and oversees local government administration.',
-      services: ['Federal-provincial coordination', 'Local government support', 'Inter-government relations'],
+      name: 'National Cooperative Regulatory Authority',
+      kind: 'Regulator',
+      summary: 'Sets regulatory standards for savings and credit cooperatives under its statutory mandate.',
+    },
+    {
+      name: 'Office of the Problematic Cooperatives Management Committee',
+      kind: 'Committee office',
+      summary: 'Handles the management of cooperatives formally declared problematic.',
+    },
+    {
+      name: 'Department of National Personnel Records',
+      website: 'https://pis.gov.np/',
+      summary: 'Maintains personnel records for government service.',
+    },
+    {
+      name: 'Land Management Training Centre',
+      kind: 'Training centre',
+      summary: 'Provides technical training in surveying, mapping and land administration.',
+    },
+    {
+      name: 'Guthi Sansthan',
+      kind: 'Statutory body',
+      summary: 'Administers public guthi trusts and their endowed property.',
     },
   ],
   'ministry-health': [
+    {
+      name: 'One-Stop Crisis Management Centres',
+      acronym: 'OCMC', kind: 'Hospital service',
+      summary: 'Hospital-based centres coordinate medical, psychosocial and referral support for survivors of gender-based violence. This is a service network within the health portfolio.',
+      links: [{ label: 'Annual Health Report 2081/82', href: 'https://giwmscdnone.gov.np/media/pdf_upload/Annual%20Health%20Report-081-82_evub4er.pdf#page=188' }],
+    },
+    {
+      name: 'Department of Ayurveda and Alternative Medicine',
+      summary: 'Coordinates Ayurveda and other recognized systems of traditional and alternative medicine.',
+      links: [{ label: 'Health ministry department directory', href: 'https://mohp.gov.np/pages/the-departments-under-the-ministry-14/' }],
+    },
     {
       name: 'Department of Health Services',
       acronym: 'DoHS',
@@ -764,7 +754,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Immunisation programme', 'Maternal and child health', 'Disease control', 'Hospital services'],
       children: [
         { name: 'Provincial Health Directorates', kind: 'Field network', summary: 'Seven provincial directorates coordinating health programmes in the provinces.' },
-        { name: '77 District Health Offices', kind: 'Field network', summary: 'District health offices running local public health programmes and hospitals.' },
+        { name: 'District Health Offices', kind: 'Field network', summary: 'District health offices running local public health programmes and hospitals.' },
       ],
     },
     {
@@ -808,20 +798,18 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-education': [
     {
-      name: 'Department of Education',
-      acronym: 'DoE',
-      summary:
-        'Runs school education programmes, teacher management, school grants and quality assurance through district education offices.',
-      address: 'Sanothimi, Bhaktapur',
-      website: 'https://doe.gov.np',
-      services: ['School grants', 'Teacher management', 'Basic education programmes', 'School monitoring'],
-      children: [
-        { name: 'Education Development and Coordination Units', acronym: 'EDCU', kind: 'Field network', summary: 'District units coordinating school education in all 77 districts.' },
-      ],
+      name: 'Nepal National Library',
+      kind: 'National library',
+      website: 'https://www.nnl.gov.np/',
+      summary: 'Preserves national publications and provides public reference and library services.',
     },
     {
       name: 'Centre for Education and Human Resource Development',
       acronym: 'CEHRD',
+      links: [{ label: 'Education department merger', href: 'https://old.cehrd.gov.np/introduction?lang=2' }],
+      children: [
+        { name: 'Education Development and Coordination Units', acronym: 'EDCU', kind: 'Field network', summary: 'District units coordinate school education with local governments.' },
+      ],
       kind: 'Centre',
       summary:
         'Develops teacher training, curriculum delivery materials and education management training for schools and local governments.',
@@ -830,7 +818,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Teacher training', 'Education materials', 'School leadership training'],
     },
     {
-      name: 'National Examination Board',
+      name: 'National Examinations Board',
       acronym: 'NEB',
       kind: 'Board',
       summary:
@@ -927,15 +915,13 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
         { name: 'Airport Offices', kind: 'Field network', summary: 'Offices operating international and domestic airports across Nepal.' },
       ],
     },
-    {
-      name: 'Culture and Heritage Division',
-      kind: 'Division',
-      summary:
-        'Coordinates cultural policy, language and literature promotion, and conservation of intangible heritage.',
-      services: ['Cultural policy', 'Heritage conservation', 'Language and literature'],
-    },
   ],
   'ministry-communication': [
+    {
+      name: 'Department of Printing',
+      summary: 'Publishes the Nepal Gazette and prints official government documents.',
+      links: [{ label: 'Department annual report', href: 'https://giwmscdnone.gov.np/media/pdf_upload/AnnualReport-2082-083-DoP-2083-06-16-Final-Web_3ucgt1x.pdf#page=18' }],
+    },
     {
       name: 'Department of Information and Broadcasting',
       acronym: 'DIB',
@@ -969,30 +955,16 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Telecom licensing', 'Spectrum management', 'Quality of service monitoring', 'Consumer protection'],
     },
     {
-      name: 'National Information Technology Centre',
-      acronym: 'NITC',
-      kind: 'Centre',
-      summary:
-        'Operates government data centres, builds e-government systems and sets information security standards for public agencies.',
-      address: 'Singha Durbar, Kathmandu',
-      services: ['Government data centre', 'e-Government platforms', 'Information security', 'Government network'],
-    },
-    {
-      name: 'Radio Nepal',
+      name: 'Public Service Broadcasting Nepal',
+      acronym: 'PSB',
       kind: 'Public broadcaster',
-      summary:
-        'National public radio broadcaster producing news, information and cultural programmes in Nepali and local languages.',
-      services: ['National radio news', 'Regional broadcasting', 'Public information'],
+      website: 'https://psbnepal.gov.np/',
+      links: [{ label: 'Public broadcasting transition', href: 'https://psbnepal.gov.np/en/2026/01/31/nepal-television-marks-41-years-of-broadcasting-reaffirms-commitment-as-psb/' }],
+      summary: 'Radio Nepal and Nepal Television operate within the public broadcaster formed by their merger.',
       children: [
-        { name: 'Regional Broadcasting Centres', kind: 'Field network', summary: 'Regional stations producing and transmitting local programmes.' },
+        { name: 'Radio Nepal', kind: 'Radio service', summary: 'Public radio news and regional programming.' },
+        { name: 'Nepal Television', kind: 'Television service', summary: 'Public television news and educational programming.' },
       ],
-    },
-    {
-      name: 'Nepal Television',
-      kind: 'Public broadcaster',
-      summary:
-        'Public television broadcaster providing national news, education and cultural programming.',
-      services: ['National television news', 'Educational programming', 'Public broadcasting'],
     },
     {
       name: 'Rastriya Samachar Samiti',
@@ -1081,6 +1053,12 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-industry': [
     {
+      name: 'Micro, Cottage and Small Industries Promotion Center',
+      kind: 'Promotion centre',
+      summary: 'Supports entrepreneurship and the development of micro, cottage and small industries.',
+      website: 'https://mcsipc.gov.np/pages/introduction/',
+    },
+    {
       name: 'Department of Industry',
       acronym: 'DoI',
       summary:
@@ -1144,6 +1122,18 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-youth': [
     {
+      name: 'National Academy of Vocational Training',
+      kind: 'Training academy',
+      website: 'https://navt.gov.np/',
+      summary: 'Provides employment-oriented occupational skills training.',
+    },
+    {
+      name: 'Foreign Employment Board Secretariat',
+      kind: 'Secretariat',
+      website: 'https://feb.gov.np/about',
+      summary: 'Supports migrant worker welfare and assistance to workers and their families.',
+    },
+    {
       name: 'Department of Labour and Occupational Safety',
       kind: 'Department',
       summary:
@@ -1161,7 +1151,6 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Manpower agency licensing', 'Labour permits', 'Migrant worker welfare', 'Complaint handling'],
       children: [
         { name: 'Labour Attaché Offices', kind: 'Field network', summary: 'Overseas labour offices supporting Nepali workers in destination countries.' },
-        { name: 'Foreign Employment Tribunal', kind: 'Tribunal', summary: 'Adjudicates disputes between workers and manpower agencies.' },
       ],
     },
     {
@@ -1191,130 +1180,43 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
 }
 
-// Internal divisions of each ministry plus autonomous regulators, boards and
-// state-owned enterprises attached to the ministry. Kept separate from the
-// department list above so each ministry can mix departments, divisions,
-// councils, regulators and state companies.
+// Additional agencies, regulators and public enterprises by portfolio.
 const EXTRA_NODES: Record<string, DeptSeed[]> = {
-  'ministry-defence': [
-    { name: 'Defence Policy and Planning Division', kind: 'Division', summary: 'Formulates defence policy, plans military cooperation and coordinates with security agencies.' },
-    { name: 'Defence Coordination Division', kind: 'Division', summary: 'Coordinates defence administration, welfare and inter-agency matters for the ministry.' },
-  ],
   'ministry-finance': [
-    { name: 'Budget and Programme Division', kind: 'Division', summary: 'Prepares the annual federal budget, medium-term expenditure framework and programme budgeting.' },
-    { name: 'Revenue and Tax Policy Division', kind: 'Division', summary: 'Formulates tax policy, reviews revenue laws and coordinates revenue administration with IRD and Customs.' },
-    { name: 'Economic Cooperation and Coordination Division', kind: 'Division', summary: 'Coordinates foreign aid, development partners and international economic cooperation.' },
-    { name: 'Financial Sector Management Division', kind: 'Division', summary: 'Oversees banking, insurance, capital markets and state financial institutions.' },
-    { name: 'Public Expenditure Management Division', kind: 'Division', summary: 'Sets spending rules, monitors public expenditure and coordinates the treasury and accounting system.' },
     { name: 'Securities Board of Nepal', acronym: 'SEBON', kind: 'Regulator', summary: 'Regulates and supervises the securities market, stock exchanges, brokers and listed companies.', address: 'Lazimpat, Kathmandu', website: 'https://sebon.gov.np', services: ['Securities market regulation', 'Company listings', 'Broker licensing', 'Investor protection'] },
     { name: 'Nepal Insurance Authority', acronym: 'NIA', kind: 'Regulator', summary: 'Regulates and supervises insurance companies, agents and insurance intermediaries.', services: ['Insurer licensing', 'Policyholder protection', 'Insurance supervision'] },
     { name: 'Deposit and Credit Guarantee Corporation', acronym: 'DCGC', kind: 'State institution', summary: 'Provides deposit and credit guarantees to protect depositors in licensed financial institutions.', services: ['Deposit guarantee', 'Credit guarantee'] },
   ],
-  'ministry-law': [
-    { name: 'Human Rights and International Humanitarian Law Division', kind: 'Division', summary: 'Coordinates human rights treaty reporting, international humanitarian law and justice sector rights issues.' },
-    { name: 'Law Division', kind: 'Division', summary: 'Provides legal advice to ministries, examines draft legislation and handles government litigation coordination.' },
-  ],
   'ministry-foreign': [
-    { name: 'Economic Diplomacy and Development Cooperation Division', kind: 'Division', summary: 'Promotes economic diplomacy, foreign investment and development partnership through Nepali missions.' },
     { name: 'Institute of Foreign Affairs', acronym: 'IFA', kind: 'Institute', summary: 'Trains diplomats, conducts foreign policy research and hosts policy dialogues on international affairs.', address: 'Tripureshwor, Kathmandu', services: ['Diplomatic training', 'Foreign policy research', 'Policy dialogues'] },
   ],
-  'ministry-energy': [
-    { name: 'Power Division', kind: 'Division', summary: 'Coordinates hydropower generation, transmission, distribution and rural electrification policy.' },
-    { name: 'Water Resources and Irrigation Division', kind: 'Division', summary: 'Coordinates irrigation development, river training, water use and water resources policy.' },
-    { name: 'Energy Policy and Coordination Division', kind: 'Division', summary: 'Develops energy policy, coordinates energy planning and monitors sector performance.' },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, project appraisal and monitoring of energy and water programmes.' },
-  ],
   'ministry-home': [
-    { name: 'Security and Coordination Division', kind: 'Division', summary: 'Coordinates internal security policy, law enforcement agencies and public order.' },
-    { name: 'Civil Registration and National ID Division', kind: 'Division', summary: 'Sets policy for civil registration, citizenship records and the national identity card.' },
-    { name: 'Disaster Management Division', kind: 'Division', summary: 'Coordinates disaster policy, preparedness and relief with NDRRMA and districts.' },
-    { name: 'Border Management Division', kind: 'Division', summary: 'Coordinates border security, border points and cross-border administration.' },
     { name: 'Department of Prison Management', kind: 'Department', summary: 'Manages prisons, prisoner welfare, correctional facilities and prison security.', services: ['Prison administration', 'Prisoner welfare', 'Correctional services'] },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates home ministry planning, budget and monitoring of security and administrative programmes.' },
   ],
   'ministry-infra': [
-    { name: 'Road and Transport Division', kind: 'Division', summary: 'Coordinates road, bridge, rail and transport policy and infrastructure programmes.' },
-    { name: 'Urban Development and Water Supply Division', kind: 'Division', summary: 'Coordinates urban planning, building construction and drinking water policy.' },
-    { name: 'Building and Housing Division', kind: 'Division', summary: 'Oversees government buildings, housing policy and building code implementation.' },
-    { name: 'Planning, Monitoring and Evaluation Division', kind: 'Division', summary: 'Coordinates planning, monitoring and evaluation of infrastructure projects.' },
     { name: 'Nepal Water Supply Corporation', acronym: 'NWSC', kind: 'State enterprise', summary: 'State-owned water utility supplying drinking water and sewerage services in urban service areas.', address: 'Tripureshwor, Kathmandu', website: 'https://nwsc.gov.np', services: ['Drinking water distribution', 'Sewerage connections', 'Water tanker service'] },
   ],
-  'ministry-science': [
-    { name: 'Science and Technology Policy Division', kind: 'Division', summary: 'Coordinates science, technology and innovation policy and sector plans.' },
-    { name: 'Innovation and Startup Division', kind: 'Division', summary: 'Supports startups, innovation incubation and technology entrepreneurship.' },
-    { name: 'Research Coordination Division', kind: 'Division', summary: 'Coordinates national research priorities, public research funding and research institutions.' },
-    { name: 'International Cooperation Division', kind: 'Division', summary: 'Promotes international collaboration in science, technology and innovation.' },
-    { name: 'Nepal Innovation Fund', kind: 'Fund', summary: 'Provides matching grants and financing for innovative enterprises and technology ventures.' },
-  ],
-  'ministry-women': [
-    { name: 'Women Development Division', kind: 'Division', summary: 'Coordinates women empowerment, gender equality and women development programmes.' },
-    { name: 'Child Development Division', kind: 'Division', summary: 'Coordinates child rights, child protection and child development programmes.' },
-    { name: 'Social Security and Inclusion Division', kind: 'Division', summary: 'Coordinates social security policy and social inclusion programmes for vulnerable groups.' },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, budget, monitoring and evaluation.' },
-  ],
-  'ministry-land': [
-    { name: 'Land Management Division', kind: 'Division', summary: 'Coordinates land management, land reform, surveying and land records policy.' },
-    { name: 'Cooperatives Development Division', kind: 'Division', summary: 'Coordinates cooperative policy, promotion and regulatory coordination.' },
-    { name: 'Federal Affairs Division', kind: 'Division', summary: 'Coordinates federal-provincial-local relations and inter-government cooperation.' },
-    { name: 'General Administration Division', kind: 'Division', summary: 'Coordinates civil service administration, local government staffing and administrative reform.' },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, monitoring and evaluation.' },
-  ],
   'ministry-health': [
-    { name: 'Policy, Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates health policy, planning, budgeting and monitoring of health programmes.' },
-    { name: 'Public Health and Disease Control Division', kind: 'Division', summary: 'Coordinates disease control, immunisation, public health surveillance and health promotion.' },
-    { name: 'Curative Services Division', kind: 'Division', summary: 'Oversees hospital services, clinical standards and referral health care.' },
-    { name: 'Health Workforce Development Division', kind: 'Division', summary: 'Coordinates health workforce planning, training, licensing and deployment.' },
-    { name: 'Quality Assurance and Standards Division', kind: 'Division', summary: 'Sets and monitors health service quality standards and hospital accreditation.' },
-    { name: 'Nursing and Social Security Division', kind: 'Division', summary: 'Coordinates nursing services and health-related social security programmes.' },
     { name: 'Nepal Medical Council', acronym: 'NMC', kind: 'Council', summary: 'Registers medical practitioners and enforces medical ethics and professional standards.', website: 'https://nmc.org.np', services: ['Doctor registration', 'Medical ethics', 'Professional licensing'] },
-    { name: 'Nepal Nursing and Midwifery Council', kind: 'Council', summary: 'Registers nurses and midwives and sets nursing education and practice standards.', services: ['Nurse registration', 'Midwifery standards', 'Nursing education recognition'] },
+    { name: 'Nepal Nursing Council', kind: 'Council', summary: 'Registers nurses and midwives and sets nursing education and practice standards.', services: ['Nurse registration', 'Midwifery standards', 'Nursing education recognition'] },
   ],
   'ministry-education': [
-    { name: 'School Education Division', kind: 'Division', summary: 'Coordinates basic and secondary education policy, school management and quality.' },
-    { name: 'Higher Education Division', kind: 'Division', summary: 'Coordinates university policy, higher education quality and scholarships.' },
-    { name: 'Technical and Vocational Education and Skills Development Division', kind: 'Division', summary: 'Coordinates technical and vocational education and skills development policy.' },
-    { name: 'Sports Development Division', kind: 'Division', summary: 'Coordinates sports policy, national sports institutions and athlete development.' },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, budget, monitoring and evaluation.' },
     { name: 'Education Review Office', acronym: 'ERO', kind: 'Office', summary: 'Monitors school quality, inspects schools and publishes education reviews.' },
   ],
   'ministry-culture': [
-    { name: 'Tourism Division', kind: 'Division', summary: 'Coordinates tourism policy, promotion, trekking and visitor management.' },
-    { name: 'Civil Aviation Division', kind: 'Division', summary: 'Coordinates civil aviation policy, airport development and aviation safety oversight.' },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, monitoring and evaluation.' },
     { name: 'Nepal Airlines Corporation', acronym: 'NAC', kind: 'State enterprise', summary: 'State-owned national flag carrier operating domestic and international flights.', address: 'Kantipath, Kathmandu', website: 'https://nepalairlines.com.np', services: ['International flights', 'Domestic flights', 'Cargo services'] },
     { name: 'Pashupati Area Development Trust', acronym: 'PADT', kind: 'Trust', summary: 'Manages the Pashupatinath temple area, religious heritage and pilgrimage facilities.', address: 'Pashupati, Kathmandu', services: ['Temple administration', 'Heritage conservation', 'Pilgrimage services'] },
     { name: 'Lumbini Development Trust', acronym: 'LDT', kind: 'Trust', summary: 'Develops and manages the Lumbini Buddhist pilgrimage and heritage area.', address: 'Lumbini, Rupandehi', services: ['Lumbini development', 'Buddhist heritage', 'Pilgrimage management'] },
   ],
   'ministry-communication': [
-    { name: 'Communication and Information Technology Division', kind: 'Division', summary: 'Coordinates telecommunication, information technology and e-governance policy.' },
-    { name: 'Media Policy and Coordination Division', kind: 'Division', summary: 'Coordinates media policy, press regulation and government communication.' },
-    { name: 'Postal and Courier Services Division', kind: 'Division', summary: 'Coordinates postal services, courier regulation and postal policy.' },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, monitoring and evaluation.' },
     { name: 'Nepal Telecom', acronym: 'NT', kind: 'State enterprise', summary: 'State-owned telecommunications operator providing fixed, mobile, internet and data services nationwide.', address: 'Jawalakhel, Lalitpur', website: 'https://ntc.net.np', services: ['Mobile services', 'Fixed telephone', 'Internet and data', 'Enterprise connectivity'] },
     { name: 'Gorkhapatra Sansthan', kind: 'State enterprise', summary: 'State-owned publishing house publishing Gorkhapatra and The Rising Nepal newspapers.', address: 'Dharma Path, Kathmandu', services: ['Newspaper publishing', 'Public notices', 'Government publications'] },
   ],
   'ministry-agriculture': [
-    { name: 'Agriculture Development Division', kind: 'Division', summary: 'Coordinates crop production, food security, seed and fertiliser policy.' },
-    { name: 'Livestock Development Division', kind: 'Division', summary: 'Coordinates livestock, veterinary services and dairy development policy.' },
-    { name: 'Forest and Wildlife Division', kind: 'Division', summary: 'Coordinates forest conservation, wildlife protection and community forestry policy.' },
-    { name: 'Environment and Climate Change Division', kind: 'Division', summary: 'Coordinates environment protection, climate change adaptation and pollution policy.' },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, budget, monitoring and evaluation.' },
     { name: 'Dairy Development Corporation', acronym: 'DDC', kind: 'State enterprise', summary: 'State-owned dairy processor and marketer collecting milk through cooperatives and supplying dairy products.', address: 'Lainchaur, Kathmandu', website: 'https://ddc.gov.np', services: ['Milk collection', 'Dairy processing', 'Milk distribution'] },
   ],
   'ministry-industry': [
-    { name: 'Industrial Development Division', kind: 'Division', summary: 'Coordinates industrial policy, investment promotion and special economic zones.' },
-    { name: 'Commerce and Supplies Division', kind: 'Division', summary: 'Coordinates trade policy, import-export regulation and essential supplies.' },
-    { name: 'Consumer Protection and Market Management Division', kind: 'Division', summary: 'Coordinates consumer protection policy and market monitoring.' },
-    { name: 'Intellectual Property Division', kind: 'Division', summary: 'Coordinates patents, trademarks, copyright and intellectual property protection.' },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, monitoring and evaluation.' },
     { name: 'Food Management and Trading Company', acronym: 'FMTC', kind: 'State enterprise', summary: 'State-owned company supplying subsidised food, managing food stocks and stabilising market prices.', address: 'Teku, Kathmandu', services: ['Subsidised food distribution', 'Market stabilisation', 'Food stock management'] },
-  ],
-  'ministry-youth': [
-    { name: 'Labour and Employment Division', kind: 'Division', summary: 'Coordinates labour policy, employment creation and industrial relations.' },
-    { name: 'Youth Development Division', kind: 'Division', summary: 'Coordinates youth policy, youth participation and youth welfare programmes.' },
-    { name: 'Foreign Employment Division', kind: 'Division', summary: 'Coordinates foreign employment policy, migrant worker protection and bilateral labour agreements.' },
-    { name: 'Social Security and Welfare Division', kind: 'Division', summary: 'Coordinates social security policy and worker welfare programmes.' },
-    { name: 'Planning and Monitoring Division', kind: 'Division', summary: 'Coordinates ministry planning, budget, monitoring and evaluation.' },
   ],
 }
 
@@ -1323,7 +1225,21 @@ const MINISTRY_CHILDREN: Record<string, OrgTree[]> = {}
 const DEPARTMENT_NODES: OrgNode[] = []
 
 function buildDepartmentTree(ministryId: string, ministryTitle: string, seeds: DeptSeed[]): OrgTree[] {
-  return seeds.map(seed => {
+  const { chart, directory, rows } = DIVISIONS[ministryId]
+  const divisions = rows.map(([title, titleNe, url]) => {
+    const id = ministryId + '-' + orgSlug(title)
+    DEPARTMENT_NODES.push({
+      id, title, titleNe, branch: 'executive', tier: 'national', kind: 'Division',
+      summary: title + ' is an internal division of the ' + ministryTitle + '.',
+      links: [
+        ...(url ? [{ label: 'Division details', href: url }] : []),
+        ...(directory !== chart ? [{ label: 'Organization chart', href: chart }] : []),
+        { label: 'Ministry directory', href: directory },
+      ],
+    })
+    return { id }
+  })
+  const departments = seeds.map(seed => {
     const deptId = `${ministryId}-${orgSlug(seed.name)}`
     const subTree: OrgTree[] = (seed.children ?? []).map((child, childIndex) => {
       const childId = `${deptId}-sub-${childIndex + 1}`
@@ -1336,7 +1252,7 @@ function buildDepartmentTree(ministryId: string, ministryTitle: string, seeds: D
         summary: child.summary ?? `A sub-unit under the ${seed.name} within the ${ministryTitle}.`,
         tagline: child.acronym,
       })
-      return { id: childId }
+      return child.name === 'Radio Nepal' ? { id: childId, children: [{ id: 'regional-broadcasting' }] } : { id: childId }
     })
     DEPARTMENT_NODES.push({
       id: deptId,
@@ -1349,15 +1265,18 @@ function buildDepartmentTree(ministryId: string, ministryTitle: string, seeds: D
       address: seed.address,
       website: seed.website,
       services: seed.services,
-      article: `Under the ${ministryTitle}`,
+      article: `Portfolio · ${ministryTitle}`,
       links: [
         ...(seed.links ?? []),
+        { label: 'Ministry reference', href: PORTFOLIO_SOURCES[ministryId] },
         ...(seed.website ? [{ label: seed.website.replace(/^https?:\/\//, ''), href: seed.website }] : []),
         { label: 'Agencies directory', href: '/agencies' },
       ],
     })
+    if (seed.acronym === 'NP') subTree.push({ id: 'province-police' })
     return { id: deptId, children: subTree.length ? subTree : undefined }
   })
+  return [...departments, ...divisions]
 }
 
 const MINISTER_NODES: OrgNode[] = []
@@ -1381,7 +1300,7 @@ MINISTER_NODES.push({
   address: 'Singha Durbar, Kathmandu',
   website: 'https://opmcm.gov.np',
   summary:
-    'The central executive secretariat supporting the Prime Minister and Council of Ministers. Coordinates inter-ministerial policy, cabinet decisions, governance reform, national statistics, procurement monitoring, and anti-leakage investigations.',
+    'The central executive secretariat supporting the Prime Minister and Council of Ministers. Coordinates inter-ministerial policy, cabinet decisions, governance reform, national statistics, procurement monitoring and national vigilance.',
   article: 'Constitution Part 7',
   holders: [
     {
@@ -1394,6 +1313,7 @@ MINISTER_NODES.push({
   links: [
     { label: `${PRIME_MINISTER.name} profile`, href: `/leadership/${PRIME_MINISTER.leaderId}` },
     { label: 'Council of Ministers on /nepal', href: '/nepal' },
+    { label: 'Ministry reference', href: PORTFOLIO_SOURCES[OPMCM_ID] },
     { label: 'opmcm.gov.np', href: 'https://opmcm.gov.np' },
   ],
 })
@@ -1427,6 +1347,7 @@ MINISTER_NODES.push({
     },
   ],
   links: [
+    { label: 'Ministry reference', href: PORTFOLIO_SOURCES[DEFENCE_ID] },
     { label: `${PRIME_MINISTER.name} profile`, href: `/leadership/${PRIME_MINISTER.leaderId}` },
     { label: 'Council of Ministers on /nepal', href: '/nepal' },
   ],
@@ -1449,7 +1370,7 @@ for (const member of MINISTERS) {
     branch: 'executive',
     tier: 'national',
     address: 'Singha Durbar, Kathmandu',
-    summary: `${member.name} heads the ${member.ministry} as ${member.portfolio} since ${member.tookOffice}. The ministry runs federal departments and agencies in its subject area and answers to the House of Representatives.`,
+    summary: `${member.name} heads the ${member.ministry}. ${PORTFOLIO_CHANGES[id] ?? 'The chart groups departments and related institutions by portfolio.'} Statutory bodies retain their own legal powers.`,
     article: 'Constitution Part 7',
     holders: [
       {
@@ -1459,6 +1380,7 @@ for (const member of MINISTERS) {
       },
     ],
     links: [
+      { label: 'Ministry reference', href: PORTFOLIO_SOURCES[id] },
       { label: `${member.name} profile`, href: `/leadership/${member.leaderId}` },
       { label: 'Ministries and agencies', href: '/agencies' },
       { label: 'Council of Ministers on /nepal', href: '/nepal' },
@@ -1470,6 +1392,12 @@ const LIST_ROWS: OrgNode[] = [
   ...MINISTER_NODES,
   ...DEPARTMENT_NODES,
   {
+    id: 'regional-broadcasting', title: 'Provincial Broadcasting Offices', titleNe: 'प्रादेशिक प्रसारण कार्यालयहरू',
+    branch: 'executive', tier: 'provincial', kind: 'Radio Nepal network',
+    summary: 'Radio Nepal operates provincial broadcasting offices in all seven provinces within Public Service Broadcasting Nepal.',
+    links: [{ label: 'Radio Nepal network overview', href: 'https://psbnepal.gov.np/%E0%A4%B8%E0%A4%82%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A5%87%E0%A4%AA%E0%A4%AE%E0%A4%BE-%E0%A4%B0%E0%A5%87%E0%A4%A1%E0%A4%BF%E0%A4%AF%E0%A5%8B-%E0%A4%A8%E0%A5%87%E0%A4%AA%E0%A4%BE%E0%A4%B2/' }],
+  },
+  {
     id: 'constitution',
     title: 'Constitution of Nepal',
     titleNe: 'नेपालको संविधान',
@@ -1478,13 +1406,13 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'national',
     kind: 'Supreme law',
     summary:
-      'The Constitution of Nepal 2015, as amended, is the supreme law of the country. It establishes the three branches of the state, independent constitutional bodies, and the federal, provincial, district and local tiers of government.',
-    article: 'Constitution of Nepal 2015 (as amended)',
+      'The Constitution divides state power among the federal, provincial and local levels. The legislature passes laws and authorizes spending, the executive administers public resources and the judiciary decides cases independently. Lines show constitutional relationships and organizational groupings. They do not rank the branches by power.',
+    article: 'Constitution Arts 1, 56–57, 75, 83, 116–120 & 126',
     stats: [
       { label: 'Branches', value: '3' },
-      { label: 'Tiers', value: '4' },
+      { label: 'Government levels', value: '3' },
     ],
-    links: [{ label: 'Constitution of Nepal', href: 'https://lawcommission.gov.np/en/archives/878' }],
+    links: [{ label: 'Constitution of Nepal', href: CONSTITUTION_READER }],
   },
   {
     id: 'state-people',
@@ -1495,7 +1423,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Sovereign authority',
     article: 'Constitution Arts 2 & 56',
     summary:
-      'Sovereignty of Nepal is vested in the people. The Constitution of Nepal 2015 distributes state power across three tiers of government—Federal, Provincial and Local—alongside the District coordination level.',
+      'Sovereignty belongs to the people of Nepal. The three levels of government are federal, provincial and local. District coordination appears separately here to help locate offices serving each district.',
     stats: [
       { label: 'Branches', value: '3' },
       { label: 'Provinces', value: '7' },
@@ -1503,7 +1431,7 @@ const LIST_ROWS: OrgNode[] = [
       { label: 'Local units', value: '753' },
     ],
     links: [
-      { label: 'Constitution of Nepal', href: 'https://lawcommission.gov.np/en/archives/878' },
+      { label: 'Constitution of Nepal', href: CONSTITUTION_READER },
       { label: 'Places of Nepal', href: '/places' },
     ],
   },
@@ -1515,8 +1443,8 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'national',
     kind: 'State branch',
     summary:
-      'Executive power is exercised across three constitutional levels: Federal (President as Head of State; Prime Minister and Council of Ministers as Head of Government), Provincial (Governor and Chief Minister), and Local (Mayor or Chairperson).',
-    article: 'Constitution Part 5 (President), Part 7 (Federal), Part 13 (Provincial) & Part 18 (Local)',
+      'The numbers mark federal, provincial and local levels. Each has its own constitutional powers. Schedules 5–9 divide exclusive and shared responsibilities. Article 232 requires cooperation, coexistence and coordination.',
+    article: 'Constitution Arts 56–57, 75, 162, 214 & 232 · Schedules 5–9',
     links: [{ label: 'Council of Ministers on /nepal', href: '/nepal' }],
   },
   {
@@ -1528,8 +1456,8 @@ const LIST_ROWS: OrgNode[] = [
     rank: 1,
     kind: 'Federal tier',
     summary:
-      'Federal executive authority pairs the President (Head of State) with the Prime Minister and Council of Ministers (Head of Government), in whom federal executive power is vested under Article 75.',
-    article: 'Constitution Part 5 & Part 7 (Arts 61–83)',
+      'The President heads the state. The Vice President acts during a presidential absence or vacancy. P1–P3 show ceremonial order. The President appoints the Prime Minister under Article 76. The Council of Ministers exercises federal executive power under Article 75.',
+    article: 'Constitution Part 6 & Part 7 (Arts 61–82)',
     links: [{ label: 'Council of Ministers on /nepal', href: '/nepal' }],
   },
   {
@@ -1541,14 +1469,14 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'national',
     kind: 'Head of State',
     summary:
-      'Head of state and supreme commander of the Nepal Army. Elected by an electoral college of federal and provincial legislators, the President appoints the Prime Minister, provincial governors and constitutional office holders, and assents to laws.',
-    article: 'Constitution Part 5, Arts 61–73',
+      'The President is head of state and supreme commander of the Nepal Army. The President normally acts on cabinet advice under Article 66. The separately elected Vice President acts during a presidential absence or vacancy. The President appoints the Prime Minister under Article 76. The Prime Minister leads the cabinet and must retain the confidence of the House.',
+    article: 'Constitution Arts 61–76 & 267',
     holders: [{ name: 'Ram Chandra Paudel', role: 'President since 13 March 2023' }],
     duties: [
       'Appoint the Prime Minister who commands the confidence of the House of Representatives',
-      'Appoint governors, Supreme Court judges and constitutional office holders on recommendation',
+      'Appoint Chiefs of Province, Supreme Court judges and constitutional office holders on recommendation',
       'Assent to bills passed by Federal Parliament and issue ordinances',
-      'Supreme command of the Nepal Army and representation of the state abroad',
+      'Serve as supreme commander of the Nepal Army within the mobilization process in Article 267',
     ],
     stats: [{ label: 'Term', value: '5 years' }],
     links: [{ label: 'Federal and provincial leaders', href: '/leadership' }],
@@ -1559,10 +1487,10 @@ const LIST_ROWS: OrgNode[] = [
     titleNe: 'उपराष्ट्रपति',
     branch: 'executive',
     tier: 'national',
-    kind: 'Deputy Head of State',
+    kind: 'Acts for President',
     summary:
-      'Deputy to the President, elected on a joint ticket with the President. Acts as President when that office falls vacant and performs functions assigned by the Constitution or the President.',
-    article: 'Constitution Part 5, Arts 67–69',
+      'Elected separately by the same electoral college as the President. The Vice President performs presidential functions when the President is absent or the office is vacant.',
+    article: 'Constitution Part 6, Arts 67–70',
     holders: [{ name: 'Ram Sahaya Prasad Yadav', role: 'Vice President since 20 March 2023' }],
     stats: [{ label: 'Term', value: '5 years' }],
   },
@@ -1572,10 +1500,10 @@ const LIST_ROWS: OrgNode[] = [
     titleNe: 'प्रधानमन्त्री',
     branch: 'executive',
     tier: 'national',
-    kind: 'Head of Government',
+    kind: 'Heads cabinet',
     summary:
-      'Head of government and chair of the Council of Ministers, in which federal executive power is vested. Appointed by the President as the leader of the majority party or coalition in the House of Representatives.',
-    article: 'Constitution Part 7, Arts 74–83',
+      'Head of government and chair of the Council of Ministers, in which federal executive power is vested. The President appoints the Prime Minister through the process in Article 76. The House of Representatives determines whether the government has its confidence.',
+    article: 'Constitution Part 7, Arts 74–82',
     holders: [
       {
         name: 'Balendra Shah',
@@ -1585,13 +1513,13 @@ const LIST_ROWS: OrgNode[] = [
     ],
     duties: [
       'Lead the Council of Ministers and allocate portfolios among ministers',
-      'Direct federal administration, ministries and security agencies',
+      'Lead the cabinet in administering federal programmes within budgets authorized by Parliament',
       'Chair the National Security Council and Constitutional Council',
       'Represent the Government of Nepal domestically and internationally',
     ],
     stats: [
-      { label: 'Ministries', value: '17' },
-      { label: 'Council', value: 'PM + 16 ministers' },
+      { label: 'Ministries excluding the PM’s office', value: String(MINISTRY_IDS.length - 1) },
+      { label: 'Council', value: `PM + ${MINISTERS.length} ministers` },
     ],
     links: [
       { label: 'Prime Minister profile', href: `/leadership/${PRIME_MINISTER.leaderId}` },
@@ -1607,7 +1535,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'State branch',
     summary:
       'Federal Parliament is bicameral: the House of Representatives and the National Assembly. Each of the seven provinces also has a unicameral Provincial Assembly, and each local unit has a Municipal or Village Assembly.',
-    article: 'Constitution Part 8 (Federal Parliament), Part 17 (State Legislature), Part 19 (Local Legislature)',
+    article: 'Constitution Part 8 (Federal Parliament), Part 14 (Provincial Legislature), Part 18 (Local Legislature)',
     links: [{ label: 'Bills before Parliament', href: '/bills' }],
   },
   {
@@ -1619,8 +1547,8 @@ const LIST_ROWS: OrgNode[] = [
     rank: 1,
     kind: 'Federal tier',
     summary:
-      'Bicameral federal legislature made up of the House of Representatives and the National Assembly. Bills must pass both chambers and receive presidential assent to become law.',
-    article: 'Constitution Part 8',
+      'Bicameral federal legislature made up of the House of Representatives and the National Assembly. Parliament authorizes federal spending through appropriation laws. The two houses normally consider bills before presidential authentication. For money bills, the National Assembly has 15 days to return suggestions. The House can proceed without its approval.',
+    article: 'Constitution Parts 8–10, Arts 83, 110–113 & 116–120',
     stats: [
       { label: 'Chambers', value: '2' },
       { label: 'Total seats', value: '334' },
@@ -1638,14 +1566,14 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'national',
     kind: 'Lower house · 275',
     summary:
-      'The lower house, directly elected for five years through a mixed system: 165 members from single-member constituencies and 110 from party lists. The government is accountable to this chamber.',
-    article: 'Constitution Part 8, Art. 84',
+      'Voters elect 165 members in single-member constituencies and 110 through proportional representation. The normal term is five years. The Prime Minister must retain the confidence of this House.',
+    article: 'Constitution Part 8, Arts 84–85 & 100',
     holders: [
       { name: 'Dol Prasad Aryal', role: 'Speaker since 5 April 2026' },
       { name: 'Ruby Kumari Thakur', role: 'Deputy Speaker since 10 April 2026' },
     ],
     duties: [
-      'Elect the Speaker and Deputy Speaker and form the government',
+      'Elect the Speaker and Deputy Speaker and vote on confidence in the Prime Minister',
       'Pass the budget, money bills and ordinary legislation',
       'Hold the Council of Ministers to account through questions, motions and confidence votes',
     ],
@@ -1667,7 +1595,7 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'national',
     kind: 'Upper house · 59',
     summary:
-      'The upper house is a permanent chamber: 56 members are elected by an electoral college in the provinces and 3 are nominated by the President. One third of members turn over every two years, so each member serves a six-year term.',
+      'The upper house is a permanent chamber: 56 members are elected by an electoral college in the provinces and 3 are nominated by the President on the recommendation of the Government of Nepal. One third of members turn over every two years, so each member serves a six-year term.',
     article: 'Constitution Part 8, Art. 86',
     holders: [
       { name: 'Narayan Prasad Dahal', role: 'Chairperson since 12 March 2024' },
@@ -1693,7 +1621,7 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'national',
     kind: 'State branch',
     summary:
-      'Courts interpret the Constitution and laws. The Supreme Court is the highest court; seven High Courts sit in the provinces and 77 District Courts at district level, with benches and local Judicial Committees below.',
+      'The ordinary courts are the Supreme Court, High Courts and District Courts. Local Judicial Committees settle specified disputes under Article 217. District Courts hear appeals from their decisions.',
     article: 'Constitution Part 11',
   },
   {
@@ -1758,12 +1686,41 @@ const LIST_ROWS: OrgNode[] = [
     links: [{ label: 'Districts of Nepal', href: '/places' }],
   },
   {
+    id: 'council-of-ministers',
+    title: 'Council of Ministers', titleNe: 'मन्त्रिपरिषद्', romanNe: 'Mantriparishad',
+    branch: 'executive', tier: 'national', kind: 'Federal cabinet',
+    summary: 'The Prime Minister chairs the federal cabinet. The President appoints ministers on the recommendation of the Prime Minister. The constitutional limit of 25 includes the Prime Minister. The cabinet is collectively accountable to the Federal Parliament.',
+    article: 'Constitution Arts 75–76',
+    links: [{ label: 'Cabinet members', href: '/nepal' }],
+  },
+  {
+    id: 'district-assembly',
+    title: 'District Assembly', titleNe: 'जिल्ला सभा', romanNe: 'Jilla Sabha',
+    branch: 'state', tier: 'district', kind: 'Local coordination',
+    summary: 'The mayors, deputy mayors, rural chairpersons and vice-chairpersons in each district form its District Assembly. The assembly elects the District Coordination Committee.',
+    article: 'Constitution Arts 56(4) & 220',
+  },
+  {
+    id: 'chief-attorney',
+    title: 'Chief Attorney', titleNe: 'मुख्य न्यायाधिवक्ता', romanNe: 'Mukhya Nyayadhivakta',
+    branch: 'executive', tier: 'provincial', kind: 'Provincial legal adviser',
+    summary: 'Each province has a Chief Attorney who advises the provincial government and is subordinate to the Attorney General. The Chief of Province appoints the Chief Attorney on the recommendation of the Chief Minister.',
+    article: 'Constitution Art. 160',
+  },
+  {
+    id: 'judicial-service-commission',
+    title: 'Judicial Service Commission', titleNe: 'न्याय सेवा आयोग', romanNe: 'Nyaya Sewa Aayog',
+    branch: 'judiciary', tier: 'national', kind: 'Judicial service',
+    summary: 'Chaired by the Chief Justice, the commission recommends appointments, transfers, promotions and disciplinary actions for gazetted federal judicial service officers. It also conducts competitive examinations for District Judge posts.',
+    article: 'Constitution Arts 149 & 154',
+  },
+  {
     id: 'judicial-council',
     title: 'Judicial Council',
     titleNe: 'न्याय परिषद्',
-    branch: 'constitutional',
+    branch: 'judiciary',
     tier: 'national',
-    kind: 'Constitutional council',
+    kind: 'Judicial appointments',
     summary:
       'A constitutional body chaired by the Chief Justice that recommends the appointment of Supreme Court judges, the transfer of High Court judges and disciplinary action against judges.',
     article: 'Constitution Part 11, Art. 153',
@@ -1778,7 +1735,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Independent oversight',
     summary:
       'Independent commissions and offices created by the Constitution to check the three branches, run elections, audit public spending and protect fundamental rights.',
-    article: 'Constitution Parts 12, 21–27 & 29',
+    article: 'Constitution Parts 21–27 and Art. 306',
     links: [{ label: 'Independent agencies directory', href: '/agencies' }],
   },
   {
@@ -1863,12 +1820,12 @@ const LIST_ROWS: OrgNode[] = [
     id: 'attorney-general',
     title: 'Attorney General',
     titleNe: 'महान्यायाधिवक्ता',
-    branch: 'constitutional',
+    branch: 'executive',
     tier: 'national',
     kind: 'Constitutional office',
     summary:
-      'Chief legal adviser to the Government of Nepal and the officer who conducts cases on behalf of the state, advises on legislative drafting and represents the government in court.',
-    article: 'Constitution Part 12, Arts 157–161',
+      'The President appoints the Attorney General on the recommendation of the Prime Minister. The Attorney General is the chief legal adviser to the Government of Nepal and represents it in legal proceedings.',
+    article: 'Constitution Part 12, Arts 157–159',
   },
   {
     id: 'national-commissions',
@@ -1883,35 +1840,35 @@ const LIST_ROWS: OrgNode[] = [
   },
   {
     id: 'federal-government',
-    title: 'Federal government',
-    titleNe: 'संघीय सरकार',
-    branch: 'executive',
+    title: 'Federal level',
+    titleNe: 'संघीय तह',
+    branch: 'state',
     tier: 'national',
     rank: 1,
     kind: 'Federal tier',
     summary:
-      'Based in Kathmandu, the federal government includes the President, the Prime Minister and Council of Ministers, the bicameral Federal Parliament, the Supreme Court and constitutional bodies. It handles national defence, foreign affairs, monetary policy and national infrastructure.',
+      'This group shows institutions with national jurisdiction. Parliament makes federal laws and authorizes spending. The cabinet directs federal administration. The courts exercise independent judicial power.',
     article: 'Constitution Parts 5 to 11',
     links: [{ label: 'Nepal country page', href: '/nepal' }],
   },
   {
     id: 'provincial-government',
-    title: 'Provincial governments',
-    titleNe: 'प्रादेशिक सरकारहरू',
+    title: 'Provincial level',
+    titleNe: 'प्रादेशिक तह',
     branch: 'state',
     tier: 'provincial',
     rank: 2,
     kind: 'Provincial tier',
     summary:
-      'Seven provinces exercise powers listed in the Constitution through an elected Provincial Assembly and a Council of Ministers led by the Chief Minister. A Governor is the constitutional head and a High Court the top provincial court.',
-    article: 'Constitution Parts 13 to 17',
+      'Seven provinces exercise powers listed in the Constitution through an elected Provincial Assembly and a Council of Ministers led by the Chief Minister. The Chief of Province represents the federal government. The High Court serves the province within the national judiciary.',
+    article: 'Constitution Parts 13–16',
     stats: [
       { label: 'Provinces', value: '7' },
       { label: 'Assembly seats', value: String(PROVINCE_TOTAL_SEATS) },
     ],
     holders: PROVINCE_ROWS.map(row => ({
       name: `${row.province}: ${row.cm}`,
-      role: `Chief Minister; Governor: ${row.governor}`,
+      role: `Chief Minister · Chief of Province ${row.governor}${row.governorNote ? " (additional charge)" : ""}`,
       href: `/provinces/${row.slug}`,
     })),
     links: [
@@ -1928,21 +1885,21 @@ const LIST_ROWS: OrgNode[] = [
     rank: 2,
     kind: 'Provincial tier',
     summary:
-      'Executive power in each of the seven provinces is vested in the Provincial Council of Ministers led by the Chief Minister, while the Governor—appointed by the President—serves as constitutional head of the province.',
+      'Executive power in each of the seven provinces is vested in the Provincial Council of Ministers led by the Chief Minister, while the Chief of Province represents the federal government.',
     article: 'Constitution Part 13, Arts 162–174',
     stats: [{ label: 'Provinces', value: '7' }],
     links: [{ label: 'Provincial profiles', href: '/provinces' }],
   },
   {
     id: 'governor',
-    title: 'Governor',
+    title: 'Chief of Province',
     titleNe: 'प्रदेश प्रमुख',
     branch: 'executive',
     tier: 'provincial',
     kind: 'Provincial Head',
     summary:
-      'The constitutional head of each province, appointed by the President for five years. The Governor acts on the advice of the provincial cabinet except in limited discretionary situations such as appointing or dismissing a ministry where no majority is clear.',
-    article: 'Constitution Part 13, Art. 163',
+      'The President appoints a federal representative in each province. The Chief of Province normally acts on the recommendation and consent of the provincial cabinet. Article 168 governs the appointment of the Chief Minister.',
+    article: 'Constitution Part 13, Arts 163–168',
     holders: PROVINCE_ROWS.map(row => ({
       name: row.governor,
       role: row.governorNote ? `${row.province} (${row.governorNote.toLowerCase()})` : row.province,
@@ -1950,9 +1907,8 @@ const LIST_ROWS: OrgNode[] = [
     })),
     duties: [
       'Appoint the Chief Minister who commands confidence in the Provincial Assembly',
-      'Summon, prorogue and dissolve the Provincial Assembly on the cabinet recommendation',
+      'Summon and prorogue the Provincial Assembly under Article 183',
       'Assent to provincial bills and issue provincial ordinances',
-      'Recommend President rule in the province when constitutional government fails',
     ],
     links: [{ label: 'Provincial profiles', href: '/places' }],
   },
@@ -1964,8 +1920,8 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'provincial',
     kind: 'Head of Provincial Govt',
     summary:
-      'Head of each provincial government, appointed by the Governor as the leader of the party or coalition with a majority in the Provincial Assembly. Chairs the provincial Council of Ministers.',
-    article: 'Constitution Part 13, Arts 167 & 168',
+      'The Chief of Province appoints the Chief Minister under Article 168. The Chief Minister chairs the provincial cabinet and must retain the confidence of the Provincial Assembly.',
+    article: 'Constitution Part 13, Arts 168–169',
     holders: PROVINCE_ROWS.map(row => ({
       name: row.cm,
       role: `Chief Minister, ${row.province}`,
@@ -1989,7 +1945,7 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'provincial',
     kind: 'Provincial cabinet',
     summary:
-      'The provincial cabinet, limited to at most 20 per cent of the Provincial Assembly seats including the Chief Minister. Provincial ministries typically cover infrastructure, internal affairs and law, health, education, agriculture, tourism and social development.',
+      'Each province sets its own portfolios. The cabinet, including the Chief Minister, may have at most 20% as many members as the Provincial Assembly. One minister can hold several portfolios. Expand the provinces to see their ministries.',
     article: 'Constitution Part 13, Art. 168(9)',
     links: [{ label: 'Provincial government offices', href: '/agencies' }],
   },
@@ -2003,9 +1959,9 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Provincial tier',
     summary:
       'Each province has a unicameral assembly elected for five years through a mixed system of first-past-the-post and proportional representation. The assembly legislates on provincial matters, approves budgets and holds the provincial cabinet to account.',
-    article: 'Constitution Part 17, Arts 175 to 183',
+    article: 'Constitution Part 14, Arts 175–196',
     holders: PROVINCE_ROWS.map(row => ({
-      name: row.speaker,
+      name: row.speaker ?? 'Successor unconfirmed',
       role: `Speaker, ${row.province} Provincial Assembly (${row.seats} seats)`,
       href: `/provinces/${row.slug}`,
     })),
@@ -2022,15 +1978,14 @@ const LIST_ROWS: OrgNode[] = [
   },
   {
     id: 'district-government',
-    title: 'District level',
-    titleNe: 'जिल्ला तह',
+    title: 'District coordination',
+    titleNe: 'जिल्ला समन्वय',
     branch: 'state',
     tier: 'district',
-    rank: 3,
-    kind: 'Coordination tier',
+    kind: 'District coordination',
     summary:
-      'The district is the coordination tier between the province and its local units. It is not an elected third government with its own legislature: federal and provincial offices deliver services in the district beside an elected District Coordination Committee.',
-    article: 'Constitution Art. 220',
+      'Districts are administrative and coordination areas. District Assemblies form part of local government under Article 56(4). This group also shows courts and field offices operating in the same area, each with its own authority.',
+    article: 'Constitution Arts 56(4) & 220',
     stats: [
       { label: 'Districts', value: '77' },
       { label: 'District Courts', value: '77' },
@@ -2070,10 +2025,10 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'district',
     kind: 'Coordination committee',
     summary:
-      'An elected district-level committee that coordinates the local units in a district, monitors development programmes and resolves inter-local matters. It has a chairperson, vice-chairperson and members drawn from local unit heads and ward chairs.',
+      'The District Assembly elects up to nine members from eligible local assembly members for five years. They include a chief, deputy chief, at least three women and at least one Dalit or minority member. The committee carries out the functions of the District Assembly.',
     article: 'Constitution Art. 220',
     duties: [
-      'Coordinate the 753 local governments within each district',
+      'Coordinate municipalities and rural municipalities within the district',
       'Monitor and review district-level development plans and projects',
       'Coordinate between local units and provincial or federal agencies',
     ],
@@ -2100,11 +2055,11 @@ const LIST_ROWS: OrgNode[] = [
     titleNe: 'स्थानीय तह',
     branch: 'state',
     tier: 'local',
-    rank: 4,
+    rank: 3,
     kind: 'Local tier',
     summary:
       'The third tier of government: 753 local units made up of 6 metropolitan cities, 11 sub-metropolitan cities, 276 municipalities and 460 rural municipalities. Each has an elected executive, an assembly, a Judicial Committee and ward committees.',
-    article: 'Constitution Part 18 (Local Executive) and Part 19 (Local Legislature)',
+    article: 'Constitution Part 17 (Local Executive) and Part 18 (Local Legislature)',
     stats: [
       { label: 'Local units', value: '753' },
       { label: 'Metropolitan cities', value: '6' },
@@ -2127,7 +2082,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Local tier',
     summary:
       'Local executive power across Nepal’s 753 local units is exercised by each Municipal Executive or Village Executive, led by an elected Mayor or Chairperson.',
-    article: 'Constitution Part 18, Arts 214–220',
+    article: 'Constitution Part 17, Arts 214–220',
     stats: [{ label: 'Local units', value: '753' }],
     links: [{ label: 'Local units directory', href: '/places' }],
   },
@@ -2140,7 +2095,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Local executive head',
     summary:
       'Directly elected head of a local unit for five years: Mayor in metropolitan, sub-metropolitan cities and municipalities, Chairperson in rural municipalities. Leads the Municipal or Village Executive and is supported by a Deputy Mayor or Vice-chairperson.',
-    article: 'Constitution Part 18, Arts 215–216',
+    article: 'Constitution Part 17, Arts 215–216',
     holders: [
       { name: 'Mayor', role: 'Head of a metropolitan, sub-metropolitan city or municipality' },
       { name: 'Chairperson', role: 'Head of a rural municipality' },
@@ -2171,7 +2126,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Local tier',
     summary:
       'The local legislature in every local unit. It is made up of the Mayor or Chairperson, the Deputy Mayor or Vice-chairperson, ward chairpersons and ward members, and approves local budgets, taxes, plans and bylaws.',
-    article: 'Constitution Part 19, Arts 221–226',
+    article: 'Constitution Part 18, Arts 221–227',
     duties: [
       'Approve the annual local budget and revenue measures',
       'Enact local bylaws and approve development plans',
@@ -2192,7 +2147,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Ward unit',
     summary:
       'The ward is the smallest elected unit. Voters elect a Ward Chairperson and four ward members; the committee works within the local assembly, while the Ward Office is the front desk for local services such as recommendations, registrations and certificates.',
-    article: 'Constitution Part 19, Art. 222',
+    article: 'Constitution Part 18, Arts 222(4) & 223(4)',
     holders: [
       { name: 'Ward Chairperson', role: 'Elected head of the ward committee and member of the local assembly' },
       { name: 'Ward members', role: 'Four elected members per ward' },
@@ -2213,10 +2168,9 @@ const LIST_ROWS: OrgNode[] = [
     titleNe: 'न्यायिक समिति',
     branch: 'judiciary',
     tier: 'local',
-    rank: 4,
-    kind: 'Local judicial',
+    kind: 'Local disputes',
     summary:
-      'A three-member local judicial committee in each of the 753 municipalities, chaired by the Deputy Mayor or Vice-chairperson. It mediates and decides minor local disputes; appeals against its decisions go to the District Court.',
+      'This local body settles disputes within its statutory jurisdiction. It belongs to local government under Part 17 and sits outside the three court levels. Each municipality or rural municipality has a three-member committee. The Deputy Mayor or rural Vice-Chairperson coordinates it. The local assembly elects two of its members to serve alongside the coordinator.',
     article: 'Constitution Art. 217 & Local Government Operation Act',
     duties: [
       'Mediate and settle minor local boundary, family and neighbourhood disputes',
@@ -2250,7 +2204,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Apex council',
     article: 'Constitution Art. 284',
     summary:
-      'Chaired by the Prime Minister with the Chief Justice, Speaker, National Assembly Chairperson, Leader of the Opposition, and Deputy Speaker. Recommends appointments of the Chief Justice and heads/members of constitutional bodies.',
+      'Chaired by the Prime Minister with the Chief Justice, Speaker, National Assembly Chairperson, Leader of the Opposition, and Deputy Speaker. Recommends appointments to constitutional bodies. When recommending a Chief Justice, the council includes the Minister for Law and Justice under Article 284(2).',
     holders: [
       { name: PRIME_MINISTER.name, role: 'Chairperson (Prime Minister)', href: `/leadership/${PRIME_MINISTER.leaderId}` },
       { name: 'Manoj Kumar Sharma', role: 'Member (Chief Justice)' },
@@ -2267,7 +2221,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Security council',
     article: 'Constitution Art. 266',
     summary:
-      'Chaired by the Prime Minister with the Defence, Home, Foreign, and Finance Ministers, Chief Secretary, and Chief of Army Staff. Formulates overall national security policy and recommends Nepal Army mobilization.',
+      'Chaired by the Prime Minister with the Defence, Home, Foreign, and Finance Ministers, Chief Secretary, and Chief of Army Staff. Recommends national security policy and Nepal Army mobilization to the Council of Ministers.',
     holders: [
       { name: PRIME_MINISTER.name, role: 'Chairperson (Prime Minister)', href: `/leadership/${PRIME_MINISTER.leaderId}` },
     ],
@@ -2283,6 +2237,16 @@ const LIST_ROWS: OrgNode[] = [
     article: 'Constitution Art. 137',
     summary:
       'Special five-judge bench of the Supreme Court headed by the Chief Justice that hears disputes over jurisdiction between federal, provincial, and local tiers and constitutional challenges to federal or provincial laws.',
+  },
+  {
+    id: 'foreign-employment-tribunal',
+    title: 'Foreign Employment Tribunal',
+    titleNe: 'वैदेशिक रोजगार न्यायाधिकरण',
+    branch: 'judiciary',
+    tier: 'national',
+    kind: 'Specialised tribunal',
+    summary: 'Hears cases assigned to the tribunal under the Foreign Employment Act. The Department of Foreign Employment investigates complaints separately.',
+    article: 'Foreign Employment Act, 2064, section 64',
   },
   {
     id: 'special-courts',
@@ -2344,7 +2308,7 @@ const LIST_ROWS: OrgNode[] = [
     kind: 'Federal units',
     article: 'Constitution Schedule 4',
     summary:
-      'Nepal comprises seven federal provinces—Koshi, Madhesh, Bagmati, Gandaki, Lumbini, Karnali, and Sudurpashchim—each with an elected Provincial Assembly, cabinet, Governor, and High Court.',
+      'Nepal comprises seven federal provinces—Koshi, Madhesh, Bagmati, Gandaki, Lumbini, Karnali, and Sudurpashchim—each with an elected Provincial Assembly, a provincial cabinet, a Chief of Province and a High Court.',
     stats: [
       { label: 'Provinces', value: '7' },
       { label: 'Total assembly seats', value: String(PROVINCE_TOTAL_SEATS) },
@@ -2358,11 +2322,11 @@ const LIST_ROWS: OrgNode[] = [
     branch: 'state' as OrgBranch,
     tier: 'provincial' as OrgTier,
     kind: 'Province',
-    summary: `${row.province} Province has a ${row.seats}-member unicameral Provincial Assembly, led by Chief Minister ${row.cm}, Governor ${row.governor}, and Speaker ${row.speaker}, under the jurisdiction of High Court ${row.highCourt}.`,
+    summary: `${row.province} Province has a ${row.seats}-member unicameral Provincial Assembly. Chief Minister ${row.cm} leads the cabinet. The High Court sits at ${row.highCourt}.`,
     holders: [
       { name: row.cm, role: 'Chief Minister', href: `/provinces/${row.slug}` },
-      { name: row.governor, role: row.governorNote ? `Governor (${row.governorNote.toLowerCase()})` : 'Governor' },
-      { name: row.speaker, role: 'Speaker, Provincial Assembly' },
+      { name: row.governor, role: row.governorNote ? `Chief of Province (${row.governorNote.toLowerCase()})` : 'Chief of Province' },
+      { name: row.speaker ?? 'Successor unconfirmed', role: 'Speaker, Provincial Assembly' },
     ],
     stats: [
       { label: 'Assembly seats', value: String(row.seats) },
@@ -2370,6 +2334,9 @@ const LIST_ROWS: OrgNode[] = [
     ],
     links: [
       { label: `${row.province} profile`, href: `/provinces/${row.slug}` },
+      { label: 'Chief of Province', href: row.sources[0] },
+      { label: 'Chief Minister', href: row.sources[1] },
+      { label: row.speaker ? 'Assembly Speaker' : 'Reported Speaker vacancy', href: row.sources[2] },
       { label: `${row.province} agencies`, href: `/agencies?province=${encodeURIComponent(row.province)}` },
     ],
   })),
@@ -2393,23 +2360,11 @@ const LIST_ROWS: OrgNode[] = [
     tier: 'provincial',
     kind: 'Law enforcement',
     article: 'Constitution Art. 268',
+    links: [{ label: 'Nepal Police Mirror 2026, p. 60', href: 'https://www.nepalpolice.gov.np/media/filer_public/e1/fa/e1fa9fbe-45bd-4b14-be5a-5f656d5a7293/mirror_2026_merged.pdf#page=60' }],
     summary:
-      'Provincial police command operating under the Ministry of Internal Affairs and Law in coordination with Nepal Police and District Police Offices.',
+      'Nepal Police Headquarters coordinates the seven Provincial Police Offices through its Province Coordination Department. Article 268 separately provides for each province to have a provincial police organization.',
     services: ['Provincial Policing', 'Highway Safety', 'Criminal Investigation Support'],
   },
-  ...[
-    { id: 'prov-min-econ', title: 'Economic Affairs & Planning', titleNe: 'आर्थिक मामिला तथा योजना मन्त्रालय', summary: 'Prepares provincial annual budgets, fiscal equalization grants, and provincial development plans.' },
-    { id: 'prov-min-home', title: 'Internal Affairs & Law', titleNe: 'आन्तरिक मामिला तथा कानून मन्त्रालय', summary: 'Oversees provincial law drafting, internal security coordination, disaster response, and media affairs.' },
-    { id: 'prov-min-infra', title: 'Physical Infrastructure Development', titleNe: 'भौतिक पूर्वाधार विकास मन्त्रालय', summary: 'Builds and maintains provincial highways, bridges, irrigation, and drinking water infrastructure.' },
-    { id: 'prov-min-social', title: 'Social Development & Health', titleNe: 'सामाजिक विकास / स्वास्थ्य मन्त्रालय', summary: 'Manages provincial hospitals, secondary education support, youth, sports, and social inclusion.' },
-    { id: 'prov-min-agri', title: 'Agriculture, Land & Cooperatives', titleNe: 'कृषि, भूमि व्यवस्था तथा सहकारी मन्त्रालय', summary: 'Runs provincial agricultural extension, livestock programmes, and cooperative regulation.' },
-    { id: 'prov-min-forest', title: 'Industry, Tourism & Forests', titleNe: 'उद्योग, पर्यटन, वन तथा वातावरण मन्त्रालय', summary: 'Oversees division forest offices, provincial tourism promotion, and industrial estates.' },
-  ].map(item => ({
-    ...item,
-    branch: 'executive' as OrgBranch,
-    tier: 'provincial' as OrgTier,
-    kind: 'Provincial ministry',
-  })),
   // District Line Offices
   ...[
     { id: 'dist-dpo', title: 'District Police Office (DPO)', titleNe: 'जिल्ला प्रहरी कार्यालय', summary: 'Maintains district law and order, emergency response (100), FIR registration, and police clearance verification.', branch: 'executive' as OrgBranch },
@@ -2465,14 +2420,14 @@ const ROMAN_NE_BY_ID: Record<string, string> = {
   'fiscal-commission': 'Rastriya Prakritik Srot tatha Vitt Aayog',
   'attorney-general': 'Mahanyayadhivakta',
   'national-commissions': 'Rastriya Aayogharu',
-  'federal-government': 'Sanghiya Sarkar',
-  'provincial-government': 'Pradeshik Sarkarharu',
+  'federal-government': 'Sanghiya Tah',
+  'provincial-government': 'Pradeshik Tah',
   'provincial-executive': 'Pradesh Karyalaya',
   governor: 'Pradesh Pramukh',
   'chief-minister': 'Pradeshka Pradhanmantri',
   'provincial-ministry': 'Pradesh Mantriparishad',
   'provincial-assembly': 'Pradesh Sabha',
-  'district-government': 'Jilla Tah',
+  'district-government': 'Jilla Samanway',
   dao: 'Jilla Prashasan Karyalaya',
   dcc: 'Jilla Samanvay Samiti',
   'district-offices': 'Jilla Karyalayharu',
@@ -2512,20 +2467,32 @@ for (const row of PROVINCE_ROWS) {
   if (highCourt) highCourt.romanNe = `Uchcha Adalat, ${row.highCourt}`
 }
 
+for (const id of MINISTRY_IDS) {
+  const { chart, directory } = DIVISIONS[id]
+  ORG_NODES[id].links?.push({ label: chart === directory ? 'Division directory' : 'Organization chart', href: chart })
+}
+
+const science = ORG_NODES['ministry-science']
+science.summary += ' The independent National Innovation Center is a nonprofit. The national science policy proposes a Science, Technology and Innovation Fund. The 2080/81 budget included funding for innovation. A separate operating body named Nepal Innovation Fund could not be confirmed.'
+science.links?.push(
+  { label: 'Related nonprofit · National Innovation Center', href: 'https://nicnepal.org/about/' },
+  { label: 'Science, Technology and Innovation Policy, section 12', href: 'https://giwmscdnone.gov.np/media/app/public/288/posts/1709918298_3.pdf#page=22' },
+  { label: 'Innovation funding in the 2080/81 budget', href: 'https://techpana.com/en/innovation-fund-techpana-news-budget-nepal-government-techpana-news/' },
+  { label: 'Separate proposed applied science fund · bill', href: 'https://giwmscdntwo.gov.np/media/app/public/288/posts/1718785367_27.pdf#page=2' },
+)
+
 const ministryTree: OrgTree[] = MINISTRY_IDS.map(id => ({
   id,
   children: MINISTRY_CHILDREN[id]?.length ? MINISTRY_CHILDREN[id] : undefined,
 }))
 
 const constitutionalChildren: OrgTree[] = [
-  { id: 'constitutional-council' },
   { id: 'election-commission' },
   { id: 'ciaa' },
   { id: 'auditor-general' },
   { id: 'public-service-commission' },
   { id: 'human-rights-commission' },
   { id: 'fiscal-commission' },
-  { id: 'attorney-general' },
   {
     id: 'national-commissions',
     children: [
@@ -2540,12 +2507,16 @@ const constitutionalChildren: OrgTree[] = [
   },
 ]
 
+const specialCourts: OrgTree = {
+  id: 'special-courts',
+  children: [{ id: 'foreign-employment-tribunal' }],
+}
+
 const judiciaryChildren: OrgTree[] = [
   {
     id: 'supreme-court',
     children: [
       { id: 'constitutional-bench' },
-      { id: 'special-courts' },
       {
         id: 'high-courts',
         children: [
@@ -2553,25 +2524,41 @@ const judiciaryChildren: OrgTree[] = [
             id: 'provincial-high-courts',
             children: PROVINCE_ROWS.map(row => ({ id: `high-court-${row.slug}` })),
           },
-          {
-            id: 'district-courts',
-            children: [{ id: 'judicial-committee' }],
-          },
+          { id: 'district-courts' },
         ],
       },
     ],
   },
   { id: 'judicial-council' },
+  { id: 'judicial-service-commission' },
+  { id: 'judicial-committee' },
+  specialCourts,
 ]
 
-const provincialMinistryChildren: OrgTree[] = [
-  { id: 'prov-min-econ' },
-  { id: 'prov-min-home', children: [{ id: 'province-police' }] },
-  { id: 'prov-min-infra' },
-  { id: 'prov-min-social' },
-  { id: 'prov-min-agri' },
-  { id: 'prov-min-forest' },
-]
+const provincialMinistryChildren: OrgTree[] = PROVINCE_ROWS.map(({ slug, province }) => {
+  const id = `province-${slug}`
+  const { rows, source, note } = PROVINCIAL_PORTFOLIOS[slug]
+  const office: [string, string] = ['Office of the Chief Minister and Council of Ministers', 'मुख्यमन्त्री तथा मन्त्रिपरिषद्को कार्यालय']
+  const children = [office, ...rows].map(([name, nepali], index) => {
+    const childId = `${id}-${orgSlug(name)}`
+    const title = index === 0 ? name : `Ministry of ${name}`
+    ORG_NODES[childId] = {
+      id: childId, title, titleNe: index === 0 ? nepali : `${nepali} मन्त्रालय`,
+      branch: 'executive', tier: 'provincial', kind: index === 0 ? 'Cabinet office' : 'Provincial ministry',
+      tagline: province,
+      summary: (index === 0
+        ? `Coordinates cabinet business for ${province} Province.`
+        : `The ${province} provincial cabinet assigns this portfolio responsibility for ${name.toLowerCase()}.`) + (note ? ' ' + note : ''),
+      links: [{ label: 'Provincial portfolio list', href: source }],
+    }
+    return { id: childId }
+  })
+  const node = ORG_NODES[id]
+  if (note) node.summary += ' ' + note
+  node.links?.push({ label: 'Provincial portfolio list', href: source })
+  node.stats?.push({ label: 'Ministries excluding the cabinet office', value: String(rows.length) })
+  return { id, children }
+})
 
 const districtOfficeChildren: OrgTree[] = [
   { id: 'dist-dpo' },
@@ -2592,6 +2579,20 @@ const localOfficeChildren: OrgTree[] = [
   { id: 'loc-urban' },
 ]
 
+// Separate offices on one row. Constitutional succession and appointment are
+// explained in the cards, not encoded as executive reporting lines.
+const federalOffices: OrgTree[] = [
+  { id: 'president' },
+  { id: 'vice-president' },
+  {
+    id: 'pm',
+    children: [
+      { id: 'council-of-ministers', children: ministryTree },
+      { id: 'national-security-council' },
+    ],
+  },
+]
+
 const branchTree: OrgTree[] = [
   {
     id: 'constitution',
@@ -2602,18 +2603,15 @@ const branchTree: OrgTree[] = [
           {
             id: 'federal-executive',
             children: [
-              { id: 'president', children: [{ id: 'vice-president' }] },
-              {
-                id: 'pm',
-                children: [{ id: 'national-security-council' }, ...ministryTree],
-              },
+              ...federalOffices,
+              { id: 'attorney-general', children: [{ id: 'chief-attorney' }] },
             ],
           },
           {
             id: 'provincial-executive',
             children: [
               { id: 'governor' },
-              { id: 'chief-minister', children: [{ id: 'provincial-ministry', children: provincialMinistryChildren }] },
+              { id: 'chief-minister', children: [{ id: 'provincial-ministry', children: [{ id: 'seven-provinces', children: provincialMinistryChildren }] }] },
             ],
           },
           {
@@ -2642,6 +2640,7 @@ const branchTree: OrgTree[] = [
         id: 'judiciary',
         children: judiciaryChildren,
       },
+      { id: 'constitutional-council' },
       {
         id: 'constitutional',
         children: constitutionalChildren,
@@ -2657,16 +2656,17 @@ const tierTree: OrgTree[] = [
       {
         id: 'federal-government',
         children: [
-          { id: 'president', children: [{ id: 'vice-president' }] },
-          {
-            id: 'pm',
-            children: [{ id: 'national-security-council' }, ...ministryTree],
-          },
+          { id: 'federal-executive', children: federalOffices },
+          { id: 'attorney-general' },
+          { id: 'constitutional-council' },
+          { id: 'judicial-council' },
+          { id: 'judicial-service-commission' },
           {
             id: 'parliament',
             children: [{ id: 'hor' }, { id: 'na' }],
           },
-          { id: 'supreme-court', children: [{ id: 'constitutional-bench' }, { id: 'special-courts' }] },
+          { id: 'supreme-court', children: [{ id: 'constitutional-bench' }] },
+          specialCourts,
           { id: 'constitutional', children: constitutionalChildren },
         ],
       },
@@ -2674,18 +2674,18 @@ const tierTree: OrgTree[] = [
         id: 'provincial-government',
         children: [
           { id: 'governor' },
-          { id: 'chief-minister', children: [{ id: 'provincial-ministry', children: provincialMinistryChildren }] },
+          { id: 'chief-minister', children: [{ id: 'provincial-ministry', children: [{ id: 'seven-provinces', children: provincialMinistryChildren }] }] },
           { id: 'provincial-assembly' },
           { id: 'high-courts', children: PROVINCE_ROWS.map(row => ({ id: `high-court-${row.slug}` })) },
+          { id: 'chief-attorney' },
           { id: 'provincial-ppsc' },
-          { id: 'seven-provinces', children: PROVINCE_ROWS.map(row => ({ id: `province-${row.slug}` })) },
         ],
       },
       {
         id: 'district-government',
         children: [
           { id: 'dao' },
-          { id: 'dcc' },
+          { id: 'district-assembly', children: [{ id: 'dcc' }] },
           { id: 'district-courts' },
           { id: 'district-offices', children: districtOfficeChildren },
         ],
@@ -2706,14 +2706,14 @@ const tierTree: OrgTree[] = [
 
 export const ORG_VIEWS: Record<'branch' | 'tier', { label: string; tree: OrgTree[] }> = {
   branch: { label: 'Three branches', tree: branchTree },
-  tier: { label: 'Four tiers', tree: tierTree },
+  tier: { label: 'By level', tree: tierTree },
 }
 
 export const BRANCH_ORDER: OrgBranch[] = ['executive', 'legislature', 'judiciary', 'constitutional', 'state']
 
 export const DEFAULT_EXPANDED: Record<'branch' | 'tier', string[]> = {
   branch: ['constitution', 'executive', 'federal-executive'],
-  tier: ['state-people', 'federal-government', 'provincial-government', 'district-government', 'local-government'],
+  tier: ['state-people', 'federal-government', 'federal-executive', 'provincial-government', 'district-government', 'local-government'],
 }
 
 export const ORG_KEY_HOLDERS = [

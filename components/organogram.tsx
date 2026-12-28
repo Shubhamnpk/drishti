@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import Link from 'next/link'
+import { ConstitutionCitation } from '@/components/constitution-citation'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -31,6 +32,8 @@ import {
 import {
   BRANCH_LABEL,
   BRANCH_ORDER,
+  PROTOCOL,
+  PROTOCOL_URL,
   DEFAULT_EXPANDED,
   getMinistryNodeId,
   ORG_NODES,
@@ -194,6 +197,16 @@ function primaryProfile(node: OrgNode): string | null {
   return null
 }
 
+function OfficeBadge({ node, outline = false }: { node: OrgNode; outline?: boolean }) {
+  const protocol = PROTOCOL[node.id]
+  const className = outline ? 'org-outline-rank' : 'org-node-rank'
+  if (protocol && ['president', 'vice-president', 'pm'].includes(node.id)) {
+    const label = `Protocol order ${protocol.order} · ${protocol.office}`
+    return <span className={className} aria-label={label} title={label}>P{protocol.order}</span>
+  }
+  return node.rank ? <span className={className} aria-label={`Level ${node.rank}`}>{node.rank}</span> : null
+}
+
 function holderLine(node: OrgNode): string | null {
   if (node.id === 'local-executive') return '753 mayors, chairs & deputies'
   if (node.id === 'dao') return '77 Chief District Officers'
@@ -278,6 +291,7 @@ const SNAPSHOT_BY_NODE: Record<string, SeatSnap[]> = {
 
 const CABINET_BY_NODE: Record<string, NepalCabinetMember> = {
   pm: NEPAL_CABINET.pm,
+  'council-of-ministers': NEPAL_CABINET.pm,
   'ministry-opmcm': NEPAL_CABINET.pm,
   'ministry-defence': NEPAL_CABINET.pm,
   ...Object.fromEntries(
@@ -558,6 +572,7 @@ export function Organogram() {
   const visible = useMemo(() => buildVisible(displayTree, expanded, searching), [displayTree, expanded, searching])
 
   const selected = ORG_NODES[selectedId] ?? ORG_NODES['president']
+  const protocol = PROTOCOL[selected.id]
   const selectedSnapshots = SNAPSHOT_BY_NODE[selected.id] ?? null
   const selectedCabinet = CABINET_BY_NODE[selected.id] ?? null
   const selectedPath = useMemo(() => {
@@ -950,7 +965,7 @@ export function Organogram() {
           </span>
           <span className="org-node-text">
             <span className="org-node-kind">
-              {node.rank !== undefined && <span className="org-node-rank">{node.rank}</span>}
+              <OfficeBadge node={node} />
               <span>
                 {node.id === 'state-people'
                   ? 'Sovereign authority'
@@ -1024,7 +1039,7 @@ export function Organogram() {
 
           <button type="button" className="org-outline-btn max-sm:min-h-9" onClick={() => selectNode(node.id)}>
             <span className="org-outline-title">
-              {node.rank !== undefined && <span className="org-outline-rank">{node.rank}</span>}
+              <OfficeBadge node={node} outline />
               {language === 'ne' ? node.titleNe ?? node.title : node.title}
             </span>
             <span className="org-outline-sub">
@@ -1404,6 +1419,14 @@ export function Organogram() {
 
         <div className="org-modal-scroll" ref={modalScrollRef}>
           <p className="org-panel-summary">{selected.summary}</p>
+          {protocol && (
+            <div className="mb-3 rounded-lg border border-border-light p-3 text-xs leading-relaxed text-text-secondary">
+              <a className="font-semibold text-accent underline underline-offset-2" href={PROTOCOL_URL} target="_blank" rel="noreferrer">
+                P{protocol.order} · {protocol.office} · Order of precedence
+              </a>
+              <p className="mt-1">Protocol order determines ceremonial placement. It gives no authority over another office, its staff or its budget.</p>
+            </div>
+          )}
 
           {(selected.id === 'ministry-home' || selected.title === 'Nepal Police Headquarters') && (
             <Link href="/leadership/organogram/nepal-police" data-institution-chart="nepal-police" className="org-back">
@@ -1419,7 +1442,7 @@ export function Organogram() {
           {selected.article && (
             <p className="org-panel-article">
               <BookOpen size={14} />
-              <span>{selected.article}</span>
+              <ConstitutionCitation citation={selected.article} />
             </p>
           )}
 
@@ -1496,7 +1519,7 @@ export function Organogram() {
                 </div>
                 <ArrowRight size={14} className="org-holder-arrow" />
               </Link>
-              {selected.id === 'pm' && (
+              {(selected.id === 'pm' || selected.id === 'council-of-ministers') && (
                 <div className="org-cabinet-roster">
                   {NEPAL_CABINET.ministers.map(minister => (
                     <button
@@ -1591,7 +1614,8 @@ export function Organogram() {
           {selectedChildren.length > 0 && (
             <div className="org-panel-block">
               <h3>
-                Directly below<span>{selectedChildren.length}</span>
+                {selected.id === 'federal-executive' ? 'Constitutional offices' : 'Connected in this view'}
+                <span>{selectedChildren.length}</span>
               </h3>
               <div className={`org-child-list${selectedChildren.length >= 4 ? ' is-grid' : ''}`}>
                 {selectedChildren.map(child => {
@@ -1609,7 +1633,10 @@ export function Organogram() {
                         {(child.kind || subCount > 0) && (
                           <small>
                             {child.rank !== undefined ? `${child.rank} · ` : ''}
-                            {child.kind ?? TIER_LABEL[child.tier]}
+                            {child.id === 'president' ? 'Head of state · Art. 61'
+                              : child.id === 'vice-president' ? 'Acts during absence or vacancy · Art. 67'
+                              : child.id === 'pm' ? 'Appointed by the President · Art. 76'
+                              : child.kind ?? TIER_LABEL[child.tier]}
                             {subCount > 0 ? ` · ${subCount}` : ''}
                           </small>
                         )}

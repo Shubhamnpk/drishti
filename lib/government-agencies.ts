@@ -1,3 +1,5 @@
+import { MINISTRY_BY_NAME, PORTFOLIO_CHANGES, PORTFOLIO_SOURCES } from './federal-ministries'
+import { PROVINCIAL_PORTFOLIOS } from './organogram-provinces'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES, type DistrictDef, type LocalUnitDef, type ProvinceDef } from './geo-constants'
 import { normalizeSearchText, rankSearchFields } from './search-ranking'
 
@@ -64,18 +66,11 @@ export const CATEGORY_ORDER: AgencyCategory[] = [
 ]
 
 // 1. Core Federal Agencies
-export const FEDERAL_AGENCIES: GovernmentAgency[] = [
-  {
+type MinistryContact = Pick<GovernmentAgency, 'id' | 'address' | 'phone' | 'email' | 'website' | 'acronym' | 'services' | 'description'>
+const MINISTRY_CONTACTS: Partial<Record<string, MinistryContact>> = {
+  'ministry-opmcm': {
     id: 'opmcm',
-    name: 'Office of the Prime Minister and Council of Ministers',
-    nameNe: 'प्रधानमन्त्री तथा मन्त्रिपरिषद्को कार्यालय',
     acronym: 'OPMCM',
-    category: 'ministry',
-    categoryLabel: CATEGORY_LABELS.ministry,
-    level: 'federal',
-    province: 'Bagmati',
-    district: 'Kathmandu',
-    palika: 'Kathmandu',
     address: 'Singha Durbar, Kathmandu',
     phone: '+977-1-4211000',
     email: 'info@opmcm.gov.np',
@@ -83,17 +78,9 @@ export const FEDERAL_AGENCIES: GovernmentAgency[] = [
     services: ['Executive Governance', 'Inter-ministerial Coordination', 'National Policy Directives', 'Cabinet Decisions'],
     description: 'Supreme executive body of the Government of Nepal overseeing national administration and cabinet affairs.',
   },
-  {
+  'ministry-finance': {
     id: 'mof',
-    name: 'Ministry of Finance',
-    nameNe: 'अर्थ मन्त्रालय',
     acronym: 'MoF',
-    category: 'ministry',
-    categoryLabel: CATEGORY_LABELS.ministry,
-    level: 'federal',
-    province: 'Bagmati',
-    district: 'Kathmandu',
-    palika: 'Kathmandu',
     address: 'Singha Durbar, Kathmandu',
     phone: '+977-1-4211363',
     email: 'mof@mof.gov.np',
@@ -101,17 +88,9 @@ export const FEDERAL_AGENCIES: GovernmentAgency[] = [
     services: ['National Budget', 'Fiscal Policy', 'Revenue Policy', 'Foreign Aid Coordination', 'Public Debt Management'],
     description: 'Responsible for fiscal management, revenue collection policy, budget drafting, and economic affairs.',
   },
-  {
+  'ministry-home': {
     id: 'moha',
-    name: 'Ministry of Home Affairs',
-    nameNe: 'गृह मन्त्रालय',
     acronym: 'MoHA',
-    category: 'ministry',
-    categoryLabel: CATEGORY_LABELS.ministry,
-    level: 'federal',
-    province: 'Bagmati',
-    district: 'Kathmandu',
-    palika: 'Kathmandu',
     address: 'Singha Durbar, Kathmandu',
     phone: '+977-1-4211214',
     email: 'gunaso@moha.gov.np',
@@ -119,17 +98,9 @@ export const FEDERAL_AGENCIES: GovernmentAgency[] = [
     services: ['Internal Security', 'Immigration & Citizenship', 'Disaster Relief Coordination', 'District Administration Oversight'],
     description: 'Governs internal security, civil administration through 77 DAOs, police organizations, and civil registration.',
   },
-  {
+  'ministry-foreign': {
     id: 'mofa',
-    name: 'Ministry of Foreign Affairs',
-    nameNe: 'परराष्ट्र मन्त्रालय',
     acronym: 'MoFA',
-    category: 'ministry',
-    categoryLabel: CATEGORY_LABELS.ministry,
-    level: 'federal',
-    province: 'Bagmati',
-    district: 'Kathmandu',
-    palika: 'Kathmandu',
     address: 'Singha Durbar, Kathmandu',
     phone: '+977-1-4200182',
     email: 'info@mofa.gov.np',
@@ -137,71 +108,35 @@ export const FEDERAL_AGENCIES: GovernmentAgency[] = [
     services: ['Diplomatic Relations', 'Consular Services', 'Passport Department Oversight', 'Treaties & Bilateral Agreements'],
     description: 'Manages bilateral and multilateral diplomatic affairs and consular support for Nepali citizens abroad.',
   },
-  {
+  'ministry-health': {
     id: 'moph',
-    name: 'Ministry of Health and Population',
-    nameNe: 'स्वास्थ्य तथा जनसंख्या मन्त्रालय',
-    acronym: 'MoHP',
-    category: 'ministry',
-    categoryLabel: CATEGORY_LABELS.ministry,
-    level: 'federal',
-    province: 'Bagmati',
-    district: 'Kathmandu',
-    palika: 'Kathmandu',
+    acronym: 'MoHFS',
     address: 'Ramshah Path, Kathmandu',
     phone: '+977-1-4262543',
     email: 'info@mohp.gov.np',
     website: 'https://mohp.gov.np',
-    services: ['National Healthcare Policy', 'Disease Control', 'Pharmaceutical Regulation', 'Hospital Standards'],
-    description: 'Directs the public healthcare delivery system, health insurance, and epidemiological surveillance in Nepal.',
+    services: ['National Healthcare Policy', 'Disease Control', 'Pharmaceutical Regulation', 'Hospital Standards', 'Food Safety'],
+    description: 'Directs the public healthcare delivery system, health insurance, food safety and epidemiological surveillance in Nepal.',
   },
-  {
+  'ministry-education': {
     id: 'moest',
-    name: 'Ministry of Education, Science and Technology',
-    nameNe: 'शिक्षा, विज्ञान तथा प्रविधि मन्त्रालय',
-    acronym: 'MoEST',
-    category: 'ministry',
-    categoryLabel: CATEGORY_LABELS.ministry,
-    level: 'federal',
-    province: 'Bagmati',
-    district: 'Kathmandu',
-    palika: 'Kathmandu',
     address: 'Singha Durbar, Kathmandu',
     phone: '+977-1-4200374',
     email: 'info@moest.gov.np',
     website: 'https://moest.gov.np',
-    services: ['National Curriculum', 'School Education Standards', 'No Objection Certificate (NOC)', 'Higher Education Oversight'],
-    description: 'Formulates educational policy, oversees public universities, and issues foreign study NOCs.',
+    services: ['Sports Development', 'National Curriculum', 'School Education Standards', 'No Objection Certificate (NOC)', 'Higher Education Oversight'],
+    description: 'Sets education and sports policy, oversees public universities, and issues foreign study NOCs.',
   },
-  {
+  'ministry-infra': {
     id: 'mopit',
-    name: 'Ministry of Physical Infrastructure and Transport',
-    nameNe: 'भौतिक पूर्वाधार तथा यातायात मन्त्रालय',
-    acronym: 'MoPIT',
-    category: 'infrastructure',
-    categoryLabel: CATEGORY_LABELS.infrastructure,
-    level: 'federal',
-    province: 'Bagmati',
-    district: 'Kathmandu',
-    palika: 'Kathmandu',
     address: 'Singha Durbar, Kathmandu',
-    phone: '+977-1-4211734',
-    email: 'info@mopit.gov.np',
-    website: 'https://mopit.gov.np',
-    services: ['National Highways', 'Railway Development', 'Transport Licensing Regulations', 'Strategic Bridge Construction'],
-    description: 'Oversees Department of Roads, Department of Transport Management, and major road network development.',
+    website: 'https://moid.gov.np',
+    services: ['Urban Development', 'Water Supply', 'National Highways', 'Railway Development', 'Transport Licensing Regulations', 'Strategic Bridge Construction'],
+    description: 'Coordinates transport, water supply, urban development and national infrastructure projects.',
   },
-  {
+  'ministry-energy': {
     id: 'moewri',
-    name: 'Ministry of Energy, Water Resources and Irrigation',
-    nameNe: 'ऊर्जा, जलस्रोत तथा सिँचाइ मन्त्रालय',
     acronym: 'MoEWRI',
-    category: 'infrastructure',
-    categoryLabel: CATEGORY_LABELS.infrastructure,
-    level: 'federal',
-    province: 'Bagmati',
-    district: 'Kathmandu',
-    palika: 'Kathmandu',
     address: 'Singha Durbar, Kathmandu',
     phone: '+977-1-4211516',
     email: 'info@moewri.gov.np',
@@ -209,6 +144,23 @@ export const FEDERAL_AGENCIES: GovernmentAgency[] = [
     services: ['Hydropower Licensing', 'Transmission Grid Strategy', 'Irrigation Projects', 'River Training'],
     description: 'Regulates energy generation, national grid extension, irrigation canals, and water resources.',
   },
+}
+
+export const FEDERAL_AGENCIES: GovernmentAgency[] = [
+  ...Object.entries(MINISTRY_BY_NAME).map(([name, { id, titleNe }]): GovernmentAgency => {
+    const contact = MINISTRY_CONTACTS[id]
+    const remit = name.replace(/^Ministry of /, '')
+    return {
+      id, name, nameNe: titleNe,
+      category: 'ministry', categoryLabel: CATEGORY_LABELS.ministry,
+      level: 'federal', province: 'Bagmati', district: 'Kathmandu', palika: 'Kathmandu',
+      address: 'Kathmandu, Nepal',
+      website: PORTFOLIO_SOURCES[id],
+      services: remit.split(/, | and /),
+      description: PORTFOLIO_CHANGES[id] ?? `Coordinates federal policy on ${remit.toLowerCase()}.`,
+      ...contact,
+    }
+  }),
   {
     id: 'supreme-court',
     name: 'Supreme Court of Nepal',
@@ -496,6 +448,7 @@ export function generateProvincialAgencies(provinceName: string): GovernmentAgen
   const cap = PROVINCIAL_CAPITALS[provinceName] ?? { capital: 'Provincial Capital', district: 'Central', palika: 'Capital' }
   const slug = provinceName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
+  const portfolios = PROVINCIAL_PORTFOLIOS[slug]
   return [
     {
       id: `${slug}-ocmcm`,
@@ -509,7 +462,7 @@ export function generateProvincialAgencies(provinceName: string): GovernmentAgen
       district: cap.district,
       palika: cap.palika,
       address: `${cap.capital}, ${provinceName} Province`,
-      website: `https://ocmcm.${slug}.gov.np`,
+      website: `https://ocmcm.${slug === 'bagmati' ? 'bagamati' : slug}.gov.np`,
       services: ['Provincial Cabinet Decisions', 'Provincial Policy Coordination', 'Inter-palika Coordination', 'Provincial Good Governance'],
       description: `Chief executive office of ${provinceName} Province coordinating provincial ministries and development policy.`,
     },
@@ -528,48 +481,24 @@ export function generateProvincialAgencies(provinceName: string): GovernmentAgen
       services: ['Provincial Legislation', 'Parliamentary Committees', 'Public Bill Deliberations'],
       description: `Legislative parliament secretariat for the elected assembly of ${provinceName} Province.`,
     },
-    {
-      id: `${slug}-moeap`,
-      name: `Ministry of Economic Affairs and Planning, ${provinceName} Province`,
-      nameNe: `आर्थिक मामिला तथा योजना मन्त्रालय, ${provinceName} प्रदेश`,
-      category: 'ministry',
-      categoryLabel: CATEGORY_LABELS.ministry,
-      level: 'provincial',
-      province: provinceName,
-      district: cap.district,
-      palika: cap.palika,
-      address: `${cap.capital}, ${provinceName} Province`,
-      services: ['Provincial Annual Budget', 'Fiscal Equalization Grants', 'Revenue Mobilization', 'Provincial Planning'],
-      description: `Formulates the annual fiscal budget, expenditure plans, and fiscal policies for ${provinceName} Province.`,
-    },
-    {
-      id: `${slug}-moial`,
-      name: `Ministry of Internal Affairs and Law, ${provinceName} Province`,
-      nameNe: `आन्तरिक मामिला तथा कानून मन्त्रालय, ${provinceName} प्रदेश`,
-      category: 'ministry',
-      categoryLabel: CATEGORY_LABELS.ministry,
-      level: 'provincial',
-      province: provinceName,
-      district: cap.district,
-      palika: cap.palika,
-      address: `${cap.capital}, ${provinceName} Province`,
-      services: ['Provincial Law Drafting', 'Provincial Security Policy', 'Disaster Response Command', 'Media Regulations'],
-      description: `Administers security cooperation, disaster management, provincial legal framework, and communication affairs.`,
-    },
-    {
-      id: `${slug}-mopid`,
-      name: `Ministry of Physical Infrastructure Development, ${provinceName} Province`,
-      nameNe: `भौतिक पूर्वाधार विकास मन्त्रालय, ${provinceName} प्रदेश`,
-      category: 'infrastructure',
-      categoryLabel: CATEGORY_LABELS.infrastructure,
-      level: 'provincial',
-      province: provinceName,
-      district: cap.district,
-      palika: cap.palika,
-      address: `${cap.capital}, ${provinceName} Province`,
-      services: ['Provincial Highways & Bridges', 'Water Supply & Sanitation Projects', 'Urban Planning', 'Irrigation Infrastructure'],
-      description: `Builds and maintains provincial highways, rural access roads, bridges, and drinking water facilities.`,
-    },
+    ...(portfolios?.rows ?? []).map(([english, nepali]): GovernmentAgency => {
+      // Keep existing directory links for renamed provincial portfolios.
+      const suffix = /^(Economic Affairs|Finance)/.test(english) ? 'moeap'
+        : english.startsWith('Internal Affairs') ? 'moial'
+        : english.startsWith('Physical Infrastructure') ? 'mopid'
+        : english.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      return {
+        id: `${slug}-${suffix}`,
+        name: `Ministry of ${english}, ${provinceName} Province`,
+        nameNe: `${nepali} मन्त्रालय, ${provinceName} प्रदेश`,
+        category: 'ministry', categoryLabel: CATEGORY_LABELS.ministry,
+        level: 'provincial', province: provinceName, district: cap.district, palika: cap.palika,
+        address: `${cap.capital}, ${provinceName} Province`,
+        website: portfolios.source,
+        services: english.split(/, | and /),
+        description: portfolios.note ?? `Coordinates ${english.toLowerCase()} policy in ${provinceName} Province.`,
+      }
+    }),
     {
       id: `${slug}-high-court`,
       name: `High Court, ${provinceName} Province (${cap.capital})`,
@@ -1188,7 +1117,7 @@ export function getAgencyStats() {
     totalPalikas: LOCAL_UNITS.length,
     estimatedTotalAgencies:
       FEDERAL_AGENCIES.length +
-      PROVINCES.length * 8 +
+      PROVINCES.reduce((sum, p) => sum + generateProvincialAgencies(p.name).length, 0) +
       DISTRICTS.length * 10 +
       LOCAL_UNITS.length * 5, // ~4,600+ statutory local public offices nationwide
   }

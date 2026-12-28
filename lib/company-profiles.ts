@@ -16,7 +16,7 @@ export const companyProfiles: Record<string, CompanyProfile> = {
     "earnsFrom": "Administers the public health-insurance programme, pooling member premiums and government grants to pay for covered health services.",
     "earningsCaveat": "Premiums and grants belong to the health-insurance programme; they are not commercial sales revenue or company profit. Its public reports should be read as fund inflows, claims and expenses.",
     "ownershipContext": "Autonomous statutory board under the Health Insurance Act, 2074. It administers a public insurance fund and has no company shareholders or government equity percentage.",
-    "ministry": "Ministry of Health and Population",
+    "ministry": "Ministry of Health and Food Safety",
     "ministryUrl": "https://mohp.gov.np",
     "websiteUrl": "https://hib.gov.np/"
   },
@@ -93,8 +93,8 @@ export const companyProfiles: Record<string, CompanyProfile> = {
         "kind": "other"
       }
     ],
-    "ministry": "Ministry of Communication and Information Technology",
-    "ministryUrl": "https://mocit.gov.np",
+    "ministry": "Ministry of Information and Communication",
+    "ministryUrl": "https://moic.gov.np",
     "websiteUrl": "https://ntc.net.np"
   },
   "Citizen Investment Trust": {
@@ -221,8 +221,8 @@ export const companyProfiles: Record<string, CompanyProfile> = {
         "kind": "government"
       }
     ],
-    "ministry": "Ministry of Agriculture and Livestock Development",
-    "ministryUrl": "https://moald.gov.np",
+    "ministry": "Ministry of Agriculture, Forest and Environment",
+    "ministryUrl": "https://www.moafe.gov.np",
     "websiteUrl": "https://ddc.gov.np"
   },
   "Udayapur Cement Industries": {
@@ -447,8 +447,8 @@ export const companyProfiles: Record<string, CompanyProfile> = {
         "kind": "government"
       }
     ],
-    "ministry": "Ministry of Communication and Information Technology",
-    "ministryUrl": "https://mocit.gov.np",
+    "ministry": "Ministry of Information and Communication",
+    "ministryUrl": "https://moic.gov.np",
     "websiteUrl": "https://gorkhapatra.org.np"
   },
   "Janak Education Materials Centre": {
@@ -461,7 +461,7 @@ export const companyProfiles: Record<string, CompanyProfile> = {
         "kind": "government"
       }
     ],
-    "ministry": "Ministry of Education, Science and Technology",
+    "ministry": "Ministry of Education and Sports",
     "ministryUrl": "https://moest.gov.np",
     "websiteUrl": "https://janakedu.org.np"
   },
@@ -493,8 +493,8 @@ export const companyProfiles: Record<string, CompanyProfile> = {
   "Public Service Broadcasting Nepal": {
     "earnsFrom": "Public broadcasting services can be funded by government support and earned income such as advertising, sponsorship and production services; the Ministry review does not split these sources.",
     "ownershipContext": "Current public broadcaster represented by Nepal Television and Radio Nepal; counted once under the consolidated Public Service Broadcasting Nepal entry. Share percentages are not separately stated in the Ministry review.",
-    "ministry": "Ministry of Communication and Information Technology",
-    "ministryUrl": "https://mocit.gov.np",
+    "ministry": "Ministry of Information and Communication",
+    "ministryUrl": "https://moic.gov.np",
     "websiteUrl": "https://ntv.org.np"
   },
   "Cultural Corporation": {

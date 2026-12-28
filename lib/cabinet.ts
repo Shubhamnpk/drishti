@@ -46,7 +46,7 @@ export const MINISTERS: CabinetMember[] = [
   { name: 'Sasmit Pokharel', portfolio: 'Minister of Education and Sports', ministry: 'Ministry of Education and Sports', tookOffice: '27 March 2026', leaderId: 'hor-2082-26-5' },
   { name: 'Khadak Raj Paudel', portfolio: 'Minister of Culture, Tourism and Civil Aviation', ministry: 'Ministry of Culture, Tourism and Civil Aviation', tookOffice: '27 March 2026', leaderId: 'hor-2082-39-1' },
   { name: 'Dr. Bikram Timilsina', portfolio: 'Minister of Information and Communication', ministry: 'Ministry of Information and Communication', tookOffice: '27 March 2026', leaderId: 'hor-2082-25-1' },
-  { name: 'Geeta Chaudhary', portfolio: 'Minister of Agriculture, Forests and Environment', ministry: 'Ministry of Agriculture, Forests and Environment', tookOffice: '27 March 2026', leaderId: 'pr-2082-3766' },
+  { name: 'Geeta Chaudhary', portfolio: 'Minister of Agriculture, Forest and Environment', ministry: 'Ministry of Agriculture, Forest and Environment', tookOffice: '27 March 2026', leaderId: 'pr-2082-3766' },
   { name: 'Deepak Kumar Sah', portfolio: 'Minister of Industry, Commerce and Supplies', ministry: 'Ministry of Industry, Commerce and Supplies', tookOffice: '10 September 2026', leaderId: 'hor-2082-10-4' },
   { name: 'Ramjee Yadav', portfolio: 'Minister of Youth, Labour and Employment', ministry: 'Ministry of Youth, Labour and Employment', tookOffice: '10 April 2026', leaderId: 'hor-2082-15-2' },
 ]

@@ -414,7 +414,7 @@ export const PROJECT_FX_SOURCE = 'https://www.nrb.org.np/forex/'
 export const projects: Project[] = [
   {
     "name": "Kathmandu-Terai/Madhes Expressway",
-    "ministry": "Nepali Army / MoPIT",
+    "ministry": "Nepali Army / Ministry of Infrastructure Development",
     "location": "Khokana (Lalitpur) → Nijgadh (Bara)",
     "province": "National",
     "budget": "211.93B (revised DPR)",
@@ -1474,7 +1474,7 @@ export const projects: Project[] = [
   },
   {
     "name": "East-West Railway (Mechi-Mahakali)",
-    "ministry": "Department of Railways / MoPIT",
+    "ministry": "Department of Railway / Ministry of Infrastructure Development",
     "location": "Kakarbhitta (Jhapa) → Gaddachauki (Kanchanpur)",
     "province": "National",
     "budget": "1,017B (NPC estimate)",
@@ -1758,7 +1758,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Kathmandu Valley Wholesale Water Supply Transmission (Phase 2)",
-    "ministry": "Ministry of Water Supply",
+    "ministry": "Ministry of Infrastructure Development",
     "location": "Kathmandu Valley",
     "province": "Bagmati",
     "budget": "38.43B (NPC estimate)",
@@ -1838,7 +1838,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Melamchi Water Supply (Phase 1)",
-    "ministry": "Ministry of Water Supply",
+    "ministry": "Ministry of Infrastructure Development",
     "location": "Melamchi → Sundarijal, Kathmandu Valley",
     "province": "Bagmati",
     "budget": "37.69B",
@@ -2538,7 +2538,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Sikta Irrigation Project",
-    "ministry": "Department of Irrigation",
+    "ministry": "Department of Water Resources and Irrigation",
     "location": "Banke, Lumbini - Rapti River",
     "province": "Lumbini",
     "budget": "52.89B",
@@ -2734,7 +2734,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Babai Irrigation Project",
-    "ministry": "Department of Irrigation",
+    "ministry": "Department of Water Resources and Irrigation",
     "location": "Bardiya, Lumbini - Babai River",
     "province": "Lumbini",
     "budget": "26.69B",
@@ -2823,7 +2823,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Rani Jamara Kulariya Irrigation Project",
-    "ministry": "Department of Irrigation",
+    "ministry": "Department of Water Resources and Irrigation",
     "location": "Kailali, Sudurpashchim (Karnali basin)",
     "province": "Sudurpashchim",
     "budget": "28.78B (NPC estimate)",
@@ -3038,7 +3038,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Mahakali Irrigation Project",
-    "ministry": "Department of Irrigation",
+    "ministry": "Department of Water Resources and Irrigation",
     "location": "Kanchanpur, Sudurpashchim (Mahakali River)",
     "province": "Sudurpashchim",
     "budget": "35.03B",
@@ -3127,7 +3127,7 @@ export const projects: Project[] = [
   },
   {
     "name": "President Chure-Terai Madhesh Conservation Area",
-    "ministry": "Ministry of Forests and Environment",
+    "ministry": "Ministry of Agriculture, Forest and Environment",
     "location": "Chure-Siwalik range (national)",
     "province": "National",
     "budget": "249.7B",
@@ -3216,7 +3216,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Gautam Buddha International Cricket Stadium",
-    "ministry": "Ministry of Youth and Sports / Bharatpur Metro",
+    "ministry": "Ministry of Education and Sports / Bharatpur Metro",
     "location": "Bharatpur, Chitwan (Bagmati)",
     "province": "Bagmati",
     "budget": "862.48M (contract after variation)",
@@ -3338,7 +3338,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Mulpani Cricket Stadium",
-    "ministry": "Ministry of Youth and Sports",
+    "ministry": "Ministry of Education and Sports",
     "location": "Mulpani, Kathmandu",
     "province": "Bagmati",
     "budget": "7.49B",
@@ -3410,7 +3410,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Girija Prasad Koirala Cricket Stadium",
-    "ministry": "Ministry of Youth and Sports",
+    "ministry": "Ministry of Education and Sports",
     "location": "Baijnathpur, Morang (Koshi)",
     "province": "Koshi",
     "budget": "3.65B",
@@ -3484,7 +3484,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Tribhuvan University Cricket Ground",
-    "ministry": "Ministry of Youth and Sports",
+    "ministry": "Ministry of Education and Sports",
     "location": "Kirtipur, Kathmandu",
     "province": "Bagmati",
     "budget": "420M (allocated)",
@@ -3609,7 +3609,7 @@ export const projects: Project[] = [
   },
   {
     "name": "Mahendra (East–West) Highway Upgrade: Kakarbhitta–Laukahi (Asian Highway 2)",
-    "ministry": "Ministry of Physical Infrastructure and Transport / Department of Roads",
+    "ministry": "Ministry of Infrastructure Development / Department of Roads",
     "location": "Kakarbhitta, Jhapa → Labipur, Sunsari (contracted 95.76 km); planned corridor continues to Laukahi",
     "province": "Koshi",
     "budget": "50.77B (design estimate)",
