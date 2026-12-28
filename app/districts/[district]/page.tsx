@@ -18,7 +18,8 @@ import { districtPostalCode } from '@/lib/postal-codes'
 import { PostalCodeTag } from '@/components/postal-code-tag'
 import { PROVINCE_INFO } from '@/lib/province-info'
 import { fetchBipadDistrictProfile, fetchBipadDistrictVulnerability, type DistrictProfile, type DistrictVulnerability, type PalikaCensus } from '@/lib/bipad'
-import { fetchNsoAreaExtra, nsoDistrictCode, nsoProvinceCodeForName, type NsoAreaExtra } from '@/lib/nso-census'
+import { fetchNsoAgePopulation, fetchNsoAreaExtra, nsoDistrictCode, nsoProvinceCodeForName, type NsoAreaExtra, type NsoNationalPopulation } from '@/lib/nso-census'
+import { censusInstitutionalGap, districtFacts } from '@/lib/district-facts'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
 import { pm25Band } from '@/lib/condition'
 import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
@@ -42,6 +43,7 @@ export default function DistrictPage() {
   const [palikaAreas, setPalikaAreas] = useState<PlaceAreas['palikas']>({})
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null)
   const [profile, setProfile] = useState<DistrictProfile | null>(null)
+  const [nsoAge, setNsoAge] = useState<NsoNationalPopulation | null>(null)
   const [bipadId, setBipadId] = useState<number | null>(null)
   // Undefined until the age panel is first opened; then fetched once.
   const [vuln, setVuln] = useState<DistrictVulnerability | null | undefined>(undefined)
@@ -61,7 +63,7 @@ export default function DistrictPage() {
     if (!district) { setLoading(false); return }
     let cancelled = false
     setLoading(true)
-    setProfile(null); setBipadId(null); setVuln(undefined); vulnRequestedRef.current = false
+    setProfile(null); setNsoAge(null); setBipadId(null); setVuln(undefined); vulnRequestedRef.current = false
     setNso(undefined); nsoRequestedRef.current = false
     setWeather(null); setPm(null); setDaily([]); setWiki(null); setNearby([]); setCensus({})
     setPalikaAreas({})
@@ -85,6 +87,13 @@ export default function DistrictPage() {
       if (g?.id != null) {
         jobs.push(fetchBipadDistrictProfile(g.id).then(p => { if (!cancelled) setProfile(p) }))
         jobs.push(fetchDistrictPalikaCensus(g.id).then(c => { if (!cancelled) setCensus(c.byName) }))
+      }
+      // Official NSO age bands sum to the published district total; the BIPAD
+      // palika sum above is only a fallback and excludes institutional residents.
+      const pc = nsoProvinceCodeForName(provinceOfDistrict(district.name))
+      const dc = nsoDistrictCode(district.slug)
+      if (pc != null && dc != null) {
+        jobs.push(fetchNsoAgePopulation({ province: pc, district: dc }).then(a => { if (!cancelled) setNsoAge(a) }))
       }
       if (lat != null && lon != null) {
         const at = { lat, lon }
@@ -143,10 +152,14 @@ export default function DistrictPage() {
   const grouped = KIND_ORDER.map(kind => ({ kind, items: palikas.filter(p => p.kind === kind) })).filter(g => g.items.length)
   const pmBand = pm25Band(pm)
   const condition = wmoText(weather?.weather_code)
-  const avgHousehold = profile && profile.households > 0 ? profile.population / profile.households : null
-  const sexMale = profile?.male ?? 0
-  const sexFemale = profile?.female ?? 0
-  const ageBands = (profile?.ageBands ?? [])
+  // Headline census totals are the official NSO district figures (bundled
+  // snapshot), never the BIPAD palika sum, which omits institutional residents.
+  const facts = districtFacts(district.name)
+  const avgHousehold = facts?.population != null && facts.households ? facts.population / facts.households : null
+  const sexMale = facts?.male ?? nsoAge?.male ?? profile?.male ?? 0
+  const sexFemale = facts?.female ?? nsoAge?.female ?? profile?.female ?? 0
+  const institutionalGap = facts && profile ? censusInstitutionalGap(facts, profile) : null
+  const ageBands = (nsoAge?.ageBands ?? profile?.ageBands ?? [])
     .slice()
     .sort((a, b) => (parseInt(a.band, 10) || 0) - (parseInt(b.band, 10) || 0))
 
@@ -179,7 +192,7 @@ export default function DistrictPage() {
               const code = districtPostalCode(district.name)
               return code ? <PostalCodeTag code={code} title={`${district.name} district post office code (click to copy)`} /> : null
             })()}
-            {profile && <span className="place-tag">Census {profile.censusYear}</span>}
+            {facts?.censusYear && <span className="place-tag">Census {facts.censusYear}</span>}
             {coords && <span className="place-tag"><MapPin size={12} /> {coords.lat.toFixed(2)}°N, {coords.lon.toFixed(2)}°E</span>}
           </div>
         </div>
@@ -196,12 +209,20 @@ export default function DistrictPage() {
         placeLabel={`${district.name} district`}
         palikas={palikaMapValues}
         cards={[
-          { metric: 'population', label: 'Population', value: profile ? nf.format(profile.population) : 'N/A', note: profile ? `${profile.units} palikas summed` : 'census 2021' },
-          { metric: 'households', label: 'Households', value: profile ? nf.format(profile.households) : 'N/A', note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
-          { metric: 'literacy', label: 'Literacy', value: profile?.literacy != null ? `${profile.literacy.toFixed(1)}%` : 'N/A', note: 'age 5+' },
+          { metric: 'population', label: 'Population', value: facts?.population != null ? nf.format(facts.population) : 'N/A', note: 'NSO district total' },
+          { metric: 'households', label: 'Households', value: facts?.households != null ? nf.format(facts.households) : 'N/A', note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
+          { metric: 'literacy', label: 'Literacy', value: facts?.literacy != null ? `${facts.literacy.toFixed(1)}%` : 'N/A', note: 'age 5+, NSO published' },
           { metric: 'area', label: 'Area', value: area?.areaSqKm != null ? `${Math.round(area.areaSqKm).toLocaleString('en-IN')} km²` : 'N/A', note: `${palikas.length} local units` },
         ]}
       />
+
+      {institutionalGap && institutionalGap.population > 0 && (
+        <p className="muted" style={{ fontSize: '.78rem', marginTop: '.5rem' }}>
+          The {profile ? nf.format(profile.population) : ''} people in {district.name}&apos;s palika rows ({profile?.units} local units) plus{' '}
+          {nf.format(institutionalGap.population)} people living in institutions ({nf.format(Math.max(0, institutionalGap.households))} institutional households)
+          make up the NSO district total above. Institutional residents are counted at district level and are not assigned to any palika.
+        </p>
+      )}
 
       <DistrictLeadersPanel
         districtSlug={district.slug}
@@ -229,9 +250,9 @@ export default function DistrictPage() {
       <AgeStructurePanel
         male={sexMale}
         female={sexFemale}
-        censusYear={profile?.censusYear}
+        censusYear={facts?.censusYear ?? profile?.censusYear ?? undefined}
         ageBands={ageBands}
-        ariaLabel={`District population by age band and gender, census ${profile?.censusYear ?? 'unknown'}`}
+        ariaLabel={`District population by age band and gender, census ${facts?.censusYear ?? profile?.censusYear ?? 'unknown'}`}
         vulnerability={vuln}
         nso={nso}
         placeLabel={`${district.name} district`}
@@ -350,7 +371,7 @@ export default function DistrictPage() {
       </div>
 
       <p className="place-sources">
-        Sources: NSO Census 2021 via BIPAD / NDRRMA · area &amp; names via DataNepal (COD) · weather &amp; air quality via Open-Meteo ·
+        Sources: NSO Census 2021 official district totals (bundled snapshot) · palika rows via BIPAD / NDRRMA · area &amp; names via DataNepal (COD) · weather &amp; air quality via Open-Meteo ·
         text and images via Wikipedia / Wikimedia Commons · active projects from the Drishti national project registry, each with its own official source.
       </p>
     </main>

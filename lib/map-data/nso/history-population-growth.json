@@ -2,8 +2,8 @@
   "id": "history-population-growth",
   "label": "Population growth rate",
   "unit": "% per year",
-  "source": "NSO Census 2011 and 2021 via OpenDataNepal / censusresults.nsonepal.gov.np",
-  "detail": "2011 Population and Housing Census and NSO Census 2021, district level.",
+  "source": "NSO Census 2011 and 2021 via OpenDataNepal / censusresults.nsonepal.gov.np; split-district 2011 populations from NSO 2021 Population Composition report Annex 2",
+  "detail": "2011 Population and Housing Census and NSO Census 2021, district level. 2011 values for Nawalparasi East/West and Rukum East/West use comparable current-boundary populations from Annex 2.",
   "years": {
     "2021": {
       "Bhaktapur": 3.35,

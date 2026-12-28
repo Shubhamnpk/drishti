@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "build:districts": "bun scripts/build-district-outlines.ts",
-    "build:provinces": "bun scripts/build-province-outlines.ts"
+    "build:provinces": "bun scripts/build-province-outlines.ts",
+    "validate:census": "bun scripts/validate-census-data.mjs"
   },
   "dependencies": {
     "@lacspace/nepal-holidays": "^1.0.0",

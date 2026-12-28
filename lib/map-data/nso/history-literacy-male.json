@@ -2,7 +2,7 @@
   "id": "history-literacy-male",
   "label": "Literacy rate (male)",
   "unit": "% aged 5+ literate",
-  "source": "NSO Census 2011 and 2021 via OpenDataNepal / censusresults.nsonepal.gov.np",
+  "source": "NSO Census 2011 and 2021 via OpenDataNepal / censusresults.nsonepal.gov.np; split-district 2011 populations from NSO 2021 Population Composition report Annex 2",
   "detail": "2011 Census literacy report (published 2013) and NSO Census 2021. Literacy aged 5+.",
   "years": {
     "2011": {

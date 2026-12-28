@@ -1,5 +1,5 @@
 import { formatNpr, formatNum } from '@/lib/currency'
-import { districtVital, provinceLifeExpectancy } from '@/lib/district-vital'
+import { districtVital, provinceHdi, provinceIncome, provinceLifeExpectancy } from '@/lib/district-vital'
 import { policeFacts, type PoliceYearFacts } from '@/lib/police-facts'
 import { policeCrimeCases, POLICE_CRIME_YEARS } from '@/lib/police-crime-facts'
 import { womenFeelSafeWalkingAfterDark } from '@/lib/women-safety-facts'
@@ -336,28 +336,28 @@ const DATA_FOLDER_LIST: DataFolder[] = [
   {
     id: 'wellbeing',
     title: 'Wellbeing',
-    sub: 'Census 2021 vulnerability aggregates via BIPAD for all 77 districts: HDI, life expectancy and household amenities.',
+    sub: 'HDI, life expectancy and income are province-level values (NHDR 2020, 2019 figures) repeated on BIPAD palika rows. Tap water and flush toilet are Census 2021 district aggregates.',
     sourceHref: 'https://bipadportal.gov.np/',
-    sourceLabel: 'BIPAD Census 2021 vulnerability ↗',
-    years: ['2021'],
+    sourceLabel: 'BIPAD vulnerability records (NHDR 2020 province values) ↗',
+    years: ['2019', '2021'],
     metrics: [
       {
-        id: 'hdi', label: 'Human Development Index', unit: 'HDI, 0 to 1', level: 'district', log: false, polarity: 'good', keywords: 'development human index progress',
-        valueFor: vitalValue(v => v.hdi),
-        format: v => `${v.toFixed(2)}`,
+        id: 'hdi', label: 'Human Development Index', unit: 'HDI, 0 to 1 (province, 2019)', level: 'province', log: false, polarity: 'good', keywords: 'development human index progress province', years: ['2019'],
+        valueFor: (name) => provinceHdi(name),
+        format: v => `${v.toFixed(3)}`,
       },
       {
-        id: 'lifeExpectancy', label: 'Life expectancy', unit: 'years', level: 'province', log: false, polarity: 'good', keywords: 'longevity years lived health province',
+        id: 'lifeExpectancy', label: 'Life expectancy', unit: 'years (province, 2019)', level: 'province', log: false, polarity: 'good', keywords: 'longevity years lived health province', years: ['2019'],
         valueFor: (name) => provinceLifeExpectancy(name),
         format: v => `${v.toFixed(1)} yrs`,
       },
       {
-        id: 'tapWater', label: 'Tap water inside or outside', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'drinking water tap household',
+        id: 'tapWater', label: 'Tap water inside or outside', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'drinking water tap household', years: ['2021'],
         valueFor: vitalValue(v => v.tapWaterPct),
         format: v => `${v.toFixed(1)}%`,
       },
       {
-        id: 'flushToilet', label: 'Flush toilet (pit, sewerage, public)', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'toilet sanitation flush sewerage latrine',
+        id: 'flushToilet', label: 'Flush toilet (pit, sewerage, public)', unit: '% of households', level: 'district', log: false, polarity: 'good', keywords: 'toilet sanitation flush sewerage latrine', years: ['2021'],
         valueFor: vitalValue(v => v.flushToiletPct),
         format: v => `${v.toFixed(1)}%`,
       },
@@ -366,7 +366,7 @@ const DATA_FOLDER_LIST: DataFolder[] = [
   {
     id: 'economy',
     title: 'Economy',
-    sub: 'Census 2021 economic activity by district, plus per-capita income from BIPAD.',
+    sub: 'Census 2021 economic activity by district (preceding 12 months), plus province-level per-capita income (NHDR 2020, 2019).',
     sources: [
       { href: 'https://censusresults.nsonepal.gov.np/', label: 'NSO Census 2021 ↗' },
       { href: 'https://bipadportal.gov.np/', label: 'BIPAD Census 2021 vulnerability ↗' },
@@ -374,42 +374,42 @@ const DATA_FOLDER_LIST: DataFolder[] = [
     years: ['2021'],
     metrics: [
       {
-        id: 'income', label: 'Per-capita income', unit: 'NPR per year', level: 'district', log: true, polarity: 'good', keywords: 'money earn salary per capita income',
-        valueFor: vitalValue(v => v.percapita),
+        id: 'income', label: 'Per-capita income', unit: 'rupees per person per year (province, 2019)', level: 'province', log: true, polarity: 'good', keywords: 'money earn salary per capita income province', years: ['2019'],
+        valueFor: (name) => provinceIncome(name),
         format: v => `${formatNpr(v)}`,
       },
       nsoMetric({
-        id: 'econ-employment-rate', label: 'Employment rate', unit: '% of labour force', log: false, polarity: 'good',
+        id: 'econ-employment-rate', label: 'Employment rate (usual activity, 12 months)', unit: '% of labour force', log: false, polarity: 'good',
         keywords: 'employed unemployment labour force jobs work nso', file: 'econ-employment-rate.json',
         loadFile: () => import('@/lib/map-data/nso/econ-employment-rate.json'),
         format: pct1(),
       }),
       nsoMetric({
-        id: 'econ-wage-employees', label: 'Wage employees', unit: '% of employed', log: false, polarity: 'good',
+        id: 'econ-wage-employees', label: 'Wage employees', unit: '% of people aged 10+ who performed economic activity in the preceding 12 months', log: false, polarity: 'good',
         keywords: 'salary wage employee formal job employer nso', file: 'econ-wage-employees.json',
         loadFile: () => import('@/lib/map-data/nso/econ-wage-employees.json'),
         format: pct1(),
       }),
       nsoMetric({
-        id: 'econ-whitecollar', label: 'Manager, professional, technician, clerical', unit: '% of employed', log: false, polarity: 'good',
+        id: 'econ-whitecollar', label: 'Manager, professional, technician, clerical', unit: '% of people aged 10+ who performed economic activity in the preceding 12 months', log: false, polarity: 'good',
         keywords: 'office white collar manager professional technician clerical skilled occupation nso', file: 'econ-whitecollar.json',
         loadFile: () => import('@/lib/map-data/nso/econ-whitecollar.json'),
         format: pct1(),
       }),
       nsoMetric({
-        id: 'econ-steady-work', label: 'Working 6 months or more a year', unit: '% of employed', log: false, polarity: 'good',
+        id: 'econ-steady-work', label: 'Working 6 months or more a year', unit: '% of people aged 10+ with stated work duration', log: false, polarity: 'good',
         keywords: 'steady work months seasonal employment year round nso', file: 'econ-steady-work.json',
         loadFile: () => import('@/lib/map-data/nso/econ-steady-work.json'),
         format: pct1(),
       }),
       {
-        id: 'agri-employment', label: 'Employment in agriculture', unit: '% of employed', level: 'district', log: false, polarity: 'neutral',
+        id: 'agri-employment', label: 'Employment in agriculture', unit: '% of people aged 10+ who performed economic activity in the preceding 12 months', level: 'district', log: false, polarity: 'neutral',
         keywords: 'farm farming agriculture farmer crop livestock employed work nso',
         defaultVariant: 'total',
         variants: [
           nsoVariant('total', 'Total', () => import('@/lib/map-data/nso/agri-employment-total.json')),
-          nsoVariant('female', 'Female', () => import('@/lib/map-data/nso/agri-employment-female.json')),
-          nsoVariant('male', 'Male', () => import('@/lib/map-data/nso/agri-employment-male.json')),
+          { ...nsoVariant('female', 'Female', () => import('@/lib/map-data/nso/agri-employment-female.json')), unit: '% of females aged 10+ who performed economic activity in the preceding 12 months' },
+          { ...nsoVariant('male', 'Male', () => import('@/lib/map-data/nso/agri-employment-male.json')), unit: '% of males aged 10+ who performed economic activity in the preceding 12 months' },
         ],
         valueFor: () => null,
         format: pct1(),

@@ -1,10 +1,10 @@
 {
   "id": "econ-employment-rate",
-  "label": "Employment rate",
+  "label": "Employment rate (usual activity, 12 months)",
   "unit": "% of labour force",
   "source": "NSO Census 2021",
   "year": "2021",
-  "detail": "District value published by NSO Census 2021 (economic activity tables).",
+  "detail": "NSO Census 2021 economic activity tables. Denominator: % of labour force.",
   "values": {
     "Bhaktapur": 93.68,
     "Chitawan": 93.96,

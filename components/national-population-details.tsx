@@ -630,7 +630,7 @@ export function NationalPopulationDetails({ hdi }: { hdi: number | null }) {
           <NsoStatCard label="Population" value="29,164,578" color="var(--text)" />
           <NsoStatCard label="Literacy age 5+" value="76.2%" color="var(--text)" />
           <NsoStatCard label="HDI" value={hdi == null ? 'N/A' : hdi.toFixed(3)} color="var(--text)">
-            <span className="muted" style={{ display: 'block', marginTop: '.15rem', fontSize: '.62rem' }}>Population-weighted district estimate</span>
+            <span className="muted" style={{ display: 'block', marginTop: '.15rem', fontSize: '.62rem' }}>Population-weighted from province HDI (NHDR 2020, 2019)</span>
           </NsoStatCard>
           <NsoStatCard label="Density" value={`${population?.density ?? 198}/km²`} color="var(--text)" />
           <NsoStatCard label="Sex ratio" value={population?.sexRatio?.toFixed(1) ?? '95.6'} color="var(--text)">

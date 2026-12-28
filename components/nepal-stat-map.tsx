@@ -33,7 +33,7 @@ type MetricConfig = {
 const METRICS: Record<NepalStatMetric, MetricConfig> = {
   population: { log: true, ramp: 'amber', unit: v => `${nf.format(Math.round(v))} people`, source: 'NSO Census 2021, district totals' },
   literacy: { log: false, ramp: 'green', unit: v => `${v.toFixed(1)}% literate (age 5+)`, source: 'NSO Census 2021, district rates' },
-  lifeExpectancy: { log: false, ramp: 'green', unit: v => `${v.toFixed(1)} years`, source: 'Census 2021 wellbeing snapshot (BIPAD), district means' },
+  lifeExpectancy: { log: false, ramp: 'green', unit: v => `${v.toFixed(1)} years`, source: 'NHDR 2020 province-level life expectancy (2019 figures) via BIPAD, repeated per district' },
   area: { log: true, ramp: 'amber', unit: v => `${nf.format(Math.round(v))} km²`, source: 'OCHA COD boundary areas (district-facts snapshot)' },
   density: { log: true, ramp: 'amber', unit: v => `${nf.format(Math.round(v))} people per km²`, source: 'Census 2021 population over OCHA COD area' },
   localUnits: { log: false, ramp: 'amber', unit: v => `${nf.format(Math.round(v))} local units`, source: 'Local unit counts per district (geo-constants, 753 total)' },
@@ -98,9 +98,9 @@ function historyLines(metric: NepalStatMetric): { title: string; rows: [string, 
     note: 'National averages hide the spread: Kathmandu district sits above 5,000 per km² while Dolpa and Mustang stay in single digits.',
   }
   if (metric === 'lifeExpectancy') return {
-    title: 'Life expectancy in the district snapshot',
-    rows: [['Range across districts', '69.5 to 72.5 years']],
-    note: 'District means from the Census 2021 wellbeing snapshot. The thin band is real: the snapshot rounds local-unit means into a few published values, so treat this as a gentle gradient, not a ranking.',
+    title: 'Life expectancy by province',
+    rows: [['Range across provinces', '69.5 to 72.5 years']],
+    note: 'One province-level value per province (NHDR 2020, 2019 figures, via BIPAD), repeated on each district row. Districts in the same province share a shade, so this is a province gradient, not a district ranking.',
   }
   if (metric === 'area') return {
     title: 'Area over time',

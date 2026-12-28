@@ -1,10 +1,10 @@
 {
   "id": "econ-whitecollar",
-  "label": "Manager, professional and clerical work",
-  "unit": "% of employed",
+  "label": "Manager, professional, technician, clerical",
+  "unit": "% of people aged 10+ who performed economic activity in the preceding 12 months",
   "source": "NSO Census 2021",
   "year": "2021",
-  "detail": "District value published by NSO Census 2021 (economic activity tables).",
+  "detail": "NSO Census 2021 economic activity tables. Denominator: % of people aged 10+ who performed economic activity in the preceding 12 months.",
   "values": {
     "Bhaktapur": 32.1,
     "Chitawan": 17.4,

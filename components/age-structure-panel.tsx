@@ -200,9 +200,9 @@ export function AgeStructurePanel({ male, female, censusYear, ageBands, ariaLabe
           </div>
           <div className="census-tile-grid" style={{ marginTop: '.4rem' }}>
             {[
-              ['HDI', vulnerability.hdi != null ? vulnerability.hdi.toFixed(3) : 'N/A', '#0d7c5f'],
-              ['Life expectancy', vulnerability.lifeExpectancy != null ? `${Math.round(vulnerability.lifeExpectancy)} yrs` : 'N/A', '#2563eb'],
-              ['Income per person', vulnerability.percapita != null ? formatNpr(Math.round(vulnerability.percapita)) : 'N/A', '#b45309'],
+              ['HDI · province', vulnerability.hdi != null ? vulnerability.hdi.toFixed(3) : 'N/A', '#0d7c5f'],
+              ['Life expectancy · province', vulnerability.lifeExpectancy != null ? `${vulnerability.lifeExpectancy.toFixed(1)} yrs` : 'N/A', '#2563eb'],
+              ['Income per person · province', vulnerability.percapita != null ? formatNpr(Math.round(vulnerability.percapita)) : 'N/A', '#b45309'],
               ['Internet households', vulnerability.internetPct != null ? `${Math.round(vulnerability.internetPct)}%` : 'N/A', '#0891b2'],
               ['Tap water', vulnerability.tapWaterPct != null ? `${Math.round(vulnerability.tapWaterPct)}%` : 'N/A', '#0284c7'],
               ['Flush toilet', vulnerability.flushToiletPct != null ? `${Math.round(vulnerability.flushToiletPct)}%` : 'N/A', '#059669'],
@@ -214,7 +214,7 @@ export function AgeStructurePanel({ male, female, censusYear, ageBands, ariaLabe
             ))}
           </div>
           <p className="muted" style={{ fontSize: '.68rem', margin: '.5rem 0 0' }}>
-            Population-weighted means of {vulnerability.units} local-unit rows (BIPAD Census 2021 vulnerability records), computed here. Income is per person per year.
+            HDI, life expectancy and income are province-level values (Nepal Human Development Report 2020, 2019 figures) that BIPAD repeats on every palika row, not district measurements. Internet, tap water and flush toilet are district aggregates of {vulnerability.units} local-unit rows. Income is per person per year.
           </p>
         </div>
       )}

@@ -1,10 +1,10 @@
 {
   "id": "agri-employment-male",
   "label": "Employment in agriculture, male",
-  "unit": "% of employed men",
+  "unit": "% of males aged 10+ who performed economic activity in the preceding 12 months",
   "source": "NSO Census 2021",
   "year": "2021",
-  "detail": "District value published by NSO Census 2021 (economic activity tables).",
+  "detail": "NSO Census 2021 economic activity tables. Denominator: % of males aged 10+ who performed economic activity in the preceding 12 months.",
   "values": {
     "Bhaktapur": 16.1,
     "Chitawan": 39.6,

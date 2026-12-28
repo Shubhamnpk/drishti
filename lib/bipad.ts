@@ -412,7 +412,11 @@ export type DistrictProfile = {
 /** Census profile for one district, summed from its palika rows.
  *  The API stores one row per palika PER census year (2011 + 2021) and silently ignores
  *  `?censusYear=`, so we pick the newest year present and sum only those rows — mixing
- *  years double-counts. Everything returned here is computed from the rows, not published. */
+ *  years double-counts. Everything returned here is computed from the rows, not published.
+ *  IMPORTANT: this palika sum omits the institutional census population (NSO gapa=99),
+ *  so it understates the official district total (239,098 people nationally in 2021).
+ *  Never display it as the district/province total: use the bundled NSO snapshot in
+ *  lib/district-facts.ts for headline totals and lib/nso-census.ts age series for bands. */
 export async function fetchBipadDistrictProfile(districtId: number): Promise<DistrictProfile | null> {
   const { results } = await fetchBipad<BipadDemographicRow>('/demographic/', 100, `&district=${districtId}`)
   if (!results.length) return null
@@ -497,9 +501,11 @@ export async function fetchBipadPalikaCensus(districtId: number): Promise<{ year
 }
 
 /** Census 2021 vulnerability profile for one district: the per-palika rows BIPAD
- *  carries (NHDR-derived) aggregated here. HDI, life expectancy and per-capita
- *  income are population-weighted means; amenity shares use summed household
- *  denominators from `/demographic/`. Computed here, not published district-level. */
+ *  carries aggregated here. HDI, life expectancy and per-capita income repeat one
+ *  PROVINCE-level value on every palika row (NHDR 2020, 2019 figures), so the
+ *  weighted mean is that province value, not a district measurement: label the
+ *  scope and year wherever shown. Amenity shares are genuine district aggregates
+ *  using summed household denominators from `/demographic/`. */
 export type DistrictVulnerability = {
   censusYear: string
   units: number

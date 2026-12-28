@@ -1,10 +1,10 @@
 {
   "id": "agri-employment-total",
   "label": "Employment in agriculture",
-  "unit": "% of employed",
+  "unit": "% of people aged 10+ who performed economic activity in the preceding 12 months",
   "source": "NSO Census 2021",
   "year": "2021",
-  "detail": "District value published by NSO Census 2021 (economic activity tables).",
+  "detail": "NSO Census 2021 economic activity tables. Denominator: % of people aged 10+ who performed economic activity in the preceding 12 months.",
   "values": {
     "Bhaktapur": 21.1,
     "Chitawan": 47.4,

@@ -4199,7 +4199,7 @@ export function NationalMap() {
                       )}
                     </dl>
                     <p className="mt-2 text-xs leading-snug text-text-secondary">
-                      {pop != null && 'Population from NSO Census 2021. '}Area estimated from Lalitgis community ward boundaries.
+                      {pop != null && 'Population from NSO Census 2021. '}Area estimated from Lalitgis community ward boundaries (community data, not legal boundary records).
                     </p>
                   </>
                 )}
@@ -4211,7 +4211,7 @@ export function NationalMap() {
             const open = censusOpenFor === key
             const c = districtId != null ? palikaCensus[districtId] : undefined
             const row = c ? palikaRow(c, muniSel) : null
-            const dist = districtId != null ? profiles[districtId]?.population ?? 0 : 0
+            const dist = districtFacts(muniSel.district)?.population ?? (districtId != null ? profiles[districtId]?.population ?? 0 : 0)
             const share = row && dist > 0 ? (row.population / dist) * 100 : null
             const femaleShare = row && row.population > 0 ? (row.female / row.population) * 100 : null
             const districtSlug = districtSlugOf(muniSel.district)
@@ -4806,6 +4806,9 @@ export function NationalMap() {
             {(() => {
               const prof = districtId != null ? profiles[districtId] : undefined
               const risk = districtId != null ? quakeRisk[districtId] : undefined
+              // Headline totals are the official NSO district figures; the BIPAD
+              // palika sum (prof) excludes the institutional population.
+              const dfacts = districtFacts(d.name)
               const key = `district:${d.name}`
               const open = censusOpenFor === key
               const peak = prof ? Math.max(1, ...prof.ageBands.map(b => Math.max(b.male, b.female))) : 1
@@ -4847,9 +4850,9 @@ export function NationalMap() {
                     <div style={{ marginTop: '.5rem' }}>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem' }}>
                         {[
-                          ['Population', prof ? prof.population.toLocaleString('en-US') : 'N/A', '#2563eb'],
-                          ['Households', prof ? prof.households.toLocaleString('en-US') : 'N/A', '#0891b2'],
-                          ['Literate · 5+', prof?.literacy != null ? `${prof.literacy.toFixed(0)}%` : 'N/A', '#16a34a'],
+                          ['Population', dfacts?.population != null ? dfacts.population.toLocaleString('en-US') : 'N/A', '#2563eb'],
+                          ['Households', dfacts?.households != null ? dfacts.households.toLocaleString('en-US') : 'N/A', '#0891b2'],
+                          ['Literate · 5+', dfacts?.literacy != null ? `${dfacts.literacy.toFixed(0)}%` : 'N/A', '#16a34a'],
                           ['Seismic risk', risk ? `${risk.riskScore.toFixed(1)} · #${risk.rank}` : 'N/A', '#dc2626'],
                         ].map(([label, val, c]) => (
                           <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
@@ -4891,9 +4894,9 @@ export function NationalMap() {
                           </div>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem', marginTop: '.3rem' }}>
                             {[
-                              ['HDI', vuln.hdi != null ? vuln.hdi.toFixed(3) : 'N/A', '#0d7c5f'],
+                              ['HDI (prov.)', vuln.hdi != null ? vuln.hdi.toFixed(3) : 'N/A', '#0d7c5f'],
                               ['Life exp. (prov.)', vuln.lifeExpectancy != null ? `${vuln.lifeExpectancy.toFixed(1)} yrs` : 'N/A', '#2563eb'],
-                              ['Income per person', vuln.percapita != null ? formatNpr(Math.round(vuln.percapita)) : 'N/A', '#b45309'],
+                              ['Income per person (prov.)', vuln.percapita != null ? formatNpr(Math.round(vuln.percapita)) : 'N/A', '#b45309'],
                               ['Internet households', vuln.internetPct != null ? `${Math.round(vuln.internetPct)}%` : 'N/A', '#0891b2'],
                               ['Tap water', vuln.tapWaterPct != null ? `${Math.round(vuln.tapWaterPct)}%` : 'N/A', '#0284c7'],
                               ['Flush toilet', vuln.flushToiletPct != null ? `${Math.round(vuln.flushToiletPct)}%` : 'N/A', '#059669'],
@@ -4905,12 +4908,12 @@ export function NationalMap() {
                             ))}
                           </div>
                           <p className="muted" style={{ fontSize: '.58rem', margin: '.45rem 0 0' }}>
-                            Population-weighted means of {vuln.units} palika rows, computed here. Income is per person per year.
+                            HDI, life expectancy and income are province-level values (NHDR 2020, 2019 figures) repeated on BIPAD&apos;s palika rows, not district measurements. Amenity shares are district aggregates of {vuln.units} palika rows, computed here. Income is per person per year.
                           </p>
                         </div>
                       )}
                       <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>
-                        {prof ? `${prof.units} palika rows summed here  ` : ''}
+                        Headline figures are the official NSO district totals. The age pyramid sums {prof ? `${prof.units} palika rows and excludes the institutional population  ` : ''}
                         Seismic risk score is NDRRMA&apos;s own per-district ranking.
                       </p>
                     </div>
@@ -5603,17 +5606,18 @@ export function NationalMap() {
             {district && (() => {
               const prof = districtId != null ? profiles[districtId] : undefined
               const risk = districtId != null ? quakeRisk[districtId] : undefined
-              if (!prof && !risk) return null
+              const dfacts = districtFacts(district)
+              if (!prof && !risk && !dfacts) return null
               return (
                 <section className="atlas-inspector-section">
                   <p className="atlas-inspector-section-title">
-                    District profile{prof ? ` · census ${prof.censusYear}` : ''}
+                    District profile{dfacts?.censusYear ? ` · census ${dfacts.censusYear}` : ''}
                   </p>
                   <div className="atlas-inspector-stats">
                     {[
-                      ['Population', prof ? prof.population.toLocaleString('en-US') : 'N/A'],
-                      ['Households', prof ? prof.households.toLocaleString('en-US') : 'N/A'],
-                      ['Literate (5+)', prof?.literacy != null ? `${prof.literacy.toFixed(0)}%` : 'N/A'],
+                      ['Population', dfacts?.population != null ? dfacts.population.toLocaleString('en-US') : 'N/A'],
+                      ['Households', dfacts?.households != null ? dfacts.households.toLocaleString('en-US') : 'N/A'],
+                      ['Literate (5+)', dfacts?.literacy != null ? `${dfacts.literacy.toFixed(0)}%` : 'N/A'],
                       ['Seismic risk score', risk ? `${risk.riskScore.toFixed(1)} (national rank ${risk.rank})` : 'N/A'],
                     ].map(([label, val]) => (
                       <div key={label} className="atlas-inspector-stat">
@@ -5622,11 +5626,9 @@ export function NationalMap() {
                       </div>
                     ))}
                   </div>
-                  {prof && (
-                    <p className="atlas-inspector-note">
-                      {prof.units} palika rows summed here, Census {prof.censusYear}, computed, not published. NDRRMA seismic ranking.
-                    </p>
-                  )}
+                  <p className="atlas-inspector-note">
+                    Official NSO Census 2021 district totals (including the institutional population). NDRRMA seismic ranking.
+                  </p>
                 </section>
               )
             })()}

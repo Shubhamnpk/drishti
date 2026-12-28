@@ -183,9 +183,18 @@ export type NsoNationalPopulation = {
 
 /** National 2021 population headline and five-year age/sex breakdown. */
 export async function fetchNsoNationalPopulation(): Promise<NsoNationalPopulation | null> {
+  return fetchNsoAgePopulation()
+}
+
+/** Official NSO 2021 age/sex breakdown at national, province or district level.
+ *  These bands sum to the published NSO total for the same geography, unlike
+ *  BIPAD palika-row sums, which omit the institutional population. */
+export async function fetchNsoAgePopulation(codes: { province?: number; district?: number } = {}): Promise<NsoNationalPopulation | null> {
+  const q = qs(codes)
+  const suffix = q ? `?${q}` : ''
   const [highlight, ages] = await Promise.all([
-    getNso<Record<string, unknown>>('/population/highlight'),
-    getNso<ChartData>('/population/age-group'),
+    getNso<Record<string, unknown>>(`/population/highlight${suffix}`),
+    getNso<ChartData>(`/population/age-group${suffix}`),
   ])
   if (!highlight && !ages) return null
   const ageRecords = Array.isArray(ages?.countSeries) ? ages.countSeries as Record<string, unknown>[] : []

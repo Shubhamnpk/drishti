@@ -410,8 +410,8 @@ function DistrictStatDialog({
 
         {vital?.lifeExpectancy != null && (
           <p className="muted" style={{ margin: '.55rem 0 0', fontSize: '.74rem', lineHeight: 1.55 }}>
-            Life expectancy in {districtName} district: <strong style={{ color: 'var(--text)' }}>{vital.lifeExpectancy.toFixed(1)} years</strong> (Census 2021 wellbeing snapshot).
-            It is published at district level only, the census does not collect a palika-level figure, so it is shown as a district number rather than shaded per palika.
+            Life expectancy for the province containing {districtName}: <strong style={{ color: 'var(--text)' }}>{vital.lifeExpectancy.toFixed(1)} years</strong> (NHDR 2020, 2019 figures, via BIPAD).
+            This is a province-level value repeated on every district row, not a {districtName} measurement, so it is shown as context rather than shaded per palika.
           </p>
         )}
 

@@ -15,7 +15,7 @@ No API keys are needed anywhere. Every feed is a free public API, an official po
 
 [![Drishti homepage with the Nepal province map, public-record search and live market, weather and price indicators](docs/readme/home.webp)](https://drishti.bitnepal.net)
 
-| 7 provinces | 77 districts | 753 local units | 39 public enterprises | 38 tracked projects | 35,979 elected leaders | 38 registered sources |
+| 7 provinces | 77 districts | 753 local units | 39 public enterprises | 40 tracked projects | 35,979 elected leaders | 38 registered sources |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 
 ## Screenshots
@@ -58,12 +58,12 @@ Earlier homepage captures are preserved in the [screenshot catalog](docs/readme/
 ### Places
 
 - **[Nepal](https://drishti.bitnepal.net/nepal)** (`/nepal`): verified Census 2021 headline stats, the Prime Minister and Council of Ministers, party tallies for every tier, a national map, and popular places from Wikidata.
-- **[Provinces, districts and palikas](https://drishti.bitnepal.net/places)** (`/places`): a profile for every province, all 77 districts and all 753 local units (`/provinces/[province]`, `/districts/[district]`, `/districts/[district]/[palika]`). Census 2021 detail comes from the official NSO API on demand (literacy by sex, disability, marital status, age pyramids, and religion, caste and mother-tongue breakdowns with CSV, PNG and SVG downloads), beside BIPAD vulnerability data (HDI, life expectancy, income, water and sanitation shares). Each place page also carries its elected leaders, active projects, weather, and attractions from Wikipedia and Wikidata.
+- **[Provinces, districts and palikas](https://drishti.bitnepal.net/places)** (`/places`): a profile for every province, all 77 districts and all 753 local units (`/provinces/[province]`, `/districts/[district]`, `/districts/[district]/[palika]`). Census 2021 detail comes from the official NSO API on demand (literacy by sex, disability, marital status, age pyramids, and religion, caste and mother-tongue breakdowns with CSV, PNG and SVG downloads), beside BIPAD vulnerability data (HDI, life expectancy and income are province-level NHDR 2020 values; water and sanitation shares are district aggregates). Each place page also carries its elected leaders, active projects, weather, and attractions from Wikipedia and Wikidata.
 - **[National map](https://drishti.bitnepal.net/map)** (`/map`): the atlas described above, with flat 2D and 3D MapLibre views, terrain, buildings, globe projection, province, district, palika and ward boundaries, and protected areas.
 
 ### Projects and procurement
 
-- **[Projects](https://drishti.bitnepal.net/projects)** (`/projects`): 38 national infrastructure projects (highways, hydropower, airports, rail, irrigation, water, heritage and more) with physical and financial progress, budget, contractors, documents and self-hosted site photography, plotted on the map.
+- **[Projects](https://drishti.bitnepal.net/projects)** (`/projects`): 40 national infrastructure projects (highways, hydropower, airports, rail, irrigation, water, heritage and more) with physical and financial progress, budget, contractors, documents and self-hosted site photography, plotted on the map.
 - **[Procurement](https://drishti.bitnepal.net/procurement)** (`/procurement`): the government tender archive from e-GP (bolpatra.gov.np), with a directory page for every procuring agency.
 
 ### Environment

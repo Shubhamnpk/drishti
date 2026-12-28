@@ -1,7 +1,7 @@
 [
   {
     "name": "Achham",
-    "hdi": 0.5,
+    "hdi": 0.547,
     "lifeExpectancy": 71.3,
     "percapita": 102392,
     "internetPct": 13.3,
@@ -11,7 +11,7 @@
   },
   {
     "name": "Arghakhanchi",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 30.9,
@@ -21,7 +21,7 @@
   },
   {
     "name": "Baglung",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 37.6,
@@ -31,7 +31,7 @@
   },
   {
     "name": "Baitadi",
-    "hdi": 0.5,
+    "hdi": 0.547,
     "lifeExpectancy": 71.3,
     "percapita": 102392,
     "internetPct": 13,
@@ -41,7 +41,7 @@
   },
   {
     "name": "Bajhang",
-    "hdi": 0.5,
+    "hdi": 0.547,
     "lifeExpectancy": 71.3,
     "percapita": 102392,
     "internetPct": 16.4,
@@ -51,7 +51,7 @@
   },
   {
     "name": "Bajura",
-    "hdi": 0.5,
+    "hdi": 0.547,
     "lifeExpectancy": 71.3,
     "percapita": 102392,
     "internetPct": 9.7,
@@ -61,7 +61,7 @@
   },
   {
     "name": "Banke",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 34,
@@ -71,7 +71,7 @@
   },
   {
     "name": "Bara",
-    "hdi": 0.5,
+    "hdi": 0.51,
     "lifeExpectancy": 71.8,
     "percapita": 88993,
     "internetPct": 22.2,
@@ -81,7 +81,7 @@
   },
   {
     "name": "Bardiya",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 30.5,
@@ -91,7 +91,7 @@
   },
   {
     "name": "Bhaktapur",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 76.8,
@@ -101,7 +101,7 @@
   },
   {
     "name": "Bhojpur",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 26,
@@ -110,8 +110,8 @@
     "censusYear": "2021"
   },
   {
-    "name": "Chitwan",
-    "hdi": 0.7,
+    "name": "Chitawan",
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 59.3,
@@ -121,7 +121,7 @@
   },
   {
     "name": "Dadeldhura",
-    "hdi": 0.5,
+    "hdi": 0.547,
     "lifeExpectancy": 71.3,
     "percapita": 102392,
     "internetPct": 26.8,
@@ -131,7 +131,7 @@
   },
   {
     "name": "Dailekh",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 11.8,
@@ -141,7 +141,7 @@
   },
   {
     "name": "Dang",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 34.2,
@@ -151,7 +151,7 @@
   },
   {
     "name": "Darchula",
-    "hdi": 0.5,
+    "hdi": 0.547,
     "lifeExpectancy": 71.3,
     "percapita": 102392,
     "internetPct": 14.3,
@@ -161,7 +161,7 @@
   },
   {
     "name": "Dhading",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 24.6,
@@ -171,7 +171,7 @@
   },
   {
     "name": "Dhankuta",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 54.5,
@@ -181,7 +181,7 @@
   },
   {
     "name": "Dhanusa",
-    "hdi": 0.5,
+    "hdi": 0.51,
     "lifeExpectancy": 71.8,
     "percapita": 88993,
     "internetPct": 29.7,
@@ -191,7 +191,7 @@
   },
   {
     "name": "Dolakha",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 20.7,
@@ -201,7 +201,7 @@
   },
   {
     "name": "Dolpa",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 6.9,
@@ -211,7 +211,7 @@
   },
   {
     "name": "Doti",
-    "hdi": 0.5,
+    "hdi": 0.547,
     "lifeExpectancy": 71.3,
     "percapita": 102392,
     "internetPct": 14.4,
@@ -221,7 +221,7 @@
   },
   {
     "name": "Gorkha",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 25.6,
@@ -231,7 +231,7 @@
   },
   {
     "name": "Gulmi",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 41.4,
@@ -241,7 +241,7 @@
   },
   {
     "name": "Humla",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 3.5,
@@ -251,7 +251,7 @@
   },
   {
     "name": "Ilam",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 34,
@@ -261,7 +261,7 @@
   },
   {
     "name": "Jajarkot",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 11.9,
@@ -271,7 +271,7 @@
   },
   {
     "name": "Jhapa",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 54.6,
@@ -281,7 +281,7 @@
   },
   {
     "name": "Jumla",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 8.5,
@@ -291,7 +291,7 @@
   },
   {
     "name": "Kailali",
-    "hdi": 0.5,
+    "hdi": 0.547,
     "lifeExpectancy": 71.3,
     "percapita": 102392,
     "internetPct": 29.7,
@@ -301,7 +301,7 @@
   },
   {
     "name": "Kalikot",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 11.9,
@@ -311,7 +311,7 @@
   },
   {
     "name": "Kanchanpur",
-    "hdi": 0.5,
+    "hdi": 0.547,
     "lifeExpectancy": 71.3,
     "percapita": 102392,
     "internetPct": 41.8,
@@ -321,7 +321,7 @@
   },
   {
     "name": "Kapilbastu",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 25.5,
@@ -331,7 +331,7 @@
   },
   {
     "name": "Kaski",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 65.9,
@@ -341,7 +341,7 @@
   },
   {
     "name": "Kathmandu",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 77.6,
@@ -351,7 +351,7 @@
   },
   {
     "name": "Kavrepalanchok",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 38.1,
@@ -361,7 +361,7 @@
   },
   {
     "name": "Khotang",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 15.2,
@@ -371,7 +371,7 @@
   },
   {
     "name": "Lalitpur",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 72.4,
@@ -381,7 +381,7 @@
   },
   {
     "name": "Lamjung",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 39.6,
@@ -391,7 +391,7 @@
   },
   {
     "name": "Mahottari",
-    "hdi": 0.5,
+    "hdi": 0.51,
     "lifeExpectancy": 71.8,
     "percapita": 88993,
     "internetPct": 23.2,
@@ -401,7 +401,7 @@
   },
   {
     "name": "Makwanpur",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 35.8,
@@ -411,7 +411,7 @@
   },
   {
     "name": "Manang",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 37.8,
@@ -421,7 +421,7 @@
   },
   {
     "name": "Morang",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 38.8,
@@ -431,7 +431,7 @@
   },
   {
     "name": "Mugu",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 4,
@@ -441,7 +441,7 @@
   },
   {
     "name": "Mustang",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 48,
@@ -451,7 +451,7 @@
   },
   {
     "name": "Myagdi",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 45.3,
@@ -461,7 +461,7 @@
   },
   {
     "name": "Nawalparasi East",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 60.8,
@@ -471,7 +471,7 @@
   },
   {
     "name": "Nawalparasi West",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 36.7,
@@ -481,7 +481,7 @@
   },
   {
     "name": "Nuwakot",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 28.7,
@@ -491,7 +491,7 @@
   },
   {
     "name": "Okhaldhunga",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 12.6,
@@ -501,7 +501,7 @@
   },
   {
     "name": "Palpa",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 48.5,
@@ -511,7 +511,7 @@
   },
   {
     "name": "Panchthar",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 29,
@@ -521,7 +521,7 @@
   },
   {
     "name": "Parbat",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 34,
@@ -531,7 +531,7 @@
   },
   {
     "name": "Parsa",
-    "hdi": 0.5,
+    "hdi": 0.51,
     "lifeExpectancy": 71.8,
     "percapita": 88993,
     "internetPct": 25.4,
@@ -541,7 +541,7 @@
   },
   {
     "name": "Pyuthan",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 17.3,
@@ -551,7 +551,7 @@
   },
   {
     "name": "Ramechhap",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 7.4,
@@ -561,7 +561,7 @@
   },
   {
     "name": "Rasuwa",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 22.1,
@@ -571,7 +571,7 @@
   },
   {
     "name": "Rautahat",
-    "hdi": 0.5,
+    "hdi": 0.51,
     "lifeExpectancy": 71.8,
     "percapita": 88993,
     "internetPct": 19,
@@ -581,7 +581,7 @@
   },
   {
     "name": "Rolpa",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 13.3,
@@ -591,7 +591,7 @@
   },
   {
     "name": "Rukum East",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 7.8,
@@ -601,7 +601,7 @@
   },
   {
     "name": "Rukum West",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 11.9,
@@ -611,7 +611,7 @@
   },
   {
     "name": "Rupandehi",
-    "hdi": 0.6,
+    "hdi": 0.563,
     "lifeExpectancy": 69.5,
     "percapita": 142249,
     "internetPct": 53,
@@ -621,7 +621,7 @@
   },
   {
     "name": "Salyan",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 28.5,
@@ -631,7 +631,7 @@
   },
   {
     "name": "Sankhuwasabha",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 32.2,
@@ -641,7 +641,7 @@
   },
   {
     "name": "Saptari",
-    "hdi": 0.5,
+    "hdi": 0.51,
     "lifeExpectancy": 71.8,
     "percapita": 88993,
     "internetPct": 12.3,
@@ -651,7 +651,7 @@
   },
   {
     "name": "Sarlahi",
-    "hdi": 0.5,
+    "hdi": 0.51,
     "lifeExpectancy": 71.8,
     "percapita": 88993,
     "internetPct": 14.6,
@@ -661,7 +661,7 @@
   },
   {
     "name": "Sindhuli",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 17.4,
@@ -671,7 +671,7 @@
   },
   {
     "name": "Sindhupalchok",
-    "hdi": 0.7,
+    "hdi": 0.661,
     "lifeExpectancy": 72.4,
     "percapita": 196885,
     "internetPct": 15.9,
@@ -681,7 +681,7 @@
   },
   {
     "name": "Siraha",
-    "hdi": 0.5,
+    "hdi": 0.51,
     "lifeExpectancy": 71.8,
     "percapita": 88993,
     "internetPct": 25.3,
@@ -691,7 +691,7 @@
   },
   {
     "name": "Solukhumbu",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 22,
@@ -701,7 +701,7 @@
   },
   {
     "name": "Sunsari",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 43.5,
@@ -711,7 +711,7 @@
   },
   {
     "name": "Surkhet",
-    "hdi": 0.5,
+    "hdi": 0.538,
     "lifeExpectancy": 72.5,
     "percapita": 99552,
     "internetPct": 37.3,
@@ -721,7 +721,7 @@
   },
   {
     "name": "Syangja",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 36.4,
@@ -731,7 +731,7 @@
   },
   {
     "name": "Tanahu",
-    "hdi": 0.6,
+    "hdi": 0.618,
     "lifeExpectancy": 72.1,
     "percapita": 188630,
     "internetPct": 46.9,
@@ -741,7 +741,7 @@
   },
   {
     "name": "Taplejung",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 18.4,
@@ -751,7 +751,7 @@
   },
   {
     "name": "Terhathum",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 19.8,
@@ -761,7 +761,7 @@
   },
   {
     "name": "Udayapur",
-    "hdi": 0.6,
+    "hdi": 0.58,
     "lifeExpectancy": 70.4,
     "percapita": 125782,
     "internetPct": 21.2,

@@ -25,8 +25,9 @@ export function districtVital(name: string | null | undefined): DistrictVital | 
   return BY_KEY.get(canonDistrictKey(name)) ?? null
 }
 
-// BIPAD publishes life expectancy as one province-level value repeated across
-// each province's districts, so province maps read this directly.
+// BIPAD repeats one province-level value across each province's districts for
+// HDI, life expectancy and per-capita income (NHDR 2020, 2019 figures), so
+// province maps read these directly and never present them as district values.
 const PROVINCE_LIFE_EXPECTANCY: Record<string, number> = {
   Koshi: 70.4,
   Madhesh: 71.8,
@@ -37,7 +38,37 @@ const PROVINCE_LIFE_EXPECTANCY: Record<string, number> = {
   Sudurpashchim: 71.3,
 }
 
+const PROVINCE_HDI: Record<string, number> = {
+  Koshi: 0.58,
+  Madhesh: 0.51,
+  Bagmati: 0.661,
+  Gandaki: 0.618,
+  Lumbini: 0.563,
+  Karnali: 0.538,
+  Sudurpashchim: 0.547,
+}
+
+const PROVINCE_INCOME: Record<string, number> = {
+  Koshi: 125782,
+  Madhesh: 88993,
+  Bagmati: 196885,
+  Gandaki: 188630,
+  Lumbini: 142249,
+  Karnali: 99552,
+  Sudurpashchim: 102392,
+}
+
 export function provinceLifeExpectancy(province: string | null | undefined): number | null {
   if (!province) return null
   return PROVINCE_LIFE_EXPECTANCY[province] ?? null
+}
+
+export function provinceHdi(province: string | null | undefined): number | null {
+  if (!province) return null
+  return PROVINCE_HDI[province] ?? null
+}
+
+export function provinceIncome(province: string | null | undefined): number | null {
+  if (!province) return null
+  return PROVINCE_INCOME[province] ?? null
 }

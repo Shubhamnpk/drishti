@@ -4,6 +4,8 @@
     "areaSqKm": 1700.1,
     "censusYear": "2021",
     "population": 228852,
+    "male": 105319,
+    "female": 123533,
     "households": 49595,
     "literacy": 72.6
   },
@@ -12,6 +14,8 @@
     "areaSqKm": 1239.1,
     "censusYear": "2021",
     "population": 177086,
+    "male": 80672,
+    "female": 96414,
     "households": 48465,
     "literacy": 80
   },
@@ -20,6 +24,8 @@
     "areaSqKm": 1835.9,
     "censusYear": "2021",
     "population": 249211,
+    "male": 116194,
+    "female": 133017,
     "households": 64153,
     "literacy": 80
   },
@@ -28,6 +34,8 @@
     "areaSqKm": 1492.5,
     "censusYear": "2021",
     "population": 242157,
+    "male": 113864,
+    "female": 128293,
     "households": 49428,
     "literacy": 76.8
   },
@@ -36,6 +44,8 @@
     "areaSqKm": 3458.6,
     "censusYear": "2021",
     "population": 189085,
+    "male": 88470,
+    "female": 100615,
     "households": 38048,
     "literacy": 70.5
   },
@@ -44,6 +54,8 @@
     "areaSqKm": 2297.7,
     "censusYear": "2021",
     "population": 138523,
+    "male": 67070,
+    "female": 71453,
     "households": 28065,
     "literacy": 71.2
   },
@@ -52,6 +64,8 @@
     "areaSqKm": 1880.5,
     "censusYear": "2021",
     "population": 603194,
+    "male": 296745,
+    "female": 306449,
     "households": 129307,
     "literacy": 73.4
   },
@@ -60,6 +74,8 @@
     "areaSqKm": 1272.5,
     "censusYear": "2021",
     "population": 763137,
+    "male": 389787,
+    "female": 373350,
     "households": 131240,
     "literacy": 64.5
   },
@@ -68,6 +84,8 @@
     "areaSqKm": 2000.7,
     "censusYear": "2021",
     "population": 459900,
+    "male": 216766,
+    "female": 243134,
     "households": 106326,
     "literacy": 76.9
   },
@@ -76,6 +94,8 @@
     "areaSqKm": 123.1,
     "censusYear": "2021",
     "population": 432132,
+    "male": 218418,
+    "female": 213714,
     "households": 108503,
     "literacy": 88
   },
@@ -84,6 +104,8 @@
     "areaSqKm": 1523.6,
     "censusYear": "2021",
     "population": 157923,
+    "male": 78211,
+    "female": 79712,
     "households": 38631,
     "literacy": 78.9
   },
@@ -92,6 +114,8 @@
     "areaSqKm": 2240,
     "censusYear": "2021",
     "population": 719859,
+    "male": 351789,
+    "female": 368070,
     "households": 179345,
     "literacy": 83.7
   },
@@ -100,6 +124,8 @@
     "areaSqKm": 1502.1,
     "censusYear": "2021",
     "population": 139602,
+    "male": 65893,
+    "female": 73709,
     "households": 31193,
     "literacy": 78.2
   },
@@ -108,6 +134,8 @@
     "areaSqKm": 1484,
     "censusYear": "2021",
     "population": 252313,
+    "male": 120774,
+    "female": 131539,
     "households": 54610,
     "literacy": 75.5
   },
@@ -116,6 +144,8 @@
     "areaSqKm": 3058.5,
     "censusYear": "2021",
     "population": 674993,
+    "male": 320573,
+    "female": 354420,
     "households": 162316,
     "literacy": 81.4
   },
@@ -124,6 +154,8 @@
     "areaSqKm": 2339.6,
     "censusYear": "2021",
     "population": 133310,
+    "male": 64424,
+    "female": 68886,
     "households": 28417,
     "literacy": 77.8
   },
@@ -132,6 +164,8 @@
     "areaSqKm": 1906.7,
     "censusYear": "2021",
     "population": 325710,
+    "male": 159048,
+    "female": 166662,
     "households": 83642,
     "literacy": 72.4
   },
@@ -140,6 +174,8 @@
     "areaSqKm": 898.7,
     "censusYear": "2021",
     "population": 150599,
+    "male": 73824,
+    "female": 76775,
     "households": 37648,
     "literacy": 81.4
   },
@@ -148,6 +184,8 @@
     "areaSqKm": 1188.7,
     "censusYear": "2021",
     "population": 867747,
+    "male": 429893,
+    "female": 437854,
     "households": 177143,
     "literacy": 65.2
   },
@@ -156,6 +194,8 @@
     "areaSqKm": 2146.7,
     "censusYear": "2021",
     "population": 172767,
+    "male": 83720,
+    "female": 89047,
     "households": 49538,
     "literacy": 72.3
   },
@@ -164,6 +204,8 @@
     "areaSqKm": 7944.7,
     "censusYear": "2021",
     "population": 42774,
+    "male": 21371,
+    "female": 21403,
     "households": 9398,
     "literacy": 67
   },
@@ -172,6 +214,8 @@
     "areaSqKm": 2050.4,
     "censusYear": "2021",
     "population": 204831,
+    "male": 93604,
+    "female": 111227,
     "households": 45182,
     "literacy": 70.7
   },
@@ -180,6 +224,8 @@
     "areaSqKm": 3646.1,
     "censusYear": "2021",
     "population": 251027,
+    "male": 118155,
+    "female": 132872,
     "households": 71826,
     "literacy": 72.4
   },
@@ -188,6 +234,8 @@
     "areaSqKm": 1107.9,
     "censusYear": "2021",
     "population": 246494,
+    "male": 112025,
+    "female": 134469,
     "households": 66125,
     "literacy": 80.3
   },
@@ -196,6 +244,8 @@
     "areaSqKm": 6007.3,
     "censusYear": "2021",
     "population": 55394,
+    "male": 27886,
+    "female": 27508,
     "households": 11228,
     "literacy": 63.8
   },
@@ -204,6 +254,8 @@
     "areaSqKm": 1685.3,
     "censusYear": "2021",
     "population": 279534,
+    "male": 139431,
+    "female": 140103,
     "households": 70532,
     "literacy": 83.4
   },
@@ -212,6 +264,8 @@
     "areaSqKm": 2222.1,
     "censusYear": "2021",
     "population": 189360,
+    "male": 94063,
+    "female": 95297,
     "households": 37466,
     "literacy": 75.5
   },
@@ -220,6 +274,8 @@
     "areaSqKm": 1603.8,
     "censusYear": "2021",
     "population": 998054,
+    "male": 478509,
+    "female": 519545,
     "households": 245142,
     "literacy": 82.8
   },
@@ -228,6 +284,8 @@
     "areaSqKm": 2553.8,
     "censusYear": "2021",
     "population": 118349,
+    "male": 59228,
+    "female": 59121,
     "households": 24438,
     "literacy": 70.2
   },
@@ -236,6 +294,8 @@
     "areaSqKm": 3285.5,
     "censusYear": "2021",
     "population": 904666,
+    "male": 433456,
+    "female": 471210,
     "households": 195957,
     "literacy": 77.6
   },
@@ -244,6 +304,8 @@
     "areaSqKm": 1639.7,
     "censusYear": "2021",
     "population": 145292,
+    "male": 72245,
+    "female": 73047,
     "households": 26779,
     "literacy": 72.7
   },
@@ -252,6 +314,8 @@
     "areaSqKm": 1617.6,
     "censusYear": "2021",
     "population": 513757,
+    "male": 240686,
+    "female": 273071,
     "households": 111217,
     "literacy": 79.6
   },
@@ -260,6 +324,8 @@
     "areaSqKm": 1651.1,
     "censusYear": "2021",
     "population": 682961,
+    "male": 334687,
+    "female": 348274,
     "households": 121946,
     "literacy": 71.8
   },
@@ -268,6 +334,8 @@
     "areaSqKm": 2084.8,
     "censusYear": "2021",
     "population": 600051,
+    "male": 292791,
+    "female": 307260,
     "households": 160651,
     "literacy": 87.7
   },
@@ -276,6 +344,8 @@
     "areaSqKm": 413.5,
     "censusYear": "2021",
     "population": 2041587,
+    "male": 1035726,
+    "female": 1005861,
     "households": 544867,
     "literacy": 89.2
   },
@@ -284,6 +354,8 @@
     "areaSqKm": 1393.8,
     "censusYear": "2021",
     "population": 364039,
+    "male": 178909,
+    "female": 185130,
     "households": 91428,
     "literacy": 75.7
   },
@@ -292,6 +364,8 @@
     "areaSqKm": 1589.2,
     "censusYear": "2021",
     "population": 175298,
+    "male": 86637,
+    "female": 88661,
     "households": 41750,
     "literacy": 76
   },
@@ -300,6 +374,8 @@
     "areaSqKm": 396.7,
     "censusYear": "2021",
     "population": 551667,
+    "male": 277131,
+    "female": 274536,
     "households": 140367,
     "literacy": 88.1
   },
@@ -308,6 +384,8 @@
     "areaSqKm": 1662.7,
     "censusYear": "2021",
     "population": 155852,
+    "male": 74077,
+    "female": 81775,
     "households": 44170,
     "literacy": 77.5
   },
@@ -316,6 +394,8 @@
     "areaSqKm": 1000.8,
     "censusYear": "2021",
     "population": 706994,
+    "male": 349159,
+    "female": 357835,
     "households": 137902,
     "literacy": 59.8
   },
@@ -324,6 +404,8 @@
     "areaSqKm": 2443.4,
     "censusYear": "2021",
     "population": 466073,
+    "male": 233816,
+    "female": 232257,
     "households": 105792,
     "literacy": 77.8
   },
@@ -332,6 +414,8 @@
     "areaSqKm": 2321.1,
     "censusYear": "2021",
     "population": 5658,
+    "male": 3192,
+    "female": 2466,
     "households": 1572,
     "literacy": 78.4
   },
@@ -340,6 +424,8 @@
     "areaSqKm": 1822.3,
     "censusYear": "2021",
     "population": 1148156,
+    "male": 557512,
+    "female": 590644,
     "households": 272283,
     "literacy": 78.6
   },
@@ -348,6 +434,8 @@
     "areaSqKm": 3233.1,
     "censusYear": "2021",
     "population": 64549,
+    "male": 32381,
+    "female": 32168,
     "households": 12439,
     "literacy": 68.1
   },
@@ -356,6 +444,8 @@
     "areaSqKm": 3564.1,
     "censusYear": "2021",
     "population": 14452,
+    "male": 7934,
+    "female": 6518,
     "households": 3674,
     "literacy": 75.1
   },
@@ -364,6 +454,8 @@
     "areaSqKm": 2285.1,
     "censusYear": "2021",
     "population": 107033,
+    "male": 52153,
+    "female": 54880,
     "households": 28830,
     "literacy": 79.7
   },
@@ -372,6 +464,8 @@
     "areaSqKm": 1426.1,
     "censusYear": "2021",
     "population": 378079,
+    "male": 177887,
+    "female": 200192,
     "households": 93925,
     "literacy": 82.4
   },
@@ -380,6 +474,8 @@
     "areaSqKm": 726.3,
     "censusYear": "2021",
     "population": 386868,
+    "male": 188182,
+    "female": 198686,
     "households": 82738,
     "literacy": 78
   },
@@ -388,6 +484,8 @@
     "areaSqKm": 1193,
     "censusYear": "2021",
     "population": 263391,
+    "male": 128998,
+    "female": 134393,
     "households": 68679,
     "literacy": 69.1
   },
@@ -396,6 +494,8 @@
     "areaSqKm": 1076.1,
     "censusYear": "2021",
     "population": 139552,
+    "male": 68080,
+    "female": 71472,
     "households": 34294,
     "literacy": 73.9
   },
@@ -404,6 +504,8 @@
     "areaSqKm": 1462.1,
     "censusYear": "2021",
     "population": 245027,
+    "male": 112761,
+    "female": 132266,
     "households": 65049,
     "literacy": 83.7
   },
@@ -412,6 +514,8 @@
     "areaSqKm": 1247.7,
     "censusYear": "2021",
     "population": 172400,
+    "male": 85683,
+    "female": 86717,
     "households": 42495,
     "literacy": 82.3
   },
@@ -420,6 +524,8 @@
     "areaSqKm": 541.7,
     "censusYear": "2021",
     "population": 130887,
+    "male": 61678,
+    "female": 69209,
     "households": 36137,
     "literacy": 80.1
   },
@@ -428,6 +534,8 @@
     "areaSqKm": 1406.6,
     "censusYear": "2021",
     "population": 654471,
+    "male": 338286,
+    "female": 316185,
     "households": 113080,
     "literacy": 69.1
   },
@@ -436,6 +544,8 @@
     "areaSqKm": 1320.8,
     "censusYear": "2021",
     "population": 232019,
+    "male": 104132,
+    "female": 127887,
     "households": 56203,
     "literacy": 80.1
   },
@@ -444,6 +554,8 @@
     "areaSqKm": 1564.1,
     "censusYear": "2021",
     "population": 170302,
+    "male": 80824,
+    "female": 89478,
     "households": 46489,
     "literacy": 68.1
   },
@@ -452,6 +564,8 @@
     "areaSqKm": 1500.8,
     "censusYear": "2021",
     "population": 46689,
+    "male": 24035,
+    "female": 22654,
     "households": 11140,
     "literacy": 69.6
   },
@@ -460,6 +574,8 @@
     "areaSqKm": 1038.2,
     "censusYear": "2021",
     "population": 813573,
+    "male": 408403,
+    "female": 405170,
     "households": 137032,
     "literacy": 57.8
   },
@@ -468,6 +584,8 @@
     "areaSqKm": 1885,
     "censusYear": "2021",
     "population": 234793,
+    "male": 109871,
+    "female": 124922,
     "households": 52221,
     "literacy": 75.6
   },
@@ -476,6 +594,8 @@
     "areaSqKm": 1682,
     "censusYear": "2021",
     "population": 56786,
+    "male": 27516,
+    "female": 29270,
     "households": 12886,
     "literacy": 71.4
   },
@@ -484,6 +604,8 @@
     "areaSqKm": 1213.1,
     "censusYear": "2021",
     "population": 166740,
+    "male": 81091,
+    "female": 85649,
     "households": 37303,
     "literacy": 75.7
   },
@@ -492,6 +614,8 @@
     "areaSqKm": 1304.6,
     "censusYear": "2021",
     "population": 1121957,
+    "male": 550478,
+    "female": 571479,
     "households": 238320,
     "literacy": 81.2
   },
@@ -500,6 +624,8 @@
     "areaSqKm": 1880,
     "censusYear": "2021",
     "population": 238515,
+    "male": 114982,
+    "female": 123533,
     "households": 54701,
     "literacy": 77.3
   },
@@ -508,6 +634,8 @@
     "areaSqKm": 3469.6,
     "censusYear": "2021",
     "population": 158041,
+    "male": 79579,
+    "female": 78462,
     "households": 39173,
     "literacy": 79.7
   },
@@ -516,6 +644,8 @@
     "areaSqKm": 1281.3,
     "censusYear": "2021",
     "population": 706255,
+    "male": 351368,
+    "female": 354887,
     "households": 146854,
     "literacy": 67.7
   },
@@ -524,6 +654,8 @@
     "areaSqKm": 1263.4,
     "censusYear": "2021",
     "population": 862470,
+    "male": 435131,
+    "female": 427339,
     "households": 164893,
     "literacy": 60.3
   },
@@ -532,6 +664,8 @@
     "areaSqKm": 2484.2,
     "censusYear": "2021",
     "population": 300026,
+    "male": 147065,
+    "female": 152961,
     "households": 69364,
     "literacy": 72.6
   },
@@ -540,6 +674,8 @@
     "areaSqKm": 2490.8,
     "censusYear": "2021",
     "population": 262624,
+    "male": 129205,
+    "female": 133419,
     "households": 71773,
     "literacy": 68
   },
@@ -548,6 +684,8 @@
     "areaSqKm": 1139.3,
     "censusYear": "2021",
     "population": 739953,
+    "male": 363724,
+    "female": 376229,
     "households": 148571,
     "literacy": 65.1
   },
@@ -556,6 +694,8 @@
     "areaSqKm": 3354.1,
     "censusYear": "2021",
     "population": 104851,
+    "male": 52747,
+    "female": 52104,
     "households": 26319,
     "literacy": 76.9
   },
@@ -564,6 +704,8 @@
     "areaSqKm": 1191.9,
     "censusYear": "2021",
     "population": 926962,
+    "male": 449023,
+    "female": 477939,
     "households": 212545,
     "literacy": 78.1
   },
@@ -572,6 +714,8 @@
     "areaSqKm": 2485.6,
     "censusYear": "2021",
     "population": 415126,
+    "male": 199740,
+    "female": 215386,
     "households": 97893,
     "literacy": 82.7
   },
@@ -580,6 +724,8 @@
     "areaSqKm": 1037.7,
     "censusYear": "2021",
     "population": 253024,
+    "male": 116678,
+    "female": 136346,
     "households": 68959,
     "literacy": 81.7
   },
@@ -588,6 +734,8 @@
     "areaSqKm": 1572.1,
     "censusYear": "2021",
     "population": 321153,
+    "male": 150094,
+    "female": 171059,
     "households": 88583,
     "literacy": 81.6
   },
@@ -596,6 +744,8 @@
     "areaSqKm": 3631.8,
     "censusYear": "2021",
     "population": 120590,
+    "male": 60773,
+    "female": 59817,
     "households": 27798,
     "literacy": 82.2
   },
@@ -604,6 +754,8 @@
     "areaSqKm": 670.5,
     "censusYear": "2021",
     "population": 88731,
+    "male": 43581,
+    "female": 45150,
     "households": 21857,
     "literacy": 81.9
   },
@@ -612,6 +764,8 @@
     "areaSqKm": 2296.8,
     "censusYear": "2021",
     "population": 340721,
+    "male": 163738,
+    "female": 176983,
     "households": 81089,
     "literacy": 77.2
   }

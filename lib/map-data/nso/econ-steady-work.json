@@ -1,10 +1,10 @@
 {
   "id": "econ-steady-work",
-  "label": "Working 6 months or more",
-  "unit": "% of employed",
+  "label": "Working 6 months or more a year",
+  "unit": "% of people aged 10+ with stated work duration",
   "source": "NSO Census 2021",
   "year": "2021",
-  "detail": "District value published by NSO Census 2021 (economic activity tables).",
+  "detail": "NSO Census 2021 economic activity tables. Denominator: % of people aged 10+ with stated work duration.",
   "values": {
     "Bhaktapur": 46.3,
     "Chitawan": 44.5,

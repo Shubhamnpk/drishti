@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Koshi",
+    "population": 4961412,
+    "male": 2417328,
+    "female": 2544084,
+    "households": 1191556,
+    "literacy": 79.7
+  },
+  {
+    "name": "Madhesh",
+    "population": 6114600,
+    "male": 3065751,
+    "female": 3048849,
+    "households": 1156715,
+    "literacy": 63.5
+  },
+  {
+    "name": "Bagmati",
+    "population": 6116866,
+    "male": 3048684,
+    "female": 3068182,
+    "households": 1570927,
+    "literacy": 82.1
+  },
+  {
+    "name": "Gandaki",
+    "population": 2466427,
+    "male": 1170833,
+    "female": 1295594,
+    "households": 662480,
+    "literacy": 81.7
+  },
+  {
+    "name": "Lumbini",
+    "population": 5122078,
+    "male": 2454408,
+    "female": 2667670,
+    "households": 1141902,
+    "literacy": 78.1
+  },
+  {
+    "name": "Karnali",
+    "population": 1688412,
+    "male": 823761,
+    "female": 864651,
+    "households": 366255,
+    "literacy": 76.1
+  },
+  {
+    "name": "Sudurpashchim",
+    "population": 2694783,
+    "male": 1272786,
+    "female": 1421997,
+    "households": 577102,
+    "literacy": 76.2
+  }
+]

@@ -16,8 +16,9 @@ import {
   type ProvinceAttraction, type WikiSummary,
 } from '@/lib/places'
 import { canonDistrictKey, fetchBipadDistricts, type BipadDistrict } from '@/lib/district-geo'
-import { fetchBipadDistrictProfile, fetchBipadDistrictVulnerability, type DistrictProfile, type DistrictVulnerability } from '@/lib/bipad'
-import { fetchNsoAreaExtra, nsoProvinceCodeForSlug, type NsoAreaExtra } from '@/lib/nso-census'
+import { fetchBipadDistrictVulnerability, type DistrictVulnerability } from '@/lib/bipad'
+import { districtFacts, provinceFacts } from '@/lib/district-facts'
+import { fetchNsoAgePopulation, fetchNsoAreaExtra, nsoProvinceCodeForSlug, type NsoAreaExtra, type NsoNationalPopulation } from '@/lib/nso-census'
 import {
   fetchClimateSummary, fetchCurrentPm25, fetchCurrentWeather,
   type ClimateSummary, type CurrentWeather,
@@ -65,7 +66,7 @@ export default function ProvincePage() {
 
   const [areas, setAreas] = useState<PlaceAreas | null>(null)
   const [bipad, setBipad] = useState<BipadDistrict[]>([])
-  const [profiles, setProfiles] = useState<Record<string, DistrictProfile>>({})
+  const [nsoAge, setNsoAge] = useState<NsoNationalPopulation | null>(null)
   const [districtIds, setDistrictIds] = useState<Record<string, number>>({})
   // Undefined until the age panel is first opened; then fetched once.
   const [vuln, setVuln] = useState<DistrictVulnerability | null | undefined>(undefined)
@@ -97,7 +98,7 @@ export default function ProvincePage() {
 
     setAreas(null)
     setBipad([])
-    setProfiles({})
+    setNsoAge(null)
     setDistrictIds({})
     setVuln(undefined)
     vulnRequestedRef.current = false
@@ -140,25 +141,15 @@ export default function ProvincePage() {
       }
       setDistrictIds(idsBySlug)
 
+      // District/province census totals come from the bundled NSO snapshot, so
+      // they render complete even if a live call fails. The one live census call
+      // here is the official NSO province age series.
+      const pc = nsoProvinceCodeForSlug(province.slug)
       const jobs: Promise<void>[] = [
-        Promise.all(provinceDistricts.map(async district => {
-          const id = byKey.get(canonDistrictKey(district.name))?.id
-          if (id == null) return null
-          try {
-            const profile = await fetchBipadDistrictProfile(id)
-            return profile ? [district.slug, profile] as const : null
-          } catch {
-            return null
-          }
-        })).then(entries => {
-          if (cancelled) return
-          const next: Record<string, DistrictProfile> = {}
-          for (const entry of entries) {
-            if (entry) next[entry[0]] = entry[1]
-          }
-          setProfiles(next)
-          setCensusLoading(false)
-        }),
+        (pc != null
+          ? fetchNsoAgePopulation({ province: pc }).then(a => { if (!cancelled) setNsoAge(a) }).catch(() => {})
+          : Promise.resolve()
+        ).then(() => { if (!cancelled) setCensusLoading(false) }),
         fetchCurrentWeather(at).then(v => { if (!cancelled) setWeather(v) }),
         fetchCurrentPm25(at).then(v => { if (!cancelled) setPm(v) }),
         fetchDailyForecast(at.lat, at.lon, 5).then(v => { if (!cancelled) setDaily(v) }),
@@ -207,17 +198,17 @@ export default function ProvincePage() {
     .filter(group => group.items.length)
 
   const rows: DistrictRow[] = provinceDistricts.map(district => {
-    const profile = profiles[district.slug]
-    const areaSqKm = areas?.districts[district.slug]?.areaSqKm ?? null
+    const facts = districtFacts(district.name)
+    const areaSqKm = areas?.districts[district.slug]?.areaSqKm ?? facts?.areaSqKm ?? null
     const districtUnits = LOCAL_UNITS.filter(u => u.district === district.name).length
     return {
       name: district.name,
       slug: district.slug,
-      population: profile?.population ?? null,
-      households: profile?.households ?? null,
-      literacy: profile?.literacy ?? null,
+      population: facts?.population ?? null,
+      households: facts?.households ?? null,
+      literacy: facts?.literacy ?? null,
       areaSqKm,
-      density: profile && areaSqKm && areaSqKm > 0 ? profile.population / areaSqKm : null,
+      density: facts?.population != null && areaSqKm && areaSqKm > 0 ? facts.population / areaSqKm : null,
       units: districtUnits,
     }
   })
@@ -232,35 +223,28 @@ export default function ProvincePage() {
     units: row => row.units,
   })
 
-  const sums = Object.values(profiles).reduce((acc, profile) => ({
-    population: acc.population + profile.population,
-    male: acc.male + profile.male,
-    female: acc.female + profile.female,
-    households: acc.households + profile.households,
-    above5: acc.above5 + profile.above5,
-    literate: acc.literate + profile.literate,
-    year: acc.year || profile.censusYear,
-  }), { population: 0, male: 0, female: 0, households: 0, above5: 0, literate: 0, year: '' })
+  // Published NSO province totals (bundled snapshot), never a sum of whichever
+  // live district fetches happened to succeed. Literacy is the published
+  // province rate, not a mean of district percentages.
+  const pfacts = provinceFacts(province.name)
+  const sums = {
+    population: pfacts?.population ?? 0,
+    male: pfacts?.male ?? nsoAge?.male ?? 0,
+    female: pfacts?.female ?? nsoAge?.female ?? 0,
+    households: pfacts?.households ?? 0,
+    year: pfacts ? '2021' : '',
+  }
 
   const provinceAreaRow = areas?.provinces[province.slug]
   const districtArea = rows.reduce((sum, row) => sum + (row.areaSqKm ?? 0), 0)
   const provinceArea = provinceAreaRow?.areaSqKm ?? districtArea
   const density = sums.population > 0 && provinceArea > 0 ? sums.population / provinceArea : null
-  const literacy = sums.above5 > 0 ? (sums.literate / sums.above5) * 100 : null
+  const literacy = pfacts?.literacy ?? null
   const avgHousehold = sums.households > 0 ? sums.population / sums.households : null
   const sexRatio = sums.female > 0 ? (sums.male / sums.female) * 100 : null
 
-  const ageMap = new Map<string, { male: number; female: number }>()
-  for (const profile of Object.values(profiles)) {
-    for (const band of profile.ageBands) {
-      const current = ageMap.get(band.band) ?? { male: 0, female: 0 }
-      current.male += band.male
-      current.female += band.female
-      ageMap.set(band.band, current)
-    }
-  }
-  const ageBands = [...ageMap.entries()]
-    .map(([band, value]) => ({ band, ...value }))
+  const ageBands = (nsoAge?.ageBands ?? [])
+    .slice()
     .sort((a, b) => (parseInt(a.band, 10) || 0) - (parseInt(b.band, 10) || 0))
 
   const mostPopulous = [...rows]
@@ -602,7 +586,7 @@ export default function ProvincePage() {
           </table>
         </TableShell>
         <p className="province-table-note">
-          Population, households and literacy are summed from the newest palika census rows for each district.
+          Population, households and literacy are the official NSO Census 2021 district and province totals (including the institutional population), from the bundled NSO snapshot.
           Area is the DataNepal / OCHA COD boundary figure.
         </p>
       </details>
@@ -665,7 +649,7 @@ export default function ProvincePage() {
       </div>
 
       <p className="place-sources">
-        Sources: NSO Census 2021 via BIPAD / NDRRMA · administrative areas, Nepali names and OCHA codes via DataNepal / OCHA COD ·
+        Sources: NSO Census 2021 official province and district totals (bundled snapshot) · administrative areas, Nepali names and OCHA codes via DataNepal / OCHA COD ·
         weather, air quality and rolling 12-month climate via Open-Meteo · text and images via Wikipedia / Wikimedia Commons ·
         popular places ranked from Wikidata sitelinks · provincial capitals from the national map layer ·
         active projects from the Drishti national project registry, each with its own official source.

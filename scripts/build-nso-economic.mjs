@@ -42,14 +42,20 @@ const sumCats = (block, names) => {
   return parts.some(v => v == null) ? null : rounded(parts.reduce((a, b) => a + b, 0))
 }
 
+// Denominators (NSO Census 2021 economic tables): occupation, industry and
+// employment-status shares use people aged 10+ who performed economic activity
+// in the preceding 12 months, NOT the smaller usually-employed count. The
+// work-duration share uses everyone aged 10+ with a stated work duration,
+// including people who did not work. Labels must say so.
+const WORKERS_10PLUS = '% of people aged 10+ who performed economic activity in the preceding 12 months'
 const FILES = {
-  'econ-employment-rate': { label: 'Employment rate', unit: '% of labour force', values: blank() },
-  'econ-wage-employees': { label: 'Wage employees', unit: '% of employed', values: blank() },
-  'econ-whitecollar': { label: 'Manager, professional and clerical work', unit: '% of employed', values: blank() },
-  'econ-steady-work': { label: 'Working 6 months or more', unit: '% of employed', values: blank() },
-  'agri-employment-total': { label: 'Employment in agriculture', unit: '% of employed', values: blank() },
-  'agri-employment-female': { label: 'Employment in agriculture, female', unit: '% of employed women', values: blank() },
-  'agri-employment-male': { label: 'Employment in agriculture, male', unit: '% of employed men', values: blank() },
+  'econ-employment-rate': { label: 'Employment rate (usual activity, 12 months)', unit: '% of labour force', values: blank() },
+  'econ-wage-employees': { label: 'Wage employees', unit: WORKERS_10PLUS, values: blank() },
+  'econ-whitecollar': { label: 'Manager, professional, technician, clerical', unit: WORKERS_10PLUS, values: blank() },
+  'econ-steady-work': { label: 'Working 6 months or more a year', unit: '% of people aged 10+ with stated work duration', values: blank() },
+  'agri-employment-total': { label: 'Employment in agriculture', unit: WORKERS_10PLUS, values: blank() },
+  'agri-employment-female': { label: 'Employment in agriculture, female', unit: '% of females aged 10+ who performed economic activity in the preceding 12 months', values: blank() },
+  'agri-employment-male': { label: 'Employment in agriculture, male', unit: '% of males aged 10+ who performed economic activity in the preceding 12 months', values: blank() },
 }
 
 async function fetchDistrict(d) {
@@ -86,10 +92,10 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: 6 }, worker))
-if (failed > 7) throw new Error(`${failed} districts failed, refusing to write`)
+if (failed > 0) throw new Error(`${failed} districts failed, refusing to write`)
 for (const [id, f] of Object.entries(FILES)) {
   const filled = Object.values(f.values).filter(v => v != null).length
   if (filled < 70) throw new Error(`${id} too sparse: ${filled}/${DISTRICTS.length}`)
-  writeFileSync(new URL(`${id}.json`, OUT), `${JSON.stringify({ id, label: f.label, unit: f.unit, source: 'NSO Census 2021', year: '2021', detail: 'District value published by NSO Census 2021 (economic activity tables).', values: f.values }, null, 2)}\n`)
+  writeFileSync(new URL(`${id}.json`, OUT), `${JSON.stringify({ id, label: f.label, unit: f.unit, source: 'NSO Census 2021', year: '2021', detail: `NSO Census 2021 economic activity tables. Denominator: ${f.unit}.`, values: f.values }, null, 2)}\n`)
   console.log(`${id}: ${filled}/${DISTRICTS.length}`)
 }

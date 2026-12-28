@@ -3,7 +3,11 @@
 // table (OpenDataNepal CKAN package) and the 2011 Census literacy report.
 // Writes one file per metric with a `years` map, so the Census folder can
 // switch between 2011 and 2021. The old 75-district tables have no split for
-// Nawalparasi and Rukum, so the four split districts stay null for 2011.
+// Nawalparasi and Rukum; the four split districts' 2011 populations come from
+// the 2021 Population Composition report Annex 2 (comparable current
+// boundaries), which restores the published 2011 national total exactly.
+// Their 2011 households, literacy and sex ratio stay null until a comparable
+// source is found: never invent them.
 // Run: bun scripts/build-census-history.mjs
 import { readFileSync, writeFileSync } from 'node:fs'
 import { DISTRICTS } from '../lib/geo-constants.ts'
@@ -48,7 +52,30 @@ const blank = () => Object.fromEntries(DISTRICTS.map(d => [d.name, null]))
 const rows2011 = await fetchCsv(CENSUS_2011)
 const lit2011 = await fetchCsv(LITERACY_2011)
 if (rows2011.length < 70) throw new Error(`Census 2011 table sparse: ${rows2011.length}`)
+
+// 2011 populations for the four districts split from 75-district Nawalparasi
+// and Rukum, published for current boundaries in the NSO 2021 Population
+// Composition report, Annex 2 (pp. 185-186). The four plus the 75-district
+// table sum to the official 2011 total, 26,494,504.
+const ANNEX2_2011_POPULATION = {
+  'Nawalparasi East': 311604,
+  'Nawalparasi West': 331904,
+  'Rukum East': 53184,
+  'Rukum West': 155383,
+}
+// The CSV's combined Nawalparasi (643,508) and Rukum (208,567) rows already
+// sum with the other 73 districts to the official total; Annex 2 splits them.
 const total2011 = rows2011.reduce((sum, r) => sum + (num(r['Total Population']) ?? 0), 0)
+if (total2011 !== 26494504) throw new Error(`2011 national total ${total2011}, expected 26494504`)
+if (ANNEX2_2011_POPULATION['Nawalparasi East'] + ANNEX2_2011_POPULATION['Nawalparasi West'] !== 643508
+  || ANNEX2_2011_POPULATION['Rukum East'] + ANNEX2_2011_POPULATION['Rukum West'] !== 208567) {
+  throw new Error('Annex 2 split does not match the combined 2011 district rows')
+}
+
+// Current-boundary district areas for 2011 density of the split districts
+// (the CSV area is the old combined district and is not comparable for them).
+const facts2021 = JSON.parse(readFileSync(new URL('../lib/district-facts.json', import.meta.url), 'utf8'))
+const area2021ByName = new Map(facts2021.map(r => [r.name, r.areaSqKm]))
 
 const byDistrict2011 = new Map()
 for (const r of rows2011) {
@@ -91,6 +118,19 @@ function writeHistory(id, { label, unit, detail, from2021, pick2011 }) {
           return values
         })()
       : values2011(pick2011)
+    // Split districts: fill only the metrics Annex 2 supports (population and
+    // its direct derivatives on current boundaries). Households, average
+    // household size, sex ratio and literacy stay null for these four.
+    if (id === 'population') {
+      for (const [name, pop] of Object.entries(ANNEX2_2011_POPULATION)) v2011[name] = pop
+    } else if (id === 'pop-share') {
+      for (const [name, pop] of Object.entries(ANNEX2_2011_POPULATION)) v2011[name] = rounded((pop / total2011) * 100)
+    } else if (id === 'population-density') {
+      for (const [name, pop] of Object.entries(ANNEX2_2011_POPULATION)) {
+        const a = area2021ByName.get(name)
+        if (a) v2011[name] = rounded(pop / a)
+      }
+    }
     const n = Object.values(v2011).filter(v => v != null).length
     if (n < 70) throw new Error(`${id} 2011 too sparse: ${n}`)
     years['2011'] = v2011
@@ -98,8 +138,8 @@ function writeHistory(id, { label, unit, detail, from2021, pick2011 }) {
   years['2021'] = read2021(from2021)
   writeFileSync(new URL(`history-${id}.json`, OUT), `${JSON.stringify({
     id: `history-${id}`, label, unit,
-    source: 'NSO Census 2011 and 2021 via OpenDataNepal / censusresults.nsonepal.gov.np',
-    detail: detail ?? '2011 Population and Housing Census and NSO Census 2021, district level.',
+    source: 'NSO Census 2011 and 2021 via OpenDataNepal / censusresults.nsonepal.gov.np; split-district 2011 populations from NSO 2021 Population Composition report Annex 2',
+    detail: detail ?? '2011 Population and Housing Census and NSO Census 2021, district level. 2011 values for Nawalparasi East/West and Rukum East/West use comparable current-boundary populations from Annex 2.',
     years,
   }, null, 2)}\n`)
   const counts = Object.entries(years).map(([y, v]) => `${y}:${Object.values(v).filter(x => x != null).length}`)
