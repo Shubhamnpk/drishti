@@ -161,7 +161,7 @@ export function GovernmentAgencyDirectory({
         </div>
 
         {expanded && (
-          <div className="gov-agency-tools">
+          <div className="flex flex-wrap items-center gap-[.5rem] mt-[.7rem]">
             <label className="gov-agency-search">
               <Search size={14} aria-hidden="true" />
               <input
@@ -182,7 +182,7 @@ export function GovernmentAgencyDirectory({
               )}
             </label>
             {categories.length > 2 && (
-              <div className="gov-agency-pills">
+              <div className="flex flex-wrap gap-[.3rem]">
                 {categories.map(category => (
                   <button
                     key={category}

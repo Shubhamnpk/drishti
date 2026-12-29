@@ -1,25 +1,17 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import Link from 'next/link'
-import { Building2, CalendarDays, Check, Download, ExternalLink, FileText, Filter, LoaderCircle, MapPin, RefreshCw, Search, X } from 'lucide-react'
+import { Building2, CalendarDays, Download, ExternalLink, FileText, LoaderCircle, MapPin, RefreshCw, Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import type { EgpAmendment, EgpDocument, EgpEvent, EgpNotice, EgpTender, EgpTenderDetail } from '@/lib/egp'
 import { egpAgencySlug, egpEventUrl, egpProjectUrl } from '@/lib/egp'
 import { slugify } from '@/lib/data'
+import { tenderDeadline } from '@/lib/tender-deadline'
+import { formatNepalDate } from '@/lib/time'
 
 const PAGE_SIZE = 20
-
-function formatNepalDate(value: string | null | undefined) {
-  if (!value) return 'Date not listed'
-  const date = new Date(value)
-  if (!Number.isFinite(date.getTime())) return 'Date not listed'
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Kathmandu', day: 'numeric', month: 'short', year: 'numeric',
-    hour: 'numeric', minute: '2-digit',
-  }).format(date)
-}
 
 function formatUpdatedAt(iso: string) {
   const date = new Date(iso)
@@ -30,28 +22,19 @@ function formatUpdatedAt(iso: string) {
   }).format(date)
 }
 
-function daysUntil(deadline: string | null | undefined): number | null {
-  if (!deadline) return null
-  const ms = new Date(deadline).getTime() - Date.now()
-  if (!Number.isFinite(ms)) return null
-  return Math.ceil(ms / (1000 * 60 * 60 * 24))
-}
-
-function DeadlinePill({ deadline }: { deadline: string | null | undefined }) {
-  const days = daysUntil(deadline)
-  if (days === null) {
+function DeadlinePill({ info }: { info: ReturnType<typeof tenderDeadline> }) {
+  const { days, urgent, soon } = info
+  if (info.label) {
     return (
       <span style={{
         display: 'inline-flex', alignItems: 'center', gap: '.25rem',
         padding: '.18rem .5rem', borderRadius: 99, fontSize: '.6rem', fontWeight: 600,
         background: 'var(--bg-sunken)', color: 'var(--text-tertiary)',
       }}>
-        <CalendarDays size={9} /> No deadline
+        <CalendarDays size={9} /> {info.label}
       </span>
     )
   }
-  const urgent = days < 7
-  const soon = days < 30
   const bg = urgent ? 'rgba(220,38,38,.12)' : soon ? 'rgba(217,119,6,.12)' : 'rgba(22,163,74,.12)'
   const color = urgent ? '#dc2626' : soon ? '#d97706' : '#16a34a'
   const label = urgent ? `${days}d - Urgent` : soon ? `${days}d` : `${days}d`
@@ -85,11 +68,11 @@ function CategoryBadge({ category }: { category: string | null | undefined }) {
 }
 
 // Stats computed from tenders
-function useStats(tenders: EgpTender[]) {
+function useStats(tenders: EgpTender[], now: number) {
   return useMemo(() => {
     const agencyMap = new Map<string, number>()
     let works = 0, goods = 0, consultancy = 0, others = 0
-    let urgent = 0, soon = 0
+    let urgent = 0, soon = 0, nextChange = Infinity
 
     for (const t of tenders) {
       const agency = t.office_name || 'Unknown'
@@ -101,9 +84,10 @@ function useStats(tenders: EgpTender[]) {
       else if (cat.includes('consult')) consultancy++
       else others++
 
-      const days = daysUntil(t.deadline)
-      if (days !== null && days < 7) urgent++
-      else if (days !== null && days < 30) soon++
+      const info = tenderDeadline(t, now)
+      nextChange = Math.min(nextChange, info.nextChange)
+      if (info.urgent) urgent++
+      else if (info.soon) soon++
     }
 
     const topAgencies = Array.from(agencyMap.entries())
@@ -111,8 +95,30 @@ function useStats(tenders: EgpTender[]) {
       .slice(0, 5)
       .map(([name, count]) => ({ name, count }))
 
-    return { topAgencies, works, goods, consultancy, others, urgent, soon }
-  }, [tenders])
+    return { topAgencies, works, goods, consultancy, others, urgent, soon, nextChange }
+  }, [tenders, now])
+}
+
+function ProcurementFilterSelect({ label, ariaLabel, value, onChange, children }: {
+  label: string
+  ariaLabel: string
+  value: string
+  onChange: (value: string) => void
+  children: ReactNode
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1">
+      <span className="text-[.65rem] font-semibold uppercase tracking-[.05em] text-tertiary">{label}</span>
+      <select
+        aria-label={ariaLabel}
+        value={value}
+        onChange={event => onChange(event.target.value)}
+        className="min-h-[40px] w-full min-w-0 cursor-pointer rounded-lg border border-line-light bg-elevated px-2 py-2 text-[.78rem] font-semibold text-text hover:border-border focus:border-accent focus:outline-none"
+      >
+        {children}
+      </select>
+    </label>
+  )
 }
 
 export function LiveProcurementTable({
@@ -142,7 +148,18 @@ export function LiveProcurementTable({
   const router = useRouter()
   const statusOptions = useMemo(() => [...new Set(tenders.map(tender => tender.status.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [tenders])
 
-  const stats = useStats(tenders)
+  const [now, setNow] = useState(Date.now)
+  const stats = useStats(tenders, now)
+  useEffect(() => {
+    if (!Number.isFinite(stats.nextChange)) return
+    const update = () => setNow(Date.now())
+    const timer = window.setTimeout(update, Math.max(1, stats.nextChange - Date.now()))
+    window.addEventListener('focus', update)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', update)
+    }
+  }, [stats.nextChange, now])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -157,12 +174,7 @@ export function LiveProcurementTable({
       }
 
       // Urgency filter
-      if (urgencyFilter !== 'all') {
-        const days = daysUntil(t.deadline)
-        if (days === null) return false
-        if (urgencyFilter === 'urgent' && days >= 7) return false
-        if (urgencyFilter === 'soon' && days >= 30) return false
-      }
+      if (urgencyFilter !== 'all' && !tenderDeadline(t, now)[urgencyFilter]) return false
 
       // Agency filter
       if (agencyFilter && t.office_name !== agencyFilter) {
@@ -179,19 +191,19 @@ export function LiveProcurementTable({
 
       return true
     })
-  }, [tenders, query, categoryFilter, urgencyFilter, agencyFilter, statusFilter])
+  }, [tenders, query, categoryFilter, urgencyFilter, agencyFilter, statusFilter, now])
 
   const sorted = useMemo(() => {
     const rows = [...filtered]
     if (sortBy === 'deadline') {
-      rows.sort((a, b) => (a.deadline ? Date.parse(a.deadline) : Number.MAX_SAFE_INTEGER) - (b.deadline ? Date.parse(b.deadline) : Number.MAX_SAFE_INTEGER))
+      rows.sort((a, b) => tenderDeadline(a, now).sortTime - tenderDeadline(b, now).sortTime)
     } else if (sortBy === 'title') {
       rows.sort((a, b) => a.title.localeCompare(b.title))
     } else {
       rows.sort((a, b) => Date.parse(b.publish_at ?? '') - Date.parse(a.publish_at ?? ''))
     }
     return rows
-  }, [filtered, sortBy])
+  }, [filtered, sortBy, now])
 
   const shown = sorted.slice(0, visible)
 
@@ -211,94 +223,13 @@ export function LiveProcurementTable({
     setVisible(PAGE_SIZE)
   }
 
-  const hasActiveFilters = categoryFilter !== 'all' || urgencyFilter !== 'all' || statusFilter !== 'all' || Boolean(agencyFilter) || Boolean(query)
+  const hasActiveFilters = categoryFilter !== 'all' || urgencyFilter !== 'all' || statusFilter !== 'all' || sortBy !== 'newest' || Boolean(agencyFilter) || Boolean(query)
   const maxCount = stats.topAgencies[0]?.count ?? 1
 
   return (
     <div>
-      {/* Stats and Filter Bar */}
-      <div style={{ marginTop: '.75rem', display: 'flex', flexDirection: 'column', gap: '.65rem' }}>
-        {/* Category + Urgency row */}
-        <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          {[
-            { id: 'works' as const, label: 'Works', value: stats.works, color: '#7c3aed', bg: 'rgba(124,58,237,.1)' },
-            { id: 'goods' as const, label: 'Goods', value: stats.goods, color: '#16a34a', bg: 'rgba(22,163,74,.1)' },
-            { id: 'consultancy' as const, label: 'Consultancy', value: stats.consultancy, color: '#d97706', bg: 'rgba(217,119,6,.1)' },
-            { id: 'others' as const, label: 'Others', value: stats.others, color: 'var(--text-secondary)', bg: 'var(--bg-sunken)' },
-          ].map(stat => {
-            const isActive = categoryFilter === stat.id
-            return (
-              <button
-                key={stat.id}
-                type="button"
-                onClick={() => {
-                  setCategoryFilter(cur => (cur === stat.id ? 'all' : stat.id))
-                  setVisible(PAGE_SIZE)
-                }}
-                title={`Filter by ${stat.label} (click to toggle)`}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '.35rem',
-                  background: isActive ? stat.color : stat.bg,
-                  color: isActive ? '#ffffff' : stat.color,
-                  border: isActive ? `2px solid ${stat.color}` : '2px solid transparent',
-                  borderRadius: 8, padding: '.3rem .65rem', cursor: 'pointer',
-                  transition: 'all .15s ease',
-                  boxShadow: isActive ? '0 2px 6px rgba(0,0,0,.15)' : 'none',
-                }}
-              >
-                <span style={{ fontSize: '.6rem', fontWeight: 700 }}>{stat.label}</span>
-                <strong style={{ fontSize: '.8rem', fontWeight: 750 }}>{stat.value.toLocaleString()}</strong>
-                {isActive && <Check size={11} strokeWidth={3} />}
-              </button>
-            )
-          })}
-
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: '.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            {stats.urgent > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setUrgencyFilter(cur => (cur === 'urgent' ? 'all' : 'urgent'))
-                  setVisible(PAGE_SIZE)
-                }}
-                title="Filter closing in <7 days (click to toggle)"
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-                  background: urgencyFilter === 'urgent' ? '#dc2626' : 'rgba(220,38,38,.12)',
-                  color: urgencyFilter === 'urgent' ? '#ffffff' : '#dc2626',
-                  border: urgencyFilter === 'urgent' ? '1px solid #dc2626' : '1px solid transparent',
-                  borderRadius: 8, padding: '.28rem .6rem', fontSize: '.6rem', fontWeight: 650,
-                  cursor: 'pointer', transition: 'all .15s ease',
-                }}
-              >
-                <CalendarDays size={10} /> {stats.urgent} closing in &lt;7 days
-                {urgencyFilter === 'urgent' && <Check size={10} strokeWidth={3} />}
-              </button>
-            )}
-            {stats.soon > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setUrgencyFilter(cur => (cur === 'soon' ? 'all' : 'soon'))
-                  setVisible(PAGE_SIZE)
-                }}
-                title="Filter closing in <30 days (click to toggle)"
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-                  background: urgencyFilter === 'soon' ? '#d97706' : 'rgba(217,119,6,.12)',
-                  color: urgencyFilter === 'soon' ? '#ffffff' : '#d97706',
-                  border: urgencyFilter === 'soon' ? '1px solid #d97706' : '1px solid transparent',
-                  borderRadius: 8, padding: '.28rem .6rem', fontSize: '.6rem', fontWeight: 650,
-                  cursor: 'pointer', transition: 'all .15s ease',
-                }}
-              >
-                <CalendarDays size={10} /> {stats.soon} closing in &lt;30 days
-                {urgencyFilter === 'soon' && <Check size={10} strokeWidth={3} />}
-              </button>
-            )}
-          </div>
-        </div>
-
+      {/* Top agencies stay separate from the search controls. */}
+      <div className="mt-3">
         {/* Top agencies leaderboard strip */}
         {!hideTopAgencies && stats.topAgencies.length > 0 && (
           <div>
@@ -307,7 +238,7 @@ export function LiveProcurementTable({
               {agencyFilter && (
                 <button
                   type="button"
-                  onClick={() => setAgencyFilter(null)}
+                  onClick={() => { setAgencyFilter(null); setVisible(PAGE_SIZE) }}
                   style={{
                     fontSize: '.58rem', fontWeight: 700, color: 'var(--primary)',
                     background: 'none', border: 'none', cursor: 'pointer', padding: 0,
@@ -397,128 +328,81 @@ export function LiveProcurementTable({
         )}
       </div>
 
-      {/* Active filters pill bar */}
-      {hasActiveFilters && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap',
-          marginTop: '.75rem', padding: '.45rem .65rem', borderRadius: 8,
-          background: 'var(--bg-sunken)', border: '1px solid var(--border-light)',
-        }}>
-          <Filter size={12} className="text-primary" />
-          <span style={{ fontSize: '.62rem', fontWeight: 700, color: 'var(--text-secondary)' }}>Filtered by:</span>
-          {categoryFilter !== 'all' && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-              padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650,
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-            }}>
-              Category: {categoryFilter}
-              <button type="button" onClick={() => setCategoryFilter('all')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' }}><X size={10} /></button>
-            </span>
-          )}
-          {urgencyFilter !== 'all' && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-              padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650,
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-            }}>
-              Deadline: {urgencyFilter === 'urgent' ? '<7 days' : '<30 days'}
-              <button type="button" onClick={() => setUrgencyFilter('all')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' }}><X size={10} /></button>
-            </span>
-          )}
-          {statusFilter !== 'all' && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650, background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-              Status: {statusFilter.toLowerCase().replace(/\b\w/g, char => char.toUpperCase())}
-              <button type="button" onClick={() => setStatusFilter('all')} aria-label="Clear status filter" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' }}><X size={10} /></button>
-            </span>
-          )}
-          {agencyFilter && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-              padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650,
-              background: 'var(--bg-card)', border: '1px solid var(--border)', maxWidth: 260,
-            }}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Agency: {agencyFilter}</span>
-              <button type="button" onClick={() => setAgencyFilter(null)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', flexShrink: 0 }}><X size={10} /></button>
-            </span>
-          )}
-          {query && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-              padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650,
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-            }}>
-              Query: &quot;{query}&quot;
-              <button type="button" onClick={() => setQuery('')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' }}><X size={10} /></button>
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            style={{
-              marginLeft: 'auto', background: 'none', border: 'none', padding: '0 .2rem',
-              fontSize: '.6rem', fontWeight: 700, color: 'var(--primary)', cursor: 'pointer',
-            }}
-          >
-            Clear all
-          </button>
-        </div>
-      )}
-
-      {/* Search, filters and refresh stay in a responsive toolbar. */}
-      <div className="live-procurement-toolbar">
-        <div className="live-procurement-search">
-          <Search size={16} aria-hidden="true" />
+      {/* Agency-directory pattern: one generous search row, compact filters below. */}
+      <section aria-label="Search and filter live notices" className="mt-3 overflow-hidden rounded-[16px] border border-line-light bg-elevated shadow-sm">
+        <div className="flex min-h-[52px] items-center gap-3 px-4 text-text-tertiary focus-within:text-accent">
+          <Search size={20} className="shrink-0" aria-hidden="true" />
           <input
+            type="search"
             aria-label="Search live procurement notices"
-            placeholder="Search work, office, location, or reference..."
+            placeholder="Search work, office, location, or reference"
+            className="min-w-0 flex-1 border-0 bg-transparent py-3 text-base text-text outline-none placeholder:text-text-tertiary sm:text-[.88rem] [&::-webkit-search-cancel-button]:appearance-none"
             value={query}
             onChange={event => { setQuery(event.target.value); setVisible(PAGE_SIZE) }}
           />
           {query && (
             <button
               type="button"
-              className="search-clear"
               aria-label="Clear search"
+              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-transparent text-tertiary hover:bg-sunken hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
               onClick={() => { setQuery(''); setVisible(PAGE_SIZE) }}
             >
-              <X size={16} />
+              <X size={17} />
             </button>
           )}
         </div>
-        <div className="live-procurement-selects">
-          <label><span>Status</span><select aria-label="Filter notices by status" value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setVisible(PAGE_SIZE) }}>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-3 border-t border-line-light bg-[color-mix(in_srgb,var(--bg-sunken)_55%,var(--bg-elevated))] px-4 py-3 lg:grid-cols-4">
+          <ProcurementFilterSelect label="Category" ariaLabel="Filter notices by category" value={categoryFilter} onChange={value => { setCategoryFilter(value as typeof categoryFilter); setVisible(PAGE_SIZE) }}>
+            <option value="all">All categories</option>
+            <option value="works">Works ({stats.works.toLocaleString()})</option>
+            <option value="goods">Goods ({stats.goods.toLocaleString()})</option>
+            <option value="consultancy">Consultancy ({stats.consultancy.toLocaleString()})</option>
+            <option value="others">Others ({stats.others.toLocaleString()})</option>
+          </ProcurementFilterSelect>
+          <ProcurementFilterSelect label="Deadline" ariaLabel="Filter notices by deadline" value={urgencyFilter} onChange={value => { setUrgencyFilter(value as typeof urgencyFilter); setVisible(PAGE_SIZE) }}>
+            <option value="all">Any deadline</option>
+            <option value="urgent">Within 7 days ({stats.urgent.toLocaleString()})</option>
+            <option value="soon">Within 30 days ({(stats.urgent + stats.soon).toLocaleString()})</option>
+          </ProcurementFilterSelect>
+          <ProcurementFilterSelect label="Status" ariaLabel="Filter notices by status" value={statusFilter} onChange={value => { setStatusFilter(value); setVisible(PAGE_SIZE) }}>
             <option value="all">All statuses</option>
             {statusOptions.map(status => <option key={status} value={status}>{status.toLowerCase().replace(/\b\w/g, char => char.toUpperCase())}</option>)}
-          </select></label>
-          <label><span>Sort</span><select aria-label="Sort live procurement notices" value={sortBy} onChange={event => { setSortBy(event.target.value as typeof sortBy); setVisible(PAGE_SIZE) }}>
+          </ProcurementFilterSelect>
+          <ProcurementFilterSelect label="Sort" ariaLabel="Sort live procurement notices" value={sortBy} onChange={value => { setSortBy(value as typeof sortBy); setVisible(PAGE_SIZE) }}>
             <option value="newest">Newest first</option>
             <option value="deadline">Deadline soonest</option>
-            <option value="title">Title A–Z</option>
-          </select></label>
+            <option value="title">Title A-Z</option>
+          </ProcurementFilterSelect>
+          {hasActiveFilters && (
+            <div className="col-span-full flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line-light pt-2">
+              <span className="min-w-0 text-xs text-secondary">
+                {agencyFilter ? <>Publishing office: <strong className="break-words font-semibold text-text">{agencyFilter}</strong></> : 'Filters applied'}
+              </span>
+              <button type="button" onClick={clearAllFilters} className="ml-auto inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-accent hover:bg-accent-light focus-visible:outline-2 focus-visible:outline-accent">
+                Clear filters <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
-        <div className="live-procurement-refresh">
-          <span className="text-tertiary" style={{ fontSize: '.63rem' }}>
-            Last refreshed: {formatUpdatedAt(updatedAt)}
-          </span>
+      </section>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 text-xs leading-relaxed text-secondary" role="status">
+          Showing <strong className="font-semibold text-text">{shown.length.toLocaleString()} of {sorted.length.toLocaleString()}</strong> matches · {complete ? 'all ' + total.toLocaleString() + ' e-GP notices loaded' : tenders.length.toLocaleString() + ' of ' + total.toLocaleString() + ' e-GP notices loaded'}
+        </span>
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+          <span className="text-[.68rem] text-tertiary">Last refreshed: {formatUpdatedAt(updatedAt)}</span>
           <button
             type="button"
             onClick={handleRefresh}
+            disabled={refreshing}
+            aria-busy={refreshing}
             aria-label="Refresh procurement data"
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.3rem',
-              padding: '.3rem .65rem', borderRadius: 8, fontSize: '.63rem', fontWeight: 600,
-              background: 'var(--bg-sunken)', border: '1px solid var(--border-light)',
-              color: 'var(--text-secondary)', cursor: 'pointer',
-            }}
+            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border border-line-light bg-card px-3 text-xs font-semibold text-secondary hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-70"
           >
-            <RefreshCw size={12} style={refreshing ? { animation: 'spin 1s linear infinite' } : undefined} />
-            Refresh
+            <RefreshCw size={14} aria-hidden="true" className={refreshing ? 'animate-spin' : ''} />
+            {refreshing ? 'Refreshing' : 'Refresh'}
           </button>
         </div>
-        <span className="muted live-procurement-result-count">
-          Showing {shown.length.toLocaleString()} of {sorted.length.toLocaleString()} matches · {complete ? `all ${total.toLocaleString()} e-GP notices loaded` : `${tenders.length.toLocaleString()} of ${total.toLocaleString()} e-GP notices loaded`}
-        </span>
       </div>
 
       {/* Tender list */}
@@ -538,11 +422,10 @@ export function LiveProcurementTable({
           )}
         </div>
       ) : (
-        <div className="live-tender-list">
+        <div className="flex flex-col gap-[.55rem] mt-[.8rem]">
           {shown.map(tender => {
-            const days = daysUntil(tender.deadline)
-            const urgent = days !== null && days < 7
-            const soon = days !== null && days < 30
+            const info = tenderDeadline(tender, now)
+            const { urgent, soon } = info
             const borderColor = urgent ? 'rgba(220,38,38,.35)' : soon ? 'rgba(217,119,6,.3)' : 'var(--border-light)'
             const agencySlug = egpAgencySlug(tender.office_name, tender.office_code)
             return (
@@ -553,7 +436,7 @@ export function LiveProcurementTable({
                   border: `1px solid ${borderColor}`,
                 }}
               >
-                <div className="live-tender-card-main">
+                <div className="min-w-0">
                   <div className="live-tender-card-heading">
                     <button
                       type="button"
@@ -564,7 +447,7 @@ export function LiveProcurementTable({
                       {tender.title}
                     </button>
                     <div className="live-tender-deadline">
-                      <DeadlinePill deadline={tender.deadline} />
+                      <DeadlinePill info={info} />
                       {tender.deadline && <span className="text-tertiary">{formatNepalDate(tender.deadline)}</span>}
                     </div>
                   </div>
@@ -578,12 +461,12 @@ export function LiveProcurementTable({
                       <span>{tender.office_name}</span>
                     </Link>
                     {tender.location && (
-                      <span className="live-tender-location">
+                      <span className="inline-flex items-center gap-[.25rem] text-text-tertiary text-[.65rem]">
                         <MapPin size={12} /> {tender.location}
                       </span>
                     )}
                   </div>
-                  <div className="live-tender-tags">
+                  <div className="flex flex-wrap items-center gap-[.3rem] mt-[.55rem]">
                     <CategoryBadge category={tender.category_name || tender.category} />
                     {tender.status && <span className="live-tender-status">{tender.status.toLowerCase().replace(/\b\w/g, char => char.toUpperCase())}</span>}
                     {tender.method && (

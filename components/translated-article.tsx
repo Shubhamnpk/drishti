@@ -107,7 +107,7 @@ export function TranslatedArticle({ text, target, bare }: Props) {
         {!speechSupported && <span className="gov-translation-speech-note">Speech playback is unavailable in this browser.</span>}
         {speechSupported && voices.length === 0 && <span className="gov-translation-speech-note">Using the device’s default voice.</span>}
       </div>
-      {speechError && <p className="gov-translation-speech-error" role="status">{speechError}</p>}
+      {speechError && <p className="[margin:-.35rem_0_.75rem] text-text-secondary text-[.68rem]" role="status">{speechError}</p>}
       <div className="gov-translation-body">
         {blocks.map((block, index) => {
           const content = block.lines.map((line, lineIndex) => renderHighlighted(line, `block-${index}-${lineIndex}`))

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChartTooltip, chartPointerAnchor } from './chart-tooltip'
+import { useEffect, useMemo, useId, useState } from 'react'
 import { fetchProvinceShapes } from '@/lib/district-geo'
 
 export type PartyPlace = {
@@ -141,18 +142,16 @@ export function PartyDotMap({ districts, provinces, mode, caption, titleNoun }: 
     return [...byParty.values()].sort((a, b) => b.places - a.places).slice(0, 6)
   }, [districts, provinces, mode])
 
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const [tip, setTip] = useState<{ place: PartyPlace; x: number; y: number; w: number } | null>(null)
+  const tooltipId = useId()
+  const [tip, setTip] = useState<{ place: PartyPlace; x: number; y: number } | null>(null)
   const moveTip = (place: PartyPlace) => (e: React.MouseEvent) => {
-    const rect = wrapRef.current?.getBoundingClientRect()
-    if (!rect) return
-    setTip({ place, x: e.clientX - rect.left, y: e.clientY - rect.top, w: rect.width })
+    setTip({ place, ...chartPointerAnchor(e) })
   }
 
   if (polys !== null && polys.length === 0) return null
 
   return (
-    <div ref={wrapRef} className="relative w-full justify-self-end" style={{ alignSelf: 'start' }}>
+    <div className="relative w-full justify-self-end" style={{ alignSelf: 'start' }}>
       {model ? (
         <svg viewBox={`0 0 ${model.W} ${model.H}`} className="h-auto w-full" role="img" aria-label="Dot map of Nepal coloured by the leading party under the current filter"
           onMouseLeave={() => setTip(null)}>
@@ -168,13 +167,8 @@ export function PartyDotMap({ districts, provinces, mode, caption, titleNoun }: 
         <div className="aspect-[560/300] w-full animate-pulse rounded-xl bg-sunken" aria-hidden />
       )}
       {tip && (
-        <div role="tooltip"
-          className="pointer-events-none absolute z-20 w-max max-w-[220px] rounded-lg border border-line bg-card px-2.5 py-2 shadow-md"
-          style={{
-            left: Math.max(76, Math.min(tip.w - 76, tip.x)),
-            top: tip.y,
-            transform: tip.y < 96 ? 'translate(-50%, 14px)' : 'translate(-50%, calc(-100% - 10px))',
-          }}>
+        <ChartTooltip id={tooltipId} anchor={tip}>
+          <div className="max-w-[220px]">
           <p className="text-xs font-bold leading-tight text-ink">{tip.place.name}</p>
           {tip.place.partyLabel ? (
             <>
@@ -189,7 +183,8 @@ export function PartyDotMap({ districts, provinces, mode, caption, titleNoun }: 
           ) : (
             <p className="mt-1 text-[11px] leading-snug text-tertiary">No party leader counted here under the current filter.</p>
           )}
-        </div>
+          </div>
+        </ChartTooltip>
       )}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
         {legend.map(item => (

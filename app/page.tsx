@@ -225,10 +225,10 @@ export default function HomePage() {
     <div className="content-wrap">
       {/* ── Discover Nepal ── */}
       <section className="home-hero">
-        <div className="home-hero-copy">
+        <div className="min-w-0">
           <p className="home-hero-kicker">Public data, made clear</p>
           <h1>Understand Nepal through public data.</h1>
-          <p className="home-hero-lede">Explore the places, public decisions, projects, markets, and environmental signals shaping the country.</p>
+          <p className="max-w-[570px] [margin:.9rem_0_0] text-text-secondary text-[clamp(.9rem,_1.2vw,_1rem)] leading-[1.65]">Explore the places, public decisions, projects, markets, and environmental signals shaping the country.</p>
           <form className="home-hero-search" action="/search" role="search">
             <Search size={19} aria-hidden="true" />
             <input type="search" name="q" aria-label="Search Drishti" placeholder="Search places, agencies, projects, companies…" />
@@ -247,7 +247,7 @@ export default function HomePage() {
               <strong>{nepaliToday.y} {BS_MONTHS_EN[nepaliToday.m]} {nepaliToday.d} BS</strong>
               <ArrowUpRight size={12} aria-hidden="true" />
             </Link>
-            <span className="home-hero-clock">{nptTime12(now)} NPT</span>
+            <span className="text-text-tertiary">{nptTime12(now)} NPT</span>
           </div>
         </div>
 
@@ -255,7 +255,7 @@ export default function HomePage() {
           <HomeProvinceMap />
           <div className="home-map-record">
             <div className="home-map-story">
-              <span className="home-snapshot-label">LATEST PUBLIC RECORD</span>
+              <span className="text-text-tertiary text-[.52rem] font-[750] tracking-[.1em]">LATEST PUBLIC RECORD</span>
               {signals[0] ? (
                 <Link href={signals[0].href} className="home-snapshot-story">
                   <strong>{signals[0].title}</strong>
@@ -286,7 +286,7 @@ export default function HomePage() {
           <div className="ticker-track">
             {loop.map((t, i) => (
               <Link key={i} href={t.href} className="ticker-item">
-                <span className="ticker-label">{t.label}</span>
+                <span className="text-text-tertiary text-[.6rem] tracking-[.1em] uppercase font-bold">{t.label}</span>
                 <strong className={t.up === undefined ? '' : t.up ? 'ticker-up' : 'ticker-down'}>{t.value}</strong>
               </Link>
             ))}
@@ -352,7 +352,7 @@ export default function HomePage() {
             <div><p className="eyebrow">PUBLIC PROJECTS</p><h2>Progress at a glance</h2></div>
             <Link href="/projects" className="text-button">All projects <ArrowUpRight size={14} /></Link>
           </div>
-          <div className="progress-overview">
+          <div className="flex items-center gap-[1.5rem] mt-[1rem]">
             <button
               type="button"
               className={`donut${hoveredProjectStatus ? ' is-hovered' : ''}`}
@@ -435,7 +435,7 @@ export default function HomePage() {
           </div>
           {sources.slice(0, 3).map(s => (
             <a className="source-row" key={s.title} href={s.url} target="_blank" rel="noreferrer">
-              <div className="file-icon"><FileText size={16} /></div>
+              <div className="w-[32px] h-[32px] grid place-items-center bg-sunken rounded-[8px] text-accent shrink-0"><FileText size={16} /></div>
               <div><strong>{s.title}</strong><p>{s.publisher} · {s.date}</p></div>
               <ArrowUpRight size={14} />
             </a>

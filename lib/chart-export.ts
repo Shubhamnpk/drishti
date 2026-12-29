@@ -3,6 +3,8 @@
  * Recharts `<svg.recharts-surface>` element with header, stats strip, and citation.
  */
 
+import { downloadBlob } from './client-file-export'
+
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const SANS_FONT = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
 
@@ -27,6 +29,7 @@ export type ChartExportOptions = {
   hasActualLegend?: boolean
   hasForecastLegend?: boolean
   stats: ChartExportStat[]
+  sectionLabel?: string
   sourceName: string
   footerRight: string
 }
@@ -53,15 +56,6 @@ function el<K extends keyof SVGElementTagNameMap>(
   }
   if (text !== undefined) node.textContent = text
   return node
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export async function exportChartCard(opts: ChartExportOptions): Promise<void> {
@@ -121,7 +115,7 @@ export async function exportChartCard(opts: ChartExportOptions): Promise<void> {
       'font-size': 10,
       'font-weight': 700,
       'letter-spacing': 1.4,
-    }, 'DRISHTI · NEPAL ECONOMY'),
+    }, opts.sectionLabel ?? 'DRISHTI | NEPAL ECONOMY'),
   )
   root.appendChild(
     el('text', {

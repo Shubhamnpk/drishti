@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
+import { ChartAnalysisDialog, ChartAnalysisExport, ChartAnalysisSplit } from '@/components/chart-analysis-dialog'
+import { csvCell, downloadBlob } from '@/lib/client-file-export'
 import { Check, Copy, Download, Image as ImageIcon, Maximize2, Share2, X } from 'lucide-react'
 import type { NsoTopItem } from '@/lib/nso-census'
 import { SITE_URL } from '@/lib/site'
@@ -129,20 +130,6 @@ function Donut({
   )
 }
 
-function csvCell(value: string | number): string {
-  const text = String(value)
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 function fileSlug(value: string): string {
   return value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'nso-census-data'
 }
@@ -151,7 +138,42 @@ function xmlEscape(value: string): string {
   return value.replace(/[<>&"']/g, ch => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[ch] ?? ch))
 }
 
-export function NsoChartModal({
+type ChartModalAnalysisProps = {
+  title:string
+  subtitle:string
+  summary:string
+  sourceName:string
+  sourceUrl:string
+  onCsv:()=>void
+  onImage:(format:'png'|'svg')=>void
+  onCopyCitation?:()=>void
+  citationCopied?:boolean
+  children:React.ReactNode
+  onClose:()=>void
+}
+
+/** The actual NSO chart modal's reusable presentation, including its header,
+ * export options and scrollable body. Both census and other sourced chart
+ * datasets use this same layout; only data and chart content differ. */
+function ChartModalLayout({title,subtitle,summary,sourceName,sourceUrl,onCsv,onImage,onCopyCitation,citationCopied,children,onClose}:ChartModalAnalysisProps){
+  const titleId=useId()
+  const [exportOpen,setExportOpen]=useState(false)
+  return <ChartAnalysisDialog titleId={titleId} onClose={onClose} onEscape={()=>exportOpen?setExportOpen(false):onClose()}>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'1rem',flexWrap:'wrap',padding:'1.1rem 1.4rem',borderBottom:'1px solid var(--border-light)'}}>
+      <div style={{minWidth:0}}>
+        <h3 id={titleId} style={{fontFamily:'var(--font-serif)',fontSize:'1.18rem',fontWeight:500,margin:0,lineHeight:1.2}}>{title}</h3>
+        <span style={{display:'block',marginTop:'.18rem',fontSize:'.66rem',color:'var(--text-tertiary)'}}>{subtitle}</span>
+      </div>
+      <div style={{display:'flex',alignItems:'center',gap:'.65rem',marginLeft:'auto'}}>
+        <ChartAnalysisExport open={exportOpen} onOpenChange={setExportOpen} summary={summary} view="chart" onCsv={onCsv} onImage={onImage} sourceName={sourceName} sourceUrl={sourceUrl} onCopyCitation={onCopyCitation} citationCopied={citationCopied}/>
+        <button type="button" aria-label="Close modal" onClick={onClose} style={{background:'var(--bg-sunken)',border:'1px solid var(--border-light)',borderRadius:9,width:32,height:32,display:'grid',placeItems:'center',cursor:'pointer',color:'var(--text-secondary)'}}><X size={15}/></button>
+      </div>
+    </div>
+    <div className="min-w-0" style={{padding:'1.1rem 1.4rem 1.25rem',overflowY:'auto',minHeight:0}}>{children}</div>
+  </ChartAnalysisDialog>
+}
+
+function NsoCensusModal({
   title,
   placeLabel,
   countUnit,
@@ -173,12 +195,8 @@ export function NsoChartModal({
   barColor?: string
   sexRows?: { label: string; male: number; female: number }[]
 }) {
-  const titleId = useId()
   const [activeIndex, setActiveIndex] = useState(initialIndex)
-  const [exportOpen, setExportOpen] = useState(false)
   const [citationCopied, setCitationCopied] = useState(false)
-  const closeRef = useRef<HTMLButtonElement>(null)
-  const exportMenuRef = useRef<HTMLDivElement>(null)
 
   const published = segments
   const largest = published[0] ?? segments[0]
@@ -193,24 +211,6 @@ export function NsoChartModal({
   const pageUrl = typeof window === 'undefined' ? SITE_URL : window.location.href
   const citation = `Drishti. “${placeLabel}: ${title}, Census 2021.” Census figures, National Statistics Office (NSO). ${pageUrl}. Accessed ${accessed}. Source: ${SOURCE_URL}`
   const filenameBase = `${fileSlug(`${placeLabel} ${title} census 2021`)}`
-
-  useEscapeScrollLock(true, () => {
-    if (exportOpen) setExportOpen(false)
-    else onClose()
-  })
-
-  useEffect(() => {
-    closeRef.current?.focus()
-  }, [])
-
-  useEffect(() => {
-    if (!exportOpen) return
-    const dismissOutside = (event: PointerEvent) => {
-      if (!exportMenuRef.current?.contains(event.target as Node)) setExportOpen(false)
-    }
-    document.addEventListener('pointerdown', dismissOutside, true)
-    return () => document.removeEventListener('pointerdown', dismissOutside, true)
-  }, [exportOpen])
 
   const downloadCsv = () => {
     const rows: (string | number)[][] = chartKind === 'sex' && sexRows ? [
@@ -349,21 +349,6 @@ export function NsoChartModal({
     }
   }
 
-  const exportItemStyle = {
-    display: 'flex',
-    width: '100%',
-    alignItems: 'center',
-    gap: '.55rem',
-    padding: '.52rem',
-    border: 0,
-    borderRadius: 7,
-    color: 'var(--text)',
-    textAlign: 'left' as const,
-    fontSize: '.68rem',
-    cursor: 'pointer',
-    background: 'transparent',
-  }
-
   const activeSex = sexRows?.[activeIndex] ?? sexRows?.[0]
   const sexLargest = sexRows ? [...sexRows].sort((a, b) => (b.male + b.female) - (a.male + a.female))[0] : undefined
   const sexTopMen = sexRows ? [...sexRows].sort((a, b) => b.male - a.male)[0] : undefined
@@ -380,148 +365,7 @@ export function NsoChartModal({
     [`${countUnit[0].toUpperCase()}${countUnit.slice(1)} in shown groups`, hasCounts ? nf.format(counted) : 'N/A', hasCounts ? 'Sum of published counts' : 'Counts not published'],
   ]
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(15, 23, 42, .48)',
-        backdropFilter: 'blur(6px)',
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 'clamp(.75rem, 3vw, 1.5rem)',
-      }}
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          background: 'var(--bg)',
-          border: '1px solid var(--border-light)',
-          borderRadius: 20,
-          width: '100%',
-          maxWidth: 1020,
-          maxHeight: '92vh',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          boxShadow: '0 24px 64px rgba(0, 0, 0, .24)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1rem',
-            flexWrap: 'wrap',
-            padding: '1.1rem 1.4rem',
-            borderBottom: '1px solid var(--border-light)',
-          }}
-        >
-          <div style={{ minWidth: 0 }}>
-            <h3 id={titleId} style={{ fontFamily: 'var(--font-serif)', fontSize: '1.18rem', fontWeight: 500, margin: 0, lineHeight: 1.2 }}>
-              {title}
-            </h3>
-            <span style={{ display: 'block', marginTop: '.18rem', fontSize: '.66rem', color: 'var(--text-tertiary)' }}>
-              {placeLabel} · Census 2021 · Official NSO figures
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.65rem', marginLeft: 'auto' }}>
-            <div ref={exportMenuRef} style={{ position: 'relative' }}>
-              <button
-                type="button"
-                aria-label="Share and export"
-                aria-expanded={exportOpen}
-                onClick={e => { e.stopPropagation(); setExportOpen(value => !value) }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '.35rem',
-                  padding: '.44rem .68rem',
-                  border: '1px solid var(--border-light)',
-                  borderRadius: 9,
-                  background: 'var(--bg-elevated)',
-                  color: 'var(--text-secondary)',
-                  fontSize: '.66rem',
-                  fontWeight: 650,
-                  cursor: 'pointer',
-                }}
-              >
-                <Share2 size={14} /> <span>Share</span>
-              </button>
-
-              {exportOpen && (
-                <div
-                  role="group"
-                  aria-label="Share and export options"
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + .45rem)',
-                    right: 0,
-                    zIndex: 10,
-                    width: 248,
-                    padding: '.45rem',
-                    border: '1px solid var(--border)',
-                    borderRadius: 12,
-                    background: 'var(--bg-elevated)',
-                    boxShadow: 'var(--shadow-lg)',
-                  }}
-                >
-                  <div style={{ padding: '.45rem .55rem .55rem', borderBottom: '1px solid var(--border-light)', marginBottom: '.25rem' }}>
-                    <strong style={{ display: 'block', fontSize: '.7rem', color: 'var(--text)' }}>Share &amp; export</strong>
-                    <span style={{ display: 'block', marginTop: '.12rem', fontSize: '.58rem', color: 'var(--text-tertiary)' }}>
-                      {segments.length} chart rows · Census 2021
-                    </span>
-                  </div>
-                  <button className="eco-export-item" type="button" onClick={() => { downloadCsv(); setExportOpen(false) }} style={exportItemStyle}>
-                    <Download size={14} style={{ color: 'var(--primary)' }} /> Download data (CSV)
-                  </button>
-                  <button className="eco-export-item" type="button" onClick={() => { void downloadPng(); setExportOpen(false) }} style={exportItemStyle}>
-                    <ImageIcon size={14} style={{ color: 'var(--primary)' }} /> Export chart as PNG
-                  </button>
-                  <button className="eco-export-item" type="button" onClick={() => { downloadSvg(); setExportOpen(false) }} style={exportItemStyle}>
-                    <Download size={14} style={{ color: 'var(--primary)' }} /> Export chart as SVG
-                  </button>
-                  <button className="eco-export-item" type="button" onClick={() => void copyCitation()} style={exportItemStyle}>
-                    {citationCopied ? <Check size={14} style={{ color: 'var(--primary)' }} /> : <Copy size={14} style={{ color: 'var(--primary)' }} />} {citationCopied ? 'Citation copied' : 'Copy citation'}
-                  </button>
-                  <div style={{ margin: '.25rem .55rem .3rem', paddingTop: '.42rem', borderTop: '1px solid var(--border-light)', fontSize: '.58rem', color: 'var(--text-tertiary)', lineHeight: 1.45 }}>
-                    Source: <a href={SOURCE_URL} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600 }}>{SOURCE_NAME}</a>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <button
-              ref={closeRef}
-              type="button"
-              aria-label="Close modal"
-              onClick={onClose}
-              style={{
-                background: 'var(--bg-sunken)',
-                border: '1px solid var(--border-light)',
-                borderRadius: 9,
-                width: 32,
-                height: 32,
-                display: 'grid',
-                placeItems: 'center',
-                cursor: 'pointer',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <X size={15} />
-            </button>
-          </div>
-        </div>
-
-        <div style={{ padding: '1.1rem 1.4rem 1.25rem', overflowY: 'auto', minHeight: 0 }}>
+  return <ChartModalLayout title={title} subtitle={`${placeLabel} · Census 2021 · Official NSO figures`} summary={`${sexRows?.length ?? segments.length} chart rows · Census 2021`} sourceName={SOURCE_NAME} sourceUrl={SOURCE_URL} onCsv={downloadCsv} onImage={format=>format==="png"?void downloadPng():downloadSvg()} onCopyCitation={()=>void copyCitation()} citationCopied={citationCopied} onClose={onClose}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '.55rem' }}>
             {stats.map(([label, value, note]) => (
               <div key={label} style={{ padding: '.68rem .85rem', background: 'var(--bg-sunken)', borderRadius: 11, border: '1px solid var(--border-light)', minWidth: 0 }}>
@@ -532,7 +376,7 @@ export function NsoChartModal({
             ))}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem', marginTop: '1rem', alignItems: 'start' }}>
+          <div className="mt-4"><ChartAnalysisSplit>
             {chartKind === 'donut' ? (
             <div style={{ padding: '1rem', borderRadius: 14, border: '1px solid var(--border-light)', background: 'var(--bg-elevated)' }} onMouseLeave={() => setActiveIndex(initialIndex)}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
@@ -671,7 +515,7 @@ export function NsoChartModal({
               </table>
             </div>
             )}
-          </div>
+          </ChartAnalysisSplit></div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', marginTop: '.85rem', fontSize: '.58rem', color: 'var(--text-tertiary)' }}>
             <span>
@@ -679,10 +523,12 @@ export function NsoChartModal({
             </span>
             <span>Press Esc to close · Use Share to export</span>
           </div>
-        </div>
-      </div>
-    </div>
-  )
+  </ChartModalLayout>
+}
+
+/** Existing census props remain valid; analysis allows other verified data using this exact modal. */
+export function ChartModal(props: Parameters<typeof NsoCensusModal>[0] | {analysis:ChartModalAnalysisProps}) {
+  return "analysis" in props ? <ChartModalLayout {...props.analysis}/> : <NsoCensusModal {...props}/>
 }
 
 /**
@@ -768,7 +614,7 @@ export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'p
         {active.label}: {pc(active.pct)}{showCount && active.count != null ? ` · ${nf.format(active.count)} ${countUnit}` : ''} · Click chart for more details
       </span>}
       {openIndex != null && (
-        <NsoChartModal
+        <ChartModal
           title={title}
           placeLabel={placeLabel}
           countUnit={countUnit}

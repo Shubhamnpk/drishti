@@ -5,6 +5,7 @@ import { Coins, Droplet, Droplets, Flame, FlaskConical, Fuel, Gem, Maximize2 } f
 import { LineChart } from '@/components/charts'
 import { formatNprExact } from '@/lib/currency'
 import { cutoffIsoDate, fmtIsoShort } from '@/lib/date-series'
+import { kathmanduTodayIso } from '@/lib/time'
 import type { WbDataPoint } from '@/lib/api'
 import type { CommodityPrices, PricePoint } from '@/lib/commodity-prices'
 
@@ -52,15 +53,6 @@ function seriesFor(prices: CommodityPrices, key: PriceKey): PricePoint[] {
   if (key === 'acidGold') return prices.metals.acidGold ?? []
   if (key === 'silver') return prices.metals.silver
   return prices.fuel[key]
-}
-
-function kathmanduTodayIso(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kathmandu',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date())
 }
 
 const shortDate = (iso: string, includeYear = false): string => fmtIsoShort(iso, includeYear)

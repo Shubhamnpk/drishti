@@ -596,11 +596,11 @@ export default async function NepalPage() {
                       <span className="place-fold-title place-fold-title-sm">{districts.length} districts</span>
                       <ChevronDown size={14} className="place-fold-chevron" />
                     </summary>
-                    <div className="nepal-districts">
+                    <div className="grid grid-cols-[repeat(auto-fill,_minmax(min(260px,_100%),_1fr))] gap-[.5rem] mt-[.65rem]">
                     {districts.map(district => {
                       const palikas = palikasOfDistrict(district.name)
                       return (
-                        <article key={district.slug} className="nepal-district">
+                        <article key={district.slug} className="bg-sunken [border:1px_solid_var(--border-light)] rounded-[var(--radius-md)] [padding:.55rem_.7rem_.45rem]">
                           <div className="nepal-district-head flex-wrap">
                             <Link href={`/districts/${district.slug}`} className="rep-name-link">
                               <strong>{district.name}</strong>
@@ -645,9 +645,9 @@ export default async function NepalPage() {
             const Icon = link.icon
             return (
               <Link key={link.href} href={link.href} className="nepal-explore-card">
-                <span className="nepal-explore-icon"><Icon size={16} /></span>
+                <span className="inline-flex self-start p-[.4rem] mb-[.25rem] rounded-[8px] bg-accent-light text-accent"><Icon size={16} /></span>
                 <strong>{link.title}</strong>
-                <span className="nepal-explore-note">{link.note}</span>
+                <span className="text-[.78rem] text-text-secondary leading-[1.45] pr-[1.1rem]">{link.note}</span>
                 <ArrowRight size={14} className="nepal-explore-arrow" />
               </Link>
             )

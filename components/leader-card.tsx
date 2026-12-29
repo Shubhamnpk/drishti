@@ -38,14 +38,14 @@ export function LeaderCard({ leader }: { leader: Leader }) {
     <Link href={`/leadership/${leader.id}`} className="leader-card">
       <LeaderAvatar leader={leader} />
       <span className="leader-card-body">
-        <span className="leader-card-office">{leader.office}</span>
+        <span className="text-[.62rem] font-bold tracking-[.05em] uppercase text-text-tertiary">{leader.office}</span>
         <strong lang="ne">{leader.name}</strong>
-        {leader.nameEn && leader.nameEn !== leader.name && <span className="leader-card-en">{leader.nameEn}</span>}
-        <span className="leader-card-area">
+        {leader.nameEn && leader.nameEn !== leader.name && <span className="text-[.74rem] text-text-secondary">{leader.nameEn}</span>}
+        <span className="flex items-center gap-[.3rem] text-[.72rem] text-text-secondary mt-[.15rem]">
           <MapPin size={11} /> {leader.area}
           {leader.district && leader.district !== leader.area ? `, ${leader.district}` : ''}
         </span>
-        <span className="leader-card-meta">
+        <span className="flex flex-wrap items-center gap-[.4rem] mt-[.35rem]">
           {leader.party && (
             <span className="rep-party" title={leader.party} lang="ne">
               {lines.map((line, i) => (
@@ -58,7 +58,7 @@ export function LeaderCard({ leader }: { leader: Leader }) {
           ) : leader.votes != null ? (
             <span className="leader-card-votes">{nf.format(leader.votes)} votes</span>
           ) : null}
-          {leader.nowMpId && <span className="leader-card-vacant">Seat vacant · now MP</span>}
+          {leader.nowMpId && <span className="text-[.66rem] font-bold tracking-[.02em] text-accent bg-accent-light [border:1px_solid_var(--accent)] rounded-full [padding:.12rem_.5rem]">Seat vacant · now MP</span>}
         </span>
       </span>
     </Link>

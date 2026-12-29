@@ -23,7 +23,7 @@ export function NepalTallyChips({ chips }: { chips: NepalTallyChip[] }) {
       title={`${chip.label}: ${chip.seats} seats`}
       aria-label={`${chip.label}: ${chip.seats} seats, open party page`}
     >
-      <i className="nepal-party-dot" style={{ background: chip.color }} />
+      <i className="w-[8px] h-[8px] rounded-[50%] shrink-0" style={{ background: chip.color }} />
       <b>{chip.seats}</b> {chip.label}
     </Link>
   )

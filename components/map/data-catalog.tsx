@@ -2,11 +2,14 @@
 
 import { useState } from 'react'
 import { Search, ChevronDown, X, Check } from 'lucide-react'
+import { highwayMetadata, matchesHighway } from '@/lib/highway-register'
 import { dataGradient, dataSwatchColor, type DataFolder, type DataMetric } from './data-maps'
 
 export type DataHighwayOption = {
   ref: string
   name: string | null
+  reportTitle?: string
+  mappedName?: string | null
   active: number
   events: number
 }
@@ -91,7 +94,7 @@ export function DataCatalogPanel({
       : ''
   const query = dataQuery.trim().toLowerCase()
   const visibleHighways = highways.filter(highway =>
-    !query || `${highway.ref} ${highway.name ?? ''}`.toLowerCase().replace(/[–—-]/g, ' ').includes(query.replace(/[–—-]/g, ' ')),
+    !query || matchesHighway(query, highway.ref, highway.reportTitle, highway.mappedName ?? highway.name) || (!highwayMetadata(query) && `${highway.ref} ${highway.name ?? ''}`.toLowerCase().replace(/[–—-]/g, ' ').includes(query.replace(/[–—-]/g, ' '))),
   )
   const visibleProtected = protectedAreas.filter(area =>
     !query || `${area.name} ${area.type} ${area.districts.join(' ')}`.toLowerCase().includes(query),
@@ -99,28 +102,28 @@ export function DataCatalogPanel({
   const totalDatasets = allFolders.reduce((n, folder) => n + folder.metrics.length, 0)
 
   return (
-    <div className="atlas-data">
+    <div className="grid gap-[.65rem]">
       {dataMetric && activeFolder && (
         <div className="atlas-data-now">
-          <div className="atlas-data-now-head">
-            <span className="atlas-data-now-status">
-              <span className="atlas-data-now-dot" aria-hidden />
+          <div className="flex items-center gap-[.4rem]">
+            <span className="inline-flex items-center gap-[5px] flex-1 min-w-0 text-[.57rem] font-extrabold tracking-[.07em] uppercase text-text">
+              <span className="w-[6px] h-[6px] rounded-[50%] bg-accent shrink-0" aria-hidden />
               Shading now
             </span>
             <button type="button" onClick={onClear} className="atlas-data-clear" aria-label={`Clear ${dataMetric.label} map`} title={`Clear ${dataMetric.label} map`}>
               <X size={11} aria-hidden /> Clear
             </button>
           </div>
-          <strong className="atlas-data-now-title">
+          <strong className="text-[.8rem] font-extrabold leading-[1.3] text-text">
             {dataMetric.label}{activeVariant ? ` · ${activeVariant.label}` : ''}
           </strong>
-          <p className="atlas-data-now-meta">
+          <p className="m-0 text-[.62rem] leading-[1.5] text-text-secondary">
             {activeFolder.title} · {yearLabel(activeFolder, activeYear)} · {activeLevel}
             <br />
             Unit: {activeUnit}
           </p>
           {dataMetric.variants?.length ? (
-            <div className="atlas-data-chips" role="group" aria-label={`${dataMetric.label} variants`}>
+            <div className="flex items-center gap-[4px] flex-wrap" role="group" aria-label={`${dataMetric.label} variants`}>
               {dataMetric.variants.map(v => {
                 const active = activeVariant?.id === v.id
                 return (
@@ -134,19 +137,19 @@ export function DataCatalogPanel({
               })}
             </div>
           ) : null}
-          <div className="atlas-data-scale" title={polarityHint ? `Scale: ${polarityHint}` : 'Map colour scale'}>
-            <div className="atlas-data-ramp" style={{ background: dataGradient(dataMetric) }} aria-hidden />
+          <div className="grid gap-[4px]" title={polarityHint ? `Scale: ${polarityHint}` : 'Map colour scale'}>
+            <div className="w-full h-[7px] rounded-[99px]" style={{ background: dataGradient(dataMetric) }} aria-hidden />
             <div className="atlas-data-scale-row">
               <span>{dataRange && activeFormat ? activeFormat(dataRange.lo) : 'Auto scale'}</span>
-              {polarityHint && <span className="atlas-data-scale-hint">{polarityHint}</span>}
+              {polarityHint && <span className="font-semibold text-center">{polarityHint}</span>}
               <span>{dataRange && activeFormat ? activeFormat(dataRange.hi) : ''}</span>
             </div>
           </div>
         </div>
       )}
 
-      <div className="atlas-data-search-wrap">
-        <Search size={14} className="atlas-data-search-icon" aria-hidden />
+      <div className="relative flex items-center">
+        <Search size={14} className="absolute left-[10px] pointer-events-none text-text-secondary" aria-hidden />
         <input value={dataQuery}
           onChange={e => onQueryChange(e.target.value)}
           placeholder="Search datasets, highways or parks: literacy, NH03, Chitwan"
@@ -168,7 +171,7 @@ export function DataCatalogPanel({
         )}
       </div>
 
-      <div className="atlas-data-list">
+      <div className="grid gap-[2px]">
         {(() => {
           const lists = allFolders.map(folder => ({
             folder,
@@ -225,7 +228,7 @@ export function DataCatalogPanel({
                             </span>
                             <span className="atlas-data-metric-side">
                               <span className="atlas-data-badge">Route</span>
-                              <span className="atlas-data-metric-unit">{highway.active > 0 ? `${highway.active} live` : 'clear'}</span>
+                              <span className="atlas-data-metric-unit">{highway.active > 0 ? `${highway.active} live` : highway.events > 0 ? 'No active report' : highwaysLoading ? 'Loading reports' : 'No reports'}</span>
                             </span>
                           </button>
                         )
@@ -310,8 +313,8 @@ export function DataCatalogPanel({
           const protectedFirst = Boolean(selectedParkName && !activeFolder && !selectedHighwayRef)
           return (<>
             {query && (
-              <div className="atlas-data-result-row">
-                <p className="atlas-data-result-count" aria-live="polite">
+              <div className="flex items-center gap-[.5rem] [padding:.1rem_.2rem]">
+                <p className="m-0 flex-1 text-[.62rem] font-bold text-text-secondary" aria-live="polite">
                   {total + visibleHighways.length + visibleProtected.length} result{total + visibleHighways.length + visibleProtected.length === 1 ? '' : 's'} found
                 </p>
                 <button type="button" className="atlas-data-clear" onClick={() => onQueryChange('')} aria-label="Clear search">Clear</button>
@@ -343,8 +346,8 @@ export function DataCatalogPanel({
                     <div className="atlas-data-folder-body" id={bodyId}>
                       <p className="atlas-data-folder-sub">{folder.sub}</p>
                       {years.length > 1 && (
-                        <div className="atlas-data-years">
-                          <span className="atlas-data-years-label">Year</span>
+                        <div className="flex items-center gap-[4px] flex-wrap [margin:0_.35rem_0_1.55rem]">
+                          <span className="text-[.55rem] font-extrabold tracking-[.06em] uppercase text-text-secondary mr-[2px]">Year</span>
                           {years.length > 3 ? (
                             <select
                               aria-label={`${folder.title} data year`}
@@ -368,7 +371,7 @@ export function DataCatalogPanel({
                         </div>
                       )}
                       {sources.length > 0 && (
-                        <div className="atlas-data-sources">
+                        <div className="flex flex-wrap items-center [gap:.25rem_.65rem] [margin:0_.35rem_0_1.55rem]">
                           <button type="button"
                             className="atlas-data-sources-toggle"
                             aria-expanded={showSources}
@@ -421,7 +424,7 @@ export function DataCatalogPanel({
         })()}
       </div>
 
-      <p className="atlas-data-foot">
+      <p className="m-0 pt-[.65rem] [border-top:1px_solid_var(--border-light)] text-[.6rem] leading-[1.55] text-text-secondary">
         {allFolders.length} folders · {totalDatasets} datasets{highways.length ? ` · ${highways.length} highways` : ''}{protectedAreas.length ? ` · ${protectedAreas.length} protected areas` : ''}. District datasets shade all 77 districts, province datasets the 7 provinces. Click a shaded area, highway or protected area to focus the map.
       </p>
     </div>

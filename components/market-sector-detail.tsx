@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { MarketBackLink } from '@/components/market-back-link'
 import { useMemo, useState } from 'react'
-import { Activity, ArrowLeft, Flame, Info, Search, TrendingDown, TrendingUp } from 'lucide-react'
+import { Activity, Flame, Info, Search, TrendingDown, TrendingUp } from 'lucide-react'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { MarketSectorChart } from '@/components/market-sector-chart'
 import { DataTable, useTableSort, type DataTableColumn } from '@/components/data-table'
@@ -118,7 +119,7 @@ export function MarketSectorDetail({ sector, rows, marketTurnover, performance }
   return (
     <div className="content-wrap">
       <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', margin: '1rem 0 .8rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
-        <Link href="/market" aria-label="Back to market" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', color: 'inherit', textDecoration: 'none' }}><ArrowLeft size={14} /> Market</Link><span>/</span><span>{sector}</span>
+        <MarketBackLink /><span>/</span><span>{sector}</span>
       </div>
 
       <section className="sector-hero">

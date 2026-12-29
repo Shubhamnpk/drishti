@@ -71,9 +71,9 @@ export function ParliamentHemicycle({
 
   return (
     <div className={compact ? 'leader-hero-dots org-hemicycle' : 'leader-hero-dots'}>
-      <p className="leader-dots-title">
+      <p className="m-0 text-[.68rem] font-bold tracking-[.05em] uppercase text-text">
         {title}{' '}
-        <span className="leader-dots-hint">
+        <span className="normal-case tracking-[0em] font-medium text-text-tertiary">
           {active
             ? `${active.label}: ${nf.format(active.count)} ${unit} · click for the party page`
             : 'hover a party, click for its page'}
@@ -115,7 +115,7 @@ export function ParliamentHemicycle({
         </svg>
       )}
       {legend.length > 0 && (
-        <div className="leader-dot-legend">
+        <div className="flex flex-wrap [gap:.3rem_.7rem]">
           {legend.map(group => (
             <Link
               key={group.label}

@@ -174,7 +174,7 @@ function CommitteeRow({ label, children }: { label: string; children: ReactNode 
 }
 
 function NoRecord() {
-  return <span className="rep-committee-empty">no record</span>
+  return <span className="text-[.72rem] italic text-text-tertiary">no record</span>
 }
 
 function PartyNote({ party }: { party: string | null }) {
@@ -186,7 +186,7 @@ function VacantBadge({ leaderId, vacant }: { leaderId: string; vacant: Record<st
   const mpId = vacant[leaderId]
   if (!mpId) return null
   return (
-    <Link href={`/leadership/${mpId}`} className="rep-vacant" title="Now a member of parliament">
+    <Link href={`/leadership/${mpId}`} className="inline-flex items-center w-fit text-[.66rem] font-bold tracking-[.02em] text-accent bg-accent-light [border:1px_solid_var(--accent)] rounded-full [padding:.14rem_.55rem] mt-[.25rem] no-underline" title="Now a member of parliament">
       Seat vacant · now MP
     </Link>
   )
@@ -303,17 +303,17 @@ export function LocalLeadershipCard({
                 </span>
                 <ChevronDown size={14} className="place-fold-chevron" />
               </summary>
-              <div className="rep-ward-committees">
+              <div className="grid grid-cols-[repeat(auto-fill,_minmax(300px,_1fr))] gap-[.5rem]">
                 {record.wardChairs.map(chair => {
                   const members = membersByWard.get(chair.ward ?? -1) ?? []
                   const open = members.filter(m => m.post === 'member')
                   const female = members.find(m => m.post === 'female')
                   const dalitFemale = members.find(m => m.post === 'dalitFemale')
                   return (
-                    <article key={chair.id} className="rep-committee">
-                      <div className="rep-committee-head">
+                    <article key={chair.id} className="bg-sunken [border:1px_solid_var(--border-light)] rounded-[var(--radius-md)] [padding:.6rem_.75rem_.45rem]">
+                      <div className="flex items-center justify-between gap-[.5rem] text-[.68rem] font-bold tracking-[.05em] uppercase text-text pb-[.4rem]">
                         <span>Ward {chair.ward ?? '?'}</span>
-                        {vacant[chair.id] && <span className="rep-ward-vacant">Chair seat vacant</span>}
+                        {vacant[chair.id] && <span className="text-[.66rem] font-bold text-accent">Chair seat vacant</span>}
                       </div>
                       <CommitteeRow label="Chairperson">
                         <PersonLink person={chair} />
@@ -377,9 +377,9 @@ function PreviewChip({ chip }: { chip: LeaderChip }) {
     <Link href={`/leadership/${chip.id}`} className="rep-chip">
       {chip.photo && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="rep-chip-photo" src={chip.photo} alt="" loading="lazy" width={140} height={170} />
+        <img className="w-full h-[120px] object-cover object-top rounded-[6px] [border:1px_solid_var(--border-light)] mb-[.35rem] bg-sunken" src={chip.photo} alt="" loading="lazy" width={140} height={170} />
       )}
-      <span className="rep-chip-seat">{chip.area}</span>
+      <span className="text-[.64rem] font-bold tracking-[.04em] uppercase text-text-tertiary">{chip.area}</span>
       <strong>{chip.name}</strong>
       <small>
         {chip.party}

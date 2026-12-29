@@ -156,13 +156,13 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
         ) : (
           <LeaderAvatar leader={leader} size="lg" />
         )}
-        <div className="leader-profile-copy">
+        <div className="min-w-0">
           <p className="eyebrow">
             {leader.office} · {leader.area}
             {leader.district && leader.district !== leader.area ? ` · ${leader.district}` : ''}
           </p>
           <h1 lang="ne">{leader.name}</h1>
-          {leader.nameEn && leader.nameEn !== leader.name && <p className="leader-profile-en">{leader.nameEn}</p>}
+          {leader.nameEn && leader.nameEn !== leader.name && <p className="text-[1rem] text-text-secondary [margin:0_0_.6rem]">{leader.nameEn}</p>}
           <div className="leader-profile-tags">
             {leader.party &&
               (partyHref ? (
@@ -187,7 +187,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
             {mp && <span className="place-tag leader-vacant-tag">Seat vacant · now MP</span>}
             {former && <span className="place-tag">Former {former.office.toLowerCase()}</span>}
           </div>
-          <p className="leader-profile-links">
+          <p className="flex flex-wrap [gap:.4rem_1rem] [margin:.85rem_0_0] text-[.8rem]">
             {partyHref && (
               <Link href={partyHref} className="text-button">
                 <Flag size={13} /> Party page
@@ -277,7 +277,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
               <Users size={16} /> About this office
             </h3>
           </div>
-          <dl className="leader-facts">
+          <dl className="[margin:.9rem_0_0] flex flex-col gap-[.55rem]">
             {facts.map(([label, value]) => (
               <div key={label} className="leader-fact">
                 <dt>{label}</dt>
@@ -393,7 +393,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
             </div>
           )}
           {leader.council && (
-            <p className="leader-record-note">
+            <p className="text-[.82rem] leading-[1.6] text-text-secondary mt-[.6rem]">
               The full council returned {leader.council.elected} elected members from {leader.council.candidates}{' '}
               candidates across {leader.council.wards} wards.
             </p>

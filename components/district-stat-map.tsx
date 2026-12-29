@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { GraduationCap, Home, Maximize2, Mountain, Users, X } from 'lucide-react'
+import { GraduationCap, Home, Mountain, Users } from 'lucide-react'
 import { fetchLocalMunicipalities, municipalitiesOfDistrict, normName, canonDistrictKey, shiftCollection } from '@/lib/district-geo'
 import { districtVital } from '@/lib/district-vital'
 import { fetchNsoWardPopulation, nsoDistrictCode, nsoMunicipalityCode, nsoProvinceCodeForName } from '@/lib/nso-census'
-import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
+import { StatMapDialog, StatMapLoading, StatMapLegend, StatMapExtremes, StatMapHistory, StatMapFooter, StatMapCardButton } from '@/components/ui/stat-map'
 import historyPopulation from '@/lib/map-data/nso/history-population.json'
 import historyHouseholds from '@/lib/map-data/nso/history-households.json'
 import historyLiteracy from '@/lib/map-data/nso/history-literacy-total.json'
@@ -353,7 +352,6 @@ function DistrictStatDialog({
 }) {
   const shapes = usePalikaShapes(provinceName, districtName)
   const [hovered, setHovered] = useState<string | null>(null)
-  useEscapeScrollLock(true, onClose)
   const cfg = METRICS[card.metric]
   const model = useMemo(() => {
     const byNorm = new Map(palikas.map(p => [normName(p.name), p]))
@@ -384,30 +382,13 @@ function DistrictStatDialog({
   const vital = districtVital(districtName)
 
   return (
-    <div
-      role="dialog" aria-modal="true" aria-labelledby="district-stat-map-title"
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, .48)', backdropFilter: 'blur(6px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(.75rem, 3vw, 1.5rem)' }}
+    <StatMapDialog
+      titleId="district-stat-map-title"
+      title={<> {card.label} · palikas of {districtName} district </>}
+      subtitle={<> {placeLabel}: <strong style={{ color: 'var(--text)' }}>{card.value}</strong>{card.note ? ` · ${card.note}` : ''} </>}
+      icon={METRIC_ICON[card.metric]}
+      onClose={onClose}
     >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{ background: 'var(--bg)', border: '1px solid var(--border-light)', borderRadius: 20, width: '100%', maxWidth: 860, maxHeight: '92vh', overflowY: 'auto', padding: '1.1rem 1.15rem 1rem' }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '.75rem' }}>
-          <span className="place-stat-icon" style={{ marginTop: '.15rem' }}>{METRIC_ICON[card.metric]}</span>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <h3 id="district-stat-map-title" style={{ margin: 0, fontSize: '1.05rem' }}>
-              {card.label} · palikas of {districtName} district
-            </h3>
-            <p className="muted" style={{ margin: '.15rem 0 0', fontSize: '.78rem' }}>
-              {placeLabel}: <strong style={{ color: 'var(--text)' }}>{card.value}</strong>{card.note ? ` · ${card.note}` : ''}
-            </p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ border: '1px solid var(--border-light)', background: 'var(--bg-elevated)', borderRadius: 999, width: 32, height: 32, display: 'grid', placeItems: 'center', cursor: 'pointer', flex: 'none', color: 'inherit' }}>
-            <X size={16} />
-          </button>
-        </div>
-
         {vital?.lifeExpectancy != null && (
           <p className="muted" style={{ margin: '.55rem 0 0', fontSize: '.74rem', lineHeight: 1.55 }}>
             Life expectancy for the province containing {districtName}: <strong style={{ color: 'var(--text)' }}>{vital.lifeExpectancy.toFixed(1)} years</strong> (NHDR 2020, 2019 figures, via BIPAD).
@@ -464,64 +445,24 @@ function DistrictStatDialog({
             })}
           </svg>
         ) : (
-          <div className="grid place-items-center text-xs text-tertiary" style={{ aspectRatio: '640/420', marginTop: '.6rem' }}>
-            {shapes === null ? 'Loading map…' : 'Map unavailable right now.'}
-          </div>
+          <StatMapLoading loading={shapes === null} aspectRatio="640/420" />
         )}
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem 1rem', alignItems: 'center', justifyContent: 'space-between', marginTop: '.35rem', fontSize: '.72rem' }}>
-          <span className="muted" aria-live="polite">
-            {hoveredPalika
+        <StatMapLegend min={cfg.unit(model.min)} max={cfg.unit(model.max)} rampStart={rampColor(cfg.ramp, 0)} rampEnd={rampColor(cfg.ramp, 1)}>
+          {hoveredPalika
               ? <><strong style={{ color: 'var(--text)' }}>{hoveredPalika.name}</strong> · {palikaValue(hoveredPalika, card.metric) != null ? cfg.unit(palikaValue(hoveredPalika, card.metric) as number) : 'no data for this palika'} · click for its profile</>
               : isPalikaContext ? 'Your palika is outlined. Hover a palika to compare it.' : 'Hover a palika to read it, click through for its full profile.'}
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.45rem' }} className="muted">
-            <span>{cfg.unit(model.min)}</span>
-            <span style={{ width: 90, height: 8, borderRadius: 999, background: `linear-gradient(90deg, ${rampColor(cfg.ramp, 0)}, ${rampColor(cfg.ramp, 1)})`, display: 'inline-block' }} />
-            <span>{cfg.unit(model.max)}</span>
-          </span>
-        </div>
+        </StatMapLegend>
 
         {model.highest && model.lowest && model.highest.slug !== model.lowest.slug && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '.6rem', marginTop: '.8rem' }}>
-            <div className="bg-sunken" style={{ borderRadius: 10, padding: '.6rem .75rem' }}>
-              <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }}>Highest palika</span>
-              <strong style={{ display: 'block', fontSize: '.9rem', marginTop: '.15rem' }}>{model.highest.name}</strong>
-              <span className="muted" style={{ fontSize: '.74rem' }}>{cfg.unit(palikaValue(model.highest, card.metric) as number)}</span>
-            </div>
-            <div className="bg-sunken" style={{ borderRadius: 10, padding: '.6rem .75rem' }}>
-              <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }}>Lowest palika</span>
-              <strong style={{ display: 'block', fontSize: '.9rem', marginTop: '.15rem' }}>{model.lowest.name}</strong>
-              <span className="muted" style={{ fontSize: '.74rem' }}>{cfg.unit(palikaValue(model.lowest, card.metric) as number)}</span>
-            </div>
-          </div>
+          <StatMapExtremes unitLabel="palika" highest={{ name: model.highest.name, value: cfg.unit(palikaValue(model.highest, card.metric) as number) }} lowest={{ name: model.lowest.name, value: cfg.unit(palikaValue(model.lowest, card.metric) as number) }} />
         )}
         </>
         )}
 
-        <div style={{ marginTop: '1rem' }}>
-          <h4 style={{ margin: '0 0 .4rem', fontSize: '.85rem' }}>{history.title}</h4>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.45rem .6rem', alignItems: 'center' }}>
-            {history.rows.map(([when, what], i) => (
-              <span key={when} style={{ display: 'inline-flex', alignItems: 'center', gap: '.45rem' }}>
-                {i > 0 && <span className="muted">→</span>}
-                <span className="bg-sunken" style={{ borderRadius: 999, padding: '.28rem .7rem', fontSize: '.76rem' }}>
-                  <span className="muted">{when}</span> · <strong>{what}</strong>
-                </span>
-              </span>
-            ))}
-          </div>
-          <p className="muted" style={{ margin: '.5rem 0 0', fontSize: '.74rem', lineHeight: 1.55 }}>{history.note}</p>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.6rem 1rem', alignItems: 'center', justifyContent: 'space-between', marginTop: '1rem', paddingTop: '.8rem', borderTop: '1px solid var(--border-light)' }}>
-          <span className="muted" style={{ fontSize: '.72rem' }}>Source: {cfg.source}. Shading is relative across the palikas of {districtName}{cfg.log ? ' (log scale)' : ''}.</span>
-          <Link href="/map" style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', fontSize: '.8rem', fontWeight: 600 }}>
-            <Maximize2 size={14} /> Open in the national map
-          </Link>
-        </div>
-      </div>
-    </div>
+        <StatMapHistory history={history} />
+        <StatMapFooter>Source: {cfg.source}. Shading is relative across the palikas of {districtName}{cfg.log ? ' (log scale)' : ''}.</StatMapFooter>
+    </StatMapDialog>
   )
 }
 
@@ -542,18 +483,9 @@ export function DistrictStatCards(props: {
     <>
       <section className="place-stats">
         {props.cards.map(card => (
-          <button
-            key={card.metric} type="button" className="place-stat"
-            onClick={() => setOpen(card)}
-            aria-label={`${card.label}: ${card.value}. View palikas of ${props.districtName} on a map`}
-            title={`View ${card.label.toLowerCase()} across the palikas of ${props.districtName}`}
-            style={{ textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer', width: '100%' }}
-          >
-            <span className="place-stat-icon">{METRIC_ICON[card.metric]}</span>
-            <p>{card.label}</p>
-            <strong>{card.value}</strong>
-            {card.note && <small>{card.note}</small>}
-          </button>
+          <StatMapCardButton key={card.metric} label={card.label} value={card.value} note={card.note}
+            icon={METRIC_ICON[card.metric]} onClick={() => setOpen(card)}
+            ariaLabel={`${card.label}: ${card.value}. View palikas of ${props.districtName} on a map`} title={`View ${card.label.toLowerCase()} across the palikas of ${props.districtName}`} />
         ))}
       </section>
       {open && <DistrictStatDialog {...props} card={open} onClose={() => setOpen(null)} />}

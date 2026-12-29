@@ -258,7 +258,7 @@ export default async function LeadershipPage({ searchParams }: { searchParams: S
         <LeaderParliamentDots leaders={leaders} />
       </section>
 
-      <div className="leader-tabs" role="tablist" aria-label="Level of government">
+      <div className="flex flex-wrap gap-[.5rem] [margin:1rem_0_.9rem]" role="tablist" aria-label="Level of government">
         {TIERS.map(item => {
           const Icon = item.icon
           const count =

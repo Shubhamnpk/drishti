@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
+import { initialOrganogramExpansion, type OrganogramTarget } from '@/lib/organogram-target'
 import Link from 'next/link'
 import { ConstitutionCitation } from '@/components/constitution-citation'
 import {
@@ -319,13 +320,13 @@ function SeatSnapshot({ snap }: { snap: SeatSnap }) {
     color: partyBranding(item.slug).color,
   }))
   return (
-    <div className="org-snap-card">
+    <div className="org-snap-card flex flex-col gap-[.5rem] [padding:.7rem_.78rem] rounded-[10px] bg-sunken [border:1px_solid_var(--border-light)]">
       <div className="org-snap-head">
         <div>
           <strong>{snap.title}</strong>
           <small>{snap.subtitle}</small>
         </div>
-        <span className="org-snap-total">{snap.totalLabel}</span>
+        <span className="org-snap-total flex-none [padding:.18rem_.5rem] rounded-[999px] bg-elevated [border:1px_solid_var(--border)] text-text text-[.68rem] font-bold tabular-nums">{snap.totalLabel}</span>
       </div>
       <ParliamentHemicycle
         groups={groups}
@@ -512,14 +513,15 @@ function computeTreePositions(
   return out
 }
 
-export function Organogram() {
+export function Organogram({ initialTarget = null }: { initialTarget?: OrganogramTarget | null }) {
   const [view, setView] = useState<ViewKey>('branch')
   const [displayMode, setDisplayMode] = useState<DisplayMode>('chart')
   const [language, setLanguage] = useState<OrganogramLanguage>('en')
   const [expanded, setExpanded] = useState<Set<string>>(() =>
-    autoExpandSingles(ORG_VIEWS.branch.tree, new Set(DEFAULT_EXPANDED.branch)),
+    autoExpandSingles(ORG_VIEWS.branch.tree, initialOrganogramExpansion(ORG_VIEWS.branch.tree, DEFAULT_EXPANDED.branch, initialTarget)),
   )
-  const [selectedId, setSelectedId] = useState('president')
+  const [selectedId, setSelectedId] = useState<string>(initialTarget ?? 'president')
+  const initialFocusDone = useRef(false)
   const [query, setQuery] = useState('')
   const [branchFilter, setBranchFilter] = useState<OrgBranch | null>(null)
   const [mobileOptions, setMobileOptions] = useState(false)
@@ -833,6 +835,26 @@ export function Organogram() {
     resetScrollRef.current = false
   }, [layout, zoom, displayMode])
 
+  // Wait for the measured chart (including the responsive zoom) to commit.
+  // A one-time deep-link focus must not be consumed by the initial root layout
+  // or run again when the user pans, resizes, searches or changes views.
+  useEffect(() => {
+    if (!initialTarget || initialFocusDone.current || !layout || displayMode !== 'chart') return
+    const frame = window.requestAnimationFrame(() => {
+      const canvas = canvasRef.current
+      if (!canvas || layout !== layoutRef.current) return
+      const node = canvas.querySelector<HTMLButtonElement>(`[data-node-id="${initialTarget}"]`)
+      if (!node) return
+      initialFocusDone.current = true
+      canvas.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
+      const bounds = canvas.getBoundingClientRect()
+      const box = node.getBoundingClientRect()
+      canvas.scrollLeft += box.left + box.width / 2 - bounds.left - canvas.clientWidth / 2
+      canvas.scrollTop += box.top + box.height / 2 - bounds.top - canvas.clientHeight / 2
+      node.focus({ preventScroll: true })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [initialTarget, layout, zoom, displayMode])
   const minZoom = mobileChart && layout ? Math.min(0.4, env.canvasW / layout.stageWidth) : 0.4
   const maxZoom = mobileChart ? 2 : 1.3
 
@@ -973,9 +995,9 @@ export function Organogram() {
               </span>
             </span>
             <strong>{language === 'ne' ? node.titleNe ?? node.title : node.title}</strong>
-            {line && <span className="org-node-sub">{line}</span>}
+            {line && <span className="org-node-sub mt-[.05rem] text-text-secondary text-[.56rem] leading-[1.2] overflow-hidden text-ellipsis whitespace-nowrap max-w-[100%]">{line}</span>}
           </span>
-          {isMatch && <span className="org-node-hit">Match</span>}
+          {isMatch && <span className="org-node-hit absolute top-[.18rem] right-[.18rem] [padding:.08rem_.24rem] rounded-[999px] [background:var(--warning)] text-white text-[.4rem] [font-weight:750] tracking-[.05em] uppercase">Match</span>}
         </button>
         {profileHref && (
           <Link
@@ -1015,7 +1037,7 @@ export function Organogram() {
     const line = holderLine(node)
 
     return (
-      <div key={node.id} className="org-outline-branch" style={isDimmed ? { opacity: 0.42 } : undefined}>
+      <div key={node.id} className="org-outline-branch flex flex-col" style={isDimmed ? { opacity: 0.42 } : undefined}>
         <div
           className={`org-outline-row${isSelected ? ' is-selected' : ''}`}
           data-branch={node.branch}
@@ -1032,17 +1054,17 @@ export function Organogram() {
               <ChevronRight size={14} className={isExpanded ? 'is-open' : ''} />
             </button>
           ) : (
-            <span className="org-outline-spacer" />
+            <span className="org-outline-spacer w-[22px] shrink-0" />
           )}
 
-          <span className="org-outline-dot" />
+          <span className="org-outline-dot w-[8px] h-[8px] rounded-[50%] shrink-0 [background:var(--org-color,_var(--accent))]" />
 
-          <button type="button" className="org-outline-btn max-sm:min-h-9" onClick={() => selectNode(node.id)}>
-            <span className="org-outline-title">
+          <button type="button" className="org-outline-btn flex-1 min-w-0 flex items-baseline justify-between gap-[.75rem] text-left max-sm:min-h-9" onClick={() => selectNode(node.id)}>
+            <span className="org-outline-title inline-flex items-center flex-wrap text-[.8rem] font-semibold text-text">
               <OfficeBadge node={node} outline />
               {language === 'ne' ? node.titleNe ?? node.title : node.title}
             </span>
-            <span className="org-outline-sub">
+            <span className="org-outline-sub text-[.68rem] text-text-tertiary whitespace-nowrap overflow-hidden text-ellipsis">
               {line ?? node.kind ?? BRANCH_LABEL[node.branch]}
               {hasKids ? ` · ${treeNode.children!.length}` : ''}
             </span>
@@ -1050,7 +1072,7 @@ export function Organogram() {
         </div>
 
         {hasKids && isExpanded && (
-          <div className="org-outline-children">
+          <div className="org-outline-children ml-[1.05rem] pl-[.75rem] [border-left:1px_solid_var(--border-light)] flex flex-col gap-[.12rem]">
             {treeNode.children!.map(child => renderOutlineBranch(child, depth + 1))}
           </div>
         )}
@@ -1111,7 +1133,7 @@ export function Organogram() {
 
   return (
     <section className="org-root" data-view={view} ref={rootRef} aria-label="Interactive organogram of Nepal's government">
-      <div className="org-toolbar max-sm:gap-2! max-sm:mb-2.5 max-sm:[&>div>button]:flex-1 max-sm:[&>div>button]:justify-center max-sm:[&>div>button]:px-1!">
+      <div className="org-toolbar flex flex-wrap items-center gap-[.55rem_.75rem] max-sm:gap-2! max-sm:mb-2.5 max-sm:[&>div>button]:flex-1 max-sm:[&>div>button]:justify-center max-sm:[&>div>button]:px-1!">
         <button type="button" className="hidden max-sm:inline-flex max-sm:items-center max-sm:gap-1.5 max-sm:min-h-9 max-sm:px-3 max-sm:rounded-lg max-sm:border max-sm:border-border max-sm:text-xs max-sm:font-semibold max-sm:text-text-secondary max-sm:aria-expanded:bg-accent-light max-sm:aria-expanded:text-accent max-sm:aria-expanded:border-accent" aria-expanded={mobileOptions}
           onClick={() => setMobileOptions(open => !open)}>
           <SlidersHorizontal size={15} aria-hidden />
@@ -1176,7 +1198,7 @@ export function Organogram() {
         </div>
 
         <div className={`org-toolbar-actions max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label="Expand chart to level">
-          <span className="org-toolbar-label max-sm:basis-auto!">Depth</span>
+          <span className="org-toolbar-label text-text-tertiary text-[.6rem] font-bold tracking-[.08em] uppercase mr-[.1rem] max-[640.01px]:[flex-basis:100%] max-sm:basis-auto!">Depth</span>
           {levelSets.map(({ level, set }) => (
             <button
               key={level}
@@ -1232,7 +1254,7 @@ export function Organogram() {
       </div>
 
       {displayMode === 'chart' ? (
-        <div className="org-canvas-wrap">
+        <div className="org-canvas-wrap relative">
           {layout && zoom * layout.stageHeight < 360 && (
             <p className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto hidden w-fit rounded-full bg-bg-elevated/90 px-3 py-1 text-xs text-text-secondary max-sm:block">
               Pinch to zoom · Drag to move
@@ -1268,7 +1290,7 @@ export function Organogram() {
                 }}
               >
                 <div
-                  className="org-stage"
+                  className="org-stage relative"
                   style={{
                     width: layout.stageWidth,
                     height: layout.stageHeight,
@@ -1315,7 +1337,7 @@ export function Organogram() {
               >
                 <Plus size={13} />
               </button>
-              <span className="org-zoom-sep" />
+              <span className="org-zoom-sep w-[1px] h-[16px] bg-border-light [margin-inline:2px]" />
               <button type="button" onClick={fitToScreen} title="Fit chart to width" aria-label="Fit chart to width">
                 <Maximize2 size={13} />
               </button>
@@ -1328,7 +1350,7 @@ export function Organogram() {
           )}
         </div>
       ) : (
-        <div className="org-outline">
+        <div className="org-outline [border:1px_solid_var(--border-light)] rounded-[14px] bg-elevated [box-shadow:var(--shadow-sm)] [padding:.65rem_.85rem] flex flex-col gap-[.2rem]">
           {searching && matches.size === 0 ? (
             <div className="org-empty">
               <Search size={20} />
@@ -1362,12 +1384,12 @@ export function Organogram() {
           <X size={17} />
         </button>
 
-        <div className="org-modal-head">
+        <div className="org-modal-head flex-none [padding:1.15rem_1.35rem_.95rem] [border-bottom:1px_solid_var(--border-light)] [background:linear-gradient(165deg,_color-mix(in_srgb,_var(--org-bg)_52%,_var(--bg-elevated)),_var(--bg-elevated)_78%)] max-[640.01px]:[padding:1rem_1.05rem_.85rem]">
           {selectedPath.length > 1 && (
             <nav className="org-modal-crumbs" aria-label="Chain of command">
               {selectedPath.slice(0, -1).map((ancestor, idx) => (
-                <span key={ancestor.id} className="org-modal-crumb-item">
-                  {idx > 0 && <ChevronRight size={11} className="org-modal-crumb-sep" />}
+                <span key={ancestor.id} className="org-modal-crumb-item inline-flex items-center gap-[.18rem]">
+                  {idx > 0 && <ChevronRight size={11} className="org-modal-crumb-sep text-text-tertiary opacity-[.75] flex-none" />}
                   <button type="button" onClick={() => revealAndFocusNode(ancestor.id)}>
                     {ancestor.title}
                   </button>
@@ -1376,7 +1398,7 @@ export function Organogram() {
             </nav>
           )}
 
-          <div className="org-panel-kicker">
+          <div className="org-panel-kicker flex flex-wrap gap-[.3rem] pr-[2.2rem]">
             <span className="org-chip" data-branch={selected.branch}>
               <SelectedIcon size={12} />
               {BRANCH_LABEL[selected.branch]}
@@ -1393,7 +1415,7 @@ export function Organogram() {
 
           <h2>{language === 'ne' ? selected.titleNe ?? selected.title : selected.title}</h2>
 
-          <div className="org-modal-actions">
+          <div className="org-modal-actions flex flex-wrap items-center gap-[.4rem] mt-[.7rem]">
             <button
               type="button"
               className="org-modal-action-btn"
@@ -1417,8 +1439,8 @@ export function Organogram() {
           </div>
         </div>
 
-        <div className="org-modal-scroll" ref={modalScrollRef}>
-          <p className="org-panel-summary">{selected.summary}</p>
+        <div className="org-modal-scroll flex-1 min-h-0 overflow-auto [padding:1rem_1.35rem_1.4rem] [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] max-[640.01px]:[padding:.9rem_1.05rem_1.5rem]" ref={modalScrollRef}>
+          <p className="org-panel-summary m-0 text-text-secondary text-[.8rem] leading-[1.65]">{selected.summary}</p>
           {protocol && (
             <div className="mb-3 rounded-lg border border-border-light p-3 text-xs leading-relaxed text-text-secondary">
               <a className="font-semibold text-accent underline underline-offset-2" href={PROTOCOL_URL} target="_blank" rel="noreferrer">
@@ -1433,7 +1455,7 @@ export function Organogram() {
               Nepal Police organogram <ArrowRight size={13} aria-hidden />
             </Link>
           )}
-          {(selected.id === 'ministry-defence' || selected.id === 'president') && (
+          {(selected.id === 'ministry-defence' || selected.id === 'president' || selected.id.startsWith('ministry-defence-nepali-army') || selected.id === 'army-hq') && (
             <Link href="/leadership/organogram/nepal-army" data-institution-chart="nepal-army" className="org-back">
               Nepal Army organogram <ArrowRight size={13} aria-hidden />
             </Link>
@@ -1479,7 +1501,7 @@ export function Organogram() {
               <h3>
                 Composition snapshot<span>As of {NEPAL_LEADERSHIP.snapshotDate}</span>
               </h3>
-              <div className="org-snap-stack">
+              <div className="org-snap-stack grid gap-[.6rem]">
                 {selectedSnapshots.map(snap => (
                   <SeatSnapshot key={snap.title} snap={snap} />
                 ))}
@@ -1496,7 +1518,7 @@ export function Organogram() {
               <Link href={`/leadership/${selectedCabinet.leaderId}`} className="org-cabinet-card">
                 {selectedCabinet.photo && (
                   /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={selectedCabinet.photo} alt={selectedCabinet.name} className="org-cabinet-photo" />
+                  <img src={selectedCabinet.photo} alt={selectedCabinet.name} className="org-cabinet-photo w-[46px] h-[54px] rounded-[8px] [object-fit:cover] flex-none [border:1px_solid_var(--border)]" />
                 )}
                 <div className="org-cabinet-copy">
                   <strong>{selectedCabinet.name}</strong>
@@ -1517,10 +1539,10 @@ export function Organogram() {
                       .join(' · ')}
                   </small>
                 </div>
-                <ArrowRight size={14} className="org-holder-arrow" />
+                <ArrowRight size={14} className="org-holder-arrow flex-none text-text-tertiary mt-[.18rem] [transition:transform_.15s_ease,_color_.15s_ease]" />
               </Link>
               {(selected.id === 'pm' || selected.id === 'council-of-ministers') && (
-                <div className="org-cabinet-roster">
+                <div className="org-cabinet-roster grid [grid-template-columns:repeat(auto-fill,_minmax(175px,_1fr))] gap-[.32rem] mt-[.55rem] max-h-[210px] overflow-auto pr-[.2rem] [scrollbar-width:thin]">
                   {NEPAL_CABINET.ministers.map(minister => (
                     <button
                       key={minister.leaderId}
@@ -1562,12 +1584,12 @@ export function Organogram() {
                 {selected.holders.map((holder, index) => {
                   const content = (
                     <>
-                      <span className="org-holder-index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="org-holder-index flex-none [color:var(--org-color)] text-[.58rem] [font-weight:750] tabular-nums mt-[.14rem]">{String(index + 1).padStart(2, '0')}</span>
                       <span className="org-holder-text">
                         <strong>{holder.name}</strong>
                         {holder.role && <small>{holder.role}</small>}
                       </span>
-                      {holder.href && <ArrowRight size={13} className="org-holder-arrow" />}
+                      {holder.href && <ArrowRight size={13} className="org-holder-arrow flex-none text-text-tertiary mt-[.18rem] [transition:transform_.15s_ease,_color_.15s_ease]" />}
                     </>
                   )
                   return holder.href ? (

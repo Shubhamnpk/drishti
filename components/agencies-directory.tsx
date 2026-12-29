@@ -242,10 +242,10 @@ export function AgenciesDirectory() {
 
         {/* Clean Editorial Header */}
         <header className="agencies-hero">
-          <div className="agencies-hero-copy">
+          <div className="min-w-0 max-w-[680px]">
             <p className="eyebrow">PUBLIC OFFICES · NEPAL</p>
             <h1>Government Agencies</h1>
-            <p className="agencies-hero-sub">
+            <p className="[margin:.38rem_0_0] text-text-secondary text-[.92rem]">
               नेपाल सरकारका मन्त्रालय, विभाग, संवैधानिक निकाय, जिल्ला प्रशासन तथा स्थानीय सरकारहरू
             </p>
             <div className="agencies-hero-stats">
@@ -265,7 +265,7 @@ export function AgenciesDirectory() {
         </header>
 
         {/* Segmented Level Tabs + View Switch */}
-        <div className="agencies-topbar">
+        <div className="flex items-center justify-between flex-wrap gap-[.65rem] mb-[.9rem]">
           <div className="agencies-segmented" role="tablist" aria-label="Government tier">
             {tiers.map(tier => {
               const active = selectedLevel === tier.key
@@ -308,7 +308,7 @@ export function AgenciesDirectory() {
         </div>
 
         {/* Unified Search & Inline Filters */}
-        <section className="agencies-filter-shell" aria-label="Search and filter">
+        <section className="[border:1px_solid_var(--border-light)] rounded-[16px] bg-elevated [box-shadow:var(--shadow-sm)] mb-[1.15rem] overflow-hidden" aria-label="Search and filter">
           <label className="agencies-search-bar">
             <Search size={17} aria-hidden="true" />
             <span className="sr-only">Search government agencies</span>
@@ -335,7 +335,7 @@ export function AgenciesDirectory() {
             )}
           </label>
 
-          <div className="agencies-filter-bar">
+          <div className="flex flex-wrap items-center [gap:.5rem_.85rem] [padding:.62rem_1.05rem] [border-top:1px_solid_var(--border-light)] [background:color-mix(in_srgb,_var(--bg-sunken)_55%,_var(--bg-elevated))]">
             <div className="agencies-inline-select">
               <label htmlFor="agency-province-select">Province</label>
               <select
@@ -427,7 +427,7 @@ export function AgenciesDirectory() {
         </section>
 
         {/* Quiet Quick Hints */}
-        <div className="agencies-hints">
+        <div className="flex flex-wrap items-center [gap:.25rem_.65rem] mb-[1rem] text-[.71rem] text-text-tertiary">
           <span>Quick:</span>
           {QUICK_HINTS.map((item, idx) => {
             const active = query.trim().toLowerCase() === item.query
@@ -480,7 +480,7 @@ export function AgenciesDirectory() {
                       data-ag-cat={agency.category}
                       onClick={() => setActiveAgency(agency)}
                     >
-                      <div className="agency-card-top">
+                      <div className="flex items-center gap-[.65rem] min-w-0">
                         <div className="agency-card-icon">
                           {CATEGORY_ICONS[agency.category] ?? <Building2 size={18} />}
                         </div>
@@ -488,24 +488,24 @@ export function AgenciesDirectory() {
                           <span>{LEVEL_LABELS[agency.level] ?? agency.level}</span>
                         </div>
                         {agency.acronym && (
-                          <span className="agency-card-acronym">{agency.acronym}</span>
+                          <span className="shrink-0 [padding:.1rem_.38rem] rounded-[5px] bg-sunken text-text-secondary text-[.6rem] font-[750] tracking-[.04em]">{agency.acronym}</span>
                         )}
                       </div>
 
                       <div>
-                        <h3 className="agency-card-title">{agency.name}</h3>
+                        <h3 className="line-clamp-2 m-0 text-[.92rem] font-[650] leading-[1.35] tracking-[-.01em] text-text">{agency.name}</h3>
                         {agency.nameNe && agency.nameNe !== agency.name && (
-                          <p className="agency-card-ne">{agency.nameNe}</p>
+                          <p className="truncate [margin:.2rem_0_0] text-[.72rem] text-text-secondary">{agency.nameNe}</p>
                         )}
                       </div>
 
-                      <div className="agency-card-foot">
+                      <div className="mt-auto flex items-center justify-between gap-[.5rem] text-[.7rem] text-text-tertiary">
                         <span className="agency-card-loc">
                           <MapPin size={12} style={{ flexShrink: 0 }} />
                           <span>{agency.address}</span>
                         </span>
                         {isHotline ? (
-                          <span className="agency-card-hotline">
+                          <span className="shrink-0 inline-flex items-center gap-[.2rem] text-[.64rem] font-bold text-[var(--ag-c,_var(--accent))]">
                             <Phone size={10} /> {agency.phone}
                           </span>
                         ) : (
@@ -517,7 +517,7 @@ export function AgenciesDirectory() {
                 })}
               </div>
             ) : (
-              <div className="agencies-compact-list">
+              <div className="flex flex-col [border:1px_solid_var(--border-light)] rounded-[14px] bg-elevated overflow-hidden [box-shadow:var(--shadow-sm)]">
                 {displayed.map(agency => (
                   <button
                     key={agency.id}
@@ -548,7 +548,7 @@ export function AgenciesDirectory() {
             )}
 
             {visibleCount < filtered.length && (
-              <div className="agencies-load-more">
+              <div className="flex justify-center gap-[.6rem] flex-wrap mt-[1.75rem]">
                 <button
                   type="button"
                   onClick={() => setVisibleCount(c => c + PAGE_SIZE)}

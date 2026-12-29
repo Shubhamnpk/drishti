@@ -70,33 +70,61 @@ for (const group of SYNONYM_GROUPS) {
   }
 }
 
+function compactSearchTerms(query: string): string[] {
+  const fillers = new Set([
+    'a', 'an', 'the', 'of', 'for', 'in', 'on', 'to', 'at', 'by', 'from', 'with',
+    'please', 'me', 'show', 'find', 'search', 'about', 'tell', 'give', 'what',
+    'which', 'is', 'are', 'where', 'can', 'i', 'how', 'does',
+  ])
+  return query.split(' ').filter(token => token && !fillers.has(token))
+}
+
 /**
- * Returns alternative normalized phrases that express the same user intent.
- * Capped so query expansion never explodes latency.
+ * Query variants never discard the user's substantive words. Only natural
+ * filler is removed, and synonyms substitute their own phrase in context.
+ * This prevents "map of [unknown place]" from matching every map-related page.
  */
 export function expandQuerySynonyms(queryText: string): string[] {
   const query = normalizeSearchText(queryText)
   if (!query) return []
+  const variants: string[] = []
+  const add = (text: string) => {
+    if (text && text !== query && !variants.includes(text) && variants.length < 6) variants.push(text)
+  }
   const direct = TERM_TO_SYNONYMS.get(query)
-  if (direct) return direct.slice(0, 6)
+  if (direct) {
+    direct.forEach(add)
+    return variants
+  }
 
-  const tokens = query.split(' ').filter(Boolean)
-  if (tokens.length === 1) return []
+  const tokens = compactSearchTerms(query)
+  if (!tokens.length) return []
+  const compact = tokens.join(' ')
+  add(compact)
+  const compactSynonyms = TERM_TO_SYNONYMS.get(compact)
+  if (compactSynonyms) {
+    compactSynonyms.forEach(add)
+    return variants
+  }
 
-  const extras: string[] = []
-  for (const token of tokens) {
-    const alts = TERM_TO_SYNONYMS.get(token)
-    if (!alts) continue
-    for (const alt of alts.slice(0, 2)) {
-      if (!extras.includes(alt)) extras.push(alt)
-      if (extras.length >= 6) return extras
+  // First try multi-word concepts, then single-word concepts. Keep unrelated
+  // query tokens intact and cap expansion before it becomes expensive.
+  for (let width = Math.min(3, tokens.length); width >= 1; width--) {
+    for (let i = 0; i + width <= tokens.length && variants.length < 6; i++) {
+      const phrase = tokens.slice(i, i + width).join(' ')
+      const alternatives = TERM_TO_SYNONYMS.get(phrase)
+      if (!alternatives) continue
+      for (const alt of alternatives.slice(0, 2)) {
+        add([...tokens.slice(0, i), alt, ...tokens.slice(i + width)].join(' '))
+      }
     }
   }
-  return extras
+  return variants
 }
 
+
 /** Damerau-Levenshtein distance with an early exit at the allowed typo count. */
-function editDistance(leftText: string, rightText: string, limit: number): number {
+export function boundedSearchEditDistance(leftText: string, rightText: string, limit: number): number {
   const left = Array.from(leftText)
   const right = Array.from(rightText)
   if (Math.abs(left.length - right.length) > limit) return limit + 1
@@ -134,11 +162,11 @@ function tokenScore(query: string, candidate: string): number {
   // Protect short names, acronyms, and numeric identifiers from fuzzy noise.
   if (query.length < 5 || /\d/.test(query)) return 0
   const maxTypos = query.length >= 9 ? 2 : 1
-  const distance = editDistance(query, candidate, maxTypos)
+  const distance = boundedSearchEditDistance(query, candidate, maxTypos)
   return distance <= maxTypos ? 60 - (distance - 1) * 16 : 0
 }
 
-function scorePreparedDirect(query: string, queryTokens: string[], normalizedFields: PreparedSearchField[]): number {
+function scorePreparedDirect(query: string, queryTokens: string[], normalizedFields: PreparedSearchField[], matchToken: (query: string, candidate: string) => number): number {
   if (!queryTokens.length || !normalizedFields.length) return 0
 
   const primary = normalizedFields[0]!
@@ -157,7 +185,7 @@ function scorePreparedDirect(query: string, queryTokens: string[], normalizedFie
       let match = 0
       let matchPosition = -1
       for (let position = 0; position < field.tokens.length; position++) {
-        const candidateScore = tokenScore(queryToken, field.tokens[position]!)
+        const candidateScore = matchToken(queryToken, field.tokens[position]!)
         if (candidateScore > match) {
           match = candidateScore
           matchPosition = position
@@ -188,26 +216,74 @@ function scorePreparedDirect(query: string, queryTokens: string[], normalizedFie
   return score
 }
 
-/** Fast scorer against pre-normalized fields (zero repeated normalization). */
+/** Create once per query and reuse across an entire index. Repeated words
+ * (Nepal, municipality, government, etc.) share the same typo comparison. */
+export function createSearchRanker(normalizedQuery: string, synonyms: string[] = []) {
+  const queryTokens = normalizedQuery.split(' ').filter(Boolean)
+  const alternatives = synonyms.map(query => ({ query, tokens: query.split(' ').filter(Boolean) }))
+  const cache = new Map<string, Map<string, number>>()
+  const matchToken = (query: string, candidate: string): number => {
+    let byCandidate = cache.get(query)
+    if (!byCandidate) { byCandidate = new Map(); cache.set(query, byCandidate) }
+    const cached = byCandidate.get(candidate)
+    if (cached !== undefined) return cached
+    const score = tokenScore(query, candidate)
+    byCandidate.set(candidate, score)
+    return score
+  }
+
+  return (normalizedFields: PreparedSearchField[]): number => {
+    if (!normalizedQuery || !normalizedFields.length) return 0
+    const direct = scorePreparedDirect(normalizedQuery, queryTokens, normalizedFields, matchToken)
+    if (direct >= 900) return direct
+    let bestAlt = 0
+    for (const alt of alternatives) {
+      const altScore = scorePreparedDirect(alt.query, alt.tokens, normalizedFields, matchToken)
+      if (altScore > bestAlt) bestAlt = altScore
+    }
+    return Math.max(direct, Math.round(bestAlt * 0.72))
+  }
+}
+
+/** One-off search scorer; use createSearchRanker for a whole collection. */
 export function rankPreparedFields(
   normalizedQuery: string,
   normalizedFields: PreparedSearchField[],
   synonyms: string[] = [],
 ): number {
-  if (!normalizedQuery || !normalizedFields.length) return 0
-  const queryTokens = normalizedQuery.split(' ').filter(Boolean)
-  const direct = scorePreparedDirect(normalizedQuery, queryTokens, normalizedFields)
-  if (direct > 0) return direct
-
-  if (!synonyms.length) return 0
-  let bestAlt = 0
-  for (const alt of synonyms) {
-    const altTokens = alt.split(' ').filter(Boolean)
-    const altScore = scorePreparedDirect(alt, altTokens, normalizedFields)
-    if (altScore > bestAlt) bestAlt = altScore
-  }
-  return bestAlt > 0 ? Math.round(bestAlt * 0.72) : 0
+  return createSearchRanker(normalizedQuery, synonyms)(normalizedFields)
 }
+
+/** Recovery suggestions are actual indexed labels with meaningful lexical
+ * evidence, not generated answers. They only appear if no result matched. */
+export function relatedSearchSuggestions(queryText: string, labels: readonly string[], limit = 4): string[] {
+  const query = normalizeSearchText(queryText)
+  const generic = new Set(['nepal', 'map', 'maps', 'page', 'places', 'place', 'district', 'province', 'municipality', 'local', 'unit', 'government', 'agency', 'list', 'best', 'top', 'visiting', 'visit', 'tourist', 'attractions'])
+  const tokens = [...new Set(compactSearchTerms(query).filter(t => t.length >= 3 && !generic.has(t)))]
+  if (!tokens.length) return []
+  const seen = new Set<string>()
+  const ranked: { label: string; score: number; length: number }[] = []
+  for (const label of labels) {
+    const normalized = normalizeSearchText(label)
+    if (!normalized || normalized === query || seen.has(normalized)) continue
+    seen.add(normalized)
+    const labelTokens = normalized.split(' ')
+    let matched = 0
+    let score = 0
+    for (const token of tokens) {
+      let best = 0
+      for (const candidate of labelTokens) best = Math.max(best, tokenScore(token, candidate))
+      if (best < 82) continue // exact or prefix evidence; no invented typo suggestion
+      matched++
+      score += best
+    }
+    if (!matched) continue
+    ranked.push({ label, score: matched * 200 + score, length: normalized.length })
+  }
+  return ranked.sort((a, b) => b.score - a.score || a.length - b.length || a.label.localeCompare(b.label))
+    .slice(0, limit).map(row => row.label)
+}
+
 
 /**
  * Scores all query tokens against weighted fields. A hit must match every

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { PublisherRanking } from './publisher-ranking'
 import Link from 'next/link'
 
 export type ProcurementPublisher = {
@@ -8,8 +8,6 @@ export type ProcurementPublisher = {
   count: number
   slug: string
 }
-
-const RANK_LIMITS = [10, 25, 50, 100] as const
 
 export function ProcurementPublisherLeaderboard({
   publishers,
@@ -24,8 +22,7 @@ export function ProcurementPublisherLeaderboard({
   totalNotices: number
   complete: boolean
 }) {
-  const [limit, setLimit] = useState<(typeof RANK_LIMITS)[number]>(10)
-  const visible = publishers.slice(0, limit)
+  const visible = publishers.slice(0, 10)
   const maxCount = publishers[0]?.count ?? 1
 
   return (
@@ -36,20 +33,15 @@ export function ProcurementPublisherLeaderboard({
           <h2 id="procurement-publishers-title">Top tender publishers</h2>
           <p className="muted">Ranked across {complete ? 'all' : 'the fetched'} {sampledNotices.toLocaleString()} notices returned by the e-GP register.</p>
         </div>
-        <label className="procurement-rank-limit">
-          <span>Show ranks</span>
-          <select value={limit} onChange={event => setLimit(Number(event.target.value) as (typeof RANK_LIMITS)[number])}>
-            {RANK_LIMITS.map(count => <option key={count} value={count}>Top {count}</option>)}
-          </select>
-        </label>
+        <PublisherRanking kind="notices" complete={complete} rows={publishers.map(({ slug, name, count }) => ({ id: slug, name, count }))} />
       </header>
 
       {visible.length ? (
-        <ol className="procurement-publisher-list" aria-label={`Top ${visible.length} tender publishers`}>
+        <ol className="procurement-publisher-list" aria-label="Top tender publishers">
           {visible.map((publisher, index) => (
             <li key={publisher.slug}>
               <span className={`procurement-publisher-rank${index < 3 ? ' is-leader' : ''}`}>{index + 1}</span>
-              <div className="procurement-publisher-main">
+              <div className="min-w-0 flex-1">
                 <div className="procurement-publisher-label">
                   <Link href={`/procurement/agencies/${publisher.slug}`} title={`Open ${publisher.name} agency profile`}>{publisher.name}</Link>
                   <span>{publisher.count.toLocaleString()} {publisher.count === 1 ? 'notice' : 'notices'}</span>
@@ -66,7 +58,7 @@ export function ProcurementPublisherLeaderboard({
       )}
 
       <footer className="procurement-publisher-footnote">
-        <span>Ranks 1–{visible.length} of {totalPublishers.toLocaleString()} offices with notices</span>
+        <span>{totalPublishers.toLocaleString()} offices with notices</span>
         <span>Portal total: {totalNotices.toLocaleString()} notices</span>
       </footer>
     </section>

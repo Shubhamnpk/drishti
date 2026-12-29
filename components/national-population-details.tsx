@@ -1,8 +1,9 @@
 'use client'
 
+import { HoverTooltip } from './chart-tooltip'
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Maximize2 } from 'lucide-react'
-import { NsoChartModal, NsoTopChart, colorFor } from '@/components/nso-top-chart'
+import { ChartModal, NsoTopChart, colorFor } from '@/components/nso-top-chart'
 import { MiniBar, NsoStatCard, ShareBar } from '@/components/age-structure-panel'
 import { BarChart } from '@/components/charts'
 import { fetchNsoAreaExtra, fetchNsoAreaMore, fetchNsoNationalPopulation, type NsoAreaExtra, type NsoNationalMore, type NsoNationalPopulation } from '@/lib/nso-census'
@@ -148,12 +149,6 @@ function chartRows(block: CensusChartBlock | null, mode: 'count' | 'sex') {
   })).filter(row => mode === 'count' ? row.value > 0 : row.male > 0 || row.female > 0)
 }
 
-/** Hover card for a chart row: the row itself carries `group/tip relative`
- *  and `cursor-help`, this span explains the exact figure behind the bar. */
-function RowTip({ children }: { children: ReactNode }) {
-  return <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 w-max max-w-[230px] -translate-x-1/2 rounded-lg border border-border bg-bg-elevated px-2.5 py-1.5 text-left opacity-0 shadow-lg transition-opacity duration-150 group-hover/tip:opacity-100">{children}</span>
-}
-
 /** Segments for the shared NSO modal (the pie chart's View all): published
  *  shares win, otherwise computed from counts, largest first like the pies. */
 function modalSegments(rows: { label: string; value: number; share?: number }[]) {
@@ -199,17 +194,18 @@ function CensusBarChart({ title, block, mode = 'count', limit = 7, sortByValue =
     </div>
     <div className="mt-2 grid gap-1.5">
       {rows.map(row => mode === 'count'
-        ? <div key={row.label} className={`group/tip relative grid gap-1 ${segments.length >= 2 ? 'cursor-pointer' : 'cursor-help'}`} onClick={segments.length >= 2 ? () => openForLabel(row.label) : undefined}>
-            <RowTip><strong className="block text-xs">{row.label}</strong><span className="tabular-nums">{nf.format(row.value)}{row.share > 0 && ` · ${row.share.toFixed(1)}%`}</span></RowTip>
+        ? <HoverTooltip key={row.label} content={<><strong className="block text-xs">{row.label}</strong><span className="tabular-nums">{nf.format(row.value)}{row.share > 0 && ` · ${row.share.toFixed(1)}%`}</span></>}>
+          {bindings => <div {...bindings} tabIndex={0} className={`grid gap-1 ${segments.length >= 2 ? 'cursor-pointer' : 'cursor-help'}`} onClick={segments.length >= 2 ? () => openForLabel(row.label) : undefined}>
             <div className="flex items-baseline justify-between gap-2 text-[11px]">
-              <span className="min-w-0 truncate" title={row.label}>{row.label}</span>
+              <span className="min-w-0 truncate">{row.label}</span>
               <strong className="shrink-0 tabular-nums">{compactCount(row.value)}{row.share > 0 && <span className="ml-1 font-normal text-muted-foreground">· {row.share.toFixed(1)}%</span>}</strong>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-accent" style={{ width: `${row.value / max * 100}%` }} /></div>
-          </div>
-        : <div key={row.label} className={`group/tip relative grid grid-cols-[minmax(4.75rem,0.85fr)_minmax(0,2.15fr)] items-center gap-2 ${sexRows.length >= 2 ? 'cursor-pointer' : 'cursor-help'}`} onClick={sexRows.length >= 2 ? () => openForSexLabel(row.label) : undefined}>
-            <RowTip><strong className="block text-xs">{row.label}</strong><span className="tabular-nums"><b className="font-semibold text-blue-600">Men {row.male.toFixed(1)}%</b> <span className="text-muted-foreground">·</span> <b className="font-semibold text-pink-600">Women {row.female.toFixed(1)}%</b></span></RowTip>
-            <span className="truncate text-[11px]" title={row.label}>{row.label}</span>
+          </div>}
+        </HoverTooltip>
+        : <HoverTooltip key={row.label} content={<><strong className="block text-xs">{row.label}</strong><span className="tabular-nums"><b className="font-semibold text-blue-600">Men {row.male.toFixed(1)}%</b> <span className="text-muted-foreground">·</span> <b className="font-semibold text-pink-600">Women {row.female.toFixed(1)}%</b></span></>}>
+          {bindings => <div {...bindings} tabIndex={0} className={`grid grid-cols-[minmax(4.75rem,0.85fr)_minmax(0,2.15fr)] items-center gap-2 ${sexRows.length >= 2 ? 'cursor-pointer' : 'cursor-help'}`} onClick={sexRows.length >= 2 ? () => openForSexLabel(row.label) : undefined}>
+            <span className="truncate text-[11px]">{row.label}</span>
             <div className="relative h-4 overflow-hidden rounded bg-muted" aria-hidden="true">
               <span className="absolute inset-y-0 right-1/2 bg-blue-600/80" style={{ width: `${(row.male / max) * 50}%` }} />
               <span className="absolute inset-y-0 left-1/2 bg-pink-600/80" style={{ width: `${(row.female / max) * 50}%` }} />
@@ -218,13 +214,14 @@ function CensusBarChart({ title, block, mode = 'count', limit = 7, sortByValue =
                 <span className="w-1/2 pl-1">F {row.female.toFixed(1)}%</span>
               </span>
             </div>
-          </div>)}
+          </div>}
+        </HoverTooltip>)}
     </div>
     {openIndex != null && segments.length >= 2 && (
-      <NsoChartModal title={title} placeLabel="Nepal" countUnit="people" segments={segments} chartKind="bars" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
+      <ChartModal title={title} placeLabel="Nepal" countUnit="people" segments={segments} chartKind="bars" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
     )}
     {openIndex != null && mode === 'sex' && sexRows.length >= 2 && (
-      <NsoChartModal title={title} placeLabel="Nepal" countUnit="people" segments={[]} sexRows={sexRows} chartKind="sex" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
+      <ChartModal title={title} placeLabel="Nepal" countUnit="people" segments={[]} sexRows={sexRows} chartKind="sex" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
     )}
   </section>
 }
@@ -282,7 +279,7 @@ function FertilityByChildrenChart({ block }: { block: CensusChartBlock | null })
       />
     </div>
     {openIndex != null && segments.length >= 2 && (
-      <NsoChartModal title="Children ever born" placeLabel="Nepal" countUnit="women" segments={segments} chartKind="columns" barColor="#db2777" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
+      <ChartModal title="Children ever born" placeLabel="Nepal" countUnit="women" segments={segments} chartKind="columns" barColor="#db2777" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
     )}
   </section>
 }
@@ -319,7 +316,7 @@ function CensusColumnChart({ title, block, ascending = false, limit }: { title: 
       />
     </div>
     {openIndex != null && segments.length >= 2 && (
-      <NsoChartModal title={title} placeLabel="Nepal" countUnit="people" segments={segments} chartKind="columns" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
+      <ChartModal title={title} placeLabel="Nepal" countUnit="people" segments={segments} chartKind="columns" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
     )}
   </section>
 }
@@ -409,14 +406,15 @@ function MigrationFlowDiagram({ flows }: { flows: Flow[] }) {
   const max = Math.max(...rows.map(flow => flow.amount), 1)
   const row = (flow: Flow, index: number) => {
     const label = flow.target === 'Born in Nepal' || flow.target === 'Total' ? flow.source : `${flow.source} → ${flow.target}`
-    return <div key={`${flow.source}-${flow.target}-${index}`} className="group/tip relative grid cursor-help gap-1">
-      <RowTip><strong className="block text-xs">{flow.source} → {flow.target}</strong><span className="tabular-nums">{nf.format(flow.amount)} people</span></RowTip>
+    return <HoverTooltip key={`${flow.source}-${flow.target}-${index}`} content={<><strong className="block text-xs">{flow.source} → {flow.target}</strong><span className="tabular-nums">{nf.format(flow.amount)} people</span></>}>
+          {bindings => <div {...bindings} tabIndex={0} className="grid cursor-help gap-1">
       <div className="flex items-baseline justify-between gap-2 text-[11px]">
-        <span className="min-w-0 truncate" title={label}>{label}</span>
+        <span className="min-w-0 truncate">{label}</span>
         <strong className="shrink-0 tabular-nums">{compactCount(flow.amount)}</strong>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-accent" style={{ width: `${flow.amount / max * 100}%` }} /></div>
-    </div>
+    </div>}
+        </HoverTooltip>
   }
   return <section className="sm:col-span-2">
     <h4 className="text-xs font-semibold">Population by place of birth</h4>

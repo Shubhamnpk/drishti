@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -27,7 +27,7 @@ import { EconomyModal, type EconomyModalData } from '@/components/economy-modal'
 import { DataTable, useTableSort, type DataTableColumn } from '@/components/data-table'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { sortRows, type SortKind } from '@/lib/table-sort'
-import { squarify, type TreemapRect } from '@/lib/treemap'
+import { heatTint, squarify, type TreemapRect } from '@/lib/treemap'
 import type { NepseIndex, NepseMarketSummary, NepseStock, NepseDividendRecord, NepseDisclosure } from '@/lib/types'
 import { indexSeriesKey, NEPSE_INDEX_LABEL_BY_SERIES_KEY, NEPSE_INDEX_SERIES_KEYS, type NepseBroker, type NepseIndexPoint, type NepseMarketDay, type NepseUpcomingIpo } from '@/lib/nepse'
 import { isOpenEndFund } from '@/lib/mutual-funds'
@@ -164,24 +164,6 @@ function grouped(value: number, digits = 2): string {
 function indexMove(index: NepseIndex): { change: number; pct: number } {
   const change = index.close - index.previousClose
   return { change, pct: index.previousClose > 0 ? (change / index.previousClose) * 100 : 0 }
-}
-
-function heatTint(pct: number): CSSProperties {
-  if (!Number.isFinite(pct) || Math.abs(pct) < 0.005) {
-    return {
-      background: 'var(--heat-flat)',
-      color: 'var(--text)',
-      boxShadow: 'inset 0 0 0 1px var(--heat-flat-border)',
-    }
-  }
-  const t = Math.min(Math.sqrt(Math.abs(pct) / 6), 1)
-  const mix = Math.round(8 + t * 52)
-  const tone = pct > 0 ? 'var(--accent)' : 'var(--danger)'
-  return {
-    background: `color-mix(in oklab, ${tone} ${mix}%, var(--bg-elevated))`,
-    color: 'var(--text)',
-    boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${tone} ${18 + t * 55}%, transparent)`,
-  }
 }
 
 type HeatItem = Row & { weight: number }
@@ -911,7 +893,7 @@ export function MarketBoard({
               </div>
             )}
             {groupLayouts.map(group => (
-              <div key={group.sector} className="sector-heat-card">
+              <div key={group.sector} className="min-w-0 overflow-hidden [border:1px_solid_var(--border-light)] rounded-[10px] bg-sunken">
                 <Link href={sectorHref(group.sector)} className="sector-heat-head" aria-label={`Open ${sectorLabel(group.sector)} detail`}>
                   <div style={{ minWidth: 0 }}>
                     <strong>{sectorLabel(group.sector)}</strong>
@@ -920,7 +902,7 @@ export function MarketBoard({
                   <span className={`sector-heat-move ${group.avg >= 0 ? 'positive' : 'negative'}`}>{signed(group.avg)}%</span>
                   <ArrowUpRight size={11} className="sector-heat-open" aria-hidden />
                 </Link>
-                <div className="sector-heat-map">
+                <div className="relative [aspect-ratio:5_/_2] min-h-[92px] [background:var(--heat-flat)]">
                   {group.tiles.map(tile => (
                     <HeatTile
                       key={tile.symbol}
@@ -937,7 +919,7 @@ export function MarketBoard({
                     />
                   ))}
                 </div>
-                <div className="sector-heat-foot">
+                <div className="flex justify-between gap-[.4rem] [padding:.28rem_.55rem_.38rem] text-text-tertiary text-[.53rem]">
                   <span>{formatNpr(group.turnover)} traded</span>
                   <span><span className="positive">{group.advance}▲</span> <span className="negative">{group.decline}▼</span></span>
                 </div>

@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import { MarketBackLink } from '@/components/market-back-link'
+import { FundHoldingsList } from '@/components/fund-holdings-list'
 import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowUpRight, Info, PieChart, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowUpRight, Info, PieChart, TrendingDown, TrendingUp } from 'lucide-react'
 import { LineChart } from '@/components/charts'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { cutoffIsoDate, fmtIsoDate, fmtIsoShort } from '@/lib/date-series'
@@ -101,7 +103,7 @@ export function OpenEndFundDetail({
   return (
     <div className="content-wrap">
       <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', margin: '1rem 0 .8rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
-        <Link href="/market" aria-label="Back to market" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', color: 'inherit', textDecoration: 'none' }}><ArrowLeft size={14} /> Market</Link>
+        <MarketBackLink />
         <span>/</span>
         <Link href="/market/open-end-funds" style={{ color: 'inherit', textDecoration: 'none' }}>Open-end mutual funds</Link>
         <span>/</span>
@@ -223,28 +225,7 @@ export function OpenEndFundDetail({
             <h2 style={{ margin: 0, fontSize: '.95rem' }}>Top disclosed holdings</h2>
             <span className="muted" style={{ fontSize: '.58rem' }}>{holdings.length ? `${topHoldings.length} of ${holdings.length}` : 'None disclosed'}</span>
           </div>
-          {topHoldings.length ? (
-            <div style={{ display: 'grid', gap: '.15rem' }}>
-              {topHoldings.map((holding, index) => {
-                const weight = holdingsTotal > 0 && holding.marketValue != null ? (holding.marketValue / holdingsTotal) * 100 : 0
-                return (
-                  <Link
-                    key={holding.symbol}
-                    href={`/market/${holding.symbol}`}
-                    style={{ display: 'grid', gridTemplateColumns: '18px minmax(0,1fr) auto auto', gap: '.5rem', alignItems: 'center', padding: '.4rem .1rem', borderTop: index ? '1px solid var(--border-light)' : 0, color: 'inherit', textDecoration: 'none' }}
-                  >
-                    <span style={{ color: 'var(--text-tertiary)', fontSize: '.56rem' }}>{index + 1}</span>
-                    <span style={{ minWidth: 0 }}>
-                      <strong style={{ display: 'block', fontSize: '.66rem' }}>{holding.symbol}</strong>
-                      <span style={{ display: 'block', height: 3, width: `${Math.max(2, weight)}%`, maxWidth: '100%', marginTop: 3, borderRadius: 99, background: 'var(--accent)' }} />
-                    </span>
-                    <span className="muted" style={{ fontSize: '.6rem' }}>{holding.marketValue == null ? '' : formatNpr(holding.marketValue)}</span>
-                    <strong style={{ fontSize: '.62rem', fontVariantNumeric: 'tabular-nums', minWidth: 44, textAlign: 'right' }}>{weight.toFixed(1)}%</strong>
-                  </Link>
-                )
-              })}
-            </div>
-          ) : <p className="muted" style={{ fontSize: '.68rem' }}>This scheme has not published its portfolio holdings.</p>}
+          <FundHoldingsList holdings={topHoldings} totalMarketValue={holdingsTotal} emptyMessage="This scheme has not published its portfolio holdings." />
         </section>
       </div>
 

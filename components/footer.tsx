@@ -52,12 +52,12 @@ export function Footer() {
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/')
 
   return (
-    <footer className="site-footer">
-      <div className="footer-inner">
+    <footer className="mt-auto [border-top:1px_solid_var(--border)] bg-elevated">
+      <div className="w-full [margin:0_auto] [padding:3rem_clamp(1.25rem,_4vw,_4rem)_1.5rem]">
         <div className="footer-top">
-          <div className="footer-brand">
+          <div className="max-w-[280px]">
             <Logo size={28} showText />
-            <p className="footer-tagline">
+            <p className="[margin:.75rem_0_0] text-[.78rem] leading-[1.6] text-text-secondary">
               Promoting transparency and accountability in Nepal&apos;s public sector through open data.
             </p>
             <div className="flex gap-[0.35rem] flex-wrap mt-[0.85rem]">
@@ -138,7 +138,7 @@ export function Footer() {
         <div className="footer-bottom">
           <span>&copy; {new Date().getFullYear()} Drishti · Public data for public good.</span>
           <span className="inline-flex items-center justify-center gap-x-[0.9rem] gap-y-[0.55rem] flex-wrap">
-            <span className="footer-meta">Built from published records · live where marked</span>
+            <span className="font-medium text-accent text-[.65rem] tracking-[.05em] uppercase">Built from published records · live where marked</span>
             <Link href="/releases" className="footer-version" aria-label={`Drishti version ${APP_VERSION}; open release notes`}>
               <Tag size={11} /> v{APP_VERSION}
             </Link>

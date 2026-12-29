@@ -138,22 +138,28 @@ export const companyProfiles: Record<string, CompanyProfile> = {
   },
   "Salt Trading Corporation": {
     "earnsFrom": "Trades salt, food staples, chemicals and other essential commodities, earning distribution and trading margins.",
-    "ownershipContext": "Public-private company; the Government of Nepal holds about 11.5%, so it is listed here as a government-involved company, not a government-majority company.",
+    "ownershipContext": "The FY 2081/82 59th annual report shareholding summary gives direct government ownership of 11.59%, Food Management and Trading Company 9.67% and the general public 78.74%. This is a government-involved enterprise, not a government-majority company.",
     "ownershipSlices": [
       {
         "label": "Government of Nepal",
-        "percent": 11.5,
+        "percent": 11.59,
         "kind": "government"
       },
       {
-        "label": "Other shareholders",
-        "percent": 88.5,
+        "label": "Food Management and Trading Company",
+        "percent": 9.67,
+        "kind": "public"
+      },
+      {
+        "label": "General public",
+        "percent": 78.74,
         "kind": "other"
       }
     ],
     "ministry": "Ministry of Industry, Commerce and Supplies",
     "ministryUrl": "https://moics.gov.np",
-    "websiteUrl": "https://stcnepal.com"
+    "websiteUrl": "https://stcnepal.com",
+    "earningsCaveat": "The annual accounts are separate rather than consolidated. Profit is after-tax net result; cash dividend is a distribution and is not profit."
   },
   "Deposit and Credit Guarantee Fund": {
     "earnsFrom": "Receives guarantee and insurance premiums from member banks and financial institutions, with additional investment income.",

@@ -17,37 +17,37 @@ function shortHouse(phase: BillPhase): string {
 
 function ProcessSteps({ phase }: { phase: BillPhase }) {
   return (
-    <div className="bill-phase-body">
+    <div className="bill-phase-body [padding:0_.15rem_1.1rem_calc(1.8rem_+_.9rem)] animate-bill-phase-in motion-reduce:animate-none max-[640.01px]:pl-[.15rem]">
       {phase.processes.map((process, pi) => (
-        <div className="bill-process" key={`${process.title}-${pi}`}>
-          <h4 className="bill-process-title">
+        <div className="bill-process mt-[1.15rem] [&:first-child]:mt-[0.35rem]" key={`${process.title}-${pi}`}>
+          <h4 className="flex items-baseline gap-[.5rem] [margin:0_0_.35rem] font-[family-name:var(--font-serif)] italic font-medium text-[.98rem] text-text-secondary">
             {process.title}
-            {process.state === 'current' && <span className="bill-process-now">underway</span>}
+            {process.state === 'current' && <span className="[font-family:var(--font)] not-italic text-[.62rem] font-bold tracking-[.08em] uppercase text-warning">underway</span>}
           </h4>
-          <ol className="bill-steps">
+          <ol className="list-none m-0 p-0">
             {process.steps.map((step, si) => (
-              <li key={`${step.title}-${si}`} className={`bill-step is-${step.state}`}>
+              <li key={`${step.title}-${si}`} className={(`bill-step is-${step.state}`) + " grid [grid-template-columns:96px_14px_minmax(0,_1fr)_auto] [align-items:start] gap-[0.65rem] [padding:.55rem_0] [border-bottom:1px_solid_var(--border-light)] [&:last-child]:[border-bottom:0] [&.is-current_.bill-step-dot]:[background:var(--warning)] [&.is-current_.bill-step-dot]:[border-color:var(--warning)] [&.is-current_.bill-step-dot]:[box-shadow:0_0_0_3px_var(--warning-light)] [&.is-current_.bill-step-title]:font-bold max-[640.01px]:[grid-template-columns:78px_12px_minmax(0,_1fr)]"}>
                 {step.dateIso || step.dateLabel ? (
-                  <time className="bill-step-date" dateTime={step.dateIso ?? undefined}>
+                  <time className="bill-step-date text-[0.72rem] font-semibold tabular-nums text-text-tertiary pt-[.12rem] whitespace-nowrap [&.is-empty]:[color:var(--border)] max-[640.01px]:text-[0.66rem]" dateTime={step.dateIso ?? undefined}>
                     {step.dateIso ? formatAdDate(step.dateIso) : step.dateLabel}
                   </time>
                 ) : (
-                  <span className="bill-step-date is-empty" aria-hidden="true">—</span>
+                  <span className="bill-step-date is-empty text-[0.72rem] font-semibold tabular-nums text-text-tertiary pt-[.12rem] whitespace-nowrap [&.is-empty]:[color:var(--border)] max-[640.01px]:text-[0.66rem]" aria-hidden="true">—</span>
                 )}
-                <span className="bill-step-dot" aria-hidden="true" />
-                <span className="bill-step-title">
+                <span className="bill-step-dot w-[8px] h-[8px] rounded-[50%] mt-[.38rem] [border:1.5px_solid_var(--border)] bg-elevated" aria-hidden="true" />
+                <span className="bill-step-title text-[.85rem] [font-weight:550] leading-[1.45] text-text">
                   {step.title}
-                  {step.state === 'current' && <span className="bill-step-now">now</span>}
+                  {step.state === 'current' && <span className="inline-block ml-[.5rem] [vertical-align:2px] text-[.58rem] font-extrabold tracking-[.1em] uppercase text-warning [border:1px_solid_var(--warning)] rounded-[3px] [padding:.08rem_.3rem]">now</span>}
                 </span>
                 {step.documents.length > 0 && (
-                  <span className="bill-step-docs">
+                  <span className="bill-step-docs inline-flex gap-[.8rem] pt-[.18rem] max-[640.01px]:[grid-column:3] max-[640.01px]:pt-[0]">
                     {step.documents.map((doc, di) => (
                       <a
                         key={`${doc.url}-${di}`}
                         href={doc.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="bill-step-doc"
+                        className="bill-step-doc inline-flex items-center gap-[.15rem] text-[.68rem] font-bold tracking-[.05em] text-accent whitespace-nowrap [&:hover]:underline [&:hover]:[text-underline-offset:2px]"
                         title={`${doc.label} (PDF)`}
                         aria-label={`${doc.label} — PDF document`}
                       >
@@ -79,7 +79,7 @@ export function BillJourney({ phases }: { phases: BillPhase[] }) {
   return (
     <div className="bill-journey-flow">
       {/* ── The channel: the bill's route through both houses ── */}
-      <div className="bill-channel" role="group" aria-label="Journey progress by phase">
+      <div className="bill-channel flex items-start gap-[.5rem] mt-[1.5rem] max-[640.01px]:gap-[.35rem]" role="group" aria-label="Journey progress by phase">
         {phases.map((phase, i) => {
           const steps = phaseSteps(phase)
           const done = steps.filter(step => step.state === 'completed').length
@@ -87,37 +87,37 @@ export function BillJourney({ phases }: { phases: BillPhase[] }) {
           const isCurrent = phase.state === 'current'
           const isOpen = openIndex === i
           return (
-            <div key={`${phase.title}-${i}`} className="bill-channel-item">
+            <div key={`${phase.title}-${i}`} className="contents">
               {i > 0 && (
-                <span className="bill-channel-arrow" aria-hidden="true">
+                <span className="bill-channel-arrow shrink-0 pt-[30px] text-text-tertiary inline-flex items-center max-[640.01px]:hidden" aria-hidden="true">
                   <MoveRight size={15} />
                 </span>
               )}
               <div
-                className={`bill-channel-seg${isCurrent ? ' is-current' : ''}${isOpen ? ' is-open' : ''}`}
+                className={(`bill-channel-seg${isCurrent ? ' is-current' : ''}${isOpen ? ' is-open' : ''}`) + " [flex-basis:0] min-w-0 [&.is-current_.bill-channel-label]:text-accent [&.is-open_.bill-channel-bar]:[box-shadow:0_0_0_2px_var(--accent-light)] [&.is-open_.bill-channel-bar]:[border-color:var(--accent)] [&.is-current_.bill-channel-fill]:bg-accent [&.is-current_.bill-channel-caption]:text-accent [&.is-current_.bill-channel-caption]:font-bold"}
                 style={{ flexGrow: Math.max(1, steps.length) }}
               >
-                <span className="bill-channel-label">
+                <span className="bill-channel-label flex items-baseline gap-[.4rem] whitespace-nowrap text-[.6rem] tracking-[.1em] uppercase font-bold text-text-tertiary mb-[.45rem]">
                   {ROMAN_NUMERALS[i] ?? i + 1} · {shortHouse(phase)}
-                  {isCurrent && <span className="bill-channel-now">now</span>}
+                  {isCurrent && <span className="text-[.56rem] font-extrabold text-warning [border:1px_solid_var(--warning)] rounded-[3px] [padding:.05rem_.28rem] tracking-[.08em]">now</span>}
                 </span>
                 <button
                   type="button"
-                  className="bill-channel-bar"
+                  className="bill-channel-bar relative block w-full h-[12px] p-0 rounded-[99px] bg-sunken [border:1px_solid_var(--border-light)] cursor-pointer [transition:box-shadow_.15s_ease,_border-color_.15s_ease] [&:hover]:[border-color:var(--accent)]"
                   onClick={() => openPhase(i)}
                   aria-expanded={isOpen}
                   aria-label={`Phase ${ROMAN_NUMERALS[i] ?? i + 1}, ${phase.title}: ${done} of ${steps.length} steps complete. ${isOpen ? 'Showing steps below.' : 'Show steps below.'}`}
                 >
-                  <span className="bill-channel-fill" style={{ width: `${pct}%` }} />
+                  <span className="bill-channel-fill absolute [inset:0_auto_0_0] rounded-[99px] bg-accent [transition:width_.3s_ease]" style={{ width: `${pct}%` }} />
                   {isCurrent && (
                     <span
-                      className="bill-channel-marker"
+                      className="absolute top-[50%] w-[15px] h-[15px] rounded-[50%] [transform:translate(-50%,_-50%)] bg-elevated [border:2px_solid_var(--warning)] [box-shadow:inset_0_0_0_2.5px_var(--bg-elevated),_inset_0_0_0_6px_var(--warning)]"
                       style={{ left: `${pct}%` }}
                       aria-hidden="true"
                     />
                   )}
                 </button>
-                <span className="bill-channel-caption">
+                <span className="bill-channel-caption block mt-[.4rem] text-[.66rem] tabular-nums text-text-tertiary">
                   {done} of {steps.length} steps
                 </span>
               </div>
@@ -127,7 +127,7 @@ export function BillJourney({ phases }: { phases: BillPhase[] }) {
       </div>
 
       {/* ── Phases, unfolded on demand ── */}
-      <div className="bill-phases">
+      <div className="mt-[1.6rem]">
         {phases.map((phase, i) => {
           const steps = phaseSteps(phase)
           const done = steps.filter(step => step.state === 'completed').length
@@ -135,37 +135,37 @@ export function BillJourney({ phases }: { phases: BillPhase[] }) {
           return (
             <section
               key={`${phase.title}-${i}`}
-              className={`bill-phase${isOpen ? ' is-open' : ''}`}
+              className={(`bill-phase${isOpen ? ' is-open' : ''}`) + " [border-top:1px_solid_var(--border-light)] [&:last-child]:[border-bottom:1px_solid_var(--border-light)] [&.is-open_.bill-phase-chevron]:[transform:rotate(180deg)]"}
               aria-label={phase.title}
             >
               <button
                 type="button"
-                className="bill-phase-head"
+                className="bill-phase-head flex items-center gap-[0.9rem] w-full text-left [padding:.85rem_.15rem] cursor-pointer [background:none] [border:0] [font:inherit] [color:inherit] [&:hover_.bill-phase-name]:text-accent"
                 onClick={() => toggle(i)}
                 aria-expanded={isOpen}
               >
-                <span className="bill-phase-roman" aria-hidden="true">
+                <span className="font-[family-name:var(--font-serif)] text-[1.3rem] leading-[1] text-text-tertiary min-w-[1.8rem] text-center" aria-hidden="true">
                   {ROMAN_NUMERALS[i] ?? i + 1}
                 </span>
-                <span className="bill-phase-titles">
-                  {phase.kicker && <span className="bill-phase-kicker">{phase.kicker}</span>}
-                  <span className="bill-phase-name">{phase.title}</span>
+                <span className="flex-1 min-w-0 flex flex-col">
+                  {phase.kicker && <span className="text-[.58rem] tracking-[.12em] uppercase font-bold text-text-tertiary">{phase.kicker}</span>}
+                  <span className="bill-phase-name [font-family:var(--font-serif)] [font-weight:550] text-[1.08rem] tracking-[-.015em] leading-[1.3] mt-[.1rem] [transition:color_.15s_ease]">{phase.title}</span>
                 </span>
-                <span className="bill-phase-summary" aria-hidden="true">
-                  <span className="bill-phase-dots">
+                <span className="flex items-center gap-[.7rem] shrink-0" aria-hidden="true">
+                  <span className="inline-flex gap-[5px] items-center">
                     {phase.processes.map((process, pi) => (
                       <span
                         key={pi}
-                        className={`bill-phase-dot is-${process.state ?? 'upcoming'}`}
+                        className={(`bill-phase-dot is-${process.state ?? 'upcoming'}`) + " w-[8px] h-[8px] rounded-[50%] [border:1.5px_solid_var(--border)] bg-elevated [&.is-current]:[background:var(--warning)] [&.is-current]:[border-color:var(--warning)] [&.is-current]:[box-shadow:0_0_0_3px_var(--warning-light)]"}
                         title={process.title}
                       />
                     ))}
                   </span>
-                  <span className="bill-phase-count">
+                  <span className="text-[.7rem] font-bold tabular-nums text-text-secondary">
                     {done}/{steps.length}
                   </span>
-                  <span className="bill-phase-state">{billStateWord(phase.state)}</span>
-                  <ChevronDown size={15} className="bill-phase-chevron" aria-hidden="true" />
+                  <span className="bill-phase-state text-[.68rem] font-semibold italic text-text-tertiary whitespace-nowrap max-[640.01px]:hidden">{billStateWord(phase.state)}</span>
+                  <ChevronDown size={15} className="bill-phase-chevron text-text-tertiary [transition:transform_.18s_ease] shrink-0" aria-hidden="true" />
                 </span>
               </button>
               {isOpen && <ProcessSteps phase={phase} />}

@@ -261,6 +261,7 @@ export default function CalendarPage() {
   }
 
   const goToday = () => {
+    setPanel('day')
     setAdCursor({ y: now.getFullYear(), m: now.getMonth() })
     setBsCursor({ y: bsNow.y, m: bsNow.m })
     setSelected(new Date())
@@ -275,19 +276,21 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="content-wrap">
+    <div className="content-wrap min-w-0 max-sm:!px-[clamp(4px,calc(5vw_-_12px),10px)]">
       <p style={{ margin: '0 0 .5rem' }}>
         <Link href="/" className="text-button"><ArrowLeft size={14} /> Back home</Link>
       </p>
       <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)', fontWeight: 500, letterSpacing: '-.04em', margin: '0 0 .75rem', lineHeight: 1.05 }}>
         Nepal public calendar
       </h1>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.5rem', marginBottom: '.9rem' }}>
-        <div style={{ display: 'flex', padding: 3 }} className="bg-card border border-line-light rounded-[20px]">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Calendar system" className="flex items-center gap-1 rounded-[20px] border border-line-light bg-card p-1 max-[400px]:w-full max-[400px]:justify-center">
           {(['ad', 'bs'] as const).map(v => (
             <button
               key={v}
               onClick={() => setView(v)}
+              aria-pressed={view === v}
+              className="min-h-11 flex-1 whitespace-nowrap sm:min-h-9 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               style={{
                 padding: '.35rem .85rem', borderRadius: 16, fontSize: '.7rem', fontWeight: 700, cursor: 'pointer',
                 background: view === v ? 'var(--primary)' : 'transparent',
@@ -298,38 +301,38 @@ export default function CalendarPage() {
             </button>
           ))}
         </div>
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '.3rem' }}>
-          <button onClick={() => step(-1)} aria-label="Previous month" className="outline-button" style={{ padding: '.45rem .6rem' }}>
+        <div className="ml-auto flex items-center justify-center gap-1.5 max-[400px]:ml-0 max-[400px]:w-full">
+          <button onClick={() => step(-1)} aria-label="Previous month" className="outline-button !flex min-h-11 min-w-11 items-center justify-center sm:min-h-9 sm:min-w-9" style={{ padding: '.45rem .6rem' }}>
             <ArrowLeft size={15} />
           </button>
-          <button onClick={goToday} aria-label="Jump to today" style={{ padding: '.45rem .9rem', fontSize: '.7rem', fontWeight: 800, borderRadius: 20, background: 'var(--primary)', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
+          <button onClick={goToday} aria-label="Jump to today" className="min-h-11 flex-1 justify-center sm:min-h-9 max-[400px]:max-w-40" style={{ padding: '.45rem .9rem', fontSize: '.7rem', fontWeight: 800, borderRadius: 20, background: 'var(--primary)', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff', display: 'inline-block' }} /> Today
           </button>
-          <button onClick={() => step(1)} aria-label="Next month" className="outline-button" style={{ padding: '.45rem .6rem' }}>
+          <button onClick={() => step(1)} aria-label="Next month" className="outline-button !flex min-h-11 min-w-11 items-center justify-center sm:min-h-9 sm:min-w-9" style={{ padding: '.45rem .6rem' }}>
             <ArrowRight size={15} />
           </button>
         </div>
       </div>
 
       <div>
-        <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.3rem', fontWeight: 500, margin: 0 }}>
+        <h2 aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 gap-y-1" style={{ fontFamily: 'var(--font-serif)', fontSize: '1.3rem', fontWeight: 500, margin: 0 }}>
           {title}
-          {titleNe && <span style={{ marginLeft: '.5rem', fontSize: '.85rem', fontWeight: 400 }} className="text-tertiary">{titleNe}</span>}
+          {titleNe && <span style={{ fontSize: '.85rem', fontWeight: 400 }} className="text-tertiary">{titleNe}</span>}
         </h2>
         {sub && <p className="muted" style={{ margin: '.15rem 0 0', fontSize: '.7rem' }}>{sub}</p>}
       </div>
 
-      <div style={{ display: 'grid', gap: '.75rem', marginTop: '.75rem', alignItems: 'start' }} className="cal-layout">
-        <div style={{ minWidth: 0 }}>
-          <div style={{ overflow: 'hidden' }} className="bg-card border border-line-light rounded-lg">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: '1px solid var(--border-light)' }} className="bg-sunken">
+      <div className="mt-3 grid min-w-0 grid-cols-1 items-start gap-3 min-[901px]:grid-cols-[minmax(0,1.55fr)_minmax(290px,.9fr)]">
+        <div className="contents min-[901px]:block min-[901px]:min-w-0">
+          <div data-calendar-grid className="order-1 min-w-0 overflow-hidden rounded-lg border border-line-light bg-card">
+            <div className="grid grid-cols-7 border-b border-line-light bg-sunken">
               {BS_WEEKDAYS_SHORT.map(d => (
-                <p key={d} style={{ margin: 0, padding: '.45rem 0', textAlign: 'center', fontSize: '.6rem', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }} className={d === 'Sat' || d === 'Sun' ? 'text-danger' : 'text-tertiary'}>
+                <p key={d} className={`m-0 py-2 text-center text-[.6rem] font-bold uppercase sm:tracking-wider ${d === 'Sat' || d === 'Sun' ? 'text-danger' : 'text-tertiary'}`}>
                   {d}
                 </p>
               ))}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
+            <div className="grid grid-cols-7">
               {cells.map(c => {
                 const evs = eventsOf(c.key)
                 const shown = evs.slice(0, 3)
@@ -340,11 +343,13 @@ export default function CalendarPage() {
                 return (
                   <button
                     key={c.key}
-                    onClick={() => { setSelected(c.date); setPanel('day') }}
+                    onClick={() => jumpToDate(c.date)}
+                    aria-label={`${c.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${view === 'bs' && c.inMonth ? ` · ${BS_MONTHS_EN[bsCursor.m]} ${c.primary}, ${bsCursor.y} BS` : ''}${isHoliday ? ' · Holiday' : ''}${evs.length ? ` · ${evs.length} event${evs.length === 1 ? '' : 's'}` : ''}`}
+                    aria-current={isToday ? 'date' : undefined}
+                    aria-pressed={isSel}
                     title={isHoliday ? 'Public holiday - offices closed' : undefined}
+                    className="min-w-0 min-h-[72px] cursor-pointer flex flex-col items-center gap-0.5 px-0.5 py-1 text-center sm:min-h-[76px] min-[901px]:min-h-[62px] min-[901px]:items-stretch min-[901px]:p-1 min-[901px]:text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                     style={{
-                      minHeight: 62, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2,
-                      padding: 4, textAlign: 'left', cursor: 'pointer',
                       borderBottom: '1px solid var(--border-light)', borderRight: '1px solid var(--border-light)',
                       background: isToday
                         ? 'var(--primary)'
@@ -356,29 +361,27 @@ export default function CalendarPage() {
                       opacity: c.inMonth ? 1 : 0.5,
                     }}
                   >
-                    <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{
-                        width: 24, height: 24, display: 'grid', placeItems: 'center', borderRadius: '50%',
-                        fontSize: '.72rem', fontWeight: 700,
+                    <span className="flex w-full min-w-0 flex-col items-center justify-between gap-px min-[901px]:flex-row">
+                      <span className="grid size-6 shrink-0 place-items-center rounded-full text-[.82rem] font-bold min-[901px]:text-[.72rem]" style={{
                         background: isToday ? 'rgba(255,255,255,.25)' : 'transparent',
                         color: isToday ? '#fff' : isSel ? 'var(--primary)' : isHoliday && c.inMonth ? 'var(--danger)' : 'var(--text)',
                       }}>
                         {c.primary || ''}
                       </span>
                       {c.secondary && (
-                        <span style={{ fontSize: '.6rem' }} className="text-tertiary cal-secondary">{c.secondary}</span>
+                        <span className="max-w-full truncate text-[.59rem] leading-none min-[901px]:text-[.6rem]" style={{ color: isToday ? "rgba(255,255,255,.88)" : "var(--text-tertiary)" }}>{c.secondary}</span>
                       )}
                     </span>
                     {shown.length > 0 && (
-                      <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 3, padding: '0 2px' }}>
+                      <span className="flex min-w-0 items-center justify-center gap-0.5 pt-1 min-[901px]:flex-wrap min-[901px]:justify-start min-[901px]:gap-[3px] min-[901px]:px-0.5 min-[901px]:pt-0">
                         {shown.map(e => (
-                          <span key={e.key} title={`${e.title} · ${e.sub}`} style={{ width: 8, height: 8, borderRadius: '50%', background: KIND[e.kind].dot }} />
+                          <span key={e.key} title={`${e.title} · ${e.sub}`} className="size-[6px] shrink-0 rounded-full min-[901px]:size-2" style={{ background: KIND[e.kind].dot }} />
                         ))}
-                        {extra > 0 && <span style={{ fontSize: '.6rem', fontWeight: 700 }} className="text-tertiary">+{extra}</span>}
+                        {extra > 0 && <span className="text-[.5rem] font-bold leading-none min-[901px]:text-[.6rem]" style={{ color: isToday ? "#fff" : "var(--text-tertiary)" }}>+{extra}</span>}
                       </span>
                     )}
                     {isHoliday && c.inMonth && !isToday && (
-                      <span style={{ fontSize: '.56rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '0 2px', color: 'var(--danger)' }}>
+                      <span className="hidden truncate px-0.5 text-[.56rem] font-extrabold uppercase tracking-wider text-danger min-[901px]:block">
                         Holiday
                       </span>
                     )}
@@ -388,8 +391,8 @@ export default function CalendarPage() {
             </div>
           </div>
 
-          <div style={{ marginTop: '.75rem', padding: '.9rem 1rem' }} className="bg-card border border-line-light rounded-lg">
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.8rem' }}>
+          <div className="order-3 rounded-lg border border-line-light bg-card p-3 min-[901px]:mt-3 min-[901px]:px-4">
+            <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
               <div>
                 <p style={{ margin: 0, fontSize: '.68rem', fontWeight: 700 }}>Festivals & holidays</p>
                 <p style={{ margin: '.3rem 0 0', fontSize: '.66rem', lineHeight: 1.6 }} className="text-secondary">
@@ -424,9 +427,13 @@ export default function CalendarPage() {
           </div>
         </div>
 
-        <div style={{ minWidth: 0 }}>
-          <div className="cal-panels">
-            <section className="cal-panel-day" style={{ paddingBottom: '1rem' }}>
+        <div className="order-2 min-w-0">
+          <div role="group" aria-label="Calendar details" className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-line-light bg-sunken p-1 min-[901px]:hidden">
+            <button type="button" aria-pressed={panel === 'day'} aria-controls="calendar-day-panel" onClick={() => setPanel('day')} className={`min-h-11 rounded-lg px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-primary ${panel === 'day' ? 'bg-card text-primary shadow-sm' : 'text-secondary'}`}>Selected day</button>
+            <button type="button" aria-pressed={panel === 'upcoming'} aria-controls="calendar-upcoming-panel" onClick={() => setPanel('upcoming')} className={`min-h-11 rounded-lg px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-primary ${panel === 'upcoming' ? 'bg-card text-primary shadow-sm' : 'text-secondary'}`}>Upcoming</button>
+          </div>
+          <div className="grid min-w-0 gap-[.8rem]">
+            <section id="calendar-day-panel" aria-label="Selected day details" className={`min-w-0 ${panel === 'day' ? 'block' : 'hidden'} min-[901px]:block`}>
               <div style={{ padding: '.9rem 1rem', marginBottom: '.55rem', background: 'var(--primary)', color: '#fff' }} className="rounded-lg">
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '.5rem' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -451,7 +458,9 @@ export default function CalendarPage() {
                     onClick={() => toggleLike(`day:${adKey(selected)}`)}
                     aria-label={likes.includes(`day:${adKey(selected)}`) ? 'Unmark day' : 'Mark day'}
                     title={likes.includes(`day:${adKey(selected)}`) ? 'Day marked' : 'Mark this day'}
-                    style={{ width: 32, height: 32, display: 'grid', placeItems: 'center', borderRadius: '50%', flexShrink: 0, background: likes.includes(`day:${adKey(selected)}`) ? '#fff' : 'rgba(255,255,255,.22)' }}
+                    aria-pressed={likes.includes(`day:${adKey(selected)}`)}
+                    className="grid size-11 shrink-0 place-items-center rounded-full sm:size-9"
+                    style={{ background: likes.includes(`day:${adKey(selected)}`) ? '#fff' : 'rgba(255,255,255,.22)' }}
                   >
                     <Heart size={15} fill={likes.includes(`day:${adKey(selected)}`) ? 'var(--danger)' : 'none'} style={{ color: likes.includes(`day:${adKey(selected)}`) ? 'var(--danger)' : '#fff' }} />
                   </button>
@@ -476,7 +485,7 @@ export default function CalendarPage() {
                       >
                         <span style={{ flex: 1, minWidth: 0 }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap' }}>
-                          <strong style={{ fontSize: '.76rem' }}>{e.title}</strong>
+                          <strong className="break-words text-[.82rem] leading-snug min-[901px]:text-[.76rem]">{e.title}</strong>
                           <span style={{ fontSize: '.6rem', fontWeight: 700, padding: '.1rem .45rem', borderRadius: 10, background: `${KIND[e.kind].dot}22`, color: KIND[e.kind].dot }}>
                             {KIND[e.kind].label}
                           </span>
@@ -492,7 +501,9 @@ export default function CalendarPage() {
                           onClick={() => toggleLike(e.key)}
                           aria-label={liked ? 'Unsave' : 'Save'}
                           title={liked ? 'Saved' : 'Save for later'}
-                          style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: '50%', flexShrink: 0, background: liked ? 'var(--danger-light)' : 'var(--bg-sunken)' }}
+                          aria-pressed={liked}
+                          className="grid size-11 shrink-0 place-items-center rounded-full sm:size-9"
+                          style={{ background: liked ? 'var(--danger-light)' : 'var(--bg-sunken)' }}
                         >
                           <Heart size={14} fill={liked ? 'var(--danger)' : 'none'} style={{ color: liked ? 'var(--danger)' : 'var(--text-tertiary)' }} />
                         </button>
@@ -503,7 +514,7 @@ export default function CalendarPage() {
               )}
             </section>
 
-            <section className="cal-panel-upcoming" style={{ paddingBottom: '.5rem' }}>
+            <section id="calendar-upcoming-panel" aria-label="Upcoming events" className={`min-w-0 ${panel === 'upcoming' ? 'block' : 'hidden'} min-[901px]:block`}>
               <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1rem', fontWeight: 500, margin: '0 0 .5rem' }}>Upcoming</h3>
               {upcoming.length === 0 ? (
                 <p style={{ padding: '.9rem 1rem', fontSize: '.74rem' }} className="bg-card border border-line-light rounded-lg text-tertiary">
@@ -519,11 +530,11 @@ export default function CalendarPage() {
                       <li key={e.key} style={{ display: 'flex', alignItems: 'center', gap: '.6rem', padding: '.55rem .65rem' }} className="bg-card border border-line-light rounded-lg">
                         <button
                           onClick={() => jumpToDate(e.start)}
-                          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 52, padding: '.35rem .2rem', cursor: 'pointer' }} className="bg-sunken rounded-[8px]"
+                          className="flex min-h-11 w-14 shrink-0 cursor-pointer flex-col items-center justify-center rounded-lg bg-sunken p-1 text-center"
                           aria-label={`Jump to ${e.title}`}
                         >
                           <strong style={{ fontSize: '.95rem', lineHeight: 1 }}>{e.start.getDate()}</strong>
-                          <span style={{ fontSize: '.56rem', fontWeight: 700, textTransform: 'uppercase' }} className="text-tertiary">
+                          <span style={{ fontSize: '.56rem', fontWeight: 700, textTransform: 'uppercase' }} className="text-tertiary max-w-full break-words leading-tight">
                             {sameDay
                               ? e.start.toLocaleDateString('en-GB', { month: 'short' })
                               : `${e.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}–${e.end.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}
@@ -532,8 +543,8 @@ export default function CalendarPage() {
                             <span style={{ fontSize: '.54rem', fontWeight: 700, marginTop: '.1rem' }} className="text-primary">{e.days} days</span>
                           )}
                         </button>
-                        <button onClick={() => jumpToDate(e.start)} style={{ flex: 1, minWidth: 0, textAlign: 'left', cursor: 'pointer' }}>
-                          <strong style={{ display: 'block', fontSize: '.76rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <button onClick={() => jumpToDate(e.start)} className="min-h-11 min-w-0 flex-1 cursor-pointer text-left">
+                          <strong className="block break-words text-[.82rem] leading-snug min-[901px]:text-[.76rem]">
                             {e.title}{e.tranche ? ` · ${e.tranche}` : ''}
                           </strong>
                           <span style={{ display: 'block', fontSize: '.64rem', marginTop: '.1rem' }} className="text-tertiary">
@@ -547,7 +558,9 @@ export default function CalendarPage() {
                           onClick={() => toggleLike(e.key)}
                           aria-label={liked ? 'Unsave' : 'Save'}
                           title={liked ? 'Saved' : 'Save for later'}
-                          style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: '50%', flexShrink: 0, background: liked ? 'var(--danger-light)' : 'var(--bg-sunken)' }}
+                          aria-pressed={liked}
+                          className="grid size-11 shrink-0 place-items-center rounded-full sm:size-9"
+                          style={{ background: liked ? 'var(--danger-light)' : 'var(--bg-sunken)' }}
                         >
                           <Heart size={14} fill={liked ? 'var(--danger)' : 'none'} style={{ color: liked ? 'var(--danger)' : 'var(--text-tertiary)' }} />
                         </button>

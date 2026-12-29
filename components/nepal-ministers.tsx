@@ -58,9 +58,9 @@ export function NepalMinisters({ ministers, people, portfolios }: {
               <article key={m.name} className="nepal-minister">
                 <div className="rep-person">
                   {m.photo && (
-                    <Link href={`/leadership/${m.leaderId}`} className="rep-photo-link" aria-label={`${m.name} profile`}>
+                    <Link href={`/leadership/${m.leaderId}`} className="flex-none block" aria-label={`${m.name} profile`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img className="rep-photo" src={m.photo} alt="" loading="lazy" width={140} height={170} />
+                      <img className="w-[44px] h-[54px] object-cover object-top block rounded-[5px] [border:1px_solid_var(--border-light)] bg-sunken" src={m.photo} alt="" loading="lazy" width={140} height={170} />
                     </Link>
                   )}
                   <div>

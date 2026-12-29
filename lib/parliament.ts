@@ -4,6 +4,9 @@
 // `bills-demo-*` class hooks. See docs/apis.md section 22 for the full map.
 // Server-only: never import this from a client component (import types only).
 
+import { reachedBillDate, validBillDate } from '@/lib/bill-sorting'
+import { kathmanduTodayIso } from '@/lib/time'
+
 export type BillStatus = 'in_progress' | 'completed'
 export type BillHouse = 'hor' | 'na'
 export type BillCategory = 'ordinary' | 'finance'
@@ -147,7 +150,7 @@ function parseAdDate(label: string | null): string | null {
   const day = Number(match[1])
   const year = Number(match[3])
   if (day < 1 || day > 31) return null
-  return `${year}-${pad2(month + 1)}-${pad2(day)}`
+  return validBillDate(`${year}-${pad2(month + 1)}-${pad2(day)}`)
 }
 
 /** Step dates carry no year ("Dec 2" / "मंसिर १६ गते"); extract month + day. */
@@ -381,7 +384,25 @@ function splitByStarts(html: string, startRe: RegExp): { token: string; seg: str
   }))
 }
 
-type YearCursor = { year: number | null; prevMonth: number | null }
+type YearCursor = { year: number | null; prevMonth: number | null; registered: string | null; today: string }
+
+/** A backwards month alone is not evidence of year rollover: real portal
+ * journeys contain out-of-order September/August and September/July labels.
+ * Never infer a reached event in the future or before registration. */
+export function inferBillStepDate(cursor: YearCursor, month: number, day: number): string | null {
+  if (cursor.year == null || !cursor.registered) return null
+  const current = validBillDate(`${cursor.year}-${pad2(month + 1)}-${pad2(day)}`)
+  const next = reachedBillDate(`${cursor.year + 1}-${pad2(month + 1)}-${pad2(day)}`, cursor.today)
+  const possibleRollover = cursor.prevMonth != null && cursor.prevMonth >= 9 && month <= 2
+  if (next && (possibleRollover || (current && current < cursor.registered && cursor.prevMonth != null && month < cursor.prevMonth))) {
+    cursor.year += 1
+    cursor.prevMonth = month
+    return next
+  }
+  if (!current || current < cursor.registered || current > cursor.today) return null
+  cursor.prevMonth = month
+  return current
+}
 
 function parseSteps(stepsHtml: string, cursor: YearCursor): BillStep[] {
   const steps: BillStep[] = []
@@ -391,13 +412,10 @@ function parseSteps(stepsHtml: string, cursor: YearCursor): BillStep[] {
     if (!title) continue
     const dateLabel = cleanText(seg.match(/bills-demo-step-date">([^<]*)/)?.[1]) || null
     let dateIso: string | null = null
-    if (dateLabel && cursor.year != null) {
+    const state = stepStateOf(m.token) ?? 'upcoming'
+    if (dateLabel && state !== 'upcoming') {
       const parsed = parseStepMonthDay(dateLabel)
-      if (parsed) {
-        if (cursor.prevMonth != null && parsed.month < cursor.prevMonth) cursor.year += 1
-        cursor.prevMonth = parsed.month
-        dateIso = `${cursor.year}-${pad2(parsed.month + 1)}-${pad2(parsed.day)}`
-      }
+      if (parsed) dateIso = inferBillStepDate(cursor, parsed.month, parsed.day)
     }
     const documents: BillDocument[] = []
     for (const a of seg.matchAll(/<a\s+href="([^"]+)"[^>]*class="bills-demo-step-doc"[^>]*>/g)) {
@@ -406,7 +424,7 @@ function parseSteps(stepsHtml: string, cursor: YearCursor): BillStep[] {
         cleanText(seg.slice(a.index).match(/title="([^"]+)"/)?.[1]) || 'Document'
       documents.push({ label, stepLabel: title, slug: docSlug(url), url })
     }
-    steps.push({ title, state: stepStateOf(m.token) ?? 'upcoming', dateLabel, dateIso, documents })
+    steps.push({ title, state, dateLabel, dateIso, documents })
   }
   return steps
 }
@@ -476,7 +494,9 @@ function parseDetail(html: string, id: string): BillDetail | null {
   const phases: BillPhase[] = []
   const yearCursor: YearCursor = {
     year: registeredDate ? Number(registeredDate.slice(0, 4)) : null,
-    prevMonth: null,
+    prevMonth: registeredDate ? Number(registeredDate.slice(5, 7)) - 1 : null,
+    registered: registeredDate,
+    today: kathmanduTodayIso(),
   }
   let phaseIndex = 0
   for (const pm of splitByStarts(journeyHtml, /<li class="bills-demo-phase ([\w-]+)">/g)) {
@@ -564,21 +584,22 @@ export function billSteps(detail: BillDetail): BillStep[] {
  * Latest dated legislative step that has been reached (`completed` or `current`),
  * falling back to the bill's registration date when no step carries a date.
  */
-export function billLatestUpdate(detail: BillDetail): { dateIso: string | null; stageTitle: string | null } {
+export function billLatestUpdate(detail: BillDetail, today = kathmanduTodayIso()): { dateIso: string | null; stageTitle: string | null } {
   const steps = billSteps(detail)
   let bestDate: string | null = null
   let bestStage: string | null = null
   for (const step of steps) {
     if (step.state !== 'completed' && step.state !== 'current') continue
-    if (!step.dateIso) continue
-    if (!bestDate || step.dateIso >= bestDate) {
-      bestDate = step.dateIso
+    const date = reachedBillDate(step.dateIso, today)
+    if (!date || (detail.registeredDate && date < detail.registeredDate)) continue
+    if (!bestDate || date >= bestDate) {
+      bestDate = date
       bestStage = step.title
     }
   }
   if (bestDate) return { dateIso: bestDate, stageTitle: bestStage }
   return {
-    dateIso: detail.registeredDate,
+    dateIso: reachedBillDate(detail.registeredDate, today),
     stageTitle: detail.currentStageLabel,
   }
 }

@@ -7,6 +7,7 @@ import { InstitutionOrganogram } from '@/components/institution-organogram'
 import { StateOrganogramCharts } from '@/components/institution-organogram-dialog'
 import { ORG_AS_OF } from '@/lib/organogram'
 import { pageMetadata } from '@/lib/seo'
+import { resolveOrganogramTarget } from '@/lib/organogram-target'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Nepal government organogram: President to local wards',
@@ -15,7 +16,8 @@ export const metadata: Metadata = pageMetadata({
   path: '/leadership/organogram',
 })
 
-export default function OrganogramPage() {
+export default async function OrganogramPage({ searchParams }: { searchParams: Promise<{ target?: string | string[] }> }) {
+  const initialTarget = resolveOrganogramTarget((await searchParams).target)
   return (
     <main className="content-wrap org-page max-sm:[&~footer_.footer-links]:hidden!">
       <header className="org-page-header max-sm:gap-1! max-sm:pb-0! max-sm:mb-3! max-sm:border-0!">
@@ -24,7 +26,7 @@ export default function OrganogramPage() {
           <h1 className="max-sm:text-xl! max-sm:leading-tight!">State Organogram</h1>
           <p className="org-page-sub max-sm:hidden!">नेपालको संवैधानिक तथा प्रशासनिक संरचना (संघ, प्रदेश, जिल्ला र स्थानीय तह)</p>
         </div>
-        <div className="org-page-actions max-sm:hidden!">
+        <div className="org-page-actions flex items-center flex-wrap gap-[.45rem] max-sm:hidden!">
           <Link href="/agencies" className="org-back">
             <Building2 size={13} />
             Agencies directory
@@ -41,7 +43,7 @@ export default function OrganogramPage() {
         'nepal-army': <InstitutionOrganogram institution="nepal-army" embedded />,
       }}>
         <OrganogramNavigation current="state" />
-        <Organogram />
+        <Organogram key={initialTarget ?? 'default'} initialTarget={initialTarget} />
         <p className="mt-4 text-sm leading-relaxed text-secondary">
           A note on this organogram: it is a work in progress. We are still researching and verifying
           officeholders, structures and sources, so some information may not be exact yet. We try our

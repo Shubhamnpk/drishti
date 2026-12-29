@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Activity, ArrowDownRight, ArrowLeft, ArrowUpRight, Building2, ExternalLink, Landmark, MapPin, Phone, Star } from 'lucide-react'
+import { MarketBackLink } from '@/components/market-back-link'
+import { Activity, ArrowDownRight, ArrowUpRight, Building2, ExternalLink, Landmark, MapPin, Phone, Star } from 'lucide-react'
 import { BrokerAvatar } from '@/components/broker-avatar'
 import { formatNpr, formatNum } from '@/lib/currency'
 import { fmtIsoDate } from '@/lib/date-series'
@@ -76,7 +77,7 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
   return (
     <div className="content-wrap">
       <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', margin: '1rem 0 .8rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
-        <Link href="/market" aria-label="Back to market" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', color: 'inherit', textDecoration: 'none' }}><ArrowLeft size={14} /> Market</Link>
+        <MarketBackLink />
         <span>/</span>
         <Link href="/market/brokers" style={{ color: 'inherit', textDecoration: 'none' }}>Brokers</Link>
         <span>/</span>

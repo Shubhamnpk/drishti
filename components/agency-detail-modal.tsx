@@ -125,8 +125,8 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
         onClick={e => e.stopPropagation()}
       >
         {/* Sticky Top Bar */}
-        <div className="agency-drawer-topbar">
-          <div className="agency-drawer-crumbs" aria-label="Jurisdiction">
+        <div className="sticky top-0 z-[5] flex items-center justify-between gap-[.75rem] [padding:.9rem_1.4rem] [background:color-mix(in_srgb,_var(--bg-elevated)_92%,_transparent)] [backdrop-filter:blur(10px)] [border-bottom:1px_solid_var(--border-light)]">
+          <div className="flex items-center flex-wrap gap-[.25rem] min-w-0 text-[.66rem] text-text-tertiary font-[550]" aria-label="Jurisdiction">
             {crumbs.map((part, idx) => (
               <span key={`${part}-${idx}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
                 {idx > 0 && <span style={{ opacity: 0.45 }}>/</span>}
@@ -137,7 +137,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
             ))}
           </div>
 
-          <div className="agency-drawer-top-actions">
+          <div className="flex items-center gap-[.4rem] shrink-0">
             <button
               type="button"
               className="agency-drawer-iconbtn"
@@ -160,7 +160,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
         </div>
 
         {/* Scrollable Content */}
-        <div className="agency-drawer-body">
+        <div className="[padding:1.5rem_1.4rem_2.2rem] flex flex-col gap-[1.25rem]">
           {/* Identity Block */}
           <div style={{ display: 'flex', gap: '.9rem', alignItems: 'flex-start' }}>
             <div
@@ -192,7 +192,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
 
           {/* Primary Actions */}
           {(agency.phone || isValidUrl || agency.email || agency.mapUrl) && (
-            <div className="agency-drawer-actions">
+            <div className="flex flex-wrap gap-[.45rem]">
               {agency.phone && (
                 <a href={`tel:${agency.phone}`} className="agency-drawer-action is-primary">
                   <Phone size={13} />
@@ -219,14 +219,14 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
 
           {/* Citizen Services */}
           {agency.services && agency.services.length > 0 && (
-            <div className="agency-drawer-card">
+            <div className="[padding:1rem_1.05rem] rounded-[13px] bg-sunken [border:1px_solid_var(--border-light)]">
               <h4 className="agency-drawer-section-label">
                 <CheckCircle2 size={13} style={{ color: 'var(--ag-c, var(--accent))' }} /> Services for citizens
               </h4>
-              <div className="agency-drawer-services">
+              <div className="grid grid-cols-[repeat(auto-fit,_minmax(190px,_1fr))] gap-[.45rem]">
                 {agency.services.map(svc => (
-                  <div key={svc} className="agency-drawer-service">
-                    <span className="agency-drawer-service-dot" />
+                  <div key={svc} className="flex items-start gap-[.45rem] text-[.75rem] leading-[1.4] text-text">
+                    <span className="w-[5px] h-[5px] rounded-[50%] mt-[6px] shrink-0 [background:var(--ag-c,_var(--accent))]" />
                     <span>{svc}</span>
                   </div>
                 ))}
@@ -298,7 +298,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
             </div>
 
             {(distSlug || provSlug || (agency.palika && distSlug && palikaSlug) || agency.level === 'federal' || agency.level === 'provincial') && (
-              <div className="agency-drawer-links">
+              <div className="flex flex-wrap gap-[.45rem] mt-[.65rem]">
                 {distSlug && (
                   <Link href={`/districts/${distSlug}`} onClick={onClose} className="agency-drawer-link-pill">
                     {agency.district} District <ArrowRight size={11} />

@@ -95,7 +95,7 @@ export function NotFoundInteractive() {
   return (
     <div className="not-found-interactive">
       {/* Search Input */}
-      <form onSubmit={handleSubmit} className="not-found-search-form" role="search">
+      <form onSubmit={handleSubmit} className="w-full max-w-[520px] mb-[0.85rem]" role="search">
         <div className="not-found-search-input-wrap">
           <Search size={16} className="not-found-search-icon" aria-hidden="true" />
           <input
@@ -113,9 +113,9 @@ export function NotFoundInteractive() {
       </form>
 
       {/* Suggested Search Terms with Color Accents */}
-      <div className="not-found-suggestions">
-        <span className="not-found-suggestions-title">Try searching:</span>
-        <div className="not-found-chips">
+      <div className="flex items-center gap-[0.5rem] flex-wrap text-[0.72rem]">
+        <span className="text-text-tertiary font-semibold">Try searching:</span>
+        <div className="flex flex-wrap gap-[0.35rem]">
           {SUGGESTIONS.map((item) => (
             <Link
               key={item.label}

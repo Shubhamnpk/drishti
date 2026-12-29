@@ -187,7 +187,7 @@ export default async function DatasetsPage() {
           CSV format, some queryable via the DataStore API. Data covers industry registrations,
           foreign direct investment, hydropower projects, government budgets, and more. Every
           publisher behind Drishti itself is listed in the{' '}
-          <Link href="/sources" className="led-inline-link">
+          <Link href="/sources" className="text-accent font-[650] underline underline-offset-[3px]">
             source registry
           </Link>
           .

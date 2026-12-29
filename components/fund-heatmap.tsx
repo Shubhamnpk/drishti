@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { squarify, type TreemapRect } from '@/lib/treemap'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { heatTint, squarify, type TreemapRect } from '@/lib/treemap'
 import { formatNpr } from '@/lib/currency'
 import { fundMonthMove, type OpenEndFund } from '@/lib/mutual-funds'
 
@@ -11,24 +11,6 @@ type Tile = TreemapRect<Item>
 
 function signed(value: number, digits = 2): string {
   return `${value > 0 ? '+' : ''}${value.toFixed(digits)}`
-}
-
-function heatTint(pct: number): CSSProperties {
-  if (!Number.isFinite(pct) || Math.abs(pct) < 0.005) {
-    return {
-      background: 'var(--heat-flat)',
-      color: 'var(--text)',
-      boxShadow: 'inset 0 0 0 1px var(--heat-flat-border)',
-    }
-  }
-  const t = Math.min(Math.sqrt(Math.abs(pct) / 6), 1)
-  const mix = Math.round(8 + t * 52)
-  const tone = pct > 0 ? 'var(--accent)' : 'var(--danger)'
-  return {
-    background: `color-mix(in oklab, ${tone} ${mix}%, var(--bg-elevated))`,
-    color: 'var(--text)',
-    boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${tone} ${18 + t * 55}%, transparent)`,
-  }
 }
 
 export function FundHeatmap({ funds }: { funds: OpenEndFund[] }) {

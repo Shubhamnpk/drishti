@@ -44,7 +44,7 @@ export function MarketRangeSelector({ value, onChange, ranges = MARKET_RANGES, e
     setStart(current => current || (minDate && defaultStart.toISOString().slice(0, 10) < minDate ? minDate : defaultStart.toISOString().slice(0, 10)))
     setEnd(current => current || maxDate)
   }, [minDate, maxDate])
-  return <div className="market-chart-range-picker">
+  return <div className="relative flex items-center">
     <div className="market-chart-ranges" role="group" aria-label="Chart range">
       {ranges.map(range => <button key={range} type="button" onClick={() => { setCustomOpen(false); onChange(range) }} aria-pressed={value === range}>{range}</button>)}
       <button type="button" className={value === 'Custom' ? 'is-active' : ''} onClick={() => {
@@ -130,7 +130,7 @@ export function MarketChart({ data, color = '#138568', height = 250, formatValue
     else next.add(key)
     return next
   })
-  return <div className="market-chart-shell">
+  return <div className="relative w-full">
     <div className="market-chart-indicator-control">
       <button type="button" aria-expanded={indicatorsOpen} onClick={() => setIndicatorsOpen(open => !open)}><Activity size={12} /> Indicators{selectedIndicators.size > 0 ? ` · ${selectedIndicators.size}` : ''}</button>
       {indicatorsOpen && <div className="market-chart-indicator-popover" role="group" aria-label="Technical indicators">

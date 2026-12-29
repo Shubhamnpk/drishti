@@ -287,7 +287,7 @@ export function CompaniesList({
         <div className="companies-hero-copy">
           <p className="eyebrow">STATE-OWNED COMPANIES &amp; STATUTORY PUBLIC FUNDS</p>
           <h1>Who runs the nation&apos;s businesses?</h1>
-          <p className="companies-hero-intro">
+          <p className="max-w-[56ch] [margin:.8rem_0_0] text-[#d1ddd8] text-[.82rem] leading-[1.7]">
             Annual and quarterly disclosures where publicly available. Green is profit, red is loss.
             Open a company for quarters, source evidence, and audit notes.
           </p>
@@ -298,17 +298,17 @@ export function CompaniesList({
         </div>
         <aside className="companies-hero-result" aria-label="Aggregate annual company profit and loss">
           <div className="min-w-0 flex-1">
-            <p className="companies-hero-result-label">LATEST ANNUAL RESULTS</p>
+            <p className="m-0 text-[#b5c9c1] text-[.6rem] tracking-[.14em] font-[750]">LATEST ANNUAL RESULTS</p>
             <strong
-              className="companies-hero-total"
+              className="block mt-[.32rem] text-[clamp(1.55rem,_2.5vw,_2rem)] leading-[1.2] [overflow-wrap:anywhere]"
               style={{ color: stats.netTotal >= 0 ? '#86efac' : '#fca5a5' }}
             >
               {formatNprAmount(stats.netTotal)}
             </strong>
-            <span className="companies-hero-result-note">
+            <span className="block mt-[.2rem] text-[#b5c9c1] text-[.66rem] leading-[1.5]">
               Combined net result across available annual figures
             </span>
-            <div className="companies-hero-result-breakdown">
+            <div className="grid gap-[.5rem] mt-[.9rem] text-[.7rem]">
               <span className="flex justify-between gap-2">
                 <span>Profit total</span>
                 <strong style={{ color: '#86efac' }}>{formatNprAmount(stats.profitTotal)}</strong>
@@ -325,7 +325,7 @@ export function CompaniesList({
               <span style={{ width: `${stats.profitMagnitudePct}%`, background: '#4ade80' }} />
               <span style={{ flex: 1, background: '#f87171' }} />
             </div>
-            <p className="companies-hero-result-footnote">
+            <p className="[margin:.6rem_0_0] text-[#b5c9c1] text-[.6rem] leading-[1.5]">
               {stats.reportedCount} of {companies.length} companies · latest available annual figures; fiscal years vary
             </p>
           </div>
@@ -644,7 +644,7 @@ export function CompaniesList({
           </div>
         )}
 
-        <p className="companies-sort-hint">
+        <p className="[margin:.55rem_0_.25rem] text-text-tertiary text-[.67rem]">
           {filtered.length} of {companies.length} companies
           {view === 'table' ? ' · Click a table heading to sort' : ' · Showing cards'}
         </p>

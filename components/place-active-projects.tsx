@@ -88,16 +88,16 @@ export function PlaceActiveProjects({ province, district }: PlaceActiveProjectsP
         ))}
 
         <Link href={moreHref} className="place-project-card place-project-more-card">
-          <span className="place-project-more-icon" aria-hidden="true">
+          <span className="grid place-items-center w-[34px] h-[34px] rounded-[50%] bg-elevated text-accent [border:1px_solid_var(--border-light)]" aria-hidden="true">
             <ArrowRight size={18} />
           </span>
           <strong className="place-project-name">View more</strong>
-          <span className="place-project-more-sub">
+          <span className="text-text-secondary text-[.68rem]">
             {remaining > 0
               ? `+${remaining.toLocaleString()} more ${remaining === 1 ? 'project' : 'projects'}`
               : 'Explore all projects'}
           </span>
-          <span className="place-project-more-cta">
+          <span className="inline-flex items-center gap-[.25rem] mt-[.15rem] text-accent text-[.68rem] font-[650]">
             {remaining > 0 ? `All ${active.length.toLocaleString()} projects` : 'Open project tracker'} <ArrowRight size={12} />
           </span>
         </Link>

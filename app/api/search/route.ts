@@ -11,7 +11,7 @@ import {
   expandQuerySynonyms,
   normalizeSearchText,
   prepareSearchFields,
-  rankPreparedFields,
+  createSearchRanker,
   type PreparedSearchField,
 } from '@/lib/search-ranking'
 
@@ -190,11 +190,11 @@ function getBlogIndex(): IndexedHit[] {
   return cachedBlog
 }
 
-function queryIndexed(index: IndexedHit[], query: string, synonyms: string[], limit: number): SearchHit[] {
+function queryIndexed(index: IndexedHit[], rank: ReturnType<typeof createSearchRanker>, limit: number): SearchHit[] {
   const scored: { hit: SearchHit; score: number; tieBreak: string }[] = []
   for (let i = 0; i < index.length; i++) {
     const entry = index[i]!
-    const base = rankPreparedFields(query, entry.fields, synonyms)
+    const base = rank(entry.fields)
     if (base === 0) continue
     scored.push({ hit: entry.hit, score: base + entry.boost, tieBreak: entry.tieBreak })
   }
@@ -209,7 +209,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ hits: [], partial: false }, { headers: cdnCache(600) })
   }
 
-  const synonyms = expandQuerySynonyms(query)
+  const rank = createSearchRanker(query, expandQuerySynonyms(query))
 
   const [stocksRes, datasetsRes] = await Promise.all([
     withTimeout(fetchNepseStocks(), UPSTREAM_TIMEOUT_MS, []),
@@ -219,14 +219,12 @@ export async function GET(request: Request) {
   const stockHits: SearchHit[] = stocksRes.value
     .map(stock => ({
       stock,
-      score: rankPreparedFields(
-        query,
+      score: rank(
         prepareSearchFields([
           { text: stock.symbol, weight: 1.55 },
           { text: stock.companyName, weight: 1.2 },
           { text: `${stock.sector ?? ''} ${stock.asset_type ?? ''}`, weight: 0.35 },
         ]),
-        synonyms,
       ),
     }))
     .filter(row => row.score > 0)
@@ -266,10 +264,10 @@ export async function GET(request: Request) {
     terms: `${agency.nameNe} ${agency.acronym ?? ''} ${agency.services.join(' ')} government agency ministry`,
   }))
 
-  const orgHits = queryIndexed(getOrgNodeIndex(), query, synonyms, 6)
-  const partyHits = queryIndexed(getPartyIndex(), query, synonyms, 8)
-  const leaderHits = queryIndexed(getLeaderIndex(), query, synonyms, 12)
-  const blogHits = queryIndexed(getBlogIndex(), query, synonyms, 6)
+  const orgHits = queryIndexed(getOrgNodeIndex(), rank, 6)
+  const partyHits = queryIndexed(getPartyIndex(), rank, 8)
+  const leaderHits = queryIndexed(getLeaderIndex(), rank, 12)
+  const blogHits = queryIndexed(getBlogIndex(), rank, 6)
 
   const partial = !stocksRes.ok || !datasetsRes.ok
 

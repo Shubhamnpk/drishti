@@ -29,7 +29,7 @@ function ImageLightbox({
     >
       <button
         type="button"
-        className="gov-image-close"
+        className="absolute top-[max(1rem,_env(safe-area-inset-top))] right-[max(1rem,_env(safe-area-inset-right))] grid w-[42px] h-[42px] place-items-center [border:1px_solid_#ffffff4a] rounded-[50%] bg-[#ffffff1c] text-[white] cursor-pointer"
         onClick={onClose}
         aria-label="Close image"
       >

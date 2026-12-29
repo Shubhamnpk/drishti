@@ -271,7 +271,7 @@ function PositionBar({ label, low, high, value, tone }: {
 
   return (
     <div className={`stock-position${tone === 'down' ? ' down' : ''}`}>
-      <div className="stock-position-head">
+      <div className="flex justify-between gap-[.5rem] mb-[.32rem] text-text-tertiary text-[.55rem] tabular-nums">
         <span className="stock-card-label">{label}</span>
         <span className={hover == null ? undefined : 'positive'}>
           {hoverPrice == null
@@ -291,10 +291,10 @@ function PositionBar({ label, low, high, value, tone }: {
         aria-label={`${label}: ${position.toFixed(0)}% of the ${formatNpr(low)} to ${formatNpr(high)} range`}
       >
         <span className="stock-position-fill" style={{ width: `${position}%` }} />
-        {hover != null && <i className="stock-position-guide" style={{ left: `${hover}%` }} />}
+        {hover != null && <i className="absolute top-[-4px] bottom-[-4px] w-[1px] [background:var(--text)] opacity-[.5] pointer-events-none" style={{ left: `${hover}%` }} />}
         <b className="stock-position-marker" style={{ left: `calc(${position}% - 7px)` }} />
       </div>
-      <div className="stock-position-labels">
+      <div className="flex justify-between mt-[.32rem] text-text-tertiary text-[.54rem] tabular-nums">
         <span>{formatNpr(low)}</span>
         <span>{formatNpr(high)}</span>
       </div>
@@ -444,7 +444,7 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
       <div className="stock-hero panel">
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', flexWrap: 'wrap' }}>
-            <span className="stock-sector-pill">{sectorLabel(sector)}</span>
+            <span className="[padding:.2rem_.5rem] rounded-full bg-accent-light text-accent text-[.56rem] font-[750] tracking-[.04em] uppercase">{sectorLabel(sector)}</span>
             <span className="stock-meta-chip">NEPSE listed</span>
             {rank && <span className="stock-meta-chip">#{rank.byTurnover} by turnover</span>}
           </div>
@@ -638,7 +638,7 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
             <h3>Filings, payouts &amp; trading</h3>
             <p className="muted">Switch between reported results, dividends, the latest floor sheet and company disclosures.</p>
           </div>
-          <div className="stock-data-tabs" role="tablist" aria-label="Company data">
+          <div className="flex flex-wrap gap-[.3rem]" role="tablist" aria-label="Company data">
             {([
               { key: 'financials' as const, label: 'Financials', count: reports.length },
               { key: 'dividends' as const, label: 'Dividends', count: dividends.length },
@@ -659,7 +659,7 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
           </div>
         </div>
 
-        <div className="stock-tab-panel">
+        <div className="min-h-[235px] mt-[.65rem]">
           {dataTab === 'financials' && (
             latestReport ? (
               <>
@@ -694,7 +694,7 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                     )}
                   </div>
                 </div>
-                <div className="stock-fy-groups">
+                <div className="grid gap-[.45rem] mt-[.55rem]">
                   {fyGroups.map(group => {
                     const rows = sortRows([...(group.annual ? [group.annual] : []), ...group.quarters], finSort, finSortAccessors)
                     return (
@@ -893,7 +893,7 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
             disclosures.length > 0 ? disclosures.map(item => (
               <div key={item.id} className="market-intel-row">
                 <div style={{ minWidth: 0 }}>
-                  <span className="market-intel-title" style={{ color: 'var(--text)', marginTop: 0 }}>{item.title}</span>
+                  <span className="line-clamp-2 mt-[.08rem] text-text-secondary text-[.6rem] leading-[1.4]" style={{ color: 'var(--text)', marginTop: 0 }}>{item.title}</span>
                   <span style={{ display: 'block', marginTop: '.15rem', fontSize: '.54rem', color: 'var(--text-tertiary)' }}>
                     {fmtDate(item.publishedAt)}{item.source ? ` · ${item.source}` : ''}
                   </span>

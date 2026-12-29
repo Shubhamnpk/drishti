@@ -19,6 +19,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildHomeProvinceMap } from './build-home-province-map'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SHARD_DIR = join(ROOT, 'public/geo/districts-okf')
@@ -171,3 +172,5 @@ for (const file of files) {
 }
 
 console.log(`wrote ${wrote} province outlines into ${OUT_DIR}`)
+
+buildHomeProvinceMap()

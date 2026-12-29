@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, ArrowUpRight, Building2, Info } from 'lucide-react'
+import { MarketBackLink } from '@/components/market-back-link'
+import { ArrowUpRight, Building2, Info } from 'lucide-react'
 import { formatNpr } from '@/lib/currency'
 import type { FundAllocation, FundManager } from '@/lib/mutual-funds'
 
@@ -36,7 +37,7 @@ export function OpenEndFundManagers({ managers }: { managers: FundManager[] }) {
   return (
     <div className="content-wrap">
       <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', margin: '1rem 0 .8rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
-        <Link href="/market" aria-label="Back to market" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', color: 'inherit', textDecoration: 'none' }}><ArrowLeft size={14} /> Market</Link>
+        <MarketBackLink />
         <span>/</span>
         <Link href="/market/open-end-funds" style={{ color: 'inherit', textDecoration: 'none' }}>Open-end funds</Link>
         <span>/</span>

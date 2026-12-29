@@ -216,7 +216,7 @@ export default function ProjectsPage() {
                   </div>
                   <div className="project-card-updated">
                     <CalendarDays size={13} aria-hidden="true" />
-                    <span><span className="project-card-updated-label">Last updated</span><strong>{p.updated}</strong></span>
+                    <span><span className="text-text-tertiary">Last updated</span><strong>{p.updated}</strong></span>
                   </div>
                   <div className="text-primary" style={{ display: 'flex', alignItems: 'center', gap: '.3rem', marginTop: '.7rem', fontSize: '.68rem', fontWeight: 600 }}>
                     View details <ChevronRight size={13} />

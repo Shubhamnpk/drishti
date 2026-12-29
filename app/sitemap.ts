@@ -57,6 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/nepal', 0.8, 'daily'],
     ['/constitution', 0.7, 'monthly'],
     ['/bills', 0.8, 'daily'],
+    ['/judiciary', 0.7, 'daily'],
     ['/environment', 0.8, 'daily'],
     ['/disasters', 0.8, 'daily'],
     ['/economy', 0.7, 'daily'],

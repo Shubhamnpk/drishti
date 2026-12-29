@@ -21,31 +21,12 @@ import { LiveProcurementTable } from '@/components/live-procurement'
 import { egpAgencySlug, fetchEgpFeed, type EgpTender } from '@/lib/egp'
 import { fetchOcdsTenders, type OcdsTender } from '@/lib/ocds'
 import { slugify } from '@/lib/data'
+import { tenderDeadline } from '@/lib/tender-deadline'
+import { formatNepalDate } from '@/lib/time'
 import { pageMetadata } from '@/lib/seo'
 
 type Props = {
   params: Promise<{ slug: string }>
-}
-
-function formatNepalDate(value: string | null | undefined) {
-  if (!value) return 'Date not listed'
-  const date = new Date(value)
-  if (!Number.isFinite(date.getTime())) return 'Date not listed'
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Kathmandu',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(date)
-}
-
-function daysUntil(deadline: string | null | undefined): number | null {
-  if (!deadline) return null
-  const ms = new Date(deadline).getTime() - Date.now()
-  if (!Number.isFinite(ms)) return null
-  return Math.ceil(ms / (1000 * 60 * 60 * 24))
 }
 
 export async function generateMetadata({ params }: Props) {
@@ -108,12 +89,9 @@ export default async function AgencyProcurementPage({ params }: Props) {
       statusMap.set(t.status, (statusMap.get(t.status) ?? 0) + 1)
     }
 
-    if (t.deadline) {
-      const ms = new Date(t.deadline).getTime() - now
-      const days = Math.ceil(ms / (1000 * 60 * 60 * 24))
-      if (days > 0 && days < 7) urgent++
-      else if (days >= 7 && days < 30) soon++
-    }
+    const info = tenderDeadline(t, now)
+    if (info.urgent) urgent++
+    else if (info.soon) soon++
   }
 
   const totalNotices = agencyTenders.length
@@ -130,7 +108,7 @@ export default async function AgencyProcurementPage({ params }: Props) {
 
   // Upcoming deadlines sorted by closest
   const upcomingDeadlines = agencyTenders
-    .filter(t => t.deadline && new Date(t.deadline).getTime() > now)
+    .filter(t => tenderDeadline(t, now).days !== null)
     .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
     .slice(0, 4)
 
@@ -368,8 +346,7 @@ export default async function AgencyProcurementPage({ params }: Props) {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '.45rem' }}>
                 {upcomingDeadlines.map(t => {
-                  const days = daysUntil(t.deadline)
-                  const isUrgent = days !== null && days < 7
+                  const { days, urgent: isUrgent } = tenderDeadline(t, now)
                   return (
                     <div
                       key={t.id}

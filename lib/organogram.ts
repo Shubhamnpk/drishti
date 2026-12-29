@@ -1,5 +1,5 @@
 import { MINISTRY_BY_NAME, PORTFOLIO_CHANGES, PORTFOLIO_SOURCES } from './federal-ministries'
-import { DIVISIONS } from './organogram-divisions'
+import { DIVISIONS, DIVISION_SECTIONS } from './organogram-divisions'
 import { PROVINCIAL_PORTFOLIOS } from './organogram-provinces'
 import { MINISTERS, PRIME_MINISTER } from '@/lib/cabinet'
 import { PROVINCES as ADMIN_PROVINCES } from '@/lib/geo-constants'
@@ -187,9 +187,11 @@ const PROVINCE_ROWS: ProvinceRow[] = ADMIN_PROVINCES.map(({ name, slug }) => ({
 
 export const PROVINCE_TOTAL_SEATS = PROVINCE_ROWS.reduce((sum, row) => sum + row.seats, 0)
 
-type SubUnitSeed = { name: string; acronym?: string; kind?: string; summary?: string }
+type SubUnitSeed = { name: string; website?: string; acronym?: string; kind?: string; summary?: string }
 type DeptSeed = {
   name: string
+  status?: string
+  nameNe?: string
   acronym?: string
   kind?: string
   summary: string
@@ -279,13 +281,12 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       acronym: 'NA',
       kind: 'Defence force',
       summary:
-        'The national army defends sovereignty and territorial integrity, supports disaster response and civil reconstruction, and contributes troops to United Nations peacekeeping missions.',
+        'The President is supreme commander under Article 267. The Chief of Army Staff leads military operations. Mobilisation under Article 267(6) requires a National Security Council recommendation and a cabinet decision, followed by a presidential declaration and House approval within one month. The national army defends sovereignty and territorial integrity, supports disaster response and civil reconstruction, and contributes troops to United Nations peacekeeping missions.',
       address: 'Bhadrakali, Kathmandu',
       website: 'https://nepalarmy.mil.np',
       services: ['National defence', 'Disaster response and rescue', 'UN peacekeeping', 'Civil-military coordination'],
       children: [
-        { name: 'Army Headquarters', kind: 'Command', summary: 'Operational command of the Nepali Army under the Chief of Army Staff.' },
-        { name: 'Divisional Commands', kind: 'Command', summary: 'Regional army commands responsible for field formations across the country.' },
+        { name: 'Chief of Army Staff', acronym: 'COAS', kind: 'Military command', summary: 'The President appoints and removes the Chief of Army Staff on the recommendation of the Council of Ministers. The chief directs the Army through Army Headquarters.', website: 'https://www.moljpa.gov.np/public/uploads/238f7219-492b-40af-a919-c94c35f9c269.pdf#page=202' },
       ],
     },
   ],
@@ -298,19 +299,21 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     },
     {
       name: 'Department of Revenue Investigation',
+      nameNe: 'राजस्व अनुसन्धान विभाग',
       acronym: 'DRI',
-      kind: 'Status under review',
-      summary:
-        'Finance lists the department. A parliamentary committee approved a report on the abolition bill in December 2026. Final commencement and the receiving office for pending cases remain unconfirmed.',
+      kind: 'Department',
+      status: 'Abolition proposed',
+      summary: 'As of 29 December 2026, Finance still lists this department. The Finance Committee approved a report proposing abolition. Parliament’s tracker shows committee review, with no recorded final passage or presidential authentication. The proposed 60-day period for transferring records would start when the law takes effect.',
       links: [
-        { label: 'Ministry directory', href: 'https://www.mof.gov.np/pages/office-department/' },
+        { label: 'Federal Parliament · Bill 13, 2083', href: 'https://digital.parliament.gov.np/bills/86170451-459b-47ea-b7f2-c31d7b3f0870' },
+        { label: 'Finance Committee meeting notice', href: 'https://na.parliament.gov.np/index.php/np/event/5844' },
         { label: 'December committee report', href: 'https://www.ratopati.com/story/613533/report-on-bill-to-abolish-revenue-investigation-department-passed-by-parliamentary-committee' },
         { label: 'Pending cases, November 2026', href: 'https://bizmandu.com/content/20261125163343.html' },
         { label: 'Finance Ministry reform report', href: 'https://risingnepaldaily.com/news/83033' },
         { label: 'Case transfer and proposed legislation', href: 'https://www.newbusinessage.com/news/50519/when-dri-goes--what-happens-to-its-cases-/' },
       ],
-      address: 'Pulchowk, Lalitpur',
-      website: 'https://dri.gov.np',
+      address: 'Hariharbhawan, Lalitpur',
+      website: 'https://www.dri.gov.np/',
     },
     {
       name: 'Department of Money Laundering Investigation',
@@ -435,9 +438,6 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       address: 'Kamaladi, Kathmandu',
       website: 'https://doed.gov.np',
       services: ['Hydropower licensing', 'Generation and transmission regulation', 'Survey permits'],
-      children: [
-        { name: 'Hydropower Licensing Offices', kind: 'Service desk', summary: 'Processes survey, generation and transmission licence applications.' },
-      ],
     },
     {
       name: 'Nepal Electricity Authority',
@@ -552,6 +552,7 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     },
     {
       name: 'Department of National ID and Civil Registration',
+      website: 'https://donidcr.gov.np/',
       kind: 'Department',
       summary:
         'Coordinates civil registration including birth, death and marriage records and the national identity card programme.',
@@ -605,9 +606,6 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       address: 'Ekantakuna, Lalitpur',
       website: 'https://dotm.gov.np',
       services: ['Driving licences', 'Vehicle registration and transfer', 'Public transport fares', 'Route permits'],
-      children: [
-        { name: 'Transport Management Offices', kind: 'Field network', summary: 'Provincial and district offices issuing licences, bluebooks and permits.' },
-      ],
     },
     {
       name: 'Department of Railway',
@@ -639,6 +637,13 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     },
   ],
   'ministry-science': [
+    {
+      name: 'B. P. Koirala Memorial Planetarium, Observatory and Science Museum',
+      nameNe: 'बीपी कोइराला मेमोरियल प्लानेटोरियम, अब्जरभेटरी र विज्ञान सङ्ग्रहालय',
+      kind: 'Science institution',
+      summary: 'Provides public science and astronomy education. The ministry lists this institution alongside the academy in its proposed structure.',
+      website: 'https://sciencemuseum.gov.np/en/page/science-museum',
+    },
     {
       name: 'Nepal Academy of Science and Technology',
       acronym: 'NAST',
@@ -678,7 +683,15 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-land': [
     {
+      name: 'Land Problem Settlement Committee',
+      nameNe: 'भूमि समस्या समाधान समिति',
+      kind: 'Committee',
+      summary: 'Coordinates land settlement procedures and verification of landless households.',
+      website: 'https://lirc.gov.np/',
+    },
+    {
       name: 'Survey Department',
+      website: 'https://dos.gov.np/',
       acronym: 'Napi',
       summary:
         'Conducts cadastral surveys, maintains land parcel maps and boundaries and issues survey maps and measurement reports.',
@@ -703,8 +716,9 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       name: 'Office of the Registrar of Cooperatives',
       kind: 'Registrar',
       website: 'https://ocor.gov.np/',
+      links: [{ label: 'Merger notice', href: 'https://ctrc.gov.np/' }],
       address: 'New Baneshwor, Kathmandu',
-      summary: 'Handles registration and oversight for cooperatives under federal jurisdiction.',
+      summary: 'The Department of Cooperatives and the Cooperative Training and Research Center merged into this office in 2083 BS. It oversees federal cooperatives and training.',
     },
     {
       name: 'National Cooperative Regulatory Authority',
@@ -734,6 +748,13 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-health': [
     {
+      name: 'Health Emergency and Disaster Management Unit',
+      nameNe: 'स्वास्थ्य आपतकालिन तथा विपद् व्यवस्थापन इकाई',
+      kind: 'Unit',
+      summary: 'Coordinates the ministry response to public health emergencies and disasters.',
+      website: 'https://mohp.gov.np/pages/health-emergency-and-devability-management-unit',
+    },
+    {
       name: 'One-Stop Crisis Management Centres',
       acronym: 'OCMC', kind: 'Hospital service',
       summary: 'Hospital-based centres coordinate medical, psychosocial and referral support for survivors of gender-based violence. This is a service network within the health portfolio.',
@@ -752,10 +773,6 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       address: 'Ramshah Path, Kathmandu',
       website: 'https://dohs.gov.np',
       services: ['Immunisation programme', 'Maternal and child health', 'Disease control', 'Hospital services'],
-      children: [
-        { name: 'Provincial Health Directorates', kind: 'Field network', summary: 'Seven provincial directorates coordinating health programmes in the provinces.' },
-        { name: 'District Health Offices', kind: 'Field network', summary: 'District health offices running local public health programmes and hospitals.' },
-      ],
     },
     {
       name: 'Department of Drug Administration',
@@ -798,24 +815,27 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-education': [
     {
+      name: 'Keshar Library',
+      nameNe: 'केसर पुस्तकालय',
+      kind: 'Library',
+      summary: 'Provides public access to the Keshar Mahal collection in Kathmandu.',
+      website: 'https://klib.gov.np/',
+    },
+    {
       name: 'Nepal National Library',
       kind: 'National library',
       website: 'https://www.nnl.gov.np/',
       summary: 'Preserves national publications and provides public reference and library services.',
     },
     {
-      name: 'Centre for Education and Human Resource Development',
-      acronym: 'CEHRD',
-      links: [{ label: 'Education department merger', href: 'https://old.cehrd.gov.np/introduction?lang=2' }],
+      name: 'Department of Education',
+      nameNe: 'शिक्षा विभाग',
+      summary: 'Formed in 2083 BS by merging the Centre for Education and Human Resource Development and the Central Project Implementation Unit. Coordinates school education plans and standards with provinces and local governments.',
+      address: 'Sanothimi, Bhaktapur',
+      website: 'https://www.cehrd.gov.np/pages/1091213418/',
       children: [
         { name: 'Education Development and Coordination Units', acronym: 'EDCU', kind: 'Field network', summary: 'District units coordinate school education with local governments.' },
       ],
-      kind: 'Centre',
-      summary:
-        'Develops teacher training, curriculum delivery materials and education management training for schools and local governments.',
-      address: 'Sanothimi, Bhaktapur',
-      website: 'https://cehrd.gov.np',
-      services: ['Teacher training', 'Education materials', 'School leadership training'],
     },
     {
       name: 'National Examinations Board',
@@ -870,15 +890,26 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-culture': [
     {
+      name: 'Nepal Copyright Registrar’s Office',
+      nameNe: 'नेपाल प्रतिलिपि अधिकार रजिष्ट्रारको कार्यालय',
+      kind: 'Office',
+      summary: 'Registers copyright and provides copyright information.',
+      website: 'https://tourism.gov.np/pages/organizational-structure/',
+    },
+    {
+      name: 'National Archives',
+      nameNe: 'राष्ट्रिय अभिलेखालय',
+      kind: 'Office',
+      summary: 'Preserves historical records and government archives.',
+      website: 'https://tourism.gov.np/pages/organizational-structure/',
+    },
+    {
       name: 'Department of Tourism',
       kind: 'Department',
       summary:
         'Regulates trekking and travel businesses, manages tourism statistics and coordinates tourism promotion and visitor safety.',
       address: 'Bhrikutimandap, Kathmandu',
       services: ['Trekking agency licensing', 'Tourist safety', 'Tourism statistics', 'Tourism policy'],
-      children: [
-        { name: 'Trekking Information Management System', acronym: 'TIMS', kind: 'Service desk', summary: 'Card and permit system for trekkers in protected areas.' },
-      ],
     },
     {
       name: 'Nepal Tourism Board',
@@ -918,23 +949,37 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-communication': [
     {
+      name: 'Film Development Board',
+      nameNe: 'चलचित्र विकास बोर्ड',
+      kind: 'Board',
+      summary: 'Supports development of the Nepali film sector.',
+      website: 'https://moic.gov.np/pages/1671004/',
+    },
+    {
+      name: 'Press Council Nepal',
+      nameNe: 'प्रेस काउन्सिल नेपाल',
+      kind: 'Council',
+      summary: 'Promotes journalistic standards and monitors the press code of conduct.',
+      website: 'https://moic.gov.np/pages/1671004/',
+    },
+    {
       name: 'Department of Printing',
+      website: 'https://dop.gov.np/',
       summary: 'Publishes the Nepal Gazette and prints official government documents.',
       links: [{ label: 'Department annual report', href: 'https://giwmscdnone.gov.np/media/pdf_upload/AnnualReport-2082-083-DoP-2083-06-16-Final-Web_3ucgt1x.pdf#page=18' }],
     },
     {
       name: 'Department of Information and Broadcasting',
+      website: 'https://doib.gov.np/',
       acronym: 'DIB',
       summary:
         'Runs government communication, registers and regulates media houses and coordinates government advertising and press policy.',
       address: 'Singha Durbar, Kathmandu',
       services: ['Government information', 'Media registration', 'Press accreditation', 'Broadcasting regulation'],
-      children: [
-        { name: 'District Information Offices', kind: 'Field network', summary: 'District offices sharing government information and public notices.' },
-      ],
     },
     {
       name: 'Department of Postal Services',
+      website: 'https://nepalpost.gov.np/',
       kind: 'Department',
       summary:
         'Operates the national postal network, delivers letters and parcels and provides postal savings and government document delivery.',
@@ -977,15 +1022,30 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-agriculture': [
     {
+      name: 'Environmental Standards and Impact Study Centre',
+      nameNe: 'वातावरणीय मापदण्ड तथा प्रभाव अध्ययन केन्द्र',
+      kind: 'Centre',
+      summary: 'Reviews environmental impact assessments and supports environmental standards.',
+      website: 'https://www.moafe.gov.np/pages/center-for-environmental-criteria-and-impact-studies/',
+    },
+    {
+      name: 'Agricultural Communication and Human Resource Development Centre',
+      nameNe: 'कृषि सञ्चार तथा मानव संशाधन विकास केन्द्र',
+      kind: 'Centre',
+      summary: 'Produces agricultural information and supports professional training.',
+      website: 'https://aitc.gov.np/',
+    },
+    {
       name: 'Department of Agriculture',
       acronym: 'DoA',
       summary:
         'Promotes crop production, manages agriculture extension and input programmes and supports farmers with training and technology.',
       address: 'Hariharbhawan, Lalitpur',
-      website: 'https://doa.gov.np',
+      website: 'https://doanepal.gov.np/',
       services: ['Crop development', 'Agriculture extension', 'Seed and fertilizer programmes', 'Farmer support'],
       children: [
-        { name: 'Agriculture Knowledge Centres', kind: 'Field network', summary: 'District extension centres providing technical advice to farmers.' },
+        { name: 'Seed Quality Control Centre', kind: 'Centre', website: 'https://sqcc.gov.np/', summary: 'Monitors seed quality and certification under the Department of Agriculture.' },
+        { name: 'National Plant Quarantine and Biosecurity Centre', kind: 'Centre', website: 'https://www.npponepal.gov.np/contacts', summary: 'Coordinates plant quarantine and biosecurity controls under the Department of Agriculture.' },
       ],
     },
     {
@@ -996,9 +1056,6 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       address: 'Hariharbhawan, Lalitpur',
       website: 'https://dls.gov.np',
       services: ['Animal health', 'Veterinary services', 'Livestock development', 'Dairy programmes'],
-      children: [
-        { name: 'Veterinary Hospitals and Livestock Service Offices', kind: 'Field network', summary: 'District livestock offices and veterinary hospitals.' },
-      ],
     },
     {
       name: 'Nepal Agricultural Research Council',
@@ -1011,16 +1068,10 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Crop research', 'Livestock research', 'Seed and variety development', 'Research stations'],
     },
     {
-      name: 'Department of Forests and Soil Conservation',
-      acronym: 'DoFSC',
-      summary:
-        'Manages national forests, community forests and soil conservation and implements forest sector policy.',
-      address: 'Singha Durbar, Kathmandu',
-      website: 'https://dofsc.gov.np',
-      services: ['Forest management', 'Community forestry', 'Soil conservation', 'Tree felling permits'],
-      children: [
-        { name: 'Division Forest Offices', kind: 'Field network', summary: 'District and division forest offices managing state and community forests.' },
-      ],
+      name: 'Department of Forests',
+      nameNe: 'वन विभाग',
+      website: 'https://dof.gov.np/',
+      summary: 'Coordinates national forest programmes, forest research and training. Provincial governments administer division forest offices.',
     },
     {
       name: 'Department of National Parks and Wildlife Conservation',
@@ -1036,14 +1087,16 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     },
     {
       name: 'Department of Environment',
+      website: 'https://doenv.gov.np/',
       kind: 'Department',
       summary:
         'Assesses environmental impact, monitors pollution and climate change and enforces environmental standards.',
-      address: 'Singha Durbar, Kathmandu',
+      address: 'Babarmahal, Kathmandu',
       services: ['Environmental impact assessment', 'Pollution monitoring', 'Climate change coordination', 'Environmental permits'],
     },
     {
       name: 'Department of Plant Resources',
+      website: 'https://www.dpr.gov.np/',
       kind: 'Department',
       summary:
         'Studies medicinal plants and plant biodiversity, manages herbal resources and operates research gardens.',
@@ -1073,9 +1126,6 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       summary:
         'Regulates internal trade, monitors market supply and prices and protects consumers against unfair trade practices.',
       services: ['Consumer protection', 'Market monitoring', 'Price and supply control', 'Trade licensing'],
-      children: [
-        { name: 'District Supply Offices', kind: 'Field network', summary: 'District offices monitoring market prices, stock and consumer complaints.' },
-      ],
     },
     {
       name: 'Department of Mines and Geology',
@@ -1122,6 +1172,13 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
   ],
   'ministry-youth': [
     {
+      name: 'Central Labour Advisory Council',
+      nameNe: 'केन्द्रीय श्रम सल्लाहकार परिषद्',
+      kind: 'Advisory council',
+      summary: 'Advises the government on labour policy. The ministry chart identifies this as an advisory body.',
+      website: 'https://moyle.gov.np/pages/organization-structure/',
+    },
+    {
       name: 'National Academy of Vocational Training',
       kind: 'Training academy',
       website: 'https://navt.gov.np/',
@@ -1135,6 +1192,9 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
     },
     {
       name: 'Department of Labour and Occupational Safety',
+      children: [
+        { name: 'Occupational Safety and Health Centre', kind: 'Centre', website: 'https://www.oshc.gov.np/', summary: 'Provides workplace safety training and occupational health support.' },
+      ],
       kind: 'Department',
       summary:
         'Enforces labour law and workplace safety, inspects establishments and handles labour dispute complaints.',
@@ -1149,9 +1209,6 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       address: 'Tahachal, Kathmandu',
       website: 'https://dofe.gov.np',
       services: ['Manpower agency licensing', 'Labour permits', 'Migrant worker welfare', 'Complaint handling'],
-      children: [
-        { name: 'Labour Attaché Offices', kind: 'Field network', summary: 'Overseas labour offices supporting Nepali workers in destination countries.' },
-      ],
     },
     {
       name: 'National Youth Council',
@@ -1161,21 +1218,11 @@ const DEPARTMENTS_BY_MINISTRY: Record<string, DeptSeed[]> = {
       services: ['Youth policy', 'Youth grants', 'Volunteer programmes'],
     },
     {
-      name: 'Employment Service Centre',
-      kind: 'Centre',
-      summary:
-        'Registers job seekers, provides career counselling and matches workers with domestic and foreign employers.',
-      services: ['Job seeker registration', 'Career counselling', 'Job matching', 'Labour market information'],
-      children: [
-        { name: 'Employment Service Offices', kind: 'Field network', summary: 'Regional centres offering job matching and counselling.' },
-      ],
-    },
-    {
-      name: 'Prime Minister Employment Programme',
+      name: 'National Employment Promotion Programme',
+      nameNe: 'राष्ट्रिय रोजगार प्रवर्द्धन कार्यक्रम',
       kind: 'Programme',
-      summary:
-        'Provides wage employment and self-employment support to unemployed citizens through local governments.',
-      services: ['Wage employment', 'Self-employment grants', 'Worker registration'],
+      website: 'https://www.pmep.gov.np/nepp-introduction',
+      summary: 'Supports employment, skills and entrepreneurship. Local governments provide services through their employment service centres.',
     },
   ],
 }
@@ -1191,7 +1238,7 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Institute of Foreign Affairs', acronym: 'IFA', kind: 'Institute', summary: 'Trains diplomats, conducts foreign policy research and hosts policy dialogues on international affairs.', address: 'Tripureshwor, Kathmandu', services: ['Diplomatic training', 'Foreign policy research', 'Policy dialogues'] },
   ],
   'ministry-home': [
-    { name: 'Department of Prison Management', kind: 'Department', summary: 'Manages prisons, prisoner welfare, correctional facilities and prison security.', services: ['Prison administration', 'Prisoner welfare', 'Correctional services'] },
+    { name: 'Department of Prison Management', website: 'https://www.dopm.gov.np/', kind: 'Department', summary: 'Manages prisons, prisoner welfare, correctional facilities and prison security.', services: ['Prison administration', 'Prisoner welfare', 'Correctional services'] },
   ],
   'ministry-infra': [
     { name: 'Nepal Water Supply Corporation', acronym: 'NWSC', kind: 'State enterprise', summary: 'State-owned water utility supplying drinking water and sewerage services in urban service areas.', address: 'Tripureshwor, Kathmandu', website: 'https://nwsc.gov.np', services: ['Drinking water distribution', 'Sewerage connections', 'Water tanker service'] },
@@ -1201,7 +1248,7 @@ const EXTRA_NODES: Record<string, DeptSeed[]> = {
     { name: 'Nepal Nursing Council', kind: 'Council', summary: 'Registers nurses and midwives and sets nursing education and practice standards.', services: ['Nurse registration', 'Midwifery standards', 'Nursing education recognition'] },
   ],
   'ministry-education': [
-    { name: 'Education Review Office', acronym: 'ERO', kind: 'Office', summary: 'Monitors school quality, inspects schools and publishes education reviews.' },
+    { name: 'Education Review Office', website: 'https://ero.gov.np/', acronym: 'ERO', kind: 'Office', summary: 'Monitors school quality, inspects schools and publishes education reviews.' },
   ],
   'ministry-culture': [
     { name: 'Nepal Airlines Corporation', acronym: 'NAC', kind: 'State enterprise', summary: 'State-owned national flag carrier operating domestic and international flights.', address: 'Kantipath, Kathmandu', website: 'https://nepalairlines.com.np', services: ['International flights', 'Domestic flights', 'Cargo services'] },
@@ -1230,14 +1277,35 @@ function buildDepartmentTree(ministryId: string, ministryTitle: string, seeds: D
     const id = ministryId + '-' + orgSlug(title)
     DEPARTMENT_NODES.push({
       id, title, titleNe, branch: 'executive', tier: 'national', kind: 'Division',
-      summary: title + ' is an internal division of the ' + ministryTitle + '.',
+      tagline: DIVISIONS[ministryId].proposed ? 'Proposed structure' : undefined,
+      summary: title + ' is an internal division of the ' + ministryTitle + '.' +
+        (DIVISIONS[ministryId].note ? ' ' + DIVISIONS[ministryId].note : ''),
       links: [
         ...(url ? [{ label: 'Division details', href: url }] : []),
         ...(directory !== chart ? [{ label: 'Organization chart', href: chart }] : []),
         { label: 'Ministry directory', href: directory },
       ],
     })
-    return { id }
+    const sections = DIVISION_SECTIONS[ministryId]?.[title]
+    if (!sections) return { id }
+    const proposed = DIVISIONS[ministryId].proposed
+    const staffBased = ministryId === 'ministry-law'
+    const children = sections.map(([name, nepali]) => {
+      const sectionId = id + '-' + orgSlug(name)
+      DEPARTMENT_NODES.push({
+        id: sectionId, title: name + ' Section', titleNe: nepali + ' शाखा',
+        branch: 'executive', tier: 'national', kind: 'Section',
+        tagline: staffBased ? 'Staff assignments' : proposed ? 'Proposed structure' : title,
+        summary: staffBased ? 'The ministry directory lists this work among officer assignments in the ' + title + '. Officers may work across sections.' : (proposed ? 'The proposed structure places this section in the ' : 'This section is part of the ') +
+          title + ' of the ' + ministryTitle + '.',
+        links: [
+          { label: proposed ? 'Proposed organization chart' : 'Organization chart', href: chart },
+          { label: 'Staff directory', href: directory },
+        ],
+      })
+      return { id: sectionId }
+    })
+    return { id, children }
   })
   const departments = seeds.map(seed => {
     const deptId = `${ministryId}-${orgSlug(seed.name)}`
@@ -1246,22 +1314,32 @@ function buildDepartmentTree(ministryId: string, ministryTitle: string, seeds: D
       DEPARTMENT_NODES.push({
         id: childId,
         title: child.name,
+        titleNe: child.acronym === 'COAS' ? 'प्रधान सेनापति' : undefined,
+        website: child.website,
         kind: child.kind ?? 'Office',
         branch: 'executive',
         tier: 'national',
         summary: child.summary ?? `A sub-unit under the ${seed.name} within the ${ministryTitle}.`,
         tagline: child.acronym,
       })
+      if (child.acronym === 'COAS') {
+        DEPARTMENT_NODES.push(
+          { id: 'army-hq', title: 'Army Headquarters', titleNe: 'जङ्गी अड्डा', branch: 'executive', tier: 'national', kind: 'Command', summary: 'Army Headquarters coordinates operations under the Chief of Army Staff.' },
+          { id: 'army-divisions', title: 'Divisional Commands', titleNe: 'पृतना मुख्यालयहरू', branch: 'executive', tier: 'national', kind: 'Command', summary: 'Regional army commands responsible for field formations.' },
+        )
+        return { id: childId, children: [{ id: 'army-hq', children: [{ id: 'army-divisions' }] }] }
+      }
       return child.name === 'Radio Nepal' ? { id: childId, children: [{ id: 'regional-broadcasting' }] } : { id: childId }
     })
     DEPARTMENT_NODES.push({
       id: deptId,
       title: seed.name,
+      titleNe: seed.nameNe,
       kind: seed.kind ?? 'Department',
       branch: 'executive',
       tier: 'national',
       summary: seed.summary,
-      tagline: [seed.acronym, seed.address].filter(Boolean).join(' · '),
+      tagline: [seed.acronym, seed.status ?? seed.address].filter(Boolean).join(' · '),
       address: seed.address,
       website: seed.website,
       services: seed.services,
@@ -1476,6 +1554,7 @@ const LIST_ROWS: OrgNode[] = [
       'Appoint the Prime Minister who commands the confidence of the House of Representatives',
       'Appoint Chiefs of Province, Supreme Court judges and constitutional office holders on recommendation',
       'Assent to bills passed by Federal Parliament and issue ordinances',
+      'Appoint or remove the Chief of Army Staff on the recommendation of the Council of Ministers under Article 267(5)',
       'Serve as supreme commander of the Nepal Army within the mobilization process in Article 267',
     ],
     stats: [{ label: 'Term', value: '5 years' }],
@@ -1950,6 +2029,22 @@ const LIST_ROWS: OrgNode[] = [
     links: [{ label: 'Provincial government offices', href: '/agencies' }],
   },
   {
+    id: 'province-services',
+    title: 'Provincial service offices',
+    titleNe: 'प्रदेश अन्तर्गतका कार्यालयहरू',
+    branch: 'executive',
+    tier: 'provincial',
+    kind: 'Examples',
+    summary: 'Provinces organise field services through their own ministries and directorates. These examples show how services are delivered. Office names and reporting lines vary by province.',
+    links: [
+      { label: 'Health Directorate, Gandaki', href: 'https://www.hd.gandaki.gov.np/pages/about-us' },
+      { label: 'Transport Management Office, Kathmandu', href: 'https://ktmveh.dotm.gov.np/' },
+      { label: 'Agriculture Knowledge Centre, Gorkha', href: 'https://gorkha.akc.gov.np/sites/default/files/2023-01/Brochure_Color.pdf' },
+      { label: 'Veterinary Hospital and Livestock Services, Syangja', href: 'https://vhlsecsyangja.gandaki.gov.np/pages/2/70332091' },
+      { label: 'Division Forest Office, Kaski', href: 'https://dfokaski.gov.np/pages/organogram' },
+    ],
+  },
+  {
     id: 'provincial-assembly',
     title: 'Provincial Assembly',
     titleNe: 'प्रदेश सभा',
@@ -2387,6 +2482,7 @@ const LIST_ROWS: OrgNode[] = [
     { id: 'loc-edu', title: 'Municipal Education Section', titleNe: 'स्थानीय शिक्षा शाखा', summary: 'Manages community schools, basic education (up to Grade 12), and local teacher deployment.' },
     { id: 'loc-health', title: 'Basic Health & Clinics', titleNe: 'आधारभूत स्वास्थ्य सेवा', summary: 'Operates municipal hospitals, primary health centres, health posts, and immunization outreach.' },
     { id: 'loc-agri', title: 'Agriculture & Livestock Unit', titleNe: 'कृषि तथा पशुपन्छी सेवा', summary: 'Provides local agro-extension, seed subsidies, and veterinary services to farmers.' },
+    { id: 'loc-employment', title: 'Employment Service Centre', titleNe: 'रोजगार सेवा केन्द्र', summary: 'Registers job seekers and connects residents to vacancies, training and employment programmes through the local government.' },
     { id: 'loc-urban', title: 'Urban Planning & Building Permits', titleNe: 'नक्सा पास तथा पूर्वाधार', summary: 'Approves building construction permits (Naksha Pass), municipal roads, and drinking water schemes.' },
   ].map(item => ({
     ...item,
@@ -2471,6 +2567,13 @@ for (const id of MINISTRY_IDS) {
   const { chart, directory } = DIVISIONS[id]
   ORG_NODES[id].links?.push({ label: chart === directory ? 'Division directory' : 'Organization chart', href: chart })
 }
+
+const finance = ORG_NODES['ministry-finance']
+finance.summary += ' The ministry chart lists nine internal divisions. The Department of Revenue Investigation remains listed while Parliament considers abolition.'
+finance.links?.push({ label: 'Finance structure · Schedule 1.1 (PDF)', href: 'https://giwmscdnone.gov.np/media/files/Organization_chart_we4biko.pdf' })
+const agriculture = ORG_NODES['ministry-agriculture']
+agriculture.summary += ' The seven divisions follow the proposed organization chart. It combines animal health and livestock services. The staff directory includes both this structure and older assignments.'
+agriculture.links?.push({ label: 'Staff assignments', href: DIVISIONS['ministry-agriculture'].directory })
 
 const science = ORG_NODES['ministry-science']
 science.summary += ' The independent National Innovation Center is a nonprofit. The national science policy proposes a Science, Technology and Innovation Fund. The 2080/81 budget included funding for innovation. A separate operating body named Nepal Innovation Fund could not be confirmed.'
@@ -2576,14 +2679,13 @@ const localOfficeChildren: OrgTree[] = [
   { id: 'loc-edu' },
   { id: 'loc-health' },
   { id: 'loc-agri' },
+  { id: 'loc-employment' },
   { id: 'loc-urban' },
 ]
 
-// Separate offices on one row. Constitutional succession and appointment are
-// explained in the cards, not encoded as executive reporting lines.
+// Article 67 links the Vice President to the presidency through acting duties.
 const federalOffices: OrgTree[] = [
-  { id: 'president' },
-  { id: 'vice-president' },
+  { id: 'president', children: [{ id: 'vice-president' }] },
   {
     id: 'pm',
     children: [
@@ -2611,7 +2713,7 @@ const branchTree: OrgTree[] = [
             id: 'provincial-executive',
             children: [
               { id: 'governor' },
-              { id: 'chief-minister', children: [{ id: 'provincial-ministry', children: [{ id: 'seven-provinces', children: provincialMinistryChildren }] }] },
+              { id: 'chief-minister', children: [{ id: 'provincial-ministry', children: [{ id: 'seven-provinces', children: provincialMinistryChildren }, { id: 'province-services' }] }] },
             ],
           },
           {
@@ -2674,7 +2776,7 @@ const tierTree: OrgTree[] = [
         id: 'provincial-government',
         children: [
           { id: 'governor' },
-          { id: 'chief-minister', children: [{ id: 'provincial-ministry', children: [{ id: 'seven-provinces', children: provincialMinistryChildren }] }] },
+          { id: 'chief-minister', children: [{ id: 'provincial-ministry', children: [{ id: 'seven-provinces', children: provincialMinistryChildren }, { id: 'province-services' }] }] },
           { id: 'provincial-assembly' },
           { id: 'high-courts', children: PROVINCE_ROWS.map(row => ({ id: `high-court-${row.slug}` })) },
           { id: 'chief-attorney' },
@@ -2712,8 +2814,8 @@ export const ORG_VIEWS: Record<'branch' | 'tier', { label: string; tree: OrgTree
 export const BRANCH_ORDER: OrgBranch[] = ['executive', 'legislature', 'judiciary', 'constitutional', 'state']
 
 export const DEFAULT_EXPANDED: Record<'branch' | 'tier', string[]> = {
-  branch: ['constitution', 'executive', 'federal-executive'],
-  tier: ['state-people', 'federal-government', 'federal-executive', 'provincial-government', 'district-government', 'local-government'],
+  branch: ['constitution', 'executive', 'federal-executive', 'president'],
+  tier: ['state-people', 'federal-government', 'federal-executive', 'president', 'provincial-government', 'district-government', 'local-government'],
 }
 
 export const ORG_KEY_HOLDERS = [

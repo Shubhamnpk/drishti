@@ -31,7 +31,7 @@ export function PlaceAboutPanel({
       </div>
       {wiki ? (
         <>
-          <p className="place-body">{wiki.extract}</p>
+          <p className="[margin:.7rem_0_.5rem] text-text-secondary text-[.8rem] leading-[1.65]">{wiki.extract}</p>
           <a href={wiki.url} target="_blank" rel="noreferrer" className="text-button">
             Read on Wikipedia <ExternalLink size={13} />
           </a>

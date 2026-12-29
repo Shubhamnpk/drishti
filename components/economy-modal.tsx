@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
+import { ChartAnalysisDialog, ChartAnalysisExport, ChartAnalysisViewTabs } from '@/components/chart-analysis-dialog'
+import { csvCell, downloadBlob } from '@/lib/client-file-export'
 import { ArrowDownRight, ArrowUpRight, Check, Copy, Download, Image, Share2, Table2, X } from 'lucide-react'
 import { BarChart, LineChart } from '@/components/charts'
 import { exportChartCard } from '@/lib/chart-export'
 import { formatNum, formatUsd } from '@/lib/currency'
 import { cutoffIsoDate, fmtIsoDate, fmtIsoShort } from '@/lib/date-series'
+import { kathmanduTodayIso } from '@/lib/time'
 import { SITE_URL } from '@/lib/site'
 import type { WbDataPoint } from '@/lib/api'
 
@@ -69,15 +71,6 @@ export type EconomyModalSideOption = {
 function rangeData(data: WbDataPoint[], range: RangeKey): WbDataPoint[] {
   const clean = data.filter(d => d.value != null)
   return range === 'max' || range === 'custom' ? clean : clean.slice(-Number(range))
-}
-
-function kathmanduTodayIso(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kathmandu',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date())
 }
 
 const shiftIsoDays = (iso: string, days: number): string => cutoffIsoDate(iso, days) || iso
@@ -143,20 +136,6 @@ function periodRangeData(
   }
 }
 
-function csvCell(value: string | number): string {
-  const text = String(value)
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 function fileSlug(value: string): string {
   return value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'economy-data'
 }
@@ -205,21 +184,6 @@ function EconomyModalInner({
     setViewMode('chart')
   }
   const chartRef = useRef<HTMLDivElement>(null)
-  const exportMenuRef = useRef<HTMLDivElement>(null)
-
-  useEscapeScrollLock(true, () => {
-    if (exportMenuOpen) setExportMenuOpen(false)
-    else onClose()
-  })
-
-  useEffect(() => {
-    if (!exportMenuOpen) return
-    const dismissOutside = (event: PointerEvent) => {
-      if (!exportMenuRef.current?.contains(event.target as Node)) setExportMenuOpen(false)
-    }
-    document.addEventListener('pointerdown', dismissOutside, true)
-    return () => document.removeEventListener('pointerdown', dismissOutside, true)
-  }, [exportMenuOpen])
 
   const formatValue = useCallback((v: number) => {
     if (modal.formatValue) return modal.formatValue(v)
@@ -369,28 +333,7 @@ function EconomyModalInner({
   } as const)
 
   return (
-    <div
-      role="presentation"
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(15, 23, 42, .48)',
-        backdropFilter: 'blur(6px)',
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 'clamp(.75rem, 3vw, 1.5rem)',
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="economy-modal-title"
-        onClick={e => e.stopPropagation()}
-        className={`grid max-h-[92vh] w-full overflow-hidden rounded-[20px] border border-[var(--border-light)] bg-[var(--bg)] shadow-2xl ${sideOptions?.length ? 'max-w-6xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_250px] sm:grid-rows-[auto_minmax(0,1fr)]' : 'max-w-[1000px] grid-cols-1 grid-rows-[auto_minmax(0,1fr)]'}`}
-      >
+    <ChartAnalysisDialog titleId="economy-modal-title" onClose={onClose} onEscape={() => exportMenuOpen ? setExportMenuOpen(false) : onClose()} hasSidebar={Boolean(sideOptions?.length)}>
         {/* Header */}
         <div
           style={{
@@ -444,97 +387,7 @@ function EconomyModalInner({
               )}
             </div>
 
-            <div ref={exportMenuRef} style={{ position: 'relative' }}>
-              <button
-                type="button"
-                aria-label="Share and export"
-                aria-controls="economy-export-menu"
-                aria-expanded={exportMenuOpen}
-                title="Share and export"
-                onClick={e => { e.stopPropagation(); setExportMenuOpen(value => !value) }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '.35rem',
-                  padding: '.44rem .68rem',
-                  border: '1px solid var(--border-light)',
-                  borderRadius: 9,
-                  background: 'var(--bg-elevated)',
-                  color: 'var(--text-secondary)',
-                  fontSize: '.66rem',
-                  fontWeight: 650,
-                  cursor: 'pointer',
-                }}
-              >
-                <Share2 size={14} /> <span>Share</span>
-              </button>
-
-              {exportMenuOpen && (
-                <div
-                  id="economy-export-menu"
-                  role="group"
-                  aria-label="Share and export options"
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + .45rem)',
-                    right: 0,
-                    zIndex: 10,
-                    width: 248,
-                    padding: '.45rem',
-                    border: '1px solid var(--border)',
-                    borderRadius: 12,
-                    background: 'var(--bg-elevated)',
-                    boxShadow: 'var(--shadow-lg)',
-                  }}
-                >
-                  <div style={{ padding: '.45rem .55rem .55rem', borderBottom: '1px solid var(--border-light)', marginBottom: '.25rem' }}>
-                    <strong style={{ display: 'block', fontSize: '.7rem', color: 'var(--text)' }}>Share &amp; export</strong>
-                    <span style={{ display: 'block', marginTop: '.12rem', fontSize: '.58rem', color: 'var(--text-tertiary)' }}>
-                      {modalShown.length} observations · {spanText}
-                    </span>
-                  </div>
-                  <button
-                    className="eco-export-item"
-                    type="button"
-                    onClick={() => { downloadCsv(); setExportMenuOpen(false) }}
-                    style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '.55rem', padding: '.52rem', border: 0, borderRadius: 7, color: 'var(--text)', textAlign: 'left', fontSize: '.68rem', cursor: 'pointer' }}
-                  >
-                    <Download size={14} style={{ color: 'var(--primary)' }} /> {viewMode === 'table' ? 'Download table (CSV)' : 'Download data (CSV)'}
-                  </button>
-                  {viewMode === 'chart' && (
-                    <>
-                      <button
-                        className="eco-export-item"
-                        type="button"
-                        onClick={() => { void exportChart('png'); setExportMenuOpen(false) }}
-                        style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '.55rem', padding: '.52rem', border: 0, borderRadius: 7, color: 'var(--text)', textAlign: 'left', fontSize: '.68rem', cursor: 'pointer' }}
-                      >
-                        <Image size={14} style={{ color: 'var(--primary)' }} /> Export chart as PNG
-                      </button>
-                      <button
-                        className="eco-export-item"
-                        type="button"
-                        onClick={() => { void exportChart('svg'); setExportMenuOpen(false) }}
-                        style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '.55rem', padding: '.52rem', border: 0, borderRadius: 7, color: 'var(--text)', textAlign: 'left', fontSize: '.68rem', cursor: 'pointer' }}
-                      >
-                        <Image size={14} style={{ color: 'var(--primary)' }} /> Export chart as SVG
-                      </button>
-                    </>
-                  )}
-                  <button
-                    className="eco-export-item"
-                    type="button"
-                    onClick={() => void copyCitation()}
-                    style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '.55rem', padding: '.52rem', border: 0, borderRadius: 7, color: 'var(--text)', textAlign: 'left', fontSize: '.68rem', cursor: 'pointer' }}
-                  >
-                    {citationCopied ? <Check size={14} style={{ color: 'var(--primary)' }} /> : <Copy size={14} style={{ color: 'var(--primary)' }} />} {citationCopied ? 'Citation copied' : 'Copy citation'}
-                  </button>
-                  <div style={{ margin: '.25rem .55rem .3rem', paddingTop: '.42rem', borderTop: '1px solid var(--border-light)', fontSize: '.58rem', color: 'var(--text-tertiary)', lineHeight: 1.45 }}>
-                    Source: <a href={modalSourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600 }}>{modalSource}</a>
-                  </div>
-                </div>
-              )}
-            </div>
+            <ChartAnalysisExport open={exportMenuOpen} onOpenChange={setExportMenuOpen} summary={`${modalShown.length} observations · ${spanText}`} view={viewMode} onCsv={downloadCsv} onImage={format=>void exportChart(format)} sourceName={modalSource} sourceUrl={modalSourceUrl} onCopyCitation={()=>void copyCitation()} citationCopied={citationCopied}/>
 
             <button
               type="button"
@@ -583,14 +436,7 @@ function EconomyModalInner({
                 </div>
               )}
 
-              <div aria-label="Data view" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: 3, border: '1px solid var(--border-light)', borderRadius: 9, background: 'var(--bg-sunken)' }}>
-                <button type="button" aria-pressed={viewMode === 'chart'} onClick={() => setViewMode('chart')} style={{ ...pillStyle(viewMode === 'chart'), display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
-                  <Image size={12} /> Chart
-                </button>
-                <button type="button" aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')} style={{ ...pillStyle(viewMode === 'table'), display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
-                  <Table2 size={12} /> Table
-                </button>
-              </div>
+              <ChartAnalysisViewTabs view={viewMode} onChange={setViewMode} pillStyle={pillStyle}/>
             </div>
           </div>
 
@@ -866,8 +712,7 @@ function EconomyModalInner({
             </div>
           </aside>
         )}
-      </div>
-    </div>
+    </ChartAnalysisDialog>
   )
 }
 

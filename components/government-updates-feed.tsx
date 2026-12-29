@@ -135,7 +135,7 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
           <RefreshCw size={15} className={busy ? 'is-spinning' : ''} /> {busy ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
-      <p className="gov-filter-note">Topics use portal tags when available; otherwise, they are inferred from the update text.</p>
+      <p className="[margin:.5rem_0_0] text-text-tertiary text-[.66rem]">Topics use portal tags when available; otherwise, they are inferred from the update text.</p>
 
       <div className="gov-feed-heading"><div><span className="eyebrow">PORTAL FEED</span><h2>{searchResults ? 'Search results' : 'Recent publications'}</h2><p>{searchResults ? `${searchResults.length} matches for “${query.trim()}”` : `${visibleItems.length} shown from ${items.length} loaded`}</p></div>
         {searchResults ? <div className="gov-feed-sort"><label htmlFor="gov-search-sort">Sort by</label><select id="gov-search-sort" value={searchSort} onChange={event => setSearchSort(event.target.value as 'relevance' | 'title')}><option value="relevance">Best match</option><option value="title">Title A–Z</option></select></div> : <div className="gov-feed-sort"><label htmlFor="gov-sort">Sort by</label><select id="gov-sort" value={sort} onChange={event => setSort(event.target.value as SortMode)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="liked">Most liked</option><option value="title">Title A–Z</option></select></div>}
@@ -144,7 +144,7 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
       {(category || dateWindow !== 'all' || department) && !searchResults && <div className="gov-active-filters"><span>Filtered view</span>{department && <button onClick={() => { setDepartment(''); void loadFeed('') }}>{department} <X size={12} /></button>}{category && <button onClick={() => setCategory('')}>{category} <X size={12} /></button>}{dateWindow !== 'all' && <button onClick={() => setDateWindow('all')}>Past {dateWindow} days <X size={12} /></button>}<button className="gov-clear-filters" onClick={() => { setCategory(''); setDateWindow('all'); if (department) { setDepartment(''); void loadFeed('') } }}>Clear all</button></div>}
 
       {error && <div className="gov-feed-message" role="status">{error}<button onClick={() => void loadFeed()}>Retry</button></div>}
-      {busy && <p className="gov-loading" role="status">Loading government updates…</p>}
+      {busy && <p className="[padding:.7rem_0] text-text-tertiary text-[.8rem]" role="status">Loading government updates…</p>}
       {!busy && visibleSearchResults && visibleSearchResults.length === 0 && <div className="gov-empty">No matching updates were found. Try a different phrase.</div>}
       {!busy && visibleSearchResults && visibleSearchResults.length > 0 && (
         <div className="gov-update-list">
@@ -167,7 +167,7 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
         return (
           <Link className="gov-update-card text-text no-underline" key={item.id} href={`/news/${encodeURIComponent(item.id)}`} aria-labelledby={`update-title-${item.id}`}>
             {item.thumbnailFilename && <span className="gov-update-image"><img src={nepalGovThumbnailUrl(item.id)} alt="" loading="lazy" /></span>}
-            <div className="gov-update-main">
+            <div className="flex-1 min-w-0">
               <div className="gov-update-meta">
                 <span className="gov-tag">{departmentOf(item)}</span>
                 <time dateTime={item.updatedAt || item.createdAt}>{formatNepalGovDate(item.updatedAt || item.createdAt)}</time>

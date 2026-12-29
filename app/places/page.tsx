@@ -96,11 +96,13 @@ export default function PlacesPage() {
         </div>
       </section>
 
-      <div className="districts-toolbar">
-        <label className="search districts-search">
-          <Search size={16} />
+      <div className="flex flex-wrap items-center justify-between gap-[.9rem] mb-[1.2rem]">
+        <label className="districts-search flex min-h-[44px] w-[min(400px,100%)] flex-none items-center gap-[.55rem] rounded-[10px] border border-transparent bg-sunken px-3 py-2 text-text-tertiary [transition:background_.2s_ease,border-color_.2s_ease,box-shadow_.2s_ease] focus-within:border-accent focus-within:bg-elevated focus-within:[box-shadow:0_0_0_3px_color-mix(in_srgb,_var(--accent)_12%,_transparent)] max-[700.01px]:w-full">
+          <Search size={16} className="shrink-0" aria-hidden="true" />
           <input
+            type="search"
             aria-label="Search places"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[.8rem] text-text outline-none placeholder:text-text-tertiary max-[700.01px]:text-base"
             placeholder="Search a province, district, capital or Nepali name"
             value={query}
             onChange={e => setQuery(e.target.value)}
@@ -126,7 +128,7 @@ export default function PlacesPage() {
                 <h2>Provinces</h2>
                 <span>{provinceResults.length} of {PROVINCES.length}</span>
               </div>
-              <div className="districts-grid">
+              <div className="districts-grid grid [grid-template-columns:repeat(auto-fill,_minmax(208px,_1fr))] gap-[.7rem] max-[640.01px]:grid-cols-2 max-[640.01px]:gap-2">
                 {provinceResults.map(p => {
                   const area = areas.provinces[p.slug]
                   const info = PROVINCE_INFO[p.name]
@@ -134,17 +136,17 @@ export default function PlacesPage() {
                   const areaSqKm = area?.areaSqKm
                     ?? districts.reduce((sum, d) => sum + (areas.districts[d.slug]?.areaSqKm ?? 0), 0)
                   return (
-                    <Link key={p.slug} href={`/provinces/${p.slug}`} className="district-card is-province">
-                      <span className="district-card-prov">Province</span>
-                      <strong>{p.name}</strong>
-                      <span className="district-card-ne">{area?.nameNe ?? ''}</span>
-                      <span className="district-card-meta">
+                    <Link key={p.slug} href={`/provinces/${p.slug}`} className="district-card is-province relative flex flex-col gap-[.1rem] [padding:.9rem_1rem_1rem] [border:1px_solid_var(--border-light)] rounded-lg bg-elevated [box-shadow:var(--shadow-sm)] [transition:transform_.15s_ease,_border-color_.15s_ease,_box-shadow_.15s_ease] [&:hover]:[transform:translateY(-2px)] [&:hover]:[border-color:var(--accent)] [&:hover]:[box-shadow:var(--shadow-md)] [&.is-province]:[box-shadow:inset_0_2px_0_var(--accent),_var(--shadow-sm)] [&.is-province:hover]:[box-shadow:inset_0_2px_0_var(--accent),_var(--shadow-sm)]">
+                      <span className="district-card-prov text-[0.58rem] tracking-[0.1em] uppercase font-bold text-text-tertiary">Province</span>
+                      <strong className="[font-family:var(--font-serif)] font-medium text-[1.1rem] tracking-[-0.03em]">{p.name}</strong>
+                      <span className="district-card-ne min-h-[1rem] text-text-secondary text-[0.74rem]">{area?.nameNe ?? ''}</span>
+                      <span className="district-card-meta mt-[0.3rem] text-text-tertiary text-[0.7rem] tabular-nums">
                         {info?.capital ?? 'Nepal'} · {districts.length} districts · {provinceUnitCount.get(p.name) ?? 0} local units
                       </span>
-                      <span className="district-card-meta">
+                      <span className="district-card-meta mt-[0.3rem] text-text-tertiary text-[0.7rem] tabular-nums">
                         {areaSqKm > 0 ? `${nf.format(Math.round(areaSqKm))} km²` : 'Area -'} · {area?.pcode ?? 'No code'}
                       </span>
-                      <span className="district-card-go"><MapPin size={13} /> Province profile <ArrowRight size={13} /></span>
+                      <span className="district-card-go inline-flex items-center gap-[0.3rem] mt-[0.65rem] text-accent text-[0.68rem] font-semibold"><MapPin size={13} /> Province profile <ArrowRight size={13} /></span>
                     </Link>
                   )
                 })}
@@ -158,20 +160,20 @@ export default function PlacesPage() {
                 <h2>Districts</h2>
                 <span>{districtResults.length} of {DISTRICTS.length}</span>
               </div>
-              <div className="districts-grid">
+              <div className="districts-grid grid [grid-template-columns:repeat(auto-fill,_minmax(208px,_1fr))] gap-[.7rem] max-[640.01px]:grid-cols-2 max-[640.01px]:gap-2">
                 {districtResults.map(d => {
                   const area = areas.districts[d.slug]?.areaSqKm
                   return (
-                    <Link key={d.slug} href={`/districts/${d.slug}`} className="district-card">
-                      <span className="district-card-prov">{d.province}</span>
-                      <strong>{d.name}</strong>
-                      <span className="district-card-ne">{areas.districts[d.slug]?.nameNe ?? ''}</span>
-                      <span className="district-card-meta">
+                    <Link key={d.slug} href={`/districts/${d.slug}`} className="district-card relative flex flex-col gap-[.1rem] [padding:.9rem_1rem_1rem] [border:1px_solid_var(--border-light)] rounded-lg bg-elevated [box-shadow:var(--shadow-sm)] [transition:transform_.15s_ease,_border-color_.15s_ease,_box-shadow_.15s_ease] [&:hover]:[transform:translateY(-2px)] [&:hover]:[border-color:var(--accent)] [&:hover]:[box-shadow:var(--shadow-md)] [&.is-province]:[box-shadow:inset_0_2px_0_var(--accent),_var(--shadow-sm)] [&.is-province:hover]:[box-shadow:inset_0_2px_0_var(--accent),_var(--shadow-sm)]">
+                      <span className="district-card-prov text-[0.58rem] tracking-[0.1em] uppercase font-bold text-text-tertiary">{d.province}</span>
+                      <strong className="[font-family:var(--font-serif)] font-medium text-[1.1rem] tracking-[-0.03em]">{d.name}</strong>
+                      <span className="district-card-ne min-h-[1rem] text-text-secondary text-[0.74rem]">{areas.districts[d.slug]?.nameNe ?? ''}</span>
+                      <span className="district-card-meta mt-[0.3rem] text-text-tertiary text-[0.7rem] tabular-nums">
                         {area != null ? `${nf.format(Math.round(area))} km²` : 'Area -'}
                         <span aria-hidden> · </span>
                         {palikaCount.get(d.name) ?? 0} local units
                       </span>
-                      <span className="district-card-go"><MapPin size={13} /> Explore <ArrowRight size={13} /></span>
+                      <span className="district-card-go inline-flex items-center gap-[0.3rem] mt-[0.65rem] text-accent text-[0.68rem] font-semibold"><MapPin size={13} /> Explore <ArrowRight size={13} /></span>
                     </Link>
                   )
                 })}

@@ -37,7 +37,6 @@ export default async function ProcurementPage() {
   }
   const publishers = [...publisherCounts.values()]
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    .slice(0, 100)
   const summaryCards = liveSummary ? [
     { label: 'Notices in portal', value: liveSummary.total, note: 'All statuses' },
     { label: 'Open notices', value: liveSummary.open, note: 'Accepting bids' },

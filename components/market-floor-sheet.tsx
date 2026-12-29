@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { MarketBackLink } from '@/components/market-back-link'
 import { Activity, ArrowLeft, ArrowRight, ArrowUpRight, Clock, Landmark, Layers, ReceiptText, Search } from 'lucide-react'
 import { TableShell } from '@/components/data-table'
 import { formatNpr, formatNum } from '@/lib/currency'
@@ -70,7 +71,7 @@ export function MarketFloorSheet({ overview, sheet, brokers, filters }: Props) {
   return (
     <div className="content-wrap">
       <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', margin: '1rem 0 .8rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
-        <Link href="/market" aria-label="Back to market" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', color: 'inherit', textDecoration: 'none' }}><ArrowLeft size={14} /> Market</Link>
+        <MarketBackLink />
         <span>/</span>
         <span>Floor sheet</span>
       </div>

@@ -62,7 +62,7 @@ export function PlacePinMarkers({ places }: { places: MapPlacePin[] }) {
               <div className="place-map-popup">
                 {place.image && <img src={place.image} alt={place.title} loading="lazy" />}
                 <strong>{place.title}</strong>
-                {note && <span className="place-map-popup-note">{note}</span>}
+                {note && <span className="text-[.64rem] font-semibold text-[#b45309]">{note}</span>}
                 {blurb && <p>{blurb}</p>}
                 <a href={place.url} target="_blank" rel="noreferrer">Open on Wikipedia ↗</a>
               </div>

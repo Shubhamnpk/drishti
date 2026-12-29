@@ -3,7 +3,7 @@
 import {
   ChevronDown, Menu, Search, Sun, Moon, X, ArrowRight, TrendingUp, Building2,
   BarChart3, Map, MapPin, Construction, FileText, CloudSun, AlertTriangle,
-  Calendar, Flag, Home, Info, Network, Newspaper, ScrollText, Vote, BookOpen,
+  Calendar, Flag, Home, Info, Network, Newspaper, ScrollText, Vote, BookOpen, Scale,
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -33,6 +33,7 @@ const navGroups: NavGroup[] = [
       { href: '/leadership/organogram', label: 'Organogram', desc: 'Power map of Nepal', icon: Network },
       { href: '/parties', label: 'Political parties', desc: 'Every party in office', icon: Flag },
       { href: '/bills', label: 'Bills', desc: 'Parliament bill journeys', icon: ScrollText },
+      { href: '/judiciary', label: 'Justice Tracker', desc: 'Court statistics and judicial records', icon: Scale },
       { href: '/agencies', label: 'Government agencies', desc: 'All level offices of nepal', icon: Building2 },
     ],
   },
@@ -249,7 +250,7 @@ export function Header() {
           </Link>
         </nav>
 
-        <div className="top-actions">
+        <div className="flex items-center gap-[.6rem] ml-auto shrink-0">
           <form className={`search${searchOpen ? ' open' : ''}`} onSubmit={submitSearch}>
             <button
               type="button"
@@ -273,7 +274,7 @@ export function Header() {
               </button>
             )}
             {!searchOpen && (
-              <kbd className="search-kbd">Ctrl K</kbd>
+              <kbd className="inline-flex items-center gap-[.15rem] [padding:.15rem_.4rem] mr-[.25rem] [font-family:inherit] text-[.62rem] font-semibold text-text-tertiary bg-elevated [border:1px_solid_var(--border)] rounded-[5px] pointer-events-none whitespace-nowrap">Ctrl K</kbd>
             )}
           </form>
 
@@ -294,10 +295,10 @@ export function Header() {
       </header>
 
       {mobileNav && (
-        <div className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigation">
+        <div className="fixed inset-0 z-[100] flex" role="dialog" aria-modal="true" aria-label="Navigation">
           <div className="mobile-drawer-backdrop" onClick={() => setMobileNav(false)} />
           <div className="mobile-drawer-panel">
-            <div className="mobile-drawer-head">
+            <div className="flex items-center justify-between [padding:1rem_1.25rem] [border-bottom:1px_solid_var(--border)]">
               <Link href="/" onClick={() => setMobileNav(false)} className="mobile-brand">
                 <Logo size={26} showText={false} />
                 <div>
@@ -327,7 +328,7 @@ export function Header() {
               </Link>
               {navGroups.map(group => (
                 <div key={group.label} className="mobile-group">
-                  <div className="mobile-group-label">{group.label}</div>
+                  <div className="[padding:.5rem_.85rem_.3rem] text-[.62rem] tracking-[.12em] uppercase text-text-tertiary font-bold">{group.label}</div>
                   {group.items.map(item => {
                     const Icon = item.icon
                     return (
@@ -358,7 +359,7 @@ export function Header() {
               </Link>
             </nav>
 
-            <div className="mobile-drawer-foot">
+            <div className="[padding:1rem_1.25rem] [border-top:1px_solid_var(--border)]">
               <AccessibilityWideButton onDone={() => setMobileNav(false)} />
               <button className="theme-toggle wide" onClick={toggle}>
                 {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
