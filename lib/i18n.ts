@@ -4,16 +4,23 @@ export type MessageValues = Record<string, string | number>
 
 export const DEFAULT_LOCALE: Locale = 'en'
 export const LANGUAGE_STORAGE_KEY = 'drishti:language:v1'
+export const LANGUAGE_PREFERENCE_ATTRIBUTE = 'data-language-preference'
+
+// Run inline in the document head, independent of the application bundle. This
+// records the validated preference only: the server's visible text is English
+// until React hydrates, so changing the document's lang here would be incorrect.
+export const LANGUAGE_BOOTSTRAP_SCRIPT =
+  `(function(){var l=${JSON.stringify(DEFAULT_LOCALE)};try{var s=localStorage.getItem(${JSON.stringify(LANGUAGE_STORAGE_KEY)});if(s==='en'||s==='ne')l=s}catch(e){}document.documentElement.setAttribute(${JSON.stringify(LANGUAGE_PREFERENCE_ATTRIBUTE)},l)})()`
 
 export function isLocale(value: unknown): value is Locale {
   return value === 'en' || value === 'ne'
 }
 
-export function readSavedLocale(storage: Pick<Storage, 'getItem'> | undefined): Locale {
+export function readSavedLocale(storage: Pick<Storage, 'getItem'> | undefined, onError: Locale = DEFAULT_LOCALE): Locale {
   try {
     const saved = storage?.getItem(LANGUAGE_STORAGE_KEY)
     return isLocale(saved) ? saved : DEFAULT_LOCALE
-  } catch { return DEFAULT_LOCALE }
+  } catch { return onError }
 }
 
 export function writeSavedLocale(storage: Pick<Storage, 'setItem'> | undefined, locale: Locale): void {

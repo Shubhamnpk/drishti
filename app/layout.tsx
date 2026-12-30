@@ -10,6 +10,7 @@ import { Footer } from '@/components/footer'
 import { WebsiteStructuredData } from '@/components/website-structured-data'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { OG_IMAGE } from '@/lib/seo'
+import { DEFAULT_LOCALE, LANGUAGE_BOOTSTRAP_SCRIPT } from '@/lib/i18n'
 import { STN, SITE_URL } from '@/lib/site'
 import './globals.css'
 
@@ -103,7 +104,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${devanagari.variable}`} suppressHydrationWarning>
+    <html lang={DEFAULT_LOCALE} className={`${inter.variable} ${devanagari.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LANGUAGE_BOOTSTRAP_SCRIPT }} />
+      </head>
       <body className="antialiased">
         <Script id="a11y-preferences" strategy="beforeInteractive">
           {`try{var p=JSON.parse(localStorage.getItem('drishti:a11y:v1')||'null');if(p){var d=document.documentElement;if(p.textScale&&p.textScale!==100)d.setAttribute('data-a11y-scale',p.textScale);if(p.lineSpacing&&p.lineSpacing!=='normal')d.setAttribute('data-a11y-line',p.lineSpacing);if(p.letterSpacingWide)d.setAttribute('data-a11y-tracking','wide');if(p.highContrast)d.setAttribute('data-a11y-contrast','high');if(p.underlineLinks)d.setAttribute('data-a11y-links','underline');if(p.reduceMotion)d.setAttribute('data-a11y-motion','reduce');if(p.enhancedFocus)d.setAttribute('data-a11y-focus','enhanced');}}catch(e){}`}
