@@ -1,6 +1,6 @@
 # Drishti language support
 
-Drishti has a shared English/Nepali interface language. English remains the static server-rendered default. The browser remembers a user's language choice and applies it after hydration, so existing routes, links, static rendering and cache behavior are preserved. The document's language is updated with the interface. No external translation API or extra runtime dependency is used.
+Drishti has a shared English/Nepali interface language. English remains the static server-rendered default. The browser remembers a user's language choice. A small inline head script validates the saved preference before the application bundle loads, recording it in `data-language-preference` without relabeling English content. The provider checks storage again and updates the interface in a layout effect during hydration, then sets the document’s `lang` to the committed language. Existing routes, links, static rendering, metadata and cache behavior are preserved. English HTML remains readable while JavaScript is delayed or disabled; this temporary client-side improvement reduces the language flash at hydration but cannot guarantee Nepali on the first paint before JavaScript loads. The language preference falls back safely when its stored value is invalid or unavailable, and changes synchronize across tabs. This does not change the existing separate theme and accessibility providers’ storage handling. No external translation API or extra runtime dependency is used.
 
 ## Adding a localized interface
 

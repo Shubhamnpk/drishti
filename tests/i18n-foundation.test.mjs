@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
+import { runInNewContext } from 'node:vm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
-  DEFAULT_LOCALE, LANGUAGE_STORAGE_KEY, formatLocaleDate, formatLocaleNumber,
+  DEFAULT_LOCALE, LANGUAGE_STORAGE_KEY, LANGUAGE_PREFERENCE_ATTRIBUTE, LANGUAGE_BOOTSTRAP_SCRIPT, formatLocaleDate, formatLocaleNumber,
   isLocale, localizeDigits, normalizeNepaliDigits, readSavedLocale, translate, writeSavedLocale,
 } from '../lib/i18n'
 import { LanguageProvider, LocalizedText } from '../components/language-provider'
@@ -38,6 +39,34 @@ describe('static and persistent bilingual foundation', () => {
     expect(readSavedLocale(storage)).toBe('en')
     expect(readSavedLocale({ getItem: () => { throw Error('denied') } })).toBe('en')
     expect(() => writeSavedLocale({ setItem: () => { throw Error('denied') } }, 'ne')).not.toThrow()
+    expect(readSavedLocale({ getItem: () => { throw Error('denied') } }, 'ne')).toBe('ne')
+    expect(readSavedLocale({ getItem: () => 'invalid' }, 'ne')).toBe('en')
+  })
+
+  test('early head script captures only a validated preference without relabeling English HTML', () => {
+    function bootstrap(saved) {
+      const attrs = new Map([['lang', 'en']])
+      const root = { lang: 'en', setAttribute: (name, value) => attrs.set(name, value) }
+      const context = { document: { documentElement: root } }
+      Object.defineProperty(context, 'localStorage', {
+        get() {
+          if (saved instanceof Error) throw saved
+          return { getItem: key => key === LANGUAGE_STORAGE_KEY ? saved : null }
+        },
+      })
+
+      runInNewContext(LANGUAGE_BOOTSTRAP_SCRIPT, context)
+
+      expect(root.lang).toBe('en')
+      expect(attrs.get('lang')).toBe('en')
+      return attrs.get(LANGUAGE_PREFERENCE_ATTRIBUTE)
+    }
+
+    expect(bootstrap('ne')).toBe('ne')
+    expect(bootstrap('en')).toBe('en')
+    expect(bootstrap(null)).toBe('en')
+    expect(bootstrap('invalid')).toBe('en')
+    expect(bootstrap(new Error('denied'))).toBe('en')
   })
 
   test('SSR generates matching English content without browser preference or script access', () => {
