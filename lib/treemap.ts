@@ -6,6 +6,8 @@
  * computed for a width x height box in arbitrary units (pixels work fine).
  */
 
+import type { CSSProperties } from 'react'
+
 export type TreemapItem = { weight: number }
 
 export type TreemapRect<T> = T & { x: number; y: number; w: number; h: number }
@@ -66,4 +68,23 @@ export function squarify<T extends TreemapItem>(items: T[], width: number, heigh
     start = end
   }
   return placed
+}
+
+/** Shared market/fund heatmap tint; flat and sign thresholds stay consistent. */
+export function heatTint(pct: number): CSSProperties {
+  if (!Number.isFinite(pct) || Math.abs(pct) < 0.005) {
+    return {
+      background: 'var(--heat-flat)',
+      color: 'var(--text)',
+      boxShadow: 'inset 0 0 0 1px var(--heat-flat-border)',
+    }
+  }
+  const t = Math.min(Math.sqrt(Math.abs(pct) / 6), 1)
+  const mix = Math.round(8 + t * 52)
+  const tone = pct > 0 ? 'var(--accent)' : 'var(--danger)'
+  return {
+    background: `color-mix(in oklab, ${tone} ${mix}%, var(--bg-elevated))`,
+    color: 'var(--text)',
+    boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${tone} ${18 + t * 55}%, transparent)`,
+  }
 }

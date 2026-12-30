@@ -42,7 +42,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF 2083 review / Nepal Telecom audited statements",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "/logos/companies/nepal-telecom.webp",
-    "note": "Ministry review gives operating income and net result for FY 2081/82; the standalone audited profit is NPR 6.007B. Government owns 91.49%. For FY 2082/83, the board proposed a Rs. 32 per share cash dividend on Rs. 18B paid-up capital and called the 19th AGM for 28 Poush 2083 (book closure 18-28 Poush; ShareSansar, 22 Dec 2026: https://www.sharesansar.com/newsdetail/nepal-doorsanchar-company-ntc-calls-19th-agm-whens-the-book-closure-for-rs-32-per-share-cash-dividend-2026-12-22)."
+    "note": "Ministry review gives operating income and net result for FY 2081/82; the standalone audited profit is NPR 6.007B. Government owns 91.49%. For FY 2082/83, the board proposed a Rs. 32 per share cash dividend on Rs. 18B paid-up capital and called the 19th AGM for 28 Poush 2083 (book closure 18-28 Poush; ShareSansar, 22 Dec 2026: https://www.sharesansar.com/newsdetail/nepal-doorsanchar-company-ntc-calls-19th-agm-whens-the-book-closure-for-rs-32-per-share-cash-dividend-2026-12-22). Nepal Telecom's official notice confirms the 19th AGM date as 12 Jan 2027 (https://www.ntc.net.np/post/19th-agm-nepal-telecom). On 28 Dec 2026 the communications minister instructed the operator to improve service access across Sudurpaschim within a year, including wireless coverage, tower expansion and a technical assessment; this is a direction, not completed expansion (RSS in The Rising Nepal: https://www.risingnepaldaily.com/news/90351)."
   },
   {
     "name": "Citizen Investment Trust",
@@ -77,10 +77,11 @@ const companyRegistry: CompanyRegistry[] = [
     "name": "Salt Trading Corporation",
     "sector": "Trade & supply",
     "operatingStatus": "Operating",
-    "source": "STC 58th Annual Report / Republica",
-    "sourceUrl": "https://stcnepal.com/",
+    "source": "STC 59th Annual Report FY 2081/82 (separate financial statements)",
+    "sourceUrl": "https://stcnepal.com/wp-content/uploads/2026/06/AAgm-Salt-2083-Jestha-for-website.pdf",
     "logo": "/logos/companies/salt-trading-corporation.webp",
-    "note": "Sole national salt supplier (PPP, 11.5% GoN). Paid-up capital Rs 32.07M; distributed Rs 320.7M total dividend from FY 2023/24 profit. Audit qualified opinion for FY 2022/23 (profit before tax Rs 90.8M) flagged control over subsidiaries."
+    "note": "Public-private supplier and trader of salt, fertilizer and essential goods. The 59th annual report (published 3 Jun 2026) reports FY 2081/82 revenue from operations of NPR 9.38B, net profit NPR 63.25M and paid-up share capital NPR 320.72M at year-end. These are separate financial statements, not the consolidated group. Note 15.3 distinguishes the approved but not yet distributed FY 2080/81 cash dividend of NPR 32.02M from profit. The official unaudited FY 2082/83 fourth-quarter statement was published 14 Aug 2026; the audited annual comparison remains the headline.",
+    "ownership": "11.59% Government of Nepal; 9.67% Food Management and Trading Company; 78.74% general public (FY 2081/82 shareholding summary)"
   },
   {
     "name": "Deposit and Credit Guarantee Fund",
@@ -134,21 +135,21 @@ const companyRegistry: CompanyRegistry[] = [
     "name": "Udayapur Cement Industries",
     "sector": "Manufacturing",
     "ownership": "100% Government of Nepal",
-    "operatingStatus": "Operating",
+    "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "/logos/companies/udayapur-cement-industries.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income."
+    "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income. Production was reported suspended as of 20 Dec 2026 following machinery and input-supply problems. The Ministry of Finance spokesperson confirmed its due-diligence report is complete and under the investment management committee's review; no restart or completed lease was confirmed. Closed refers to production, not legal dissolution (https://kathmandupost.com/money/2026/12/20/finance-ministry-moves-to-lease-gorakhkali-rubber-udyog-to-a-private-operator)."
   },
   {
     "name": "Hetauda Cement Industry",
     "sector": "Manufacturing",
     "ownership": "100% Government of Nepal",
-    "operatingStatus": "Operating",
+    "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "/logos/companies/hetauda-cement-industry.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income."
+    "note": "Latest Ministry operating income and net loss converted from NPR lakh. The loss exceeded operating income. Production remained suspended as of 1 Dec 2026; its information officer reported a brief March restart followed by another shutdown due to inadequate raw materials and funds (The Rising Nepal: https://www.risingnepaldaily.com/news/89213). The Ministry spokesperson confirmed on 20 Dec that due diligence was complete and the investment management committee is reviewing revival options; no restart or completed lease was confirmed. Closed refers to production, not legal dissolution (https://kathmandupost.com/money/2026/12/20/finance-ministry-moves-to-lease-gorakhkali-rubber-udyog-to-a-private-operator)."
   },
   {
     "name": "Nepal Metals Company",
@@ -156,7 +157,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of PEs FY 2024/25",
     "sourceUrl": "https://mof.gov.np/",
-    "note": "Remains closed per the MoF FY 2024/25 review, but administrative expenses continue in the absence of business activity."
+    "note": "Remains closed per the MoF FY 2024/25 review, but administrative expenses continue in the absence of business activity. On 20 Dec 2026 the finance ministry spokesperson confirmed its completed due-diligence report is being considered by the implementation committee for possible investment restructuring; production remains stopped and no operator has been appointed (https://kathmandupost.com/money/2026/12/20/finance-ministry-moves-to-lease-gorakhkali-rubber-udyog-to-a-private-operator)."
   },
   {
     "name": "Butwal Spinning Mill",
@@ -164,7 +165,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of PEs FY 2024/25",
     "sourceUrl": "https://mof.gov.np/",
-    "note": "Remains closed per the MoF FY 2024/25 review; still draws administrative expense despite no operations."
+    "note": "Remains closed per the MoF FY 2024/25 review; still draws administrative expense despite no operations. On 20 Dec 2026 the finance ministry spokesperson confirmed its completed due-diligence report is being considered by the implementation committee for possible investment restructuring; production remains stopped and no operator has been appointed (https://kathmandupost.com/money/2026/12/20/finance-ministry-moves-to-lease-gorakhkali-rubber-udyog-to-a-private-operator)."
   },
   {
     "name": "Nepal Orind Magnesite Pvt Ltd",
@@ -172,7 +173,7 @@ const companyRegistry: CompanyRegistry[] = [
     "operatingStatus": "Closed",
     "source": "MoF Annual Status Review of PEs FY 2024/25",
     "sourceUrl": "https://mof.gov.np/",
-    "note": "Remains closed per the MoF FY 2024/25 review (listed as Orind Magnesite). Administrative expenses continue."
+    "note": "Remains closed per the MoF FY 2024/25 review (listed as Orind Magnesite). Administrative expenses continue. On 20 Dec 2026 the finance ministry spokesperson confirmed its completed due-diligence report is being considered by the implementation committee for possible investment restructuring; production remains stopped and no operator has been appointed (https://kathmandupost.com/money/2026/12/20/finance-ministry-moves-to-lease-gorakhkali-rubber-udyog-to-a-private-operator)."
   },
   {
     "name": "Dhaubadi Iron Company",
@@ -196,20 +197,20 @@ const companyRegistry: CompanyRegistry[] = [
     "sector": "Banking & finance",
     "ownership": "51% Government of Nepal",
     "operatingStatus": "Operating",
-    "source": "MoF 2083 review / ADBL Annual Report",
-    "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
+    "source": "ADBL Q4 FY 2082/83 interim financial statements (consolidated group)",
+    "sourceUrl": "https://adbl.gov.np/storage/reports/2026/09/2631-7418-qfs-fourth-qtr208282-all_1789113313.pdf",
     "logo": "/logos/companies/agricultural-development-bank.webp",
-    "note": "Operating income and net profit from the MoF FY 2081/82 table; ADBL annual report confirms the Government’s 51% share. Banking income is not directly comparable with industrial sales. On 23 Dec 2026 (board meeting Poush 7), ADBL proposed a 5% cash dividend (incl. tax) on its Rs. 14.30B paid-up capital for FY 2082/83 plus 6% annual cash dividend on unredeemable preference share capital, pending NRB and AGM approval (ShareSansar: https://www.sharesansar.com/newsdetail/agricultural-development-bank-proposes-5-cash-dividend-for-the-fy-208283-2026-12-23)."
+    "note": "The official unaudited fourth-quarter statement for FY 2082/83 gives full-year consolidated group operating income NPR 11.23B and net profit NPR 2.63B; standalone bank figures were NPR 11.22B and NPR 2.63B. These net banking income measures differ from the earlier MoF income summary (FY 2081/82: NPR 23.53B income, NPR 3.63B net result). Government holds 51% of ordinary shares. Q1 FY 2083/84 interim figures are separate. On 23 Dec 2026 (board meeting Poush 7), ADBL proposed a 5% cash dividend (including tax) on ordinary share capital for FY 2082/83 plus 6% annual cash dividend on unredeemable preference share capital, pending NRB and AGM approval (ShareSansar: https://www.sharesansar.com/newsdetail/agricultural-development-bank-proposes-5-cash-dividend-for-the-fy-208283-2026-12-23)."
   },
   {
     "name": "Nepal Bank Limited",
     "sector": "Banking & finance",
     "ownership": "51% Government of Nepal",
     "operatingStatus": "Operating",
-    "source": "MoF 2083 review / Nepal Bank capital structure",
-    "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
+    "source": "Nepal Bank 67th AGM notice and audited FY 2082/83 financial summary",
+    "sourceUrl": "https://www.nepalbank.com.np/storage/agm-report/1798101352_67th%20AGM%20Notice.pdf",
     "logo": "/logos/companies/nepal-bank-limited.webp",
-    "note": "Operating income and net profit from the MoF FY 2081/82 table. The bank’s published capital structure lists GoN ownership at 51%. On 21 Dec 2026 (board meeting Poush 5), NBL proposed a 6.7% total dividend for FY 2082/83 (2% bonus shares worth Rs. 293.8M and 4.7% cash dividend incl. tax worth Rs. 690.6M on Rs. 14.69B paid-up capital), subject to NRB and AGM approval (ShareSansar: https://www.sharesansar.com/newsdetail/nepal-bank-limited-proposes-67-dividend-for-fy-208283-how-much-in-bonus-shares-and-cash-2026-12-21)."
+    "note": "Nepal Bank's 24 Dec 2026 AGM notice gives FY 2082/83 total operating income NPR 12.00B and net profit NPR 3.25B. The comparable FY 2081/82 direct statement gives NPR 12.00B operating income and NPR 3.08B net profit; the older MoF summary had a different reported income basis (NPR 23.65B), not directly comparable. Government ownership remains 51%. The 67th AGM is scheduled for 14 Jan 2027, with book closure 5 Jan 2027; the agenda proposes 2% bonus shares and 4.7% cash dividend (including tax), not yet approved by shareholders. Q1 FY 2083/84 interim figures are separate."
   },
   {
     "name": "Industrial District Management Limited",
@@ -307,7 +308,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "/logos/companies/janakpur-cigarette-factory.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "Factory is closed. The Ministry review reports a small positive net result, but does not disclose the income line that produced it; do not read this as cigarette-manufacturing profit."
+    "note": "Factory is closed. The Ministry review reports a small positive net result, but does not disclose the income line that produced it; do not read this as cigarette-manufacturing profit. On 20 Dec 2026 the finance ministry spokesperson confirmed its completed due-diligence report is being considered by the implementation committee for possible investment restructuring; production remains stopped and no operator has been appointed (https://kathmandupost.com/money/2026/12/20/finance-ministry-moves-to-lease-gorakhkali-rubber-udyog-to-a-private-operator)."
   },
   {
     "name": "Public Service Broadcasting Nepal",
@@ -652,7 +653,7 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Hydropower",
     "description": "263 m-high storage dam - the country’s largest reservoir - to generate 3.38 TWh/yr and tame floods near Kathmandu’s load centre.",
-    "updated": "11 Dec 2026",
+    "updated": "26 Dec 2026",
     "spent": "42.8B",
     "target": "FY 2092/93 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -691,7 +692,7 @@ export const projects: Project[] = [
         "label": "Construction",
         "state": "Active",
         "date": "Latest update",
-        "note": "Physical progress is based on the latest published progress report."
+        "note": "Camp and bridge enabling works active; main dam and powerhouse not started as of 26 Dec."
       },
       {
         "label": "Testing & commissioning",
@@ -707,6 +708,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "26 Dec 2026",
+        "title": "Main construction not yet started; designation under review",
+        "type": "Update",
+        "text": "NPC infrastructure member confirmed main construction has not started and the National Pride portfolio is under review. November camp, bridge and staff housing are enabling works, not dam or powerhouse construction."
+      },
       {
         "date": "11 Dec 2026",
         "title": "Indian startup submits summit LOI for Budhi Gandaki",
@@ -762,6 +769,15 @@ export const projects: Project[] = [
         "source": "Kathmandu Post, Nepal Infrastructure Summit reporting",
         "sourceUrl": "https://kathmandupost.com/money/2026/12/11/domestic-firms-dominate-investment-pledges-at-nepal-infrastructure-summit",
         "note": "Reported alongside a caution from former minister Kulman Ghising that LOIs should not be read as investment commitments. The same report gives Neuron Energy's paid-up capital as about Rs 1.773M and 2023-24 turnover as 131,000 Indian rupees, so investor quality is unverified. No change to progress (16.55% NPC), budget or the January 2028 main dam/powerhouse target."
+      },
+      {
+        "date": "26 Dec 2026",
+        "field": "Main construction not yet started; designation under review",
+        "from": "Previous evidence retained in project history",
+        "to": "NPC infrastructure member confirmed main construction has not started and the National Pride portfolio is under review. November camp, bridge and staff housing are enabling works, not dam or powerhouse construction.",
+        "source": "National Planning Commission member, direct Gorkhapatra interview",
+        "sourceUrl": "https://gorkhapatraonline.com/index.php/news/233996",
+        "note": "No evidence project has been delisted; 16.55% NPC reported cumulative progress retained."
       }
     ]
   },
@@ -775,13 +791,22 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Highway",
     "description": "1,879 km mid-hills lifeline linking 215 settlements in 26 hill districts. Began 2007; cost more than doubled from रु 33.36B as deadlines slipped twice.",
-    "updated": "7 Oct 2026",
+    "updated": "28 Dec 2026",
     "spent": "73.6B",
     "target": "BS 2084/85 (extended)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/projects/mid-hill-pushpalal-highway-01.webp",
     "changeLog": [
+      {
+        "date": "28 Dec 2026",
+        "field": "Fourth procurement round for stalled Bheri bridge",
+        "from": "Previously recorded update: 7 Oct 2026",
+        "to": "Fourth procurement round for stalled Bheri bridge",
+        "source": "Project office, reported by Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/national/2026/12/28/fourth-tender-issued-for-bheri-bridge-stalled-for-14-years",
+        "note": "Project office issued a fourth invitation for bids for the bridge connecting Rukum West and Jajarkot after earlier contracting failures. Estimated cost NPR 247 million; bids due 12 Jan 2027. No award yet. Existing published aggregate figures are retained."
+      },
       {
         "date": "7 Oct 2026",
         "field": "Major structures / monsoon status",
@@ -835,6 +860,14 @@ export const projects: Project[] = [
         "date": "Not reported",
         "note": "Not yet evidenced in indexed sources."
       }
+    ],
+    "updates": [
+      {
+        "date": "28 Dec 2026",
+        "title": "Fourth procurement round for stalled Bheri bridge",
+        "type": "Alert",
+        "text": "Project office issued a fourth invitation for bids for the bridge connecting Rukum West and Jajarkot after earlier contracting failures. Estimated cost NPR 247 million; bids due 12 Jan 2027. No award yet."
+      }
     ]
   },
   {
@@ -847,13 +880,19 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Highway",
     "description": "1,875 km Terai artery with 35 feeder roads to the Indian border, serving 8 million people across 21 Madhesh districts.",
-    "updated": "27 Nov 2026",
+    "updated": "25 Dec 2026",
     "spent": "73.38B",
     "target": "FY 2086/87 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/projects/postal-highway-hulaki-rajmarg-01.webp",
     "updates": [
+      {
+        "date": "25 Dec 2026",
+        "title": "Nepalgunj four-lane upgrade advances",
+        "type": "Update",
+        "text": "The project office reported that owners cleared 1,061 structures along a 1.92 km section to enable the four-lane upgrade. The NPR 398.4 million contract (including VAT and provisional sums) began in November with a one-year term."
+      },
       {
         "date": "27 Nov 2026",
         "title": "Kamala bridge opening pushed to first week of Poush",
@@ -868,6 +907,15 @@ export const projects: Project[] = [
       }
     ],
     "changeLog": [
+      {
+        "date": "25 Dec 2026",
+        "field": "Nepalgunj four-lane upgrade advances",
+        "from": "Previously recorded update: 27 Nov 2026",
+        "to": "Nepalgunj four-lane upgrade advances",
+        "source": "Postal Highway Project Office, reported by Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/national/2026/12/25/owners-demolish-1-061-structures-for-postal-highway-expansion",
+        "note": "The project office reported that owners cleared 1,061 structures along a 1.92 km section to enable the four-lane upgrade. The NPR 398.4 million contract (including VAT and provisional sums) began in November with a one-year term. Existing published aggregate figures are retained."
+      },
       {
         "date": "27 Nov 2026",
         "field": "Kamala bridge opening schedule",
@@ -952,7 +1000,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Highway",
     "description": "740 km Inner Terai highway stitching Siwalik foothills east-west - strategic road, not NPP, but tracked for coverage.",
-    "updated": "27 May 2026",
+    "updated": "25 Dec 2026",
     "spent": "38B",
     "spentNote": "Reported through June 2025 for the 740 km under the DoR project directorate only; partial for the full 1,390 km route.",
     "target": "Not reported",
@@ -960,6 +1008,15 @@ export const projects: Project[] = [
     "sourceUrl": "https://dor.gov.np/mabhpd/notice/force/madan-bhandari-highway-nh-09",
     "image": "/images/projects/madan-bhandari-highway-01.webp",
     "changeLog": [
+      {
+        "date": "25 Dec 2026",
+        "field": "Western Surkhet road packages progress unevenly",
+        "from": "Previously recorded update: 27 May 2026",
+        "to": "Western Surkhet road packages progress unevenly",
+        "source": "Project office information officer, reported by Ratopati",
+        "sourceUrl": "https://english.ratopati.com/story/92149/progress-remains-at-45-percent-despite-4-extensions-for-construction-of-13-kilometer-road",
+        "note": "The project office reported paving about 20 km of the 47 km road west of Khambagade and work starting towards Lagam Dhamsain on 8 Dec. Baddichaur–Khambagade remains delayed despite extensions. Existing published aggregate figures are retained."
+      },
       {
         "date": "15 Oct 2026 (report dated 15 Sep 2026)",
         "field": "Section status (Baddichaur-Khambagade, Surkhet)",
@@ -1031,6 +1088,14 @@ export const projects: Project[] = [
         "date": "Not reported",
         "note": "Not yet evidenced in indexed sources."
       }
+    ],
+    "updates": [
+      {
+        "date": "25 Dec 2026",
+        "title": "Western Surkhet road packages progress unevenly",
+        "type": "Alert",
+        "text": "The project office reported paving about 20 km of the 47 km road west of Khambagade and work starting towards Lagam Dhamsain on 8 Dec. Baddichaur–Khambagade remains delayed despite extensions."
+      }
     ]
   },
   {
@@ -1043,7 +1108,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Highway",
     "description": "375 km Koshi gorge road opening Nepal-Tibet trade via Kimathanka. 4 km track still unopened; sharp bends flagged for redesign.",
-    "updated": "4 Dec 2026",
+    "updated": "22 Dec 2026",
     "spent": "7.28B",
     "target": "FY 2085/86 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -1092,6 +1157,25 @@ export const projects: Project[] = [
         "date": "Not reported",
         "note": "Not yet evidenced in indexed sources."
       }
+    ],
+    "changeLog": [
+      {
+        "date": "22 Dec 2026",
+        "field": "Kimathanka border infrastructure remains unfinished",
+        "from": "Previously recorded update: 4 Dec 2026",
+        "to": "Kimathanka border infrastructure remains unfinished",
+        "source": "Nepal consul general, reported by Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/national/2026/12/22/china-explores-new-border-crossings-amid-disruptions-at-three-existing-points",
+        "note": "Nepal's consul general in Lhasa described existing Chinese facilities at Chentang and land allocated for Nepali customs infrastructure at Kimathanka. Facilities on the Nepal side and the Arun crossing remain outstanding; no new crossing opening was confirmed. Existing published aggregate figures are retained."
+      }
+    ],
+    "updates": [
+      {
+        "date": "22 Dec 2026",
+        "title": "Kimathanka border infrastructure remains unfinished",
+        "type": "Update",
+        "text": "Nepal's consul general in Lhasa described existing Chinese facilities at Chentang and land allocated for Nepali customs infrastructure at Kimathanka. Facilities on the Nepal side and the Arun crossing remain outstanding; no new crossing opening was confirmed."
+      }
     ]
   },
   {
@@ -1104,13 +1188,22 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Highway",
     "description": "442 km Sunauli-Korala corridor through Kaligandaki gorge to Mustang’s Tibetan frontier. The Gaindakot-Ramdi-Maldhunga stretch hit 78.5%; monsoon repeatedly wrecks the lower reaches.",
-    "updated": "15 Oct 2026",
+    "updated": "13 Dec 2026",
     "spent": "23.5B",
     "target": "FY 2088/89 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/nepal-infrastructure.webp",
     "changeLog": [
+      {
+        "date": "13 Dec 2026",
+        "field": "Tender issued for remaining Ghasa–Jomsom works",
+        "from": "Previously recorded update: 15 Oct 2026",
+        "to": "Tender issued for remaining Ghasa–Jomsom works",
+        "source": "Department of Roads, signed bid invitation",
+        "sourceUrl": "https://www.dor.gov.np/kcrp-bjk/notice/force/invitation-for-bids-no-ifb01-083-84#page=1",
+        "note": "The Department of Roads issued IFB01/083/84 for remaining works between chainages 20+00 and 38+500. Bids close on 4 Jan 2027; contract award and construction completion are not yet established. Existing published aggregate figures are retained."
+      },
       {
         "date": "15 Oct 2026",
         "field": "Monsoon damage / gap list",
@@ -1164,6 +1257,14 @@ export const projects: Project[] = [
         "date": "Not reported",
         "note": "Not yet evidenced in indexed sources."
       }
+    ],
+    "updates": [
+      {
+        "date": "13 Dec 2026",
+        "title": "Tender issued for remaining Ghasa–Jomsom works",
+        "type": "Update",
+        "text": "The Department of Roads issued IFB01/083/84 for remaining works between chainages 20+00 and 38+500. Bids close on 4 Jan 2027; contract award and construction completion are not yet established."
+      }
     ]
   },
   {
@@ -1176,16 +1277,25 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Highway",
     "description": "508 km trans-Himalayan lifeline - the slowest NPP. Humla only linked by a Bailey bridge in 2024 after 15 years of cliff-blasting.",
-    "updated": "19 Nov 2026",
+    "updated": "17 Dec 2026",
     "spent": "3.37B",
     "target": "FY 2089/90 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/projects/north-south-karnali-corridor-01.webp",
     "gallery": [
-      "/images/projects/north-south-karnali-corridor-01.webp",
+      "/images/projects/north-south-karnali-corridor-01.webp"
     ],
     "changeLog": [
+      {
+        "date": "17 Dec 2026",
+        "field": "Five road-upgrade packages now contracted",
+        "from": "Previously recorded update: 19 Nov 2026",
+        "to": "Five road-upgrade packages now contracted",
+        "source": "Karnali Corridor project chief, reported by The Rising Nepal",
+        "sourceUrl": "https://epaper.gorkhapatraonline.com/pdf/5029?file=%2Fuploads%2Ffile%2F2026%2F12%2Frisingnepal%2F2026-12-17-12-08-53-TRN-17Dec-02.pdf",
+        "note": "The project chief reported contracts for 73 km of blacktop and 7 km of gravel upgrades, with three years allowed for delivery; six proposed bridge works were at the agreement stage. These are package milestones, not whole-corridor completion. Existing published aggregate figures are retained."
+      },
       {
         "date": "19 Nov 2026",
         "field": "Paving procurement / corridor contracts",
@@ -1197,6 +1307,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "17 Dec 2026",
+        "title": "Five road-upgrade packages now contracted",
+        "type": "Milestone",
+        "text": "The project chief reported contracts for 73 km of blacktop and 7 km of gravel upgrades, with three years allowed for delivery; six proposed bridge works were at the agreement stage. These are package milestones, not whole-corridor completion."
+      },
       {
         "date": "19 Nov 2026",
         "title": "Five blacktopping packages worth रु 4.03B advance for 80 km",
@@ -1259,13 +1375,22 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Airport",
     "description": "Planned 4-runway mega-hub to relieve Tribhuvan Airport, frozen after the Supreme Court flagged its EIA inside old-growth forest.",
-    "updated": "10 Dec 2026",
+    "updated": "26 Dec 2026",
     "spent": "610M (partial, through FY 2077/78)",
     "target": "Stalled - SC ruling",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/projects/nijgadh-international-airport-01.webp",
     "changeLog": [
+      {
+        "date": "26 Dec 2026",
+        "field": "National-pride classification under review",
+        "from": "Previously recorded update: 10 Dec 2026",
+        "to": "National-pride classification under review",
+        "source": "National Planning Commission member Arjun Jung Thapa, Gorkhapatra interview",
+        "sourceUrl": "https://gorkhapatraonline.com/index.php/news/233996",
+        "note": "An NPC member described the airport among projects being reconsidered in a review of the national-pride portfolio. Construction has not started; the interview is not a final delisting decision. Existing published aggregate figures are retained."
+      },
       {
         "date": "FY 2077/78 (2020/21)",
         "field": "Cumulative expenditure",
@@ -1349,6 +1474,12 @@ export const projects: Project[] = [
     ],
     "updates": [
       {
+        "date": "26 Dec 2026",
+        "title": "National-pride classification under review",
+        "type": "News",
+        "text": "An NPC member described the airport among projects being reconsidered in a review of the national-pride portfolio. Construction has not started; the interview is not a final delisting decision."
+      },
+      {
         "date": "10 Dec 2026",
         "title": "Five groups submit Phase 1 EOIs at Infrastructure Summit",
         "type": "Update",
@@ -1391,7 +1522,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Hydropower",
     "description": "An 800 MW reservoir project under study by Investment Board Nepal, alongside the 450 MW Seti River-6 project. IBN says the survey-license period was extended in November 2025; construction has not started.",
-    "updated": "5 Nov 2026",
+    "updated": "26 Dec 2026",
     "spent": "340M",
     "spentNote": "IBN reported investment realized through December 2023 for West Seti and SR-6 combined; not a West Seti-only total.",
     "target": "Survey phase; no construction completion date reported",
@@ -1425,6 +1556,15 @@ export const projects: Project[] = [
         "source": "Investment Board Nepal, Dispatch Nov-Dec 2023",
         "sourceUrl": "https://ibn.gov.np/uploads/documents/ibn-dispatch-vol-64pdf-9235-529-1704446910.pdf",
         "note": "IBN reports रु 0.34 billion investment realized for the combined West Seti and SR-6 projects. This is not West Seti-only expenditure, and no newer cumulative realization amount was located."
+      },
+      {
+        "date": "26 Dec 2026",
+        "field": "Main construction remains unstarted",
+        "from": "Previous evidence retained in project history",
+        "to": "NPC infrastructure member confirmed West Seti construction has not started; portfolio designation is under review, not a confirmed delisting.",
+        "source": "National Planning Commission member, direct Gorkhapatra interview",
+        "sourceUrl": "https://gorkhapatraonline.com/index.php/news/233996",
+        "note": "No newer survey licence extension or West Seti-only realization figure verified."
       }
     ],
     "checklist": [
@@ -1470,25 +1610,42 @@ export const projects: Project[] = [
         "date": "Not reported",
         "note": "Not yet evidenced in indexed sources."
       }
+    ],
+    "updates": [
+      {
+        "date": "26 Dec 2026",
+        "title": "Main construction remains unstarted",
+        "type": "Update",
+        "text": "NPC infrastructure member confirmed West Seti construction has not started; portfolio designation is under review, not a confirmed delisting."
+      }
     ]
   },
   {
     "name": "East-West Railway (Mechi-Mahakali)",
-    "ministry": "Department of Railway / Ministry of Infrastructure Development",
+    "ministry": "Nepal Railway Board / Ministry of Infrastructure Development",
     "location": "Kakarbhitta (Jhapa) → Gaddachauki (Kanchanpur)",
     "province": "National",
     "budget": "1,017B (NPC estimate)",
     "progress": 3.6,
     "status": "Delayed",
     "category": "Rail",
-    "description": "945 km electrified spine plus Kathmandu spur - the priciest NPP on paper. Land-compensation rows and budget droughts curb progress.",
-    "updated": "30 Nov 2026",
+    "description": "Approximately 925 km planned electrified rail alignment plus Kathmandu spur; the earlier programme description cited 945 km. Land compensation and financing constraints continue.",
+    "updated": "24 Dec 2026",
     "spent": "33.73B",
     "target": "Completion year not set",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/nepal-infrastructure.webp",
     "changeLog": [
+      {
+        "date": "24 Dec 2026",
+        "field": "Implementing institution",
+        "from": "ministry: Department of Railway / Ministry of Infrastructure Development",
+        "to": "ministry: Nepal Railway Board / Ministry of Infrastructure Development",
+        "source": "Ministry joint secretary, reported by Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/national/2026/12/24/railway-board-to-take-over-functions-of-dissolved-department",
+        "note": "Following the 22 Dec Cabinet decision, the board is taking responsibility for the former departmental functions and resources. A ministry joint secretary is overseeing the transition; the latest report describes the approximately 925 km planned alignment and works across 69 km from Bardibas towards Nijgadh."
+      },
       {
         "date": "30 Nov 2026",
         "field": "Implementing institution / OAG status",
@@ -1500,6 +1657,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "24 Dec 2026",
+        "title": "Railway Board takes over dissolved department",
+        "type": "Milestone",
+        "text": "Following the 22 Dec Cabinet decision, the board is taking responsibility for the former departmental functions and resources. A ministry joint secretary is overseeing the transition; the latest report describes the approximately 925 km planned alignment and works across 69 km from Bardibas towards Nijgadh."
+      },
       {
         "date": "30 Nov 2026",
         "title": "Cabinet transfers Rail Department assets and projects to Railway Board",
@@ -1563,7 +1726,7 @@ export const projects: Project[] = [
     "status": "Completed",
     "category": "Highway",
     "description": "2.7 km twin-tube road tunnel under Nagdhunga pass - Nepal's first modern road tunnel, opened in July 2026 to end the Kathmandu entry bottleneck.",
-    "updated": "2 Nov 2026",
+    "updated": "20 Nov 2026",
     "spent": "26.9B",
     "spentNote": "Approximate May 2026 figure derived from the project director's report that 96% of about रु 28B had been spent; not a final audited total.",
     "target": "FY 2026/27",
@@ -1571,6 +1734,15 @@ export const projects: Project[] = [
     "sourceUrl": "https://english.clickmandu.com/2026/11/12214/",
     "image": "/images/projects/nagdhunga-naubise-tunnel-01.webp",
     "changeLog": [
+      {
+        "date": "20 Nov 2026",
+        "field": "First fortnight of toll operations recorded",
+        "from": "Previously recorded update: 2 Nov 2026",
+        "to": "First fortnight of toll operations recorded",
+        "source": "Tunnel project office, reported by Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/national/2026/11/20/nagdhunga-tunnelway-collects-rs16-4-million-in-tolls-in-first-15-days",
+        "note": "The project office reported 119,029 vehicle passages and about NPR 16.447 million in toll receipts from 1–15 Nov. This is operating revenue, not cumulative project expenditure. Existing published aggregate figures are retained."
+      },
       {
         "date": "May 2026 (reported); completed-cost update Aug 2026",
         "field": "Cumulative expenditure (approximate, derived)",
@@ -1600,6 +1772,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "20 Nov 2026",
+        "title": "First fortnight of toll operations recorded",
+        "type": "Update",
+        "text": "The project office reported 119,029 vehicle passages and about NPR 16.447 million in toll receipts from 1–15 Nov. This is operating revenue, not cumulative project expenditure."
+      },
       {
         "date": "2 Nov 2026",
         "title": "Commercial tolling starts 1 Nov; ~7,500 vehicles use tunnel on day one",
@@ -1662,9 +1840,9 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Power",
     "description": "Compact-funded transmission lines and substations intended to strengthen Nepal’s electricity grid and cross-border power trade. NPC reports cumulative financial progress of 18.24% through FY 2082/83; MCA-Nepal's own figure was 20.56% (over रु 23B spent) by September 2026, with the first 18 km of the cross-border line complete.",
-    "updated": "8 Dec 2026",
+    "updated": "10 Dec 2026",
     "spent": "2.77B (NPC report units, FX converted)",
-    "target": "Aug 2029 (1-yr no-cost extension formalised Dec 2026)",
+    "target": "30 Aug 2029 (one-year no-cost extension)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/projects/mcc-nepal-compact-electricity-transmission-project-01.webp",
@@ -1695,9 +1873,24 @@ export const projects: Project[] = [
         "source": "Kathmandu Post / OnlineKhabar",
         "sourceUrl": "https://kathmandupost.com/national/2026/12/08/nepal-us-formalise-extension-of-mcc-projects-by-a-year",
         "note": "Finance Minister Dr. Swarnim Wagle signed the amendment on 25 Nov 2026 and MCC headquarters in Washington countersigned on 7 Dec 2026 ahead of the 8 Dec MCC Board meeting chaired by US Secretary of State Marco Rubio (https://english.onlinekhabar.com/mcc-compact-one-year-extension.html). Total $747M budget ($550M US grant, $197M Nepal) remains unchanged."
+      },
+      {
+        "date": "10 Dec 2026",
+        "field": "Distribution code consultancy offers opened",
+        "from": "Previous evidence retained in project history",
+        "to": "MCA-Nepal recorded five offers opened for ERC distribution and supply code consultancy under ETP reference MCA-N/ETP/QCBS/023. Procurement opening is not an award or physical works milestone.",
+        "source": "MCA-Nepal official procurement minutes",
+        "sourceUrl": "https://mcanp.org/Content/GetPdf?filePath=%2FMCANP%2FSpecificProcurement%2F261215_Minutes_of_Offer_Opening_Distribution_Code.pdf&guid=26ebffc4-e52d-4d94-af6d-6f71cccd99ed&section=SpecificProcurement",
+        "note": "US Embassy confirmed exact 30 Aug 2029 deadline and unchanged USD 747M compact: https://np.usembassy.gov/u-s-and-nepal-extend-mcc-compact-by-one-year-to-advance-key-infrastructure-investments-press-release/"
       }
     ],
     "updates": [
+      {
+        "date": "10 Dec 2026",
+        "title": "Distribution code consultancy offers opened",
+        "type": "Update",
+        "text": "MCA-Nepal recorded five offers opened for ERC distribution and supply code consultancy under ETP reference MCA-N/ETP/QCBS/023. Procurement opening is not an award or physical works milestone."
+      },
       {
         "date": "8 Dec 2026",
         "title": "Nepal and US formalise one-year no-cost extension to August 2029",
@@ -1766,7 +1959,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Water",
     "description": "A separate national-pride transmission project listed alongside Melamchi in the NPC portfolio. The FY 2082/83 report records 5.35% cumulative physical progress.",
-    "updated": "27 Nov 2026",
+    "updated": "2 Dec 2026",
     "spent": "1.91B",
     "target": "FY 2085/86 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -1781,9 +1974,24 @@ export const projects: Project[] = [
         "source": "Project Implementation Directorate / Asian Development Bank, reported by The Rising Nepal and Kathmandu Post",
         "sourceUrl": "https://kathmandupost.com/money/2026/11/27/adb-approves-50-million-loan-for-kathmandu-valley-water-sector-reforms",
         "note": "PID started laying a 1,800 mm distribution main at Sundarijal and invited tenders for network expansion in Bhaktapur, Kirtipur, Madhyapur Thimi, Kapan, Jorpati and Pepsi Cola (The Rising Nepal, 17 Jun 2026), alongside active ADB Loan 4534-NEP ($170M) Phase 2 works. On 27 Nov 2026, ADB approved a $50M policy-based loan for Subprogram 1 of utility and institutional reforms. NPC's 5.35% cumulative transmission progress remains unchanged."
+      },
+      {
+        "date": "2 Dec 2026",
+        "field": "Two Phase 2 distribution packages signed",
+        "from": "Previous evidence retained in project history",
+        "to": "PID reported five ADB Loan 4534 distribution packages totaling NPR 8.8483B; two contracts signed 2 Dec, three planned for 3 Dec (subsequent signing not independently verified).",
+        "source": "PID chief and spokesperson, reported by Radio Nepal",
+        "sourceUrl": "https://radionepalonline.com/2026/12/02/752702.html",
+        "note": "Official 28 Oct intention for award for five packages: https://kuklpid.org.np/Content/Upload/document/tendernotice/Notice%20of%20Intention%20for%20Award%20of%20Contract%20for%20PID-SKV-DNI-1%20to%205.pdf#page=1; 5.35% aggregate NPC physical progress retained."
       }
     ],
     "updates": [
+      {
+        "date": "2 Dec 2026",
+        "title": "Two Phase 2 distribution packages signed",
+        "type": "Update",
+        "text": "PID reported five ADB Loan 4534 distribution packages totaling NPR 8.8483B; two contracts signed 2 Dec, three planned for 3 Dec (subsequent signing not independently verified)."
+      },
       {
         "date": "27 Nov 2026",
         "title": "ADB approves $50M valley water-sector reform loan alongside pipeline rollout",
@@ -1845,17 +2053,26 @@ export const projects: Project[] = [
     "progress": 99.47,
     "status": "At risk",
     "category": "Water",
-    "description": "26.5 km tunnel diverting Melamchi River water to Kathmandu - Phase 1 finally delivering after the 2021 flood washout.",
-    "updated": "18 Dec 2026",
+    "description": "26.5 km tunnel diverting Melamchi River water to Kathmandu. Monsoon damage interrupted supply in 2026; temporary diversion restoration is underway while permanent headworks remain planned.",
+    "updated": "20 Dec 2026",
     "spent": "31.15B",
     "target": "FY 2086/87 (NPC estimate)",
-    "source": "Melamchi Water Supply Development Board / KUKL, reported by The Standard",
-    "sourceUrl": "https://nepalstandard.com/news/melamchi-water-temporary-intake-permanent-fix-2029",
+    "source": "Melamchi Water Supply Development Board / Ministry of Water Supply, reported by Republica",
+    "sourceUrl": "https://myrepublica.nagariknetwork.com/news/melamchi-water-diversion-started-plan-to-distribute-to-consumers-within-a-month",
     "image": "/images/projects/melamchi-water-supply-phase-1-01.webp",
     "gallery": [
       "/images/projects/melamchi-water-supply-phase-1-01.webp",
     ],
     "changeLog": [
+      {
+        "date": "20 Dec 2026",
+        "field": "Temporary diversion restoration / water service",
+        "from": "Supply interrupted by 2026 monsoon damage; permanent headworks targeted for June 2029",
+        "to": "Sinohydro mobilised for a 28-day temporary diversion target; delivery remains unconfirmed",
+        "source": "Ministry of Water Supply and MWSDB, reported by Republica",
+        "sourceUrl": "https://myrepublica.nagariknetwork.com/news/melamchi-water-diversion-started-plan-to-distribute-to-consumers-within-a-month",
+        "note": "Ministry secretary Suresh Acharya and board spokesperson Rajendra Prasad Pant reported that Sinohydro had signed an MoU for double-shift work and mobilised crews to restore temporary diversion within 28 days. Monsoon damage had halted the water supply; approximately 170 million litres per day is expected after diversion is restored, not confirmed as delivered. The permanent headworks schedule and NPC construction progress remain unchanged."
+      },
       {
         "date": "10 Oct 2026",
         "field": "Operating status / permanent headworks",
@@ -1921,6 +2138,12 @@ export const projects: Project[] = [
     ],
     "updates": [
       {
+        "date": "20 Dec 2026",
+        "title": "Temporary water diversion restoration targeted within 28 days",
+        "type": "Update",
+        "text": "Ministry secretary Suresh Acharya and board spokesperson Rajendra Prasad Pant reported that Sinohydro had signed an MoU for double-shift work and mobilised crews to restore temporary diversion within 28 days. Monsoon damage had halted the water supply; approximately 170 million litres per day is expected after diversion is restored, not confirmed as delivered. The permanent headworks schedule and NPC construction progress remain unchanged."
+      },
+      {
         "date": "18 Dec 2026",
         "title": "Tree-felling clearance begun for Sundarijal treatment expansion",
         "type": "Update",
@@ -1956,7 +2179,7 @@ export const projects: Project[] = [
     "status": "Completed",
     "category": "Airport",
     "description": "Nepal’s second international gateway at Siddharthanagar, built for Buddhist pilgrimage traffic to Lumbini - still waiting for sustained scheduled international carriers.",
-    "updated": "26 Nov 2026",
+    "updated": "24 Dec 2026",
     "spent": "6.82B",
     "target": "Operational",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -1964,6 +2187,24 @@ export const projects: Project[] = [
     "image": "/images/projects/gautam-buddha-international-airport-01.webp",
     "completionNote": "Ten years in the making. Started 2009 under the ADB South Asia Tourism Infrastructure Project; Chinese contractor awarded Oct 2014 with a 2017 completion target that slipped repeatedly. Final result: a 3,000 m runway handling the largest commercial jets and a 15,169 m² terminal for ~1M passengers/year. Opened 16 May 2022 - but the expected international carriers never materialised, and it still serves few regular international routes. A Nepal-Saudi Arabia bilateral air services agreement signed in early September 2026 formally opens this airport (and Pokhara) to Saudi carriers; none has started flying yet.",
     "changeLog": [
+      {
+        "date": "24 Dec 2026",
+        "field": "Two-way Bhairahawa air route talks proposed",
+        "from": "Previously recorded update: 26 Nov 2026",
+        "to": "Two-way Bhairahawa air route talks proposed",
+        "source": "Civil aviation ministry official, reported by Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/money/2026/12/24/nepal-india-propose-january-talks-to-open-two-way-bhairahawa-air-route",
+        "note": "A senior Nepali official reported India had proposed dates in January 2027 for consultations on a two-way cross-border route via Lucknow. The route is not confirmed open. Existing published aggregate figures are retained."
+      },
+      {
+        "date": "9 Dec 2026",
+        "field": "Domestic apron expansion / taxiway rehabilitation",
+        "from": "Original airport completed and operational",
+        "to": "Secondary airside works and partial taxiway closures announced; airport open for arrivals and departures",
+        "source": "Civil Aviation Authority of Nepal, AIP Supplement 14/26",
+        "sourceUrl": "https://e-aip.caanepal.gov.np/_uploads/_pdf/1ab498d8bd600e31c40ea2ec4a8d3413.pdf#page=1",
+        "note": "CAAN AIP Supplement 14/26, effective immediately on 9 Dec 2026, confirms domestic apron expansion and partial taxiway construction/rehabilitation closures at the airport. Arrivals and departures remain open. These are secondary airside works, not a change to the completed original airport project or evidence of resumed scheduled international services."
+      },
       {
         "date": "17 Sep 2026",
         "field": "Market access / utilization",
@@ -1984,6 +2225,18 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "24 Dec 2026",
+        "title": "Two-way Bhairahawa air route talks proposed",
+        "type": "News",
+        "text": "A senior Nepali official reported India had proposed dates in January 2027 for consultations on a two-way cross-border route via Lucknow. The route is not confirmed open."
+      },
+      {
+        "date": "9 Dec 2026",
+        "title": "CAAN announces domestic apron expansion and taxiway works",
+        "type": "Update",
+        "text": "CAAN AIP Supplement 14/26, effective immediately on 9 Dec 2026, confirms domestic apron expansion and partial taxiway construction/rehabilitation closures at the airport. Arrivals and departures remain open. These are secondary airside works, not a change to the completed original airport project or evidence of resumed scheduled international services."
+      },
       {
         "date": "26 Nov 2026",
         "title": "Nepal–India sign MoU for two-way Kathmandu–Bhairahawa–Lucknow air route",
@@ -2046,7 +2299,7 @@ export const projects: Project[] = [
     "status": "Completed",
     "category": "Airport",
     "description": "Gateway at Chhinedanda for Annapurna tourism - now with its first daily scheduled international service (Flydubai-Dubai since 23 September 2026) after years as an under-used white-elephant case.",
-    "updated": "25 Nov 2026",
+    "updated": "24 Dec 2026",
     "spent": "21.76B",
     "target": "Operational",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
@@ -2054,6 +2307,15 @@ export const projects: Project[] = [
     "image": "/images/projects/pokhara-international-airport-03.webp",
     "completionNote": "Built by China CAMC Engineering under a 2013 agreement; financed by a रु 32.67B China EXIM concessional loan (~25% interest-free, rest at ~2% over 20 years), plus रु 5.62B from ADB and रु 1.67B from OPEC Fund. Delays came from the Rithepani hill flattening dispute and COVID-19. Inaugurated 1 Jan 2023; until September 2026 only charters and a halted Lhasa weekly served it, prompting 'white elephant' and debt-burden criticism (the $216M loan airport). From 23 September 2026 Flydubai flies a daily 166-seat Dubai-Pokhara roundtrip (codeshare with Emirates), the airport's first scheduled international commercial service.",
     "changeLog": [
+      {
+        "date": "24 Dec 2026",
+        "field": "Dubai route carries more than 20,000 passengers",
+        "from": "Previously recorded update: 25 Nov 2026",
+        "to": "Dubai route carries more than 20,000 passengers",
+        "source": "Airport general manager, reported by The Himalayan Times",
+        "sourceUrl": "https://thehimalayantimes.com/business/pokhara-airport-handles-over-20800-passengers-on-dubai-route-in-three-months",
+        "note": "Airport general manager reported 20,861 passenger journeys on the Dubai–Pokhara route since services began 23 Sep, including 10,869 inbound and 9,992 outbound; airport fee concessions continue until mid-September 2028. Existing published aggregate figures are retained."
+      },
       {
         "date": "6 Oct 2026",
         "field": "First scheduled international service / corruption prosecution",
@@ -2074,6 +2336,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "24 Dec 2026",
+        "title": "Dubai route carries more than 20,000 passengers",
+        "type": "Update",
+        "text": "Airport general manager reported 20,861 passenger journeys on the Dubai–Pokhara route since services began 23 Sep, including 10,869 inbound and 9,992 outbound; airport fee concessions continue until mid-September 2028."
+      },
       {
         "date": "25 Nov 2026",
         "title": "Flydubai logs 13,474 passengers in first two months; Buddha Air eyes international routes",
@@ -2136,16 +2404,16 @@ export const projects: Project[] = [
     "status": "Completed",
     "category": "Hydropower",
     "description": "Largest run-of-the-river plant in Nepal (456 MW, 2,281 GWh/yr) sited in Gaurishankar Conservation Area near the Tibet border.",
-    "updated": "18 Nov 2026",
+    "updated": "29 Dec 2026",
     "spent": "49B",
     "target": "Operational",
     "source": "Upper Tamakoshi Hydropower Ltd, reported by Spotlight / Urja Khabar / OnlineKhabar",
     "sourceUrl": "https://www.spotlightnepal.com/2026/08/22/tamamakoshi-makes-profit-interest-rates-decline/",
     "image": "/images/projects/upper-tamakoshi-hydropower-456-mw-05.webp",
     "management": {
-      "agency": "Upper Tamakoshi Hydropower Ltd (UTL) - wholly owned by Nepal Electricity Authority",
+      "agency": "Upper Tamakoshi Hydropower Ltd (UTKHPL) - NEA subsidiary (41% NEA stake)",
       "person": "Purna Gopal Ranjit (acting CEO)",
-      "note": "Financed by NEA, EPF, CIT, Nepal Telecom, RBB and NBL; UTL operates the plant."
+      "note": "NEA holds 41%, NTC 6%, CIT 2% and RBS 2%; these four state entities hold 51% combined. Official company ownership profile."
     },
     "contractors": [
       {
@@ -2186,9 +2454,24 @@ export const projects: Project[] = [
         "source": "Upper Tamakoshi Q1 filing via Urja Khabar; OnlineKhabar",
         "sourceUrl": "https://english.onlinekhabar.com/nepal-india-approval-upper-tamakoshi.html",
         "note": "UTL posted रु 1.65B net profit for Q1 FY 2026/27 (mid-Jul to mid-Oct, -2% YoY as finance costs rose from रु 1.04B to रु 1.14B on रु 66.57B long-term debt), while power revenue climbed from रु 3.85B to रु 3.94B. On 18 Nov 2026 OnlineKhabar reported Kathmandu prepared to raise India's refusal to buy power from projects built by Chinese contractors (Sinohydro) during PM Balendra Shah's India visit."
+      },
+      {
+        "date": "29 Dec 2026",
+        "field": "Developer ownership corrected against official company profile",
+        "from": "Previous evidence retained in project history",
+        "to": "NEA holds 41% of Upper Tamakoshi Hydropower Ltd, not 100%. Other state entities NTC, CIT and RBS together hold 10%, taking the four state entities to 51%.",
+        "source": "Upper Tamakoshi Hydropower Ltd official introduction",
+        "sourceUrl": "https://utkhpl.org.np/introduction/",
+        "note": "Reviewed 29 Dec; correction to tracker ownership wording, not a newly announced ownership transaction."
       }
     ],
     "updates": [
+      {
+        "date": "29 Dec 2026",
+        "title": "Developer ownership corrected against official company profile",
+        "type": "Update",
+        "text": "NEA holds 41% of Upper Tamakoshi Hydropower Ltd, not 100%. Other state entities NTC, CIT and RBS together hold 10%, taking the four state entities to 51%."
+      },
       {
         "date": "18 Nov 2026",
         "title": "Q1 profit hits रु 1.65B; Nepal pushes for India power-export clearance",
@@ -2248,16 +2531,16 @@ export const projects: Project[] = [
     "province": "Lumbini",
     "budget": "7.34B",
     "budgetNote": "Reported EPC contract amount.",
-    "progress": 70.26,
+    "progress": 71.12,
     "status": "At risk",
     "category": "Highway",
     "description": "1,126 m Himalayan bypass on Siddhartha Highway - EPC by China State Construction (CSCEC) to end landslide closures at Siddhababa.",
     "updated": "22 Dec 2026",
     "spent": "3B",
     "spentNote": "Approximate amount reported by the Project Office through the January 2025 tunnel breakthrough; newer reports do not publish a cumulative NPR total.",
-    "target": "Apr 2027 (contract)",
-    "source": "Siddhababa Tunnel Project Office, reported by Kathmandu Post",
-    "sourceUrl": "https://kathmandupost.com/national/2026/11/04/floods-push-back-siddhababa-tunnel-opening-to-mid-january",
+    "target": "March 2027 (traffic-opening target; final works separate)",
+    "source": "Siddhababa Tunnel Project Office, reported by The Himalayan Times",
+    "sourceUrl": "https://thehimalayantimes.com/nepal/siddhartha-highway-to-close-for-seven-hours-nightly-until-january-20",
     "image": "/images/projects/siddhababa-tunnel-1-126-m-01.webp",
     "gallery": [
       "/images/projects/siddhababa-tunnel-1-126-m-01.webp",
@@ -2265,7 +2548,7 @@ export const projects: Project[] = [
     ],
     "management": {
       "agency": "Department of Roads - Siddhababa Tunnel Project Office (Dobhan, Palpa)",
-      "person": "Navaraj Bastola (project chief)",
+      "person": "Nisha Belbase (acting project chief, reported Dec 2026)",
       "note": "Siddhartha Highway's single-tube tunnel (1,126 m) with three emergency bypass tunnels; EPC delivery."
     },
     "contractors": [
@@ -2277,6 +2560,15 @@ export const projects: Project[] = [
       }
     ],
     "changeLog": [
+      {
+        "date": "22 Dec 2026",
+        "field": "Physical progress / Opening target",
+        "from": "progress: 70.26; target: Apr 2027 (contract)",
+        "to": "progress: 71.12; target: March 2027 (traffic-opening target; final works separate)",
+        "source": "Siddhababa Project Office, reported by The Himalayan Times",
+        "sourceUrl": "https://thehimalayantimes.com/nepal/siddhartha-highway-to-close-for-seven-hours-nightly-until-january-20",
+        "note": "Acting chief reported 71.12% cumulative physical progress and 63.55% financial progress by late November. Traffic now expected around March 2027, distinct from final contract completion. The cumulative rupee spend is not newly reported."
+      },
       {
         "date": "4 Nov 2026",
         "field": "Physical progress / traffic opening",
@@ -2311,10 +2603,16 @@ export const projects: Project[] = [
         "to": "One-month nightly highway closure (10 PM–5 AM, 22 Dec 2026–20 Jan 2027) imposed for rock slope cutting and widening",
         "source": "Siddhababa Tunnel Project Office, reported by Meroauto",
         "sourceUrl": "https://www.en.meroauto.com/siddhartha-highway-to-face-seven-hour-daily-closure-for-one-month-effective-today/",
-        "note": "Applies to all traffic except emergency vehicles (fire engines, ambulances, hearses and emergency response vehicles). Does not alter the 70.26% cumulative physical progress figure."
+        "note": "Applies to all traffic except emergency vehicles (fire engines, ambulances, hearses and emergency response vehicles). The separate physical progress update reported on 22 Dec supersedes the earlier 70.26% figure."
       }
     ],
     "updates": [
+      {
+        "date": "22 Dec 2026",
+        "title": "Physical works reach 71.12%; traffic target moves to March 2027",
+        "type": "Alert",
+        "text": "Acting chief reported 71.12% cumulative physical progress and 63.55% financial progress by late November. Traffic now expected around March 2027, distinct from final contract completion. The cumulative rupee spend is not newly reported."
+      },
       {
         "date": "22 Dec 2026",
         "title": "One-month nighttime highway closure begins for slope cutting",
@@ -2377,13 +2675,22 @@ export const projects: Project[] = [
     "status": "On track",
     "category": "Heritage",
     "description": "Master-plan upgrading of the Buddha birthplace - monasteries, museum, sacred garden and pilgrimage circuit.",
-    "updated": "5 Dec 2026",
+    "updated": "26 Dec 2026",
     "spent": "9.16B",
     "target": "FY 2083 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/projects/lumbini-area-development-01.webp",
     "changeLog": [
+      {
+        "date": "26 Dec 2026",
+        "field": "NPC reconsiders national-pride portfolio",
+        "from": "Previously recorded update: 5 Dec 2026",
+        "to": "NPC reconsiders national-pride portfolio",
+        "source": "National Planning Commission member Arjun Jung Thapa, Gorkhapatra interview",
+        "sourceUrl": "https://gorkhapatraonline.com/index.php/news/233996",
+        "note": "The NPC is reviewing whether mature heritage programmes should remain designated as national-pride projects. Lumbini was discussed in the interview, not declared delisted. Existing published aggregate figures are retained."
+      },
       {
         "date": "5 Dec 2026",
         "field": "Regional roadmap / master-plan enforcement",
@@ -2395,6 +2702,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "26 Dec 2026",
+        "title": "NPC reconsiders national-pride portfolio",
+        "type": "News",
+        "text": "The NPC is reviewing whether mature heritage programmes should remain designated as national-pride projects. Lumbini was discussed in the interview, not declared delisted."
+      },
       {
         "date": "5 Dec 2026",
         "title": "LDT enforces master-plan rules in Western Monastic Zone; regional roadmap set",
@@ -2457,13 +2770,22 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Heritage",
     "description": "264 ha sacred precinct around Pashupatinath Temple plus Gothatar annex - 518 structures, 70% needing post-quake reconstruction.",
-    "updated": "4 Dec 2026",
+    "updated": "26 Dec 2026",
     "spent": "870M (partial, through FY 2077/78)",
     "target": "Continuous (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/projects/pashupati-area-development-01.webp",
     "changeLog": [
+      {
+        "date": "26 Dec 2026",
+        "field": "NPC reviews heritage project designation",
+        "from": "Previously recorded update: 4 Dec 2026",
+        "to": "NPC reviews heritage project designation",
+        "source": "National Planning Commission member Arjun Jung Thapa, Gorkhapatra interview",
+        "sourceUrl": "https://gorkhapatraonline.com/index.php/news/233996",
+        "note": "The project was discussed during the commission's review of national-pride designations. The interview confirms consideration rather than a legal or administrative decision to remove it. Existing published aggregate figures are retained."
+      },
       {
         "date": "FY 2077/78 (2020/21)",
         "field": "Cumulative expenditure",
@@ -2484,6 +2806,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "26 Dec 2026",
+        "title": "NPC reviews heritage project designation",
+        "type": "News",
+        "text": "The project was discussed during the commission's review of national-pride designations. The interview confirms consideration rather than a legal or administrative decision to remove it."
+      },
       {
         "date": "4 Dec 2026",
         "title": "Crematorium outages persist after SC backs PADT on Gaushala Dharamshala",
@@ -2546,13 +2874,22 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Irrigation",
     "description": "42,700 ha command in Banke, Western Terai - canal breached by dispersive soil in 2016, now half-built after 21 years.",
-    "updated": "5 Nov 2026",
+    "updated": "14 Dec 2026",
     "spent": "24.33B",
     "target": "FY 2089/90 (NPC estimate)",
     "source": "Ministry of Energy action plan, reported by The Rising Nepal / Republica",
     "sourceUrl": "https://myrepublica.nagariknetwork.com/index.php/news/national-pride-irrigation-projects-to-be-completed-within-five-years-81-68.html",
     "image": "/images/projects/sikta-irrigation-project-01.webp",
     "changeLog": [
+      {
+        "date": "14 Dec 2026",
+        "field": "Parliamentary delegation examines delivery delays",
+        "from": "Previously recorded update: 5 Nov 2026",
+        "to": "Parliamentary delegation examines delivery delays",
+        "source": "Parliamentary subcommittee and project director, reported by NewsPolar",
+        "sourceUrl": "https://enewspolar.com/parliamentary-subcommittee-concerned-over-delay-in-sikta-irrigation-project/",
+        "note": "A Public Accounts subcommittee visited the project and discussed delayed works and staffing constraints with project director Raju Acharya. No new whole-project progress figure was published. Existing published aggregate figures are retained."
+      },
       {
         "date": "19 Aug 2026",
         "field": "Completion plan / irrigation coverage",
@@ -2581,6 +2918,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "14 Dec 2026",
+        "title": "Parliamentary delegation examines delivery delays",
+        "type": "Alert",
+        "text": "A Public Accounts subcommittee visited the project and discussed delayed works and staffing constraints with project director Raju Acharya. No new whole-project progress figure was published."
+      },
       {
         "date": "5 Nov 2026",
         "title": "Reached 80.2% of first-quarter physical target",
@@ -2738,17 +3081,26 @@ export const projects: Project[] = [
     "location": "Bardiya, Lumbini - Babai River",
     "province": "Lumbini",
     "budget": "26.69B",
-    "progress": 81.97,
+    "progress": 85,
     "status": "On track",
     "category": "Irrigation",
-    "description": "36,000 ha year-round irrigation in Bardiya - Nepal’s oldest pride project (since 1988), now 28,800 ha irrigated.",
-    "updated": "5 Nov 2026",
-    "spent": "18.21B",
+    "description": "Year-round irrigation for 36,000 ha in Bardiya; approximately 29,000 ha served as of December 2026.",
+    "updated": "15 Dec 2026",
+    "spent": "18.5B approx.",
     "target": "FY 2085/86 (NPC estimate)",
-    "source": "National Planning Commission - National Pride progress, FY 2082/83",
-    "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
+    "source": "Babai project director Gopal Sharma, reported by The Himalayan Times",
+    "sourceUrl": "https://thehimalayantimes.com/nepal/babai-irrigation-project-reaches-final-stretch-in-bardiya",
     "image": "/images/projects/babai-irrigation-project-01.webp",
     "changeLog": [
+      {
+        "date": "15 Dec 2026",
+        "field": "Physical progress / Cumulative expenditure",
+        "from": "progress: 81.97; spent: 18.21B",
+        "to": "progress: 85; spent: 18.5B approx.",
+        "source": "Babai project director Gopal Sharma, reported by The Himalayan Times",
+        "sourceUrl": "https://thehimalayantimes.com/nepal/babai-irrigation-project-reaches-final-stretch-in-bardiya",
+        "note": "The project director reported approximately NPR 18.5 billion spent by the end of Kartik (mid-November 2026) and 85% physical completion. Around 29,000 of the intended 36,000 hectares receive irrigation; 38 km of the 41.4 km western main canal is built."
+      },
       {
         "date": "19 Aug 2026",
         "field": "Completion plan",
@@ -2765,10 +3117,16 @@ export const projects: Project[] = [
         "to": "81.8% of quarterly physical target achieved; 50 additional hectares served",
         "source": "Department of Water Resources and Irrigation, reported by Nepal News / Urja Khabar",
         "sourceUrl": "https://english.nepalnews.com/s/nation/irrigation-projects-spend-rs-2-39-billion-in-first-quarter-achieve-strong-physical-progress/",
-        "note": "The quarterly percentage is not cumulative project completion. The cumulative 81.97% remains the NPC FY 2082/83 figure."
+        "note": "The quarterly percentage is not cumulative project completion. The cumulative 81.97% is the earlier NPC FY 2082/83 figure."
       }
     ],
-    "updates":     [
+    "updates": [
+      {
+        "date": "15 Dec 2026",
+        "title": "Cumulative physical progress reaches 85%",
+        "type": "Update",
+        "text": "The project director reported approximately NPR 18.5 billion spent by the end of Kartik (mid-November 2026) and 85% physical completion. Around 29,000 of the intended 36,000 hectares receive irrigation; 38 km of the 41.4 km western main canal is built."
+      },
       {
         "date": "5 Nov 2026",
         "title": "Reached 81.8% of first-quarter physical target",
@@ -2819,7 +3177,8 @@ export const projects: Project[] = [
         "date": "Not reported",
         "note": "Not yet evidenced in indexed sources."
       }
-    ]
+    ],
+    "spentNote": "Approximate cumulative project expenditure through end-Kartik 2083 (mid-November 2026), reported by the project director."
   },
   {
     "name": "Rani Jamara Kulariya Irrigation Project",
@@ -2831,14 +3190,23 @@ export const projects: Project[] = [
     "progress": 76,
     "status": "At risk",
     "category": "Irrigation",
-    "description": "Modernisation of Nepal’s oldest farmer-built canal to feed 12,400 ha remaining in the far-west Terai.",
-    "updated": "5 Nov 2026",
+    "description": "Modernisation of the historic farmer-built canal system in Kailali; the completed first two phases now support year-round irrigation across more than 14,300 hectares, with the final extension still pending.",
+    "updated": "23 Nov 2026",
     "spent": "21.33B",
     "target": "FY 2087/88 (NPC estimate)",
     "source": "Ministry of Energy action plan, reported by Republica / Kathmandu Post",
     "sourceUrl": "https://kathmandupost.com/money/2026/07/27/land-disputes-stall-final-phase-of-rs51-billion-rani-jamara-kulariya-irrigation-project",
     "image": "/images/projects/rani-jamara-kulariya-irrigation-project-01.webp",
     "changeLog": [
+      {
+        "date": "23 Nov 2026",
+        "field": "World Bank confirms modernised irrigation reach",
+        "from": "Previously recorded update: 5 Nov 2026",
+        "to": "World Bank confirms modernised irrigation reach",
+        "source": "World Bank feature and project outcomes",
+        "sourceUrl": "https://www.worldbank.org/en/news/feature/2026/11/23/where-tradition-meets-transformation-nepal-s-rani-jamara-kulariya-story",
+        "note": "The financier documented water access across more than 14,300 hectares of farmland throughout the year, benefiting over 157,000 people in roughly 25,000 households. The result covers the completed first two phases rather than completion of the final extension. Existing published aggregate figures are retained."
+      },
       {
         "date": "27 Jul 2026",
         "field": "Final-phase status / cost estimate",
@@ -2858,7 +3226,13 @@ export const projects: Project[] = [
         "note": "Quarterly target attainment is not comparable with the 76% cumulative figure reported for the expanded whole project in July 2026."
       }
     ],
-    "updates":     [
+    "updates": [
+      {
+        "date": "23 Nov 2026",
+        "title": "World Bank confirms modernised irrigation reach",
+        "type": "Update",
+        "text": "The financier documented water access across more than 14,300 hectares of farmland throughout the year, benefiting over 157,000 people in roughly 25,000 households. The result covers the completed first two phases rather than completion of the final extension."
+      },
       {
         "date": "5 Nov 2026",
         "title": "Reached 71% of first-quarter physical target",
@@ -3046,13 +3420,22 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Irrigation",
     "description": "33,520 ha Kanchanpur scheme on the Mahakali - 19 years, only a quarter complete, farmers still rain-fed.",
-    "updated": "5 Nov 2026",
+    "updated": "8 Dec 2026",
     "spent": "10.74B",
     "target": "FY 2034/35 (Ministry action plan)",
     "source": "Ministry of Energy action plan, reported by Republica",
     "sourceUrl": "https://myrepublica.nagariknetwork.com/index.php/news/national-pride-irrigation-projects-to-be-completed-within-five-years-81-68.html",
     "image": "https://commons.wikimedia.org/wiki/Special:FilePath/MahaKaliCanal.png",
     "changeLog": [
+      {
+        "date": "8 Dec 2026",
+        "field": "Tested canal still awaiting reliable water release",
+        "from": "Previously recorded update: 5 Nov 2026",
+        "to": "Tested canal still awaiting reliable water release",
+        "source": "Mahakali project director Ganesh Marasini, reported by Kathmandu Post",
+        "sourceUrl": "https://kathmandupost.com/national/2026/12/08/mahakali-irrigation-canals-run-dry-as-wheat-crops-need-water",
+        "note": "The project director reported that a 28.8 km section of the third-phase canal had been tested; approximately half of 22 branch canals were complete. The Tanakpur water release issue remained unresolved. Existing published aggregate figures are retained."
+      },
       {
         "date": "19 Aug 2026",
         "field": "Completion target",
@@ -3072,7 +3455,13 @@ export const projects: Project[] = [
         "note": "Quarterly target attainment and quarterly spending are not cumulative completion or lifetime expenditure; headline cumulative progress remains 31%."
       }
     ],
-    "updates":     [
+    "updates": [
+      {
+        "date": "8 Dec 2026",
+        "title": "Tested canal still awaiting reliable water release",
+        "type": "Alert",
+        "text": "The project director reported that a 28.8 km section of the third-phase canal had been tested; approximately half of 22 branch canals were complete. The Tanakpur water release issue remained unresolved."
+      },
       {
         "date": "5 Nov 2026",
         "title": "Reached 97.2% of first-quarter physical target",
@@ -3135,13 +3524,22 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Conservation",
     "description": "Country-length Chure hills ecosystem shield - afforestation, bio-engineering and watershed protection.",
-    "updated": "30 Nov 2026",
+    "updated": "26 Dec 2026",
     "spent": "16.43B",
     "target": "FY 2093/94 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/nepal-infrastructure.webp",
     "changeLog": [
+      {
+        "date": "26 Dec 2026",
+        "field": "Conservation programme designation under scrutiny",
+        "from": "Previously recorded update: 30 Nov 2026",
+        "to": "Conservation programme designation under scrutiny",
+        "source": "National Planning Commission member Arjun Jung Thapa, Gorkhapatra interview",
+        "sourceUrl": "https://gorkhapatraonline.com/index.php/news/233996",
+        "note": "An NPC member discussed national-pride portfolio review, including long-running conservation programmes. No completed administrative removal or new cumulative progress figure was reported. Existing published aggregate figures are retained."
+      },
       {
         "date": "11 Sep 2026",
         "field": "Conservation programme outlook",
@@ -3162,6 +3560,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "26 Dec 2026",
+        "title": "Conservation programme designation under scrutiny",
+        "type": "News",
+        "text": "An NPC member discussed national-pride portfolio review, including long-running conservation programmes. No completed administrative removal or new cumulative progress figure was reported."
+      },
       {
         "date": "30 Nov 2026",
         "title": "Autonomous Chure conservation committee formally dissolved via Gazette",
@@ -3221,16 +3625,16 @@ export const projects: Project[] = [
     "province": "Bagmati",
     "budget": "862.48M (contract after variation)",
     "budgetNote": "Contract signed with Himalayan Kalinchowk-BBR JV in July 2024 at रु 785.091M; varied contract value increased to रु 862.484M (reported 11 Dec 2026). Bharatpur Metro has separately sought रु 889.9M from the federal government for additional floodlight/seating and finishing infrastructure - preliminary estimates pending a DPR, not yet sanctioned.",
-    "progress": 69,
+    "progress": 72,
     "status": "At risk",
     "category": "Sports",
     "description": "15,000-seat stadium for Nepal’s national team - from the Dhurmus Suntali rescue to a federal-province-city joint venture.",
-    "updated": "11 Dec 2026",
+    "updated": "23 Dec 2026",
     "spent": "420M",
     "spentNote": "Government funding confirmed by August 2026: रु 230M from Bagmati Province, रु 150M federal and रु 40M paid by Bharatpur Metro. The contractor separately reports ~45% financial progress (~रु 350M against the contract) - billing and disbursement are counted differently.",
     "target": "06 Jan 2027 (extension likely)",
-    "source": "Bharatpur Metro / Ministry of Physical Infrastructure, reported by OnlineKhabar & NPL T20 League",
-    "sourceUrl": "https://english.onlinekhabar.com/gautam-buddha-stadium-slows-down.html",
+    "source": "Bharatpur Metro senior divisional engineer Santosh Acharya, reported by Kantipur",
+    "sourceUrl": "https://ekantipur.com/sports/2026/12/23/work-to-plant-trees-and-build-a-pitch-at-gautam-buddha-stadium-from-magh-04-56.html",
     "image": "/images/projects/gautam-buddha-international-cricket-stadium-01.webp",
     "gallery": [
       "/images/projects/gautam-buddha-international-cricket-stadium-01.webp",
@@ -3249,6 +3653,24 @@ export const projects: Project[] = [
       }
     ],
     "changeLog": [
+      {
+        "date": "23 Dec 2026",
+        "field": "Physical progress / pitch preparation",
+        "from": "69% municipal measurement (11 Dec); about 70% contractor estimate (21 Dec)",
+        "to": "72% physical progress reported by Bharatpur Metro; pitch soil testing and drainage underway",
+        "source": "Bharatpur Metro senior divisional engineer Santosh Acharya, reported by Kantipur",
+        "sourceUrl": "https://ekantipur.com/sports/2026/12/23/work-to-plant-trees-and-build-a-pitch-at-gautam-buddha-stadium-from-magh-04-56.html",
+        "note": "Bharatpur Metro senior divisional engineer Santosh Acharya reported 72% physical progress. Soil samples for the seven planned pitches were sent for laboratory tests; field drainage works were underway. The curator expected the playing field could be ready by the first week of Jestha (around mid-May 2027), conditional on timely resources. This is a field-readiness estimate, not a revised overall contract deadline; no new cumulative spending figure was reported."
+      },
+      {
+        "date": "21 Dec 2026",
+        "field": "Playing-field target now five months away",
+        "from": "Previously recorded update: 11 Dec 2026",
+        "to": "Playing-field target now five months away",
+        "source": "Contractor and municipality officials, reported by Republica",
+        "sourceUrl": "https://myrepublica.nagariknetwork.com/news/gautam-buddha-stadiums-playing-field-to-be-ready-in-five-months-76-36.html",
+        "note": "Contractor's site manager estimated approximately 70% progress and projected field readiness in five months, with drainage, pitch and turf works remaining. The municipality's previous official 69% headline is retained until a comparable measurement is published. A contract extension is expected but no revised date is confirmed. Existing published aggregate figures are retained."
+      },
       {
         "date": "11 Aug 2026",
         "field": "Physical progress",
@@ -3278,6 +3700,18 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "23 Dec 2026",
+        "title": "Municipal engineer reports 72% progress; pitch preparation underway",
+        "type": "Update",
+        "text": "Bharatpur Metro senior divisional engineer Santosh Acharya reported 72% physical progress. Soil samples for the seven planned pitches were sent for laboratory tests; field drainage works were underway. The curator expected the playing field could be ready by the first week of Jestha (around mid-May 2027), conditional on timely resources. This is a field-readiness estimate, not a revised overall contract deadline; no new cumulative spending figure was reported."
+      },
+      {
+        "date": "21 Dec 2026",
+        "title": "Playing-field target now five months away",
+        "type": "Update",
+        "text": "Contractor's site manager estimated approximately 70% progress and projected field readiness in five months, with drainage, pitch and turf works remaining. The municipality's previous official 69% headline is retained until a comparable measurement is published. A contract extension is expected but no revised date is confirmed."
+      },
       {
         "date": "11 Dec 2026",
         "title": "Progress reaches 69% as metro seeks रु 889.9M for finishing works",
@@ -3346,13 +3780,22 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Sports",
     "description": "National-pride cricket facility at Mulpani. NPC reported 7% cumulative physical progress and रु 192.3M spent through FY 2082/83; its completion estimate is FY 2084/85.",
-    "updated": "FY 2082/83",
+    "updated": "24 Dec 2026",
     "spent": "192.3M",
     "target": "FY 2084/85 (NPC estimate)",
     "source": "National Planning Commission - National Pride progress, FY 2082/83",
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/projects/mulpani-cricket-stadium-01.webp",
     "changeLog": [
+      {
+        "date": "24 Dec 2026",
+        "field": "ICC confirms Upper Mulpani as 2027 tournament venue",
+        "from": "Previously recorded update: FY 2082/83",
+        "to": "ICC confirms Upper Mulpani as 2027 tournament venue",
+        "source": "International Cricket Council, official tournament announcement",
+        "sourceUrl": "https://www.icc-cricket.com/tournaments/icc-women-s-under-19-t20-world-cup-2027/news/icc-under-19-women-s-t20-world-cup-2027-launched",
+        "note": "ICC announced Upper Mulpani will host matches in the 2027 Women's U19 T20 World Cup, scheduled 21 Jan–6 Feb. Venue designation does not certify completion of the wider stadium project or the lower ground. Existing published aggregate figures are retained."
+      },
       {
         "date": "24 Sep 2026",
         "field": "Status / way forward",
@@ -3406,6 +3849,14 @@ export const projects: Project[] = [
         "date": "Not reported",
         "note": "Not yet evidenced in indexed sources."
       }
+    ],
+    "updates": [
+      {
+        "date": "24 Dec 2026",
+        "title": "ICC confirms Upper Mulpani as 2027 tournament venue",
+        "type": "Milestone",
+        "text": "ICC announced Upper Mulpani will host matches in the 2027 Women's U19 T20 World Cup, scheduled 21 Jan–6 Feb. Venue designation does not certify completion of the wider stadium project or the lower ground."
+      }
     ]
   },
   {
@@ -3419,7 +3870,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Sports",
     "description": "Biratnagar cricket stadium. NPC reports 0.1% cumulative physical progress through FY 2082/83 and estimates completion in FY 2084/85, subject to tendering.",
-    "updated": "FY 2082/83",
+    "updated": "23 Dec 2026",
     "spent": "2.1M",
     "spentNote": "FY 2082/83 expenditure only; cumulative spending has not been reported.",
     "target": "FY 2084/85 (NPC estimate)",
@@ -3427,6 +3878,15 @@ export const projects: Project[] = [
     "sourceUrl": "https://npc.gov.np/content/6836/overall-progress-statement-of-the-project-of/",
     "image": "/images/nepal-infrastructure.webp",
     "changeLog": [
+      {
+        "date": "23 Dec 2026",
+        "field": "Minister pledges to unlock stadium land",
+        "from": "Previously recorded update: FY 2082/83",
+        "to": "Minister pledges to unlock stadium land",
+        "source": "Infrastructure minister, reported by Ratopati",
+        "sourceUrl": "https://english.ratopati.com/story/91849/contract-termination-process-begins-after-minister-lamsals-directive",
+        "note": "The minister pledged to facilitate land arrangements at Baijnathpur. No completed land acquisition, contract award or construction milestone was confirmed. Existing published aggregate figures are retained."
+      },
       {
         "date": "FY 2082/83 (2025/26)",
         "field": "Expenditure for fiscal year (not cumulative)",
@@ -3480,6 +3940,14 @@ export const projects: Project[] = [
         "date": "Not reported",
         "note": "Not yet evidenced in indexed sources."
       }
+    ],
+    "updates": [
+      {
+        "date": "23 Dec 2026",
+        "title": "Minister pledges to unlock stadium land",
+        "type": "News",
+        "text": "The minister pledged to facilitate land arrangements at Baijnathpur. No completed land acquisition, contract award or construction milestone was confirmed."
+      }
     ]
   },
   {
@@ -3492,13 +3960,22 @@ export const projects: Project[] = [
     "status": "At risk",
     "category": "Sports",
     "description": "TU Ground being upgraded with floodlights and drainage for ODI status while Mulpani is stalled.",
-    "updated": "19 Aug 2026",
+    "updated": "24 Dec 2026",
     "spent": "Unavailable",
     "target": "Not reported",
     "source": "CAN VP Roshan Singh, reported by CricNepal",
     "sourceUrl": "https://www.cricnepal.com/can-lower-mulpani-2027-world-cup",
     "image": "/images/projects/tribhuvan-university-cricket-ground-05.webp",
     "changeLog": [
+      {
+        "date": "24 Dec 2026",
+        "field": "ICC confirms TU as 2027 tournament venue",
+        "from": "Previously recorded update: 19 Aug 2026",
+        "to": "ICC confirms TU as 2027 tournament venue",
+        "source": "International Cricket Council, official tournament announcement",
+        "sourceUrl": "https://www.icc-cricket.com/tournaments/icc-women-s-under-19-t20-world-cup-2027/news/icc-under-19-women-s-t20-world-cup-2027-launched",
+        "note": "ICC named the TU cricket ground alongside Upper Mulpani as the Nepal venues for the Women's U19 T20 World Cup (21 Jan–6 Feb 2027). Hosting designation is not a final construction certification. Existing published aggregate figures are retained."
+      },
       {
         "date": "19 Aug 2026",
         "field": "Status / deadline pressure",
@@ -3552,32 +4029,58 @@ export const projects: Project[] = [
         "date": "Not reported",
         "note": "Not yet evidenced in indexed sources."
       }
+    ],
+    "updates": [
+      {
+        "date": "24 Dec 2026",
+        "title": "ICC confirms TU as 2027 tournament venue",
+        "type": "Milestone",
+        "text": "ICC named the TU cricket ground alongside Upper Mulpani as the Nepal venues for the Women's U19 T20 World Cup (21 Jan–6 Feb 2027). Hosting designation is not a final construction certification."
+      }
     ]
   },
   {
     "name": "Lower Arun Hydropower (669 MW)",
     "ministry": "Investment Board Nepal / SJVN Lower Arun Power Development Company",
-    "location": "Chichila Rural Municipality and Khandbari Municipality, Sankhuwasabha",
+    "location": "Chichila/Khandbari, Sankhuwasabha; project extends into Bhojpur",
     "province": "Koshi",
     "budget": "92.68B (IBN investment approval, 2023)",
     "budgetNote": "Investment approved by the Investment Board of Nepal; distinguish from cumulative government expenditure.",
     "progress": null,
     "status": "At risk",
     "category": "Hydropower",
-    "description": "National-level Investment Board Nepal project, not formally designated a National Pride Project. The 669 MW project is planned in tandem with Arun III. A foundation-stone ceremony was held in November 2026, while land acquisition and compensation remained underway. No physical progress percentage is reported.",
-    "updated": "23 Nov 2026",
+    "description": "National-level IBN 669 MW project in tandem with Arun III, not formally designated a National Pride Project. Developer confirmed major works packages awarded and construction underway in November 2026. Land compensation continues. No physical completion percentage reported.",
+    "updated": "28 Dec 2026",
     "spent": "Unavailable",
-    "spentNote": "No cumulative expenditure figure identified; land compensation is reported separately.",
-    "target": "Five years under the PDA (reported Nov 2026; schedule not independently verified)",
+    "spentNote": "No cumulative expenditure figure identified. Land compensation separately reported as NPR 1.36B paid to 318 families by 7 Dec 2026.",
+    "target": "Indian FY 2030/31 (SJVN commissioning target)",
     "source": "Investment Board Nepal; milestone reported by Onlinekhabar",
     "sourceUrl": "https://ibn.gov.np/uploads/documents/energy-sector-full-versionpdf-1746-815-1730779627.pdf",
     "image": "/images/projects/lower-arun-hydropower-669-mw-01.webp",
     "updates": [
       {
+        "date": "28 Dec 2026",
+        "title": "Construction underway reconfirmed",
+        "type": "Update",
+        "text": "IBN parliamentary briefing reporting states construction has begun. No new overall percentage or expenditure was reported."
+      },
+      {
+        "date": "7 Dec 2026",
+        "title": "Land compensation reported",
+        "type": "Update",
+        "text": "Project company reported NPR 1.36B paid to 318 families; planned total about NPR 1.40B for 338 families."
+      },
+      {
+        "date": "23 Nov 2026",
+        "title": "Developer confirms construction packages and commissioning target",
+        "type": "Update",
+        "text": "SJVN confirms major packages awarded and works underway, spanning Sankhuwasabha and Bhojpur, with commissioning targeted in Indian FY 2030/31."
+      },
+      {
         "date": "23 Nov 2026",
         "title": "Foundation stone laid",
         "type": "Milestone",
-        "text": "The prime ministers of Nepal and India laid the foundation stone. Onlinekhabar reported a five-year PDA construction target and continuing land acquisition and compensation. This is a milestone; no physical progress percentage was published.",
+        "text": "The prime ministers of Nepal and India laid the foundation stone. Onlinekhabar reported a five-year PDA construction target and continuing land acquisition and compensation. This is a milestone; no physical progress percentage was published."
       }
     ],
     "changeLog": [
@@ -3598,13 +4101,60 @@ export const projects: Project[] = [
         "source": "Investment Board Nepal; National Planning Commission",
         "sourceUrl": "https://old.npc.gov.np/en/page/national_pride_projects",
         "note": "IBN profile: https://ibn.gov.np/uploads/documents/energy-sector-full-versionpdf-1746-815-1730779627.pdf"
+      },
+      {
+        "date": "23 Nov 2026",
+        "field": "Developer confirms construction packages and commissioning target",
+        "from": "Previous evidence retained in project history",
+        "to": "SJVN confirms major packages awarded and works underway, spanning Sankhuwasabha and Bhojpur, with commissioning targeted in Indian FY 2030/31.",
+        "source": "SJVN official announcement",
+        "sourceUrl": "https://sjvn.nic.in/en/node/11574",
+        "note": "Developer stock exchange intimation: https://nsearchives.nseindia.com/corporate/SJVN_23112026192437_stock_exchange_intimation.pdf#page=2"
+      },
+      {
+        "date": "7 Dec 2026",
+        "field": "Land compensation reported",
+        "from": "Previous evidence retained in project history",
+        "to": "Project company reported NPR 1.36B paid to 318 families; planned total about NPR 1.40B for 338 families.",
+        "source": "Project company reported by Radio Nepal",
+        "sourceUrl": "https://radionepalonline.com/2026/12/07/754085.html",
+        "note": "This is compensation only, not total project spending."
+      },
+      {
+        "date": "28 Dec 2026",
+        "field": "Construction underway reconfirmed",
+        "from": "Previous evidence retained in project history",
+        "to": "IBN parliamentary briefing reporting states construction has begun. No new overall percentage or expenditure was reported.",
+        "source": "IBN briefing, reported by Ratopati",
+        "sourceUrl": "https://english.ratopati.com/story/92335/only-two-out-of-55-approved-projects-are-operational-965-percent-of-investment-is-stranded",
+        "note": "The dated SJVN November statement remains authoritative for the ceremony and schedule."
       }
     ],
     "checklist": [
-      { "label": "Project development and PDA", "state": "Done", "date": "2023", "note": "PDA signed in June 2023, according to project reporting." },
-      { "label": "Land acquisition and compensation", "state": "Active", "date": "Nov 2026", "note": "Reported as continuing at the foundation-stone milestone." },
-      { "label": "Construction", "state": "Active", "date": "Nov 2026", "note": "Foundation stone laid; no percentage complete reported." },
-      { "label": "Testing and commissioning", "state": "Unknown", "date": "Not reported", "note": "No verified milestone date found." }
+      {
+        "label": "Project development and PDA",
+        "state": "Done",
+        "date": "2023",
+        "note": "PDA signed in June 2023, according to project reporting."
+      },
+      {
+        "label": "Land acquisition and compensation",
+        "state": "Active",
+        "date": "Nov 2026",
+        "note": "Reported as continuing at the foundation-stone milestone."
+      },
+      {
+        "label": "Construction",
+        "state": "Active",
+        "date": "Nov 2026",
+        "note": "Main packages awarded and works underway per SJVN; no percentage published."
+      },
+      {
+        "label": "Testing and commissioning",
+        "state": "Unknown",
+        "date": "Not reported",
+        "note": "No verified milestone date found."
+      }
     ]
   },
   {
@@ -3618,7 +4168,7 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Highway",
     "description": "Upgrade of Nepal’s existing Mahendra (East–West) Highway at the eastern end of Asian Highway 2. The planned Kakarbhitta–Laukahi corridor is about 120 km, but civil-work contracts currently cover 95.76 km from Kakarbhitta to Labipur. The contracted route is being widened from two lanes to a four-lane dual carriageway, with bridges, safer crossings and urban service roads. Asian Highway 2 is the regional route designation; it is not a separate road project.",
-    "updated": "18 Dec 2026",
+    "updated": "23 Dec 2026",
     "spent": "Unavailable",
     "spentNote": "A reliable, current cumulative expenditure figure was not located.",
     "target": "1 Feb 2027 contract deadline; extension expected",
@@ -3630,18 +4180,70 @@ export const projects: Project[] = [
       "note": "Eastern Section Office: Damak. Western Section Office: Itahari. The work is divided into five civil-works packages covering road sections and major bridges."
     },
     "contractors": [
-      { "name": "EVRASCON–Kalika JV", "packages": "Package 1 — Kakarbhitta–Sitapuri, chainage 0+000–45+000 (45 km); roadworks", "origin": "Azerbaijan–Nepal" },
-      { "name": "CRFG–Tundi JV", "packages": "Package 2 — Sitapuri–Gothgaon roadworks", "origin": "China–Nepal" },
-      { "name": "COVEC–CREGC–Tundi JV", "packages": "Package 3 — Gothgaon–Labipur roadworks; Packages 4 and 5 — major bridges", "origin": "China–Nepal" }
+      {
+        "name": "EVRASCON–Kalika JV",
+        "packages": "Package 1 — Kakarbhitta–Sitapuri, chainage 0+000–45+000 (45 km); roadworks",
+        "origin": "Azerbaijan–Nepal"
+      },
+      {
+        "name": "CRFG–Tundi JV",
+        "packages": "Package 2 — Sitapuri–Gothgaon roadworks",
+        "origin": "China–Nepal"
+      },
+      {
+        "name": "COVEC–CREGC–Tundi JV",
+        "packages": "Package 3 — Gothgaon–Labipur roadworks; Packages 4 and 5 — major bridges",
+        "origin": "China–Nepal"
+      }
     ],
     "updates": [
-      { "date": "5 Dec 2026", "title": "Labipur–Sunsari Khola extension bids under evaluation", "type": "Update", "text": "DoR Project Directorate (ADB) Director Chudoraj Dhakal reported that bids for upgrading the Sunsari stretch from Labipur to the Sunsari Khola bridge (6-lane in market areas, 4-lane elsewhere) are under evaluation, targeting contract finalization within 2.5 months pending ADB concurrence." },
-      { "date": "27 Jan 2026", "title": "About 35% progress reported", "type": "Update", "text": "The project information office reported about 35% overall construction progress after two years. At that point, contracts covered 95.76 km of the planned 120 km corridor." },
-      { "date": "26 Jul 2026", "title": "Package progress reported", "type": "Update", "text": "Reported physical progress was 47% for Package 1, 42% for Package 2 and 19% for Package 3. The eastern section had blacktopped 16.5 km; its current contract deadline was 1 February 2027." },
-      { "date": "3 Oct 2026", "title": "Eastern section blacktopping reaches 52%", "type": "Update", "text": "The latest located report says 52% of the eastern section had been blacktopped and bridge construction there was 31% complete. This is a section-specific paving figure, not total project completion." },
-      { "date": "18 Dec 2026", "title": "Package 2 progress reported at 51%", "type": "Update", "text": "The Rising Nepal reported Package 2 physical progress at 51% and financial progress at 46.51%. These are package-specific figures and do not represent total corridor progress." }
+      {
+        "date": "23 Dec 2026",
+        "title": "Minister reviews corridor design provisions",
+        "type": "News",
+        "text": "The minister directed attention to pedestrian crossings and the six-lane stretch around Gothgaun–Gachhiya. Instructions do not establish a separate award or new completion percentage."
+      },
+      {
+        "date": "5 Dec 2026",
+        "title": "Labipur–Sunsari Khola extension bids under evaluation",
+        "type": "Update",
+        "text": "DoR Project Directorate (ADB) Director Chudoraj Dhakal reported that bids for upgrading the Sunsari stretch from Labipur to the Sunsari Khola bridge (6-lane in market areas, 4-lane elsewhere) are under evaluation, targeting contract finalization within 2.5 months pending ADB concurrence."
+      },
+      {
+        "date": "27 Jan 2026",
+        "title": "About 35% progress reported",
+        "type": "Update",
+        "text": "The project information office reported about 35% overall construction progress after two years. At that point, contracts covered 95.76 km of the planned 120 km corridor."
+      },
+      {
+        "date": "26 Jul 2026",
+        "title": "Package progress reported",
+        "type": "Update",
+        "text": "Reported physical progress was 47% for Package 1, 42% for Package 2 and 19% for Package 3. The eastern section had blacktopped 16.5 km; its current contract deadline was 1 February 2027."
+      },
+      {
+        "date": "3 Oct 2026",
+        "title": "Eastern section blacktopping reaches 52%",
+        "type": "Update",
+        "text": "The latest located report says 52% of the eastern section had been blacktopped and bridge construction there was 31% complete. This is a section-specific paving figure, not total project completion."
+      },
+      {
+        "date": "18 Dec 2026",
+        "title": "Package 2 progress reported at 51%",
+        "type": "Update",
+        "text": "The Rising Nepal reported Package 2 physical progress at 51% and financial progress at 46.51%. These are package-specific figures and do not represent total corridor progress."
+      }
     ],
     "changeLog": [
+      {
+        "date": "23 Dec 2026",
+        "field": "Minister reviews corridor design provisions",
+        "from": "Previously recorded update: 18 Dec 2026",
+        "to": "Minister reviews corridor design provisions",
+        "source": "Infrastructure minister, reported by Ratopati",
+        "sourceUrl": "https://english.ratopati.com/story/91849/contract-termination-process-begins-after-minister-lamsals-directive",
+        "note": "The minister directed attention to pedestrian crossings and the six-lane stretch around Gothgaun–Gachhiya. Instructions do not establish a separate award or new completion percentage. Existing published aggregate figures are retained."
+      },
       {
         "date": "2023",
         "field": "Project scope and financing",
@@ -3697,27 +4299,52 @@ export const projects: Project[] = [
       }
     ],
     "checklist": [
-      { "label": "Package 1 — Kakarbhitta–Sitapuri", "state": "Active", "date": "Oct 2026", "note": "Eastern section; 52% blacktopping reported, which is not the package’s total physical progress." },
-      { "label": "Package 2 — Sitapuri–Gothgaon", "state": "Active", "date": "Dec 2026", "note": "51% physical progress and 46.51% financial progress reported for Package 2. These are package-specific measures." },
-      { "label": "Package 3 — Gothgaon–Labipur", "state": "Active", "date": "Jul 2026", "note": "19% physical progress reported." },
-      { "label": "Major bridges — Packages 4 and 5", "state": "Active", "date": "Oct 2026", "note": "Eastern-section bridge works were reported at 31%; bridge construction continues across the corridor." },
-      { "label": "Completion and opening", "state": "Blocked", "date": "1 Feb 2027 contract deadline", "note": "The contractor period is nearing its end and project officials have said an extension will be required." }
+      {
+        "label": "Package 1 — Kakarbhitta–Sitapuri",
+        "state": "Active",
+        "date": "Oct 2026",
+        "note": "Eastern section; 52% blacktopping reported, which is not the package’s total physical progress."
+      },
+      {
+        "label": "Package 2 — Sitapuri–Gothgaon",
+        "state": "Active",
+        "date": "Dec 2026",
+        "note": "51% physical progress and 46.51% financial progress reported for Package 2. These are package-specific measures."
+      },
+      {
+        "label": "Package 3 — Gothgaon–Labipur",
+        "state": "Active",
+        "date": "Jul 2026",
+        "note": "19% physical progress reported."
+      },
+      {
+        "label": "Major bridges — Packages 4 and 5",
+        "state": "Active",
+        "date": "Oct 2026",
+        "note": "Eastern-section bridge works were reported at 31%; bridge construction continues across the corridor."
+      },
+      {
+        "label": "Completion and opening",
+        "state": "Blocked",
+        "date": "1 Feb 2027 contract deadline",
+        "note": "The contractor period is nearing its end and project officials have said an extension will be required."
+      }
     ]
   },
   {
     "name": "Upper Arun Hydropower (1,063 MW)",
     "ministry": "Upper Arun Hydro-Electric Limited (NEA subsidiary) / Investment Board Nepal - PPP promotion",
-    "location": "Arun River, Koshi (district not stated in summit reporting)",
+    "location": "Bhotkhola Rural Municipality, Sankhuwasabha, Koshi",
     "province": "Koshi",
     "budget": "229B (summit estimate, including interest during construction)",
     "budgetNote": "Summit estimate of रु 229B (~$1.5B), of which रु 68.8B (~$451M) is equity and the remainder debt. Projected return on equity is 13.3% with government facilitation (10.1% without); equity payback is projected within 7.1 years of commercial operation.",
     "progress": null,
     "status": "At risk",
     "category": "Hydropower",
-    "description": "1,063.36 MW PPP hydropower project on the Arun River being developed through Upper Arun Hydro-Electric Limited, a Nepal Electricity Authority subsidiary. With a 100-metre-high dam, an 8.4 km main tunnel and an underground powerhouse with six turbines, it is designed to generate an estimated 4,531 GWh a year and supply at least 697 MW for six peak hours a day. Showcased for PPP investment at the Dec 2026 Nepal Infrastructure Summit, where three investor groups submitted EOIs - an early promotion stage with no construction yet reported.",
-    "updated": "10 Dec 2026",
+    "description": "1,063.36 MW PPP hydropower project on the Arun River being developed through Upper Arun Hydro-Electric Limited, a Nepal Electricity Authority subsidiary. With a 100-metre-high dam, an 8.4 km main tunnel and an underground powerhouse with six turbines, it is designed to generate an estimated 4,531 GWh a year and supply at least 697 MW for six peak hours a day. Showcased for PPP investment at the Dec 2026 Nepal Infrastructure Summit, where three investor groups submitted EOIs - an early promotion stage for the main plant; developer confirms access road and camp enabling works underway. Main plant construction and financial close not verified.",
+    "updated": "29 Dec 2026",
     "spent": "Unavailable",
-    "spentNote": "No cumulative expenditure figure reported; the project is at EOI/PPP-promotion stage.",
+    "spentNote": "No cumulative expenditure figure verified. Enabling road and camp works are underway; investor promotion is ongoing.",
     "target": "Commercial generation by 2033; 36-year licence (6 years construction, 30 years operation)",
     "source": "Kathmandu Post, Nepal Infrastructure Summit reporting",
     "sourceUrl": "https://kathmandupost.com/money/2026/12/10/five-groups-show-interest-in-nijgadh-airport-three-in-upper-arun-hydropower-project",
@@ -3727,6 +4354,12 @@ export const projects: Project[] = [
       "note": "The government is seeking promoters/developers to lead the project company and provide equity under a PPP model, plus contractors and operators for construction and operation (summit reporting, 10 Dec 2026)."
     },
     "updates": [
+      {
+        "date": "29 Dec 2026",
+        "title": "Developer project profile reviewed: enabling works and licence",
+        "type": "Update",
+        "text": "Developer profile identifies Bhotkhola, a 21.19 km access road including a 2.03 km tunnel under construction and camp works. Project obtained generation licence in May 2026. No financial close or main plant construction verified."
+      },
       {
         "date": "10 Dec 2026",
         "title": "Three groups submit EOIs at Infrastructure Summit",
@@ -3752,13 +4385,42 @@ export const projects: Project[] = [
         "source": "Kathmandu Post",
         "sourceUrl": "https://kathmandupost.com/money/2026/12/11/domestic-firms-dominate-investment-pledges-at-nepal-infrastructure-summit",
         "note": "Summit-wide caution applies: 105 investors submitted LOIs for 28 of 47 showcased projects, and officials warned LOI submission should not be read as investment arriving in the country."
+      },
+      {
+        "date": "29 Dec 2026",
+        "field": "Developer project profile reviewed: enabling works and licence",
+        "from": "Previous evidence retained in project history",
+        "to": "Developer profile identifies Bhotkhola, a 21.19 km access road including a 2.03 km tunnel under construction and camp works. Project obtained generation licence in May 2026. No financial close or main plant construction verified.",
+        "source": "Upper Arun Hydro-Electric Limited official project profile",
+        "sourceUrl": "https://uahel.com.np/post/upper-arun-hydro-electric-project",
+        "note": "Reviewed 29 Dec, not a dated new milestone. Licence: https://www.uahel.com.np/post/upper-arun-hydroelectric-project-obtains-generation-license; developer plan Dec 2032, summit target 2033; tender register https://uahel.com.np/tender."
       }
     ],
     "checklist": [
-      { "label": "PPP promotion / investor EOIs", "state": "Active", "date": "Dec 2026", "note": "Showcased at Nepal Infrastructure Summit 2026; EOIs submitted (see updates)." },
-      { "label": "Project company & financing", "state": "Unknown", "date": "Not reported", "note": "Seeking promoters/developers for equity under PPP; no financial close reported." },
-      { "label": "Construction", "state": "Unknown", "date": "Not reported", "note": "Six-year construction period envisaged under the 36-year licence; not yet started." },
-      { "label": "Commercial operation", "state": "Unknown", "date": "2033 target", "note": "Summit reporting targets commercial generation by 2033." }
+      {
+        "label": "PPP promotion / investor EOIs",
+        "state": "Active",
+        "date": "Dec 2026",
+        "note": "Showcased at Nepal Infrastructure Summit 2026; EOIs submitted (see updates)."
+      },
+      {
+        "label": "Project company & financing",
+        "state": "Unknown",
+        "date": "Not reported",
+        "note": "Seeking promoters/developers for equity under PPP; no financial close reported."
+      },
+      {
+        "label": "Construction",
+        "state": "Unknown",
+        "date": "Not reported",
+        "note": "Main plant not verified as started; access road and camp enabling works underway."
+      },
+      {
+        "label": "Commercial operation",
+        "state": "Unknown",
+        "date": "2033 target",
+        "note": "Summit reporting targets commercial generation by 2033."
+      }
     ]
   },
   {
@@ -3771,8 +4433,8 @@ export const projects: Project[] = [
     "progress": null,
     "status": "At risk",
     "category": "Power",
-    "description": "Proposed 150-circuit-km, 400 kV double-circuit transmission line connecting the Nalgad (Dandipipal) substation in Jajarkot to the Maintada (Bheriganga) substation in Surkhet, with capacity to transmit around 2,500 MW from the Bheri river basin in Karnali Province to the national grid. Presented to private investors under a PPP model at the Dec 2026 Nepal Infrastructure Summit as a national-priority project; no construction has been reported.",
-    "updated": "10 Dec 2026",
+    "description": "Proposed 150-circuit-km, 400 kV double-circuit transmission line connecting the Nalgad (Dandipipal) substation in Jajarkot to the Maintada (Bheriganga) substation in Surkhet, with capacity to transmit around 2,500 MW from the Bheri river basin in Karnali Province to the national grid. Presented to private investors under a PPP model at the Dec 2026 Nepal Infrastructure Summit as a national-priority project; no construction has been reported. RPGCL publishes a distinct corridor profile (93 route-km, 2,400 MW); route-km and circuit-km are different measures.",
+    "updated": "29 Dec 2026",
     "spent": "Unavailable",
     "spentNote": "No expenditure reported; the project is at EOI stage (Dec 2026).",
     "target": "Commercial operation by 2031 (3-year construction; summit target)",
@@ -3781,9 +4443,16 @@ export const projects: Project[] = [
     "image": "/images/nepal-infrastructure.webp",
     "management": {
       "agency": "Investment Board Nepal (facilitation); National Transmission Grid Company Limited (RPGCL) - project promoter",
-      "note": "Being developed under a DBFOT PPP model with the Investment Board Nepal facilitating development and RPGCL as promoter, per summit reporting."
+      "note": "Being developed under a DBFOT PPP model with the Investment Board Nepal facilitating development and RPGCL as promoter, per summit reporting.",
+      "website": "https://rpgcl.com/projects/bheri-corridor-400-kv-transmission-line-project"
     },
     "updates": [
+      {
+        "date": "29 Dec 2026",
+        "title": "Developer corridor technical profile reviewed",
+        "type": "Update",
+        "text": "RPGCL profile describes 93 route-km and 2,400 MW capacity, with indicative USD 160M cost and FY 2086/87 target. The summit disclosure uses 150 circuit-km, around 2,500 MW and NPR 25B; these figures are not interchangeable."
+      },
       {
         "date": "10 Dec 2026",
         "title": "NRNIL and Alpha Plus Ventures submit joint EOI",
@@ -3800,13 +4469,42 @@ export const projects: Project[] = [
         "source": "Kathmandu Post",
         "sourceUrl": "https://kathmandupost.com/money/2026/12/10/nrnil-alpha-plus-propose-investment-in-bheri-transmission-line",
         "note": "Designed to evacuate around 2,000 MW from projects including Jagdulla, Bheri-1, Upper Bheri and the Nalgad reservoir-based hydropower project; reported economic rate of return around 22% and about 1,400 direct construction jobs. Construction is envisaged at three years with commercial operation targeted by 2031 and handover after 30 years of operation. EOI stage only - no agreement, financing or construction reported."
+      },
+      {
+        "date": "29 Dec 2026",
+        "field": "Developer corridor technical profile reviewed",
+        "from": "Previous evidence retained in project history",
+        "to": "RPGCL profile describes 93 route-km and 2,400 MW capacity, with indicative USD 160M cost and FY 2086/87 target. The summit disclosure uses 150 circuit-km, around 2,500 MW and NPR 25B; these figures are not interchangeable.",
+        "source": "RPGCL official Bheri corridor project profile",
+        "sourceUrl": "https://rpgcl.com/projects/bheri-corridor-400-kv-transmission-line-project",
+        "note": "Profile reviewed 29 Dec; no final investment agreement or physical progress verified. Summit budget/target retained."
       }
     ],
     "checklist": [
-      { "label": "PPP promotion / investor EOI", "state": "Active", "date": "Dec 2026", "note": "Joint EOI submitted by NRNIL and Alpha Plus Ventures at the Nepal Infrastructure Summit." },
-      { "label": "Studies & government agreement", "state": "Unknown", "date": "Not reported", "note": "Final investment decision depends on detailed studies and an agreement with the government." },
-      { "label": "Construction", "state": "Unknown", "date": "Not reported", "note": "Three-year construction envisaged under DBFOT; not yet started." },
-      { "label": "Commercial operation & handover", "state": "Unknown", "date": "2031 target", "note": "Operation targeted by 2031, with handover to the government after 30 years of operation." }
+      {
+        "label": "PPP promotion / investor EOI",
+        "state": "Active",
+        "date": "Dec 2026",
+        "note": "Joint EOI submitted by NRNIL and Alpha Plus Ventures at the Nepal Infrastructure Summit."
+      },
+      {
+        "label": "Studies & government agreement",
+        "state": "Unknown",
+        "date": "Not reported",
+        "note": "Final investment decision depends on detailed studies and an agreement with the government."
+      },
+      {
+        "label": "Construction",
+        "state": "Unknown",
+        "date": "Not reported",
+        "note": "Three-year construction envisaged under DBFOT; not yet started."
+      },
+      {
+        "label": "Commercial operation & handover",
+        "state": "Unknown",
+        "date": "2031 target",
+        "note": "Operation targeted by 2031, with handover to the government after 30 years of operation."
+      }
     ]
   },
   {
@@ -3814,30 +4512,106 @@ export const projects: Project[] = [
     "ministry": "Investment Board Nepal / SJVN Arun-3 Power Development Company",
     "location": "Arun River, Sankhuwasabha",
     "province": "Koshi",
-    "budget": "Unavailable",
-    "budgetNote": "No current, verified total project cost was established in this scan.",
-    "progress": null,
+    "budget": "156.72B (SJVN Mar 2026 estimate, INR converted)",
+    "budgetNote": "SJVN anticipated cost INR 9,794.91 crore for SAPDC, as presented March 2026; converted at NPR 1.6 per INR. Developer estimate, not a Nepal government appropriation.",
+    "progress": 77.5,
     "status": "At risk",
     "category": "Hydropower",
-    "description": "900 MW run-of-river project on the Arun River. A tripartite Direct Agreement among Investment Board Nepal, the developer and project lenders was signed on 16 Dec 2026 to protect lender interests and support continuity of implementation. The agreement is a financing and implementation milestone, not evidence of a change in physical progress.",
-    "updated": "17 Dec 2026",
-    "spent": "Unavailable",
-    "target": "Not stated in the latest source",
+    "description": "900 MW run-of-river project on the Arun River. IBN reporting placed generation works at 77.5% and transmission at 60% in October 2026, corroborated by the government November briefing. The tracked progress is generation only, not integrated completion. A tripartite lender Direct Agreement was signed 16 Dec 2026.",
+    "updated": "28 Dec 2026",
+    "spent": "110.59B (SJVN provisional to Mar 2026)",
+    "target": "Feb 2028 (IBN Oct deadline); end 2028 goal reported 28 Dec",
     "source": "Investment Board Nepal, reported by The Rising Nepal",
     "sourceUrl": "https://epaper.gorkhapatraonline.com/pdf/5029?file=%2Fuploads%2Ffile%2F2026%2F12%2Frisingnepal%2F2026-12-17-12-08-53-TRN-17Dec-02.pdf",
     "image": "/images/nepal-infrastructure.webp",
-    "management": { "agency": "Investment Board Nepal; SJVN Arun-3 Power Development Company" },
+    "management": {
+      "agency": "Investment Board Nepal; SJVN Arun-3 Power Development Company"
+    },
     "updates": [
-      { "date": "17 Dec 2026", "title": "Direct Agreement signed with project lenders", "type": "Milestone", "text": "Investment Board Nepal, SJVN Arun-3 Power Development Company and lenders represented by Everest Bank signed the agreement. It is intended to safeguard lenders and support project continuity." }
+      {
+        "date": "28 Dec 2026",
+        "title": "Completion goal reported at parliamentary briefing",
+        "type": "Update",
+        "text": "IBN parliamentary briefing reporting gave end-2028 as completion goal. The October board deadline was Feb 2028; whether formally revised was not verified."
+      },
+      {
+        "date": "6 Nov 2026",
+        "title": "Generation and transmission progress confirmed separately",
+        "type": "Update",
+        "text": "The OPMCM briefing reported above 77% generation progress and above 60% transmission progress; October IBN reporting gave 77.5% and 60% respectively."
+      },
+      {
+        "date": "Mar 2026",
+        "title": "Developer cost and provisional expenditure disclosed",
+        "type": "Update",
+        "text": "SJVN reported anticipated cost INR 9,794.91 crore and provisional expenditure INR 6,911.60 crore through March 2026."
+      },
+      {
+        "date": "17 Dec 2026",
+        "title": "Direct Agreement signed with project lenders",
+        "type": "Milestone",
+        "text": "Investment Board Nepal, SJVN Arun-3 Power Development Company and lenders represented by Everest Bank signed the agreement. It is intended to safeguard lenders and support project continuity."
+      }
     ],
     "changeLog": [
-      { "date": "17 Dec 2026", "field": "Tracker inclusion / lender agreement", "from": "Not listed in the local project tracker", "to": "Added as a 900 MW project after the tripartite Direct Agreement was signed on 16 Dec 2026", "source": "Investment Board Nepal, reported by The Rising Nepal", "sourceUrl": "https://epaper.gorkhapatraonline.com/pdf/5029?file=%2Fuploads%2Ffile%2F2026%2F12%2Frisingnepal%2F2026-12-17-12-08-53-TRN-17Dec-02.pdf", "note": "No progress percentage, current budget or revised completion date was provided in this source." }
+      {
+        "date": "17 Dec 2026",
+        "field": "Tracker inclusion / lender agreement",
+        "from": "Not listed in the local project tracker",
+        "to": "Added as a 900 MW project after the tripartite Direct Agreement was signed on 16 Dec 2026",
+        "source": "Investment Board Nepal, reported by The Rising Nepal",
+        "sourceUrl": "https://epaper.gorkhapatraonline.com/pdf/5029?file=%2Fuploads%2Ffile%2F2026%2F12%2Frisingnepal%2F2026-12-17-12-08-53-TRN-17Dec-02.pdf",
+        "note": "No progress percentage, current budget or revised completion date was provided in this source."
+      },
+      {
+        "date": "Mar 2026",
+        "field": "Developer cost and provisional expenditure disclosed",
+        "from": "Previous evidence retained in project history",
+        "to": "SJVN reported anticipated cost INR 9,794.91 crore and provisional expenditure INR 6,911.60 crore through March 2026.",
+        "source": "SJVN investor presentation, page 27",
+        "sourceUrl": "https://sjvn.nic.in/sites/default/files/2026-05/Investor%20Presentation%20Final%20-%20Mar%202026_0.pdf#page=27",
+        "note": "NPR conversion uses NRB fixed INR exchange rate: https://www.nrb.org.np/contents/uploads/2026/03/Macroeconomic-Report-February-2026.pdf#page=51"
+      },
+      {
+        "date": "6 Nov 2026",
+        "field": "Generation and transmission progress confirmed separately",
+        "from": "Previous evidence retained in project history",
+        "to": "The OPMCM briefing reported above 77% generation progress and above 60% transmission progress; October IBN reporting gave 77.5% and 60% respectively.",
+        "source": "Radio Nepal, official OPMCM briefing",
+        "sourceUrl": "https://radionepalonline.com/en/2026/11/06/438450.html",
+        "note": "October IBN figures: https://ekantipur.com/business/2026/10/12/en/the-deadline-for-the-under-construction-arun-3-has-been-extended-until-falgun-2084-45-38.html"
+      },
+      {
+        "date": "28 Dec 2026",
+        "field": "Completion goal reported at parliamentary briefing",
+        "from": "Previous evidence retained in project history",
+        "to": "IBN parliamentary briefing reporting gave end-2028 as completion goal. The October board deadline was Feb 2028; whether formally revised was not verified.",
+        "source": "IBN parliamentary briefing reported by Ratopati",
+        "sourceUrl": "https://english.ratopati.com/story/92335/only-two-out-of-55-approved-projects-are-operational-965-percent-of-investment-is-stranded",
+        "note": "October board deadline report: https://radionepalonline.com/en/2026/10/09/437553.html"
+      }
     ],
     "checklist": [
-      { "label": "Project development agreement", "state": "Done", "date": "2014", "note": "Project development agreement is referenced in the latest report." },
-      { "label": "Direct agreement with lenders", "state": "Done", "date": "16 Dec 2026", "note": "Tripartite agreement signed by IBN, SAPDC and lenders represented by Everest Bank." },
-      { "label": "Construction progress", "state": "Unknown", "date": "Not reported", "note": "The latest source does not give a physical completion percentage." }
-    ]
+      {
+        "label": "Project development agreement",
+        "state": "Done",
+        "date": "2014",
+        "note": "Project development agreement is referenced in the latest report."
+      },
+      {
+        "label": "Direct agreement with lenders",
+        "state": "Done",
+        "date": "16 Dec 2026",
+        "note": "Tripartite agreement signed by IBN, SAPDC and lenders represented by Everest Bank."
+      },
+      {
+        "label": "Construction progress",
+        "state": "Active",
+        "date": "Oct-Nov 2026",
+        "note": "Generation 77.5%; transmission 60% reported separately, not combined."
+      }
+    ],
+    "spentNote": "Developer-reported provisional expenditure INR 6,911.60 crore through March 2026; converted at NPR 1.6 per INR, not a current Nepal government expenditure figure."
   },
   {
     "name": "Kathmandu Valley Water Sector Reform Program (Subprogram 1)",
@@ -3856,7 +4630,7 @@ export const projects: Project[] = [
     "source": "Asian Development Bank; Ministry of Finance",
     "sourceUrl": "https://www.adb.org/news/adb-approves-50-million-reform-program-improve-water-supply-and-sanitation-services-kathmandu",
     "image": "/images/projects/melamchi-water-supply-phase-1-01.webp",
-    "management": { "agency": "Ministry of Infrastructure Development; Ministry of Water Supply sector entities" },
+    "management": { "agency": "Ministry of Infrastructure Development and water supply agencies" },
     "updates": [
       { "date": "17 Dec 2026", "title": "Loan agreement signed", "type": "Milestone", "text": "The Government of Nepal and ADB signed the financing agreement for Subprogram 1. ADB's program record describes a $50 million policy-based loan and $750,000 technical assistance grant, with expected outcome improvements by 2030." }
     ],
@@ -3927,8 +4701,8 @@ export const projects: Project[] = [
     "progress": null,
     "status": "At risk",
     "category": "Power",
-    "description": "High-capacity 400 kV transmission line corridor promoted by Rastriya Prasaran Grid Company Limited (RPGCL) to evacuate hydropower from the Karnali River Basin. Showcased under a PPP model at the Dec 2026 Nepal Infrastructure Summit, where four companies submitted expressions of interest.",
-    "updated": "10 Dec 2026",
+    "description": "High-capacity 400 kV transmission line corridor promoted by Rastriya Prasaran Grid Company Limited (RPGCL) to evacuate hydropower from the Karnali River Basin. Showcased under a PPP model at the Dec 2026 Nepal Infrastructure Summit, where four companies submitted expressions of interest. The wider RPGCL corridor includes a 96 km Phukot-Betan-Dododhara section already under construction; its progress must not be assigned to the summit PPP package.",
+    "updated": "29 Dec 2026",
     "spent": "Unavailable",
     "spentNote": "No cumulative expenditure reported for the summit PPP package.",
     "target": "Not reported in summit reporting",
@@ -3937,10 +4711,16 @@ export const projects: Project[] = [
     "image": "/images/nepal-infrastructure.webp",
     "management": {
       "agency": "Rastriya Prasaran Grid Company Limited (RPGCL)",
-      "website": "http://rpgcl.com/index.php/projects/karnali-corridor-400-kv-transmission-line-project",
+      "website": "https://rpgcl.com/projects/karnali-corridor-400-kv-transmission-line-project",
       "note": "Showcased as a PPP transmission package at the Dec 2026 Nepal Infrastructure Summit."
     },
     "updates": [
+      {
+        "date": "29 Dec 2026",
+        "title": "Developer corridor profile reviewed; distinguish active works from summit PPP package",
+        "type": "Update",
+        "text": "RPGCL identifies the wider 121 km Karnali corridor and construction underway on its 96 km Phukot-Betan-Dododhara section. The separate summit PPP package remains at EOI stage with no verified financial close or completion percentage."
+      },
       {
         "date": "10 Dec 2026",
         "title": "Four companies submit EOIs at Infrastructure Summit",
@@ -3957,12 +4737,36 @@ export const projects: Project[] = [
         "source": "Urja Khabar / Ratopati",
         "sourceUrl": "https://www.urjakhabar.com/en/news/1012756990",
         "note": "EOI stage only; no financial close or construction percentage reported for this summit package."
+      },
+      {
+        "date": "29 Dec 2026",
+        "field": "Developer corridor profile reviewed; distinguish active works from summit PPP package",
+        "from": "Previous evidence retained in project history",
+        "to": "RPGCL identifies the wider 121 km Karnali corridor and construction underway on its 96 km Phukot-Betan-Dododhara section. The separate summit PPP package remains at EOI stage with no verified financial close or completion percentage.",
+        "source": "RPGCL official Karnali corridor project profile",
+        "sourceUrl": "https://rpgcl.com/projects/karnali-corridor-400-kv-transmission-line-project",
+        "note": "Profile reviewed 29 Dec; wider corridor indicative cost USD 200M and target FY 2085/86 are distinct from the summit package NPR 25B estimate."
       }
     ],
     "checklist": [
-      { "label": "PPP promotion / investor EOIs", "state": "Active", "date": "Dec 2026", "note": "Four EOIs submitted at the Nepal Infrastructure Summit 2026." },
-      { "label": "Project agreement & financing", "state": "Unknown", "date": "Not reported", "note": "No PPP agreement or financial close reported." },
-      { "label": "Construction & commissioning", "state": "Unknown", "date": "Not reported", "note": "No construction percentage or completion target reported in summit disclosures." }
+      {
+        "label": "PPP promotion / investor EOIs",
+        "state": "Active",
+        "date": "Dec 2026",
+        "note": "Four EOIs submitted at the Nepal Infrastructure Summit 2026."
+      },
+      {
+        "label": "Project agreement & financing",
+        "state": "Unknown",
+        "date": "Not reported",
+        "note": "No PPP agreement or financial close reported."
+      },
+      {
+        "label": "Construction & commissioning",
+        "state": "Unknown",
+        "date": "Not reported",
+        "note": "No construction percentage or completion target reported in summit disclosures."
+      }
     ]
   }
 ]

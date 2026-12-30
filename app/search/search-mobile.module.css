@@ -1,0 +1,176 @@
+/* Local overrides for the global-search page only. Keep legacy shared
+   selectors intact; mobile users need readable results and tap-sized controls. */
+@media (max-width: 700px) {
+  .mobileSearch,
+  .mobileSearch :global(.sp-bar),
+  .mobileSearch :global(.sp-bar-inner),
+  .mobileSearch :global(.sp-body) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mobileSearch :global(.sp-bar-inner) {
+    padding-bottom: 0;
+  }
+
+  .mobileSearch :global(.sp-input-row) {
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+
+  .mobileSearch :global(.sp-input-row .sp-input-wrap) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 52px;
+    padding: 3px 8px 3px 12px;
+    border-radius: 12px;
+  }
+
+  .mobileSearch :global(.sp-input) {
+    font-size: max(1rem, 16px); /* prevent automatic input zoom on mobile Safari */
+    min-height: 44px;
+  }
+
+  .mobileSearch :global(.sp-clear) {
+    width: 44px;
+    height: 44px;
+    background: transparent;
+  }
+
+  .mobileSearch :global(.sp-shortcuts),
+  .mobileSearch :global(.sp-input-wrap > kbd) {
+    display: none;
+  }
+
+  .mobileSearch :global(.sp-tabs) {
+    gap: 2px;
+    scrollbar-width: thin;
+    overscroll-behavior-inline: contain;
+  }
+
+  .mobileSearch :global(.sp-tabs::-webkit-scrollbar) {
+    display: block;
+    height: 3px;
+  }
+
+  .mobileSearch :global(.sp-tabs::-webkit-scrollbar-thumb) {
+    background: var(--border);
+    border-radius: 4px;
+  }
+
+  .mobileSearch :global(.sp-tab) {
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: var(--type-support);
+  }
+
+  .mobileSearch :global(.sp-body) {
+    padding-top: 1rem;
+  }
+
+  .mobileSearch :global(.sp-meta) {
+    gap: .5rem;
+    line-height: 1.45;
+  }
+
+  .mobileSearch :global(.sp-meta-text) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .mobileSearch :global(.sp-filter-clear),
+  .mobileSearch :global(.sp-text-btn) {
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .mobileSearch :global(.sp-bento-best),
+  .mobileSearch :global(.sp-bento-card) {
+    padding: .62rem;
+  }
+
+  .mobileSearch :global(.sp-hit),
+  .mobileSearch :global(.sp-bento-card .sp-hit) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .3rem .6rem;
+    min-height: 66px;
+    padding: .68rem .7rem;
+  }
+
+  .mobileSearch :global(.sp-kind),
+  .mobileSearch :global(.sp-bento-card .sp-kind) {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: var(--type-caption);
+  }
+
+  .mobileSearch :global(.sp-hit-label) {
+    font-size: var(--type-copy);
+    line-height: 1.35;
+  }
+
+  .mobileSearch :global(.sp-hit-sub) {
+    font-size: var(--type-label);
+    line-height: 1.4;
+  }
+
+  .mobileSearch :global(.sp-hit-label),
+  .mobileSearch :global(.sp-hit-sub) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .mobileSearch :global(.sp-hit-caret) {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .mobileSearch :global(.sp-bento-more) {
+    min-height: 44px;
+    padding: .4rem .2rem;
+    font-size: var(--type-label);
+  }
+
+  .mobileSearch :global(.sp-chip),
+  .mobileSearch :global(.sp-recent-btn),
+  .mobileSearch :global(.sp-recent-del) {
+    min-height: 44px;
+  }
+
+  .mobileSearch :global(.sp-recent-del) {
+    min-width: 44px;
+  }
+
+  .mobileSearch :global(.sp-chip) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .mobileSearch :global(.sp-cat),
+  .mobileSearch :global(.sp-quick-card) {
+    min-height: 58px;
+  }
+
+  .mobileSearch :global(.sp-cat-body strong),
+  .mobileSearch :global(.sp-cat-body small),
+  .mobileSearch :global(.sp-quick-body strong),
+  .mobileSearch :global(.sp-quick-body small) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 420px) {
+  .mobileSearch :global(.sp-quick-pages) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mobileSearch :global(a:focus-visible),
+.mobileSearch :global(button:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

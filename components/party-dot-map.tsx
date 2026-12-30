@@ -1,6 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLanguage } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, politicalPlace, partyMapCount } from '@/lib/political-locale'
+
+
+import { ChartTooltip, chartPointerAnchor } from './chart-tooltip'
+import { useEffect, useMemo, useId, useState } from 'react'
 import { fetchProvinceShapes } from '@/lib/district-geo'
 
 export type PartyPlace = {
@@ -10,8 +15,10 @@ export type PartyPlace = {
   lat?: number
   /** Largest party in this place under the active filter, null when none. */
   partyLabel: string | null
+  partyNameNe?: string | null
   /** Cross-tier breakdown for the default all-tiers view, when present. */
   detail?: string | null
+  detailNe?: string | null
   /** Short party name for the legend, where one exists. */
   partyShort?: string | null
   partyColor: string | null
@@ -45,6 +52,7 @@ export function PartyDotMap({ districts, provinces, mode, caption, titleNoun }: 
   caption: string
   titleNoun: string
 }) {
+  const { locale, t } = useLanguage()
   const [polys, setPolys] = useState<{ slug: string; rings: Ring[] }[] | null>(null)
 
   useEffect(() => {
@@ -130,31 +138,29 @@ export function PartyDotMap({ districts, provinces, mode, caption, titleNoun }: 
 
   const legend = useMemo(() => {
     const source = mode === 'province' ? provinces : districts
-    const byParty = new Map<string, { label: string; color: string; places: number }>()
+    const byParty = new Map<string, { label: string; labelNe?: string | null; color: string; places: number }>()
     for (const p of source) {
       if (!p.partyLabel || !p.partyColor) continue
       const key = p.partyShort ?? p.partyLabel
-      const entry = byParty.get(key) ?? { label: key, color: p.partyColor, places: 0 }
+      const entry = byParty.get(key) ?? { label: key, labelNe: p.partyNameNe, color: p.partyColor, places: 0 }
       entry.places++
       byParty.set(key, entry)
     }
     return [...byParty.values()].sort((a, b) => b.places - a.places).slice(0, 6)
   }, [districts, provinces, mode])
 
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const [tip, setTip] = useState<{ place: PartyPlace; x: number; y: number; w: number } | null>(null)
+  const tooltipId = useId()
+  const [tip, setTip] = useState<{ place: PartyPlace; x: number; y: number } | null>(null)
   const moveTip = (place: PartyPlace) => (e: React.MouseEvent) => {
-    const rect = wrapRef.current?.getBoundingClientRect()
-    if (!rect) return
-    setTip({ place, x: e.clientX - rect.left, y: e.clientY - rect.top, w: rect.width })
+    setTip({ place, ...chartPointerAnchor(e) })
   }
 
   if (polys !== null && polys.length === 0) return null
 
   return (
-    <div ref={wrapRef} className="relative w-full justify-self-end" style={{ alignSelf: 'start' }}>
+    <div className="relative w-full justify-self-end" style={{ alignSelf: 'start' }}>
       {model ? (
-        <svg viewBox={`0 0 ${model.W} ${model.H}`} className="h-auto w-full" role="img" aria-label="Dot map of Nepal coloured by the leading party under the current filter"
+        <svg viewBox={`0 0 ${model.W} ${model.H}`} className="h-auto w-full" role="img" aria-label={t(politicalMessage("Dot map of Nepal coloured by the leading party under the current filter"))}
           onMouseLeave={() => setTip(null)}>
           {model.dots.map((d, i) => (
             <circle key={i} cx={d.x} cy={d.y} r={2.6}
@@ -168,39 +174,35 @@ export function PartyDotMap({ districts, provinces, mode, caption, titleNoun }: 
         <div className="aspect-[560/300] w-full animate-pulse rounded-xl bg-sunken" aria-hidden />
       )}
       {tip && (
-        <div role="tooltip"
-          className="pointer-events-none absolute z-20 w-max max-w-[220px] rounded-lg border border-line bg-card px-2.5 py-2 shadow-md"
-          style={{
-            left: Math.max(76, Math.min(tip.w - 76, tip.x)),
-            top: tip.y,
-            transform: tip.y < 96 ? 'translate(-50%, 14px)' : 'translate(-50%, calc(-100% - 10px))',
-          }}>
-          <p className="text-xs font-bold leading-tight text-ink">{tip.place.name}</p>
+        <ChartTooltip id={tooltipId} anchor={tip}>
+          <div className="max-w-[220px]">
+          <p className="text-type-label font-bold leading-tight text-ink">{t(politicalPlace(tip.place.name))}</p>
           {tip.place.partyLabel ? (
             <>
-              <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold leading-tight text-secondary">
+              <p className="mt-1 flex items-center gap-1.5 text-type-label font-semibold leading-tight text-secondary">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: tip.place.partyColor ?? NO_PARTY_COLOR }} />
-                {tip.place.partyLabel}
+                {t(politicalMessage(tip.place.partyLabel, tip.place.partyNameNe))}
               </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-tertiary">
-                {tip.place.detail ?? `${tip.place.topCount.toLocaleString('en-IN')} of ${tip.place.total.toLocaleString('en-IN')} ${titleNoun} (${Math.round(tip.place.share * 100)}%)`}
+              <p className="mt-0.5 text-type-label leading-snug text-tertiary">
+                {(locale === 'ne' ? tip.place.detailNe ?? tip.place.detail : tip.place.detail) ?? t(partyMapCount(tip.place.topCount.toLocaleString('en-IN'), tip.place.total.toLocaleString('en-IN'), titleNoun, Math.round(tip.place.share * 100)))}
               </p>
             </>
           ) : (
-            <p className="mt-1 text-[11px] leading-snug text-tertiary">No party leader counted here under the current filter.</p>
+            <p className="mt-1 text-type-label leading-snug text-tertiary">{t(politicalMessage("No party leader counted here under the current filter."))}</p>
           )}
-        </div>
+          </div>
+        </ChartTooltip>
       )}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
         {legend.map(item => (
-          <span key={item.label} title={item.label} className="inline-flex min-w-0 max-w-[180px] items-center gap-1.5 text-[11px] text-secondary">
+          <span key={item.label} title={item.label} className="inline-flex min-w-0 max-w-[180px] items-center gap-1.5 text-type-label text-secondary">
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} />
-            <span className="truncate">{item.label}</span>
-            <span className="shrink-0 text-[10px] text-tertiary">· {item.places}{mode === 'province' ? (item.places === 1 ? ' province' : ' provinces') : ''}</span>
+            <span className="truncate">{t(politicalMessage(item.label, item.labelNe))}</span>
+            <span className="shrink-0 text-type-caption text-tertiary">· {t(politicalNumber(item.places))}{mode === 'province' ? (' ' + t(politicalMessage(item.places === 1 ? 'province' : 'provinces'))) : ''}</span>
           </span>
         ))}
       </div>
-      <p className="mt-1 text-[11px] leading-snug text-tertiary">{caption}</p>
+      <p className="mt-1 text-type-label leading-snug text-tertiary">{t(politicalMessage(caption))}</p>
     </div>
   )
 }

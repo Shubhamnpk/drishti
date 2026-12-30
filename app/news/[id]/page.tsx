@@ -1,3 +1,4 @@
+import { ContentText, ContentNumber, ContentDate } from '@/components/content-language'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -50,7 +51,7 @@ export default async function NewsDetailPage({ params }: Props) {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary transition-colors hover:text-accent"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
-          All news
+          <ContentText label="All news" />
         </Link>
         <ShareButton title={item.title} url={absoluteUrl(`/news/${encodeURIComponent(item.id)}`)} />
       </div>
@@ -58,17 +59,17 @@ export default async function NewsDetailPage({ params }: Props) {
       <article>
         <header>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-tertiary">
-            <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-[0.68rem] font-bold text-accent">{department}</span>
+            <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-type-caption font-bold text-accent">{department}</span>
             <span className="inline-flex items-center gap-1">
               <CalendarDays className="size-3" aria-hidden="true" />
-              <time dateTime={date}>{formatNepalGovDate(date)}</time>
+              <time dateTime={date}><ContentDate iso={date} fallback={formatNepalGovDate(date)} /></time>
             </span>
             {relativeDate && <span>{relativeDate}</span>}
             <span className="inline-flex items-center gap-1">
               <Clock className="size-3" aria-hidden="true" />
-              {readingMinutes} min read
+              <ContentNumber value={readingMinutes} /> <ContentText label="min read" />
             </span>
-            <span>Official government update</span>
+            <span><ContentText label="Official government update" /></span>
           </div>
 
           <h1
@@ -80,7 +81,7 @@ export default async function NewsDetailPage({ params }: Props) {
 
           {item.author?.name && (
             <div className="mt-6 border-t border-border-light pt-4 text-sm text-text-secondary">
-              Published by <strong className="font-semibold text-text">{item.author.name}</strong>
+              <ContentText label="Published by" /> <strong className="font-semibold text-text">{item.author.name}</strong>
             </div>
           )}
         </header>
@@ -101,7 +102,7 @@ export default async function NewsDetailPage({ params }: Props) {
 
         {item.attachments.length > 0 && (
           <section className="mt-10 border-t border-border-light pt-6" aria-label="Documents and attachments">
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-text"><FileText size={16} aria-hidden="true" /> Documents &amp; attachments</h2>
+            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-text"><FileText size={16} aria-hidden="true" /> <ContentText label="Documents &amp; attachments" /></h2>
             <ul className="divide-y divide-border-light">
               {item.attachments.map(file => {
                 const url = nepalGovAttachmentUrl(item.id, file.id)
@@ -130,15 +131,15 @@ export default async function NewsDetailPage({ params }: Props) {
 
         {(item.likes.length > 0 || item.comments.length > 0) && (
           <div className="mt-8 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-text-secondary" aria-label="Reader engagement">
-            {item.likes.length > 0 && <span className="inline-flex items-center gap-1.5"><Heart size={15} aria-hidden="true" /> {item.likes.length} likes</span>}
-            {item.comments.length > 0 && <span className="inline-flex items-center gap-1.5"><MessageCircle size={15} aria-hidden="true" /> {item.comments.length} comments</span>}
+            {item.likes.length > 0 && <span className="inline-flex items-center gap-1.5"><Heart size={15} aria-hidden="true" /> <ContentNumber value={item.likes.length} /> <ContentText label="likes" /></span>}
+            {item.comments.length > 0 && <span className="inline-flex items-center gap-1.5"><MessageCircle size={15} aria-hidden="true" /> <ContentNumber value={item.comments.length} /> <ContentText label="comments" /></span>}
           </div>
         )}
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5 text-xs text-text-tertiary">
-          <span>This story is reproduced from the Government of Nepal portal.</span>
+          <span><ContentText label="This story is reproduced from the Government of Nepal portal." /></span>
           <a className="inline-flex items-center gap-1 font-semibold text-accent hover:underline" href={nepalGovUpdatePageUrl(item.id)} target="_blank" rel="noreferrer">
-            Open source record <ArrowUpRight size={13} aria-hidden="true" />
+            <ContentText label="Open source record" /> <ArrowUpRight size={13} aria-hidden="true" />
           </a>
         </footer>
       </article>

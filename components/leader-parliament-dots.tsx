@@ -1,4 +1,4 @@
-import { partyShort, partySlugForLabel, type Leader } from '@/lib/leadership'
+import { PARTY_GROUPS, partyShort, partySlugForLabel, type Leader } from '@/lib/leadership'
 import { partyBranding } from '@/lib/party-branding'
 import { allocateCounts, MAX_HEMICYCLE_DOTS, type DotGroup } from '@/lib/hemicycle'
 import { ParliamentHemicycle } from '@/components/parliament-hemicycle'
@@ -26,5 +26,6 @@ function dotGroups(leaders: Leader[]): DotGroup[] {
 
 export function LeaderParliamentDots({ leaders }: { leaders: Leader[] }) {
   const groups = dotGroups(leaders)
-  return <ParliamentHemicycle groups={groups} totalCount={leaders.length} title="Leaders by party" unit="leaders" />
+  const nepaliLabels = Object.fromEntries(PARTY_GROUPS.flatMap(group => group.nameNe ? [[group.slug, group.nameNe]] : [])) as Record<string, string>
+  return <ParliamentHemicycle nepaliLabels={nepaliLabels} groups={groups} totalCount={leaders.length} title="Leaders by party" unit="leaders" />
 }

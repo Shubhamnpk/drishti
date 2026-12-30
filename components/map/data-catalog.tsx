@@ -1,12 +1,18 @@
 'use client'
 
+import { localizeDigits, normalizeNepaliDigits } from '@/lib/i18n'
+import { districtNameNe } from '@/lib/place-names-ne'
+import { mapLabel, useMapLanguage } from '@/components/map/map-language'
 import { useState } from 'react'
 import { Search, ChevronDown, X, Check } from 'lucide-react'
+import { highwayMetadata, matchesHighway } from '@/lib/highway-register'
 import { dataGradient, dataSwatchColor, type DataFolder, type DataMetric } from './data-maps'
 
 export type DataHighwayOption = {
   ref: string
   name: string | null
+  reportTitle?: string
+  mappedName?: string | null
   active: number
   events: number
 }
@@ -72,6 +78,8 @@ export function DataCatalogPanel({
   onToggleParks,
   onPickProtected,
 }: Props) {
+  const { mapT, mapDisplay, locale, t } = useMapLanguage()
+  const displayCount = (n: number) => localizeDigits(n, locale)
   const [sourcesOpen, setSourcesOpen] = useState<Record<string, boolean>>({})
   const activeFolder = dataMetric ? allFolders.find(folder => folder.metrics.includes(dataMetric)) ?? null : null
   const activeVariant = dataMetric?.variants?.find(v => v.id === activeVariantId)
@@ -80,77 +88,77 @@ export function DataCatalogPanel({
   const activeYears = activeVariant?.years ?? dataMetric?.years ?? activeFolder?.years ?? []
   const activeFolderYear = activeFolder ? yearForFolder(activeFolder.id) : ''
   const activeYear = activeYears.includes(activeFolderYear) ? activeFolderYear : (activeYears.at(-1) ?? activeFolderYear)
-  const yearLabel = (folder: DataFolder, year: string) => (folder.fy ? `FY ${year}` : year)
+  const yearLabel = (folder: DataFolder, year: string) => (folder.fy ? `${locale === 'ne' ? 'आ.व.' : 'FY'} ${localizeDigits(year, locale)}` : localizeDigits(year, locale))
   const activeFormat = activeVariant?.format ?? dataMetric?.format
   const activeUnit = activeVariant?.unit ?? dataMetric?.unit ?? ''
-  const activeLevel = dataMetric?.level === 'province' ? '7 provinces' : '77 districts'
+  const activeLevel = mapT(dataMetric?.level === 'province' ? '7 provinces' : '77 districts')
   const polarityHint = dataMetric?.polarity === 'good'
-    ? 'higher is better'
+    ? mapT('higher is better')
     : dataMetric?.polarity === 'bad'
-      ? 'lower is better'
+      ? mapT('lower is better')
       : ''
-  const query = dataQuery.trim().toLowerCase()
+  const query = normalizeNepaliDigits(dataQuery).normalize('NFC').trim().toLowerCase()
   const visibleHighways = highways.filter(highway =>
-    !query || `${highway.ref} ${highway.name ?? ''}`.toLowerCase().replace(/[–—-]/g, ' ').includes(query.replace(/[–—-]/g, ' ')),
+    !query || matchesHighway(query, highway.ref, highway.reportTitle, highway.mappedName ?? highway.name) || (!highwayMetadata(query) && `${highway.ref} ${highway.name ?? ''}`.toLowerCase().replace(/[–—-]/g, ' ').includes(query.replace(/[–—-]/g, ' '))),
   )
   const visibleProtected = protectedAreas.filter(area =>
-    !query || `${area.name} ${area.type} ${area.districts.join(' ')}`.toLowerCase().includes(query),
+    !query || `${area.name} ${area.type} ${mapLabel(area.type, 'ne')} ${area.districts.join(' ')} ${area.districts.map(d => districtNameNe(d) ?? '').join(' ')}`.normalize('NFC').toLowerCase().includes(query),
   )
   const totalDatasets = allFolders.reduce((n, folder) => n + folder.metrics.length, 0)
 
   return (
-    <div className="atlas-data">
+    <div className="grid gap-[.65rem]">
       {dataMetric && activeFolder && (
         <div className="atlas-data-now">
-          <div className="atlas-data-now-head">
-            <span className="atlas-data-now-status">
-              <span className="atlas-data-now-dot" aria-hidden />
-              Shading now
+          <div className="flex items-center gap-[.4rem]">
+            <span className="inline-flex items-center gap-[5px] flex-1 min-w-0 text-type-micro font-extrabold tracking-[.07em] uppercase text-text">
+              <span className="w-[6px] h-[6px] rounded-[50%] bg-accent shrink-0" aria-hidden />
+              {mapT("Shading now")}
             </span>
             <button type="button" onClick={onClear} className="atlas-data-clear" aria-label={`Clear ${dataMetric.label} map`} title={`Clear ${dataMetric.label} map`}>
-              <X size={11} aria-hidden /> Clear
+              <X size={11} aria-hidden /> {mapT("Clear")}
             </button>
           </div>
-          <strong className="atlas-data-now-title">
-            {dataMetric.label}{activeVariant ? ` · ${activeVariant.label}` : ''}
+          <strong className="text-type-support font-extrabold leading-[1.3] text-text">
+            {mapDisplay(dataMetric.label)}{activeVariant ? ' · ' + mapDisplay(activeVariant.label) : ''}
           </strong>
-          <p className="atlas-data-now-meta">
-            {activeFolder.title} · {yearLabel(activeFolder, activeYear)} · {activeLevel}
+          <p className="m-0 text-type-caption leading-[1.5] text-text-secondary">
+            {mapDisplay(activeFolder.title)} · {yearLabel(activeFolder, activeYear)} · {activeLevel}
             <br />
-            Unit: {activeUnit}
+            {mapT("Unit:")} {mapDisplay(activeUnit)}
           </p>
           {dataMetric.variants?.length ? (
-            <div className="atlas-data-chips" role="group" aria-label={`${dataMetric.label} variants`}>
+            <div className="flex items-center gap-[4px] flex-wrap" role="group" aria-label={`${dataMetric.label} variants`}>
               {dataMetric.variants.map(v => {
                 const active = activeVariant?.id === v.id
                 return (
                   <button key={v.id} type="button" onClick={() => onPickVariant(dataMetric.id, v.id)}
                     className={`atlas-data-chip${active ? ' is-active' : ''}`}
                     aria-pressed={active}
-                    title={v.unit ? `${v.label} (${v.unit})` : v.label}>
-                    {v.label}
+                    title={v.unit ? `${mapDisplay(v.label)} (${mapDisplay(v.unit)})` : mapDisplay(v.label)}>
+                    {mapDisplay(v.label)}
                   </button>
                 )
               })}
             </div>
           ) : null}
-          <div className="atlas-data-scale" title={polarityHint ? `Scale: ${polarityHint}` : 'Map colour scale'}>
-            <div className="atlas-data-ramp" style={{ background: dataGradient(dataMetric) }} aria-hidden />
+          <div className="grid gap-[4px]" title={polarityHint ? `Scale: ${polarityHint}` : mapT("Map colour scale")}>
+            <div className="w-full h-[7px] rounded-[99px]" style={{ background: dataGradient(dataMetric) }} aria-hidden />
             <div className="atlas-data-scale-row">
-              <span>{dataRange && activeFormat ? activeFormat(dataRange.lo) : 'Auto scale'}</span>
-              {polarityHint && <span className="atlas-data-scale-hint">{polarityHint}</span>}
+              <span>{dataRange && activeFormat ? activeFormat(dataRange.lo) : mapT("Auto scale")}</span>
+              {polarityHint && <span className="font-semibold text-center">{polarityHint}</span>}
               <span>{dataRange && activeFormat ? activeFormat(dataRange.hi) : ''}</span>
             </div>
           </div>
         </div>
       )}
 
-      <div className="atlas-data-search-wrap">
-        <Search size={14} className="atlas-data-search-icon" aria-hidden />
+      <div className="relative flex items-center">
+        <Search size={14} className="absolute left-[10px] pointer-events-none text-text-secondary" aria-hidden />
         <input value={dataQuery}
           onChange={e => onQueryChange(e.target.value)}
-          placeholder="Search datasets, highways or parks: literacy, NH03, Chitwan"
-          aria-label="Search datasets, highways or protected areas"
+          placeholder={mapT("Search datasets, highways or parks: literacy, NH03, Chitwan")}
+          aria-label={mapT("Search datasets, highways or protected areas")}
           autoComplete="off"
           spellCheck={false}
           onKeyDown={e => {
@@ -161,19 +169,19 @@ export function DataCatalogPanel({
           }}
           className="atlas-data-search" />
         {dataQuery && (
-          <button type="button" onClick={() => onQueryChange('')} aria-label="Clear search" title="Clear search (Esc)"
+          <button type="button" onClick={() => onQueryChange('')} aria-label={mapT("Clear search")} title={mapT("Clear search (Esc)")}
             className="atlas-data-search-clear">
             <X size={13} aria-hidden />
           </button>
         )}
       </div>
 
-      <div className="atlas-data-list">
+      <div className="grid gap-[2px]">
         {(() => {
           const lists = allFolders.map(folder => ({
             folder,
             metrics: query
-              ? folder.metrics.filter(m => `${m.label} ${m.unit} ${m.keywords ?? ''} ${m.variants?.map(v => v.label).join(' ') ?? ''} ${folder.title} ${folder.years.join(' ')}`.toLowerCase().includes(query))
+              ? folder.metrics.filter(m => normalizeNepaliDigits(`${m.label} ${m.unit} ${m.keywords ?? ''} ${m.variants?.map(v => v.label).join(' ') ?? ''} ${folder.title} ${folder.years.join(' ')} ${mapLabel(m.label, 'ne')} ${mapLabel(m.unit, 'ne')} ${mapLabel(folder.title, 'ne')} ${m.variants?.map(v => mapLabel(v.label, 'ne')).join(' ') ?? ''}`).normalize('NFC').toLowerCase().includes(query))
               : folder.metrics,
           })).filter(x => x.metrics.length > 0)
           // The active category jumps to the top of the list so the current
@@ -184,8 +192,8 @@ export function DataCatalogPanel({
 
           if (!folders.length && !visibleHighways.length && !highwaysLoading && !visibleProtected.length && !protectedLoading) return (
             <div className="atlas-data-empty">
-              <p>No dataset, highway or protected area matches “{dataQuery.trim()}”. Try a broader word such as literacy, income, paddy, NH03 or Chitwan.</p>
-              <button type="button" className="atlas-data-chip" onClick={() => onQueryChange('')}>Clear search</button>
+              <p>{mapT("No dataset, highway or protected area matches “")}{dataQuery.trim()}{mapT("”. Try a broader word such as literacy, income, paddy, NH03 or Chitwan.")}</p>
+              <button type="button" className="atlas-data-chip" onClick={() => onQueryChange('')}>{mapT("Clear search")}</button>
             </div>
           )
 
@@ -199,14 +207,14 @@ export function DataCatalogPanel({
                 aria-controls="atlas-data-folder-highways"
                 tabIndex={query ? -1 : undefined}>
                 <ChevronDown size={14} className={`atlas-data-chevron${query || folderOpen.highways ? ' is-open' : ''}`} aria-hidden />
-                <span className="atlas-data-folder-title">Highways</span>
+                <span className="atlas-data-folder-title">{mapT("Highways")}</span>
                 <span className="atlas-data-count">{highwaysLoading && highways.length === 0 ? '…' : visibleHighways.length}</span>
               </button>
               {(query || folderOpen.highways) && (
                 <div className="atlas-data-folder-body" id="atlas-data-folder-highways">
-                  <p className="atlas-data-folder-sub">Select a route to highlight it on the map. Live blockage counts come from BIPAD.</p>
+                  <p className="atlas-data-folder-sub">{mapT("Select a route to highlight it on the map. Live blockage counts come from BIPAD.")}</p>
                   {highwaysLoading && highways.length === 0 ? (
-                    <p className="atlas-data-folder-sub">Loading the road register…</p>
+                    <p className="atlas-data-folder-sub">{mapT("Loading the road register…")}</p>
                   ) : visibleHighways.length ? (
                     <div className="atlas-data-metrics">
                       {visibleHighways.map(highway => {
@@ -221,18 +229,18 @@ export function DataCatalogPanel({
                             </span>
                             <span className="atlas-data-metric-copy">
                               <span className="atlas-data-metric-label">{highway.name ?? `Highway ${highway.ref}`}</span>
-                              <span className="atlas-data-metric-hint">{highway.ref} · {highway.events} recent log entries</span>
+                              <span className="atlas-data-metric-hint">{highway.ref} · {displayCount(highway.events)} {mapT("recent log entries")}</span>
                             </span>
                             <span className="atlas-data-metric-side">
-                              <span className="atlas-data-badge">Route</span>
-                              <span className="atlas-data-metric-unit">{highway.active > 0 ? `${highway.active} live` : 'clear'}</span>
+                              <span className="atlas-data-badge">{mapT("Route")}</span>
+                              <span className="atlas-data-metric-unit">{highway.active > 0 ? `${displayCount(highway.active)} ${locale === 'ne' ? mapT('Live') : 'live'}` : highway.events > 0 ? mapT("No active report") : highwaysLoading ? mapT("Loading reports") : mapT("No reports")}</span>
                             </span>
                           </button>
                         )
                       })}
                     </div>
                   ) : (
-                    <p className="atlas-data-folder-sub">No highway matches “{dataQuery.trim()}”.</p>
+                    <p className="atlas-data-folder-sub">{mapT("No highway matches “")}{dataQuery.trim()}”.</p>
                   )}
                 </div>
               )}
@@ -247,32 +255,32 @@ export function DataCatalogPanel({
                 aria-controls="atlas-data-folder-protected"
                 tabIndex={query ? -1 : undefined}>
                 <ChevronDown size={14} className={`atlas-data-chevron${query || folderOpen.protected ? ' is-open' : ''}`} aria-hidden />
-                <span className="atlas-data-folder-title">Protected areas</span>
+                <span className="atlas-data-folder-title">{mapT("Protected areas")}</span>
                 <span className="atlas-data-count">{protectedLoading && protectedAreas.length === 0 ? '…' : visibleProtected.length}</span>
               </button>
               {(query || folderOpen.protected) && (
                 <div className="atlas-data-folder-body" id="atlas-data-folder-protected">
-                  <p className="atlas-data-folder-sub">National parks, conservation areas, a wildlife reserve and a hunting reserve. Turn the layer on to draw them, or select an area to see its details.</p>
+                  <p className="atlas-data-folder-sub">{mapT("National parks, conservation areas, a wildlife reserve and a hunting reserve. Turn the layer on to draw them, or select an area to see its details.")}</p>
                   <div className="atlas-data-metrics" style={{ marginBottom: '.4rem' }}>
                     <button type="button" onClick={() => onToggleParks?.()}
                       className={`atlas-data-metric${parksOn ? ' is-active' : ''}`}
                       aria-pressed={parksOn}
-                      title={parksOn ? 'Hide protected areas on the map' : 'Show protected areas on the map'}>
+                      title={parksOn ? mapT("Hide protected areas on the map") : mapT("Show protected areas on the map")}>
                       <span className={`atlas-data-key is-${parksOn ? 'good' : 'neutral'}`} aria-hidden>
                         {parksOn && <Check size={10} strokeWidth={3.5} />}
                       </span>
                       <span className="atlas-data-metric-copy">
-                        <span className="atlas-data-metric-label">Show layer on map</span>
-                        <span className="atlas-data-metric-hint">{protectedAreas.length} protected areas in Nepal</span>
+                        <span className="atlas-data-metric-label">{mapT("Show layer on map")}</span>
+                        <span className="atlas-data-metric-hint">{displayCount(protectedAreas.length)} {mapT("protected areas in Nepal")}</span>
                       </span>
                       <span className="atlas-data-metric-side">
-                        <span className="atlas-data-badge">Layer</span>
-                        <span className="atlas-data-metric-unit">{parksOn ? 'On' : 'Off'}</span>
+                        <span className="atlas-data-badge">{mapT("Layer")}</span>
+                        <span className="atlas-data-metric-unit">{parksOn ? mapT("On") : mapT("Off")}</span>
                       </span>
                     </button>
                   </div>
                   {protectedLoading && protectedAreas.length === 0 ? (
-                    <p className="atlas-data-folder-sub">Loading protected areas…</p>
+                    <p className="atlas-data-folder-sub">{mapT("Loading protected areas…")}</p>
                   ) : visibleProtected.length ? (
                     <div className="atlas-data-metrics">
                       {visibleProtected.map(area => {
@@ -287,20 +295,20 @@ export function DataCatalogPanel({
                             </span>
                             <span className="atlas-data-metric-copy">
                               <span className="atlas-data-metric-label">{area.name}</span>
-                              <span className="atlas-data-metric-hint">{area.type} · {area.districts.join(', ')}</span>
+                              <span className="atlas-data-metric-hint">{mapDisplay(area.type)} · {area.districts.map(d => locale === 'ne' ? districtNameNe(d) ?? d : d).join(', ')}</span>
                             </span>
                             <span className="atlas-data-metric-side">
-                              {area.coverage === 'location' && <span className="atlas-data-badge">Location</span>}
-                              {area.coverage === 'historical' && <span className="atlas-data-badge">Historical</span>}
-                              {area.coverage === 'park-and-buffer' && <span className="atlas-data-badge">+ Buffer</span>}
-                              <span className="atlas-data-metric-unit">{area.type === 'National Park' ? 'Park' : area.type === 'Conservation Area' ? 'Conservation' : area.type.split(' ')[0]}</span>
+                              {area.coverage === 'location' && <span className="atlas-data-badge">{mapT("Location")}</span>}
+                              {area.coverage === 'historical' && <span className="atlas-data-badge">{mapT("Historical")}</span>}
+                              {area.coverage === 'park-and-buffer' && <span className="atlas-data-badge">{mapT("+ Buffer")}</span>}
+                              <span className="atlas-data-metric-unit">{area.type === 'National Park' ? mapT("Park") : area.type === 'Conservation Area' ? mapT("Conservation") : area.type.split(' ')[0]}</span>
                             </span>
                           </button>
                         )
                       })}
                     </div>
                   ) : (
-                    <p className="atlas-data-folder-sub">No protected area matches “{dataQuery.trim()}”.</p>
+                    <p className="atlas-data-folder-sub">{mapT("No protected area matches “")}{dataQuery.trim()}”.</p>
                   )}
                 </div>
               )}
@@ -310,11 +318,11 @@ export function DataCatalogPanel({
           const protectedFirst = Boolean(selectedParkName && !activeFolder && !selectedHighwayRef)
           return (<>
             {query && (
-              <div className="atlas-data-result-row">
-                <p className="atlas-data-result-count" aria-live="polite">
-                  {total + visibleHighways.length + visibleProtected.length} result{total + visibleHighways.length + visibleProtected.length === 1 ? '' : 's'} found
+              <div className="flex items-center gap-[.5rem] [padding:.1rem_.2rem]">
+                <p className="m-0 flex-1 text-type-caption font-bold text-text-secondary" aria-live="polite">
+                  {t({ en: '{count} {noun} found', ne: '{count} नतिजा भेटियो' }, { count: displayCount(total + visibleHighways.length + visibleProtected.length), noun: total + visibleHighways.length + visibleProtected.length === 1 ? 'result' : 'results' })}
                 </p>
-                <button type="button" className="atlas-data-clear" onClick={() => onQueryChange('')} aria-label="Clear search">Clear</button>
+                <button type="button" className="atlas-data-clear" onClick={() => onQueryChange('')} aria-label={mapT("Clear search")}>{mapT("Clear")}</button>
               </div>
             )}
             {highwaysFirst && highwaysBlock}
@@ -336,15 +344,15 @@ export function DataCatalogPanel({
                     aria-controls={bodyId}
                     tabIndex={query ? -1 : undefined}>
                     <ChevronDown size={14} className={`atlas-data-chevron${open ? ' is-open' : ''}`} aria-hidden />
-                    <span className="atlas-data-folder-title">{folder.title}</span>
-                    <span className="atlas-data-count">{metrics.length}</span>
+                    <span className="atlas-data-folder-title">{mapDisplay(folder.title)}</span>
+                    <span className="atlas-data-count">{displayCount(metrics.length)}</span>
                   </button>
                   {open && (
                     <div className="atlas-data-folder-body" id={bodyId}>
-                      <p className="atlas-data-folder-sub">{folder.sub}</p>
+                      <p className="atlas-data-folder-sub">{mapDisplay(folder.sub)}</p>
                       {years.length > 1 && (
-                        <div className="atlas-data-years">
-                          <span className="atlas-data-years-label">Year</span>
+                        <div className="flex items-center gap-[4px] flex-wrap [margin:0_.35rem_0_1.55rem]">
+                          <span className="text-type-micro font-extrabold tracking-[.06em] uppercase text-text-secondary mr-[2px]">{mapT("Year")}</span>
                           {years.length > 3 ? (
                             <select
                               aria-label={`${folder.title} data year`}
@@ -368,12 +376,12 @@ export function DataCatalogPanel({
                         </div>
                       )}
                       {sources.length > 0 && (
-                        <div className="atlas-data-sources">
+                        <div className="flex flex-wrap items-center [gap:.25rem_.65rem] [margin:0_.35rem_0_1.55rem]">
                           <button type="button"
                             className="atlas-data-sources-toggle"
                             aria-expanded={showSources}
                             onClick={() => setSourcesOpen(cur => ({ ...cur, [folder.id]: !cur[folder.id] }))}>
-                            {showSources ? 'Hide sources' : `Sources (${sources.length})`}
+                            {showSources ? mapT("Hide sources") : `${mapT('Sources')} (${displayCount(sources.length)})`}
                             <ChevronDown size={12} className={`atlas-data-chevron${showSources ? ' is-open' : ''}`} aria-hidden />
                           </button>
                           {showSources && sources.map(s => (
@@ -395,16 +403,16 @@ export function DataCatalogPanel({
                                 {active && <Check size={10} strokeWidth={3.5} />}
                               </span>
                               <span className="atlas-data-metric-copy">
-                                <span className="atlas-data-metric-label">{m.label}</span>
+                                <span className="atlas-data-metric-label">{mapDisplay(m.label)}</span>
                                 {m.variants?.length ? (
                                   <span className="atlas-data-metric-hint">
-                                    {m.variants.map(v => v.label).join(' · ')}
+                                    {m.variants.map(v => mapDisplay(v.label)).join(' · ')}
                                   </span>
                                 ) : null}
                               </span>
                               <span className="atlas-data-metric-side">
-                                {m.level === 'province' && <span className="atlas-data-badge">Province</span>}
-                                <span className="atlas-data-metric-unit">{m.unit}</span>
+                                {m.level === 'province' && <span className="atlas-data-badge">{mapT("Province")}</span>}
+                                <span className="atlas-data-metric-unit">{mapDisplay(m.unit)}</span>
                               </span>
                             </button>
                           )
@@ -421,8 +429,8 @@ export function DataCatalogPanel({
         })()}
       </div>
 
-      <p className="atlas-data-foot">
-        {allFolders.length} folders · {totalDatasets} datasets{highways.length ? ` · ${highways.length} highways` : ''}{protectedAreas.length ? ` · ${protectedAreas.length} protected areas` : ''}. District datasets shade all 77 districts, province datasets the 7 provinces. Click a shaded area, highway or protected area to focus the map.
+      <p className="m-0 pt-[.65rem] [border-top:1px_solid_var(--border-light)] text-type-caption leading-[1.55] text-text-secondary">
+        {displayCount(allFolders.length)} {mapT("folders ·")} {displayCount(totalDatasets)} {mapT("datasets")}{highways.length ? ` · ${highways.length} highways` : ''}{protectedAreas.length ? ` · ${protectedAreas.length} protected areas` : ''}{mapT(". District datasets shade all 77 districts, province datasets the 7 provinces. Click a shaded area, highway or protected area to focus the map.")}
       </p>
     </div>
   )

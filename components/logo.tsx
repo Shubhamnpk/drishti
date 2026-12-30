@@ -1,6 +1,8 @@
 'use client'
 
 import { useTheme } from '@/components/theme-provider'
+import { useLanguage } from '@/components/language-provider'
+import { shellMessages as m } from '@/lib/i18n-shell'
 
 type LogoProps = {
   size?: number
@@ -9,6 +11,7 @@ type LogoProps = {
 
 export function Logo({ size = 32, showText = true }: LogoProps) {
   const { theme } = useTheme()
+  const { t } = useLanguage()
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
@@ -18,7 +21,7 @@ export function Logo({ size = 32, showText = true }: LogoProps) {
         viewBox="0 0 48 48"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        aria-label="Drishti logo"
+        aria-label={t(m.Drishti)}
       >
         {/* Outer circle - represents vision/awareness */}
         <circle cx="24" cy="24" r="22" stroke={theme === 'dark' ? '#148a62' : '#0d7c5f'} strokeWidth="2.5" opacity="0.2" />
@@ -53,19 +56,19 @@ export function Logo({ size = 32, showText = true }: LogoProps) {
       {showText && (
         <div style={{ lineHeight: 1.1 }}>
           <strong className="font-serif text-ink" style={{
-            fontSize: '1.35rem',
+            fontSize: 'var(--type-title)',
             letterSpacing: '-.04em',
           }}>
-            Drishti
+            {t(m.Drishti)}
           </strong>
           <small className="text-tertiary" style={{
             display: 'block',
-            fontSize: '.52rem',
+            fontSize: 'var(--type-micro)',
             letterSpacing: '.2em',
             textTransform: 'uppercase',
             marginTop: '1px',
           }}>
-            Nepal Accountability
+            {t(m['Nepal Accountability'])}
           </small>
         </div>
       )}

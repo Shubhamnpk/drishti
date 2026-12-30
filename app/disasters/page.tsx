@@ -1,4 +1,7 @@
 'use client'
+import { useLanguage } from '@/components/language-provider'
+import { environmentMessages, environmentMessage } from '@/lib/environment-messages'
+import { localizeDigits, formatLocaleDate, normalizeNepaliDigits } from '@/lib/i18n'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -28,7 +31,7 @@ import {
 } from 'lucide-react'
 import { BarChart, LineChart, ProgressRing } from '@/components/charts'
 import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
-import { formatNpr, formatNum } from '@/lib/currency'
+import { formatNpr as originalFormatNpr, formatNum as originalFormatNum } from '@/lib/currency'
 import { fmtIsoDate } from '@/lib/date-series'
 import {
   fetchBipadAlerts,
@@ -67,8 +70,8 @@ type ColumnDef = { key: string; label: string; align?: 'left' | 'right'; sortabl
 
 const INCIDENT_WINDOW = 60
 const PAGE_STEP = 20
-const fmtDate = (iso?: string | null): string => fmtIsoDate(iso, '-')
-const n = (v: number | null | undefined): string => (v == null ? '-' : formatNum(v))
+const originalFmtDate = (iso?: string | null): string => fmtIsoDate(iso, '-')
+const n = (v: number | null | undefined): string => (v == null ? '-' : originalFormatNum(v))
 
 function toggleSort(prev: SortState, key: string, defaultDir: SortDir = 'desc'): SortState {
   if (prev.key === key) {
@@ -88,30 +91,32 @@ function cmp(a: string | number | null | undefined, b: string | number | null | 
 }
 
 function HazardTag({ hazard }: { hazard?: BipadHazard }) {
+  const {t,locale}=useLanguage()
   const color = hazard?.color ?? '#64748b'
   return (
     <span
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[0.64rem] font-semibold"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-type-caption font-semibold"
       style={{ color, backgroundColor: `${color}1a`, border: `1px solid ${color}3d` }}
     >
       <span className="size-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-      {hazard?.titleEn ?? hazard?.title ?? 'Unclassified'}
+      {locale==='ne'?(hazard?.titleNe || hazard?.titleEn || hazard?.title || t(environmentMessages['Unclassified'])):(hazard?.titleEn || hazard?.title || t(environmentMessages['Unclassified']))}
     </span>
   )
 }
 
 function RoadStatusBadge({ status }: { status?: string | null }) {
+  const {t,locale}=useLanguage()
   const s = (status ?? '').toUpperCase()
   if (s === 'CLOSED') {
-    return <span className="inline-flex rounded-full bg-danger-light px-2.5 py-0.5 text-[0.62rem] font-bold uppercase text-danger">Closed</span>
+    return <span className="inline-flex rounded-full bg-danger-light px-2.5 py-0.5 text-type-caption font-bold uppercase text-danger">{t(environmentMessages["Closed"])}</span>
   }
   if (s.includes('PARTIAL')) {
-    return <span className="inline-flex rounded-full bg-warning-light px-2.5 py-0.5 text-[0.62rem] font-bold uppercase text-warning">Partial</span>
+    return <span className="inline-flex rounded-full bg-warning-light px-2.5 py-0.5 text-type-caption font-bold uppercase text-warning">{t(environmentMessages["Partial"])}</span>
   }
   if (s === 'OPEN') {
-    return <span className="inline-flex rounded-full bg-accent-light px-2.5 py-0.5 text-[0.62rem] font-bold uppercase text-accent">Open</span>
+    return <span className="inline-flex rounded-full bg-accent-light px-2.5 py-0.5 text-type-caption font-bold uppercase text-accent">{t(environmentMessages["Open"])}</span>
   }
-  return <span className="inline-flex rounded-full bg-bg-sunken px-2.5 py-0.5 text-[0.62rem] font-semibold text-text-secondary">{status || 'Unknown'}</span>
+  return <span className="inline-flex rounded-full bg-bg-sunken px-2.5 py-0.5 text-type-caption font-semibold text-text-secondary">{t(environmentMessage(status || 'Unknown'))}</span>
 }
 
 function SortableTable({
@@ -127,6 +132,7 @@ function SortableTable({
   minWidthClass?: string
   children: ReactNode
 }) {
+  const {t,locale}=useLanguage()
   return (
     <div className="overflow-x-auto rounded-2xl border border-border bg-bg-elevated shadow-sm">
       <table className={`w-full border-collapse text-xs ${minWidthClass}`}>
@@ -138,7 +144,7 @@ function SortableTable({
               return (
                 <th
                   key={col.key}
-                  className={`whitespace-nowrap border-b border-border px-3.5 py-3 text-[0.62rem] font-bold uppercase tracking-[0.08em] ${
+                  className={`whitespace-nowrap border-b border-border px-3.5 py-3 text-type-caption font-bold uppercase tracking-[0.08em] ${
                     col.align === 'right' ? 'text-right' : 'text-left'
                   }`}
                 >
@@ -186,13 +192,13 @@ function LoadMoreBar({
   onMore: () => void
   onLess?: () => void
 }) {
+  const {t,locale}=useLanguage()
   if (total === 0) return null
   const remaining = total - shown
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
       <p className="text-xs text-text-tertiary">
-        Showing <strong className="font-semibold text-text">{shown}</strong> of <strong className="font-semibold text-text">{total}</strong> records
-      </p>
+        {t(environmentMessages['{shown} of {total} records'],{shown:localizeDigits(shown,locale),total:localizeDigits(total,locale)})}{' '}</p>
       <div className="flex items-center gap-2">
         {onLess && shown > PAGE_STEP && (
           <button
@@ -200,8 +206,7 @@ function LoadMoreBar({
             onClick={onLess}
             className="rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-accent hover:text-text"
           >
-            Show less
-          </button>
+            {t(environmentMessages["Show less"])}{' '}</button>
         )}
         {remaining > 0 && (
           <button
@@ -209,8 +214,7 @@ function LoadMoreBar({
             onClick={onMore}
             className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
           >
-            Load {Math.min(PAGE_STEP, remaining)} more
-          </button>
+            {t(environmentMessages['Load {count} more'],{count:localizeDigits(Math.min(PAGE_STEP,remaining),locale)})}{' '}</button>
         )}
       </div>
     </div>
@@ -218,6 +222,12 @@ function LoadMoreBar({
 }
 
 export default function DisastersPage() {
+  const {t,locale}=useLanguage()
+  const formatNpr=(...args:Parameters<typeof originalFormatNpr>)=>localizeDigits(originalFormatNpr(...args),locale)
+  const formatNum=(...args:Parameters<typeof originalFormatNum>)=>localizeDigits(originalFormatNum(...args),locale)
+  const fmtDate=(iso?:string|null)=>localizeDigits(originalFmtDate(iso),locale)
+  const displayN=(v:number|null|undefined)=>localizeDigits(n(v),locale)
+  const hazardName=(hazard:BipadHazard|undefined)=>locale==='ne'?(hazard?.titleNe||hazard?.titleEn||hazard?.title||t(environmentMessages['Unclassified'])):(hazard?.titleEn||hazard?.title||t(environmentMessages['Unclassified']))
   const [activeTab, setActiveTab] = useState<TabId>('overview')
   const [trendMode, setTrendMode] = useState<'deaths' | 'loss'>('deaths')
   const [selectedIncident, setSelectedIncident] = useState<IncidentRow | null>(null)
@@ -382,11 +392,11 @@ export default function DisastersPage() {
   )
 
   const filteredIncidents = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeNepaliDigits(query.trim()).normalize('NFC').toLowerCase()
     const filtered = orderedRows.filter(r =>
       (hazardFilter === 'all' || Number(r.hazard) === Number(hazardFilter)) &&
       (!verifiedOnly || r.verified) &&
-      (!q || String(r.title ?? '').toLowerCase().includes(q)),
+      (!q || normalizeNepaliDigits(String(r.title ?? '')+' '+String(r.titleNe??'')).normalize('NFC').toLowerCase().includes(q)),
     )
     return [...filtered].sort((a, b) => {
       switch (incidentSort.key) {
@@ -443,7 +453,7 @@ export default function DisastersPage() {
   )
 
   const filteredRoads = useMemo(() => {
-    const q = roadQuery.trim().toLowerCase()
+    const q = normalizeNepaliDigits(roadQuery.trim()).normalize('NFC').toLowerCase()
     const list = roadblocks.filter(r => {
       const status = (r.status ?? '').toUpperCase()
       if (roadStatusFilter !== 'all' && !status.includes(roadStatusFilter)) return false
@@ -488,7 +498,7 @@ export default function DisastersPage() {
   }, [reliefRows])
 
   const filteredRelief = useMemo(() => {
-    const q = reliefQuery.trim().toLowerCase()
+    const q = normalizeNepaliDigits(reliefQuery.trim()).normalize('NFC').toLowerCase()
     const list = reliefRows.filter(r => {
       if (reliefFy !== 'all' && r.fyLabel !== reliefFy) return false
       if (!q) return true
@@ -556,7 +566,7 @@ export default function DisastersPage() {
   }, [budget])
 
   const filteredBudget = useMemo(() => {
-    const q = budgetQuery.trim().toLowerCase()
+    const q = normalizeNepaliDigits(budgetQuery.trim()).normalize('NFC').toLowerCase()
     const list = budget.filter(b => {
       const ft = b.fundType?.trim() || b.otherFundType?.trim() || 'Unspecified'
       const st = b.status?.trim() || 'No status recorded'
@@ -595,12 +605,12 @@ export default function DisastersPage() {
   const visibleBudget = filteredBudget.slice(0, budgetLimit)
 
   const tabs: { id: TabId; label: string; count?: number; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'incidents', label: 'Incidents', count: rows.length, icon: Flame },
-    { id: 'alerts', label: 'Roads & Alerts', count: roadblocks.length + alerts.length, icon: Route },
-    { id: 'earthquakes', label: 'Earthquakes', count: quakes.length, icon: Activity },
-    { id: 'relief', label: 'Relief', count: relief.length, icon: HandCoins },
-    { id: 'budget', label: 'DRR Budget', count: budget.length, icon: Banknote },
+    { id: 'overview', label: t(environmentMessages["Overview"]), icon: LayoutDashboard },
+    { id: 'incidents', label: t(environmentMessages["Incidents"]), count: rows.length, icon: Flame },
+    { id: 'alerts', label: t(environmentMessages["Roads & Alerts"]), count: roadblocks.length + alerts.length, icon: Route },
+    { id: 'earthquakes', label: t(environmentMessages["Earthquakes"]), count: quakes.length, icon: Activity },
+    { id: 'relief', label: t(environmentMessages["Relief"]), count: relief.length, icon: HandCoins },
+    { id: 'budget', label: t(environmentMessages["DRR Budget"]), count: budget.length, icon: Banknote },
   ]
 
   const jumpToTab = (id: TabId) => {
@@ -616,25 +626,22 @@ export default function DisastersPage() {
       <header className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-light px-2.5 py-0.5 text-[0.64rem] font-bold uppercase tracking-[0.08em] text-accent">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-light px-2.5 py-0.5 text-type-caption font-bold uppercase tracking-[0.08em] text-accent">
               <span className="size-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true" />
-              Live · BIPAD &amp; USGS
-            </span>
+              {t(environmentMessages["Live · BIPAD &amp; USGS"])}{' '}</span>
             <a
               href="https://bipadportal.gov.np"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[0.68rem] font-medium text-text-tertiary transition-colors hover:text-accent"
+              className="inline-flex items-center gap-1 text-type-caption font-medium text-text-tertiary transition-colors hover:text-accent"
             >
               bipadportal.gov.np <ArrowUpRight className="size-3" aria-hidden="true" />
             </a>
           </div>
           <h1 className="font-[family-name:var(--font-serif)] text-3xl font-medium leading-tight tracking-[-0.03em] text-text sm:text-4xl">
-            Disaster Monitor
-          </h1>
+            {t(environmentMessages["Disaster Monitor"])}{' '}</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-text-secondary">
-            Official incident records, live alerts, highway closures, seismic activity, relief payouts, and DRR budgets in focused on-demand views.
-          </p>
+            {t(environmentMessages["Official incident records, live alerts, highway closures, seismic activity, relief payouts, and DRR budgets in focused on-demand views."])}{' '}</p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -643,23 +650,21 @@ export default function DisastersPage() {
             className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-accent-hover"
           >
             <PhoneCall className="size-3.5" aria-hidden="true" />
-            Emergency · Call 1234
-          </a>
+            {t(environmentMessages["Emergency · Call 1234"])}{' '}</a>
           <Link
             href="/map?layer=earthquakes&view=2d"
             className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent-light/50 px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:border-accent hover:bg-accent-light"
           >
             <MapPin className="size-3.5" aria-hidden="true" />
-            Hazard Map
-          </Link>
+            {t(environmentMessages["Hazard Map"])}{' '}</Link>
         </div>
       </header>
 
       {/* Always-visible 4 KPI Snapshot */}
-      <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Headline figures">
+      <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label={t(environmentMessages["Headline figures"])}>
         <div className="rounded-2xl border border-accent/25 bg-accent p-4 text-white shadow-sm">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-[0.72rem] font-medium text-white/80">Incidents · {ytd?.year ?? '-'}</p>
+            <p className="text-type-label font-medium text-white/80">{t(environmentMessages["Incidents ·"])}{' '}{localizeDigits(ytd?.year ?? '-',locale)}</p>
             <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/15 text-white">
               <Flame className="size-3.5" aria-hidden="true" />
             </span>
@@ -667,30 +672,30 @@ export default function DisastersPage() {
           <strong className="mt-2 block text-2xl font-bold tracking-[-0.03em] tabular-nums">
             {ytd ? formatNum(ytd.values.incidentCount) : '-'}
           </strong>
-          <span className="mt-1 block text-[0.68rem] text-white/75">
-            {ytd?.year === new Date().getFullYear() ? 'Year to date, still accruing' : 'Latest source year'}
+          <span className="mt-1 block text-type-caption text-white/75">
+            {ytd?.year === new Date().getFullYear() ? t(environmentMessages["Year to date, still accruing"]) : t(environmentMessages["Latest source year"])}
           </span>
         </div>
 
         {[
           {
-            label: `Deaths · ${ytd?.year ?? '-'}`,
+            label: `${t(environmentMessages['Deaths'])} · ${localizeDigits(ytd?.year ?? '-',locale)}`,
             val: ytd ? formatNum(ytd.values.peopleDeathCount) : '-',
-            sub: `${ytd ? formatNum(ytd.values.peopleInjuredCount) : '-'} injured · ${ytd ? formatNum(ytd.values.peopleMissingCount) : '-'} missing`,
+            sub: t(environmentMessages['{count} injured · {missing} missing'],{count:ytd?formatNum(ytd.values.peopleInjuredCount):'-',missing:ytd?formatNum(ytd.values.peopleMissingCount):'-'}),
             icon: ShieldAlert,
             tone: 'text-danger bg-danger-light',
           },
           {
-            label: `Estimated loss · ${lastFull?.year ?? '-'}`,
+            label: `${t(environmentMessages['Estimated loss'])} · ${localizeDigits(lastFull?.year ?? '-',locale)}`,
             val: lastFull ? formatNpr(lastFull.values.estimatedTotalLoss) : '-',
-            sub: 'Summed NDRRMA loss records',
+            sub: t(environmentMessages["Summed NDRRMA loss records"]),
             icon: Banknote,
             tone: 'text-accent bg-accent-light',
           },
           {
-            label: `Houses destroyed · ${lastFull?.year ?? '-'}`,
+            label: `${t(environmentMessages['Houses destroyed'])} · ${localizeDigits(lastFull?.year ?? '-',locale)}`,
             val: lastFull ? formatNum(lastFull.values.totalInfrastructureDestroyedCount) : '-',
-            sub: 'Infrastructure detail reported',
+            sub: t(environmentMessages["Infrastructure detail reported"]),
             icon: ShieldCheck,
             tone: 'text-accent bg-accent-light',
           },
@@ -699,7 +704,7 @@ export default function DisastersPage() {
           return (
             <div key={card.label} className="rounded-2xl border border-border bg-bg-elevated p-4 shadow-sm">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-[0.72rem] font-medium text-text-secondary">{card.label}</p>
+                <p className="text-type-label font-medium text-text-secondary">{card.label}</p>
                 <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${card.tone}`}>
                   <Icon className="size-3.5" aria-hidden="true" />
                 </span>
@@ -707,7 +712,7 @@ export default function DisastersPage() {
               <strong className="mt-2 block text-2xl font-bold tracking-[-0.03em] text-text tabular-nums">
                 {card.val}
               </strong>
-              <span className="mt-1 block text-[0.68rem] text-text-tertiary">{card.sub}</span>
+              <span className="mt-1 block text-type-caption text-text-tertiary">{card.sub}</span>
             </div>
           )
         })}
@@ -715,7 +720,7 @@ export default function DisastersPage() {
 
       {/* Sticky On-Demand Tab Bar */}
       <nav
-        aria-label="Disaster views"
+        aria-label={t(environmentMessages["Disaster views"])}
         className="sticky top-16 z-30 -mx-4 mt-5 flex items-center gap-1.5 overflow-x-auto border-b border-border bg-bg/92 px-4 py-2.5 backdrop-blur-md sm:mx-0 sm:px-0"
       >
         {tabs.map(tab => {
@@ -739,11 +744,11 @@ export default function DisastersPage() {
                 <span
                   className={
                     active
-                      ? 'rounded-full bg-white/20 px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums'
-                      : 'rounded-full bg-bg-sunken px-1.5 py-0.5 text-[0.62rem] font-semibold text-text-tertiary tabular-nums'
+                      ? 'rounded-full bg-white/20 px-1.5 py-0.5 text-type-caption font-bold tabular-nums'
+                      : 'rounded-full bg-bg-sunken px-1.5 py-0.5 text-type-caption font-semibold text-text-tertiary tabular-nums'
                   }
                 >
-                  {tab.count}
+                  {localizeDigits(tab.count,locale)}
                 </span>
               )}
             </button>
@@ -760,16 +765,15 @@ export default function DisastersPage() {
               <div className="flex items-center gap-2.5 text-xs">
                 <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
                 <span className="text-text">
-                  <strong>{alerts.length} active alert{alerts.length === 1 ? '' : 's'}</strong> and{' '}
-                  <strong>{closedRoadCount} closed highway event{closedRoadCount === 1 ? '' : 's'}</strong> reported on BIPAD.
-                </span>
+                  <strong>{alerts.length} {t(environmentMessages["active alert"])}{alerts.length === 1 ? '' : 's'}</strong> {t(environmentMessages["and"])}{' '}
+                  <strong>{closedRoadCount} {t(environmentMessages["closed highway event"])}{closedRoadCount === 1 ? '' : 's'}</strong> {t(environmentMessages["reported on BIPAD."])}{' '}</span>
               </div>
               <button
                 type="button"
                 onClick={() => jumpToTab('alerts')}
                 className="inline-flex items-center gap-1 rounded-full bg-bg-elevated px-3 py-1 text-xs font-semibold text-accent shadow-xs transition-colors hover:bg-accent hover:text-white"
               >
-                Inspect alerts &amp; roads <ArrowRight className="size-3" aria-hidden="true" />
+                {t(environmentMessages["Inspect alerts &amp; roads"])}{' '}<ArrowRight className="size-3" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -780,65 +784,60 @@ export default function DisastersPage() {
               <article className="rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-accent">
-                      {profile.length || 16} years · {series.incidents[0]?.year ?? '2011'} to {ytd?.year ?? '2026'}
+                    <p className="text-type-caption font-bold uppercase tracking-[0.12em] text-accent">
+                      {profile.length || 16} {t(environmentMessages["years ·"])}{' '}{series.incidents[0]?.year ?? '2011'} {t(environmentMessages["to"])}{' '}{ytd?.year ?? '2026'}
                     </p>
                     <h2 className="mt-0.5 font-[family-name:var(--font-serif)] text-xl font-medium tracking-[-0.02em] text-text">
-                      Incidents recorded per year
-                    </h2>
+                      {t(environmentMessages["Incidents recorded per year"])}{' '}</h2>
                   </div>
                   <Flame className="size-4 text-accent" aria-hidden="true" />
                 </div>
 
                 {loading && !profile.length ? (
-                  <p className="mt-6 text-xs text-text-tertiary">Loading series...</p>
+                  <p className="mt-6 text-xs text-text-tertiary">{t(environmentMessages["Loading series..."])}</p>
                 ) : series.incidents.length ? (
                   <div className="mt-4">
                     <BarChart data={series.incidents} color="var(--accent)" height={190} yAxis formatValue={formatNum} />
                     {series.incidents.some(d => d.year === '2015') && (
-                      <p className="mt-2.5 text-[0.7rem] text-text-tertiary">
-                        2015 includes {series.incidents.find(d => d.year === '2015')?.value.toLocaleString()} incidents and{' '}
-                        {series.deaths.find(d => d.year === '2015')?.value.toLocaleString()} deaths. Latest year may be partial.
-                      </p>
+                      <p className="mt-2.5 text-type-label text-text-tertiary">
+                        {t(environmentMessages["2015 includes"])}{' '}{series.incidents.find(d => d.year === '2015')?.value.toLocaleString()} {t(environmentMessages["incidents and"])}{' '}
+                        {series.deaths.find(d => d.year === '2015')?.value.toLocaleString()} {t(environmentMessages["deaths. Latest year may be partial."])}{' '}</p>
                     )}
                   </div>
                 ) : (
-                  <p className="mt-6 text-xs text-text-tertiary">Series unavailable.</p>
+                  <p className="mt-6 text-xs text-text-tertiary">{t(environmentMessages["Series unavailable."])}</p>
                 )}
               </article>
 
               <article className="rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-text-tertiary">
-                      Same years · Same source
-                    </p>
+                    <p className="text-type-caption font-bold uppercase tracking-[0.12em] text-text-tertiary">
+                      {t(environmentMessages["Same years · Same source"])}{' '}</p>
                     <h3 className="mt-0.5 font-[family-name:var(--font-serif)] text-lg font-medium text-text">
-                      {trendMode === 'deaths' ? 'Deaths per year' : 'Estimated loss per year'}
+                      {trendMode === 'deaths' ? t(environmentMessages["Deaths per year"]) : t(environmentMessages["Estimated loss per year"])}
                     </h3>
                   </div>
-                  <div className="inline-flex rounded-full border border-border bg-bg-sunken p-0.5 text-[0.68rem] font-semibold">
+                  <div className="inline-flex rounded-full border border-border bg-bg-sunken p-0.5 text-type-caption font-semibold">
                     <button
                       type="button"
                       onClick={() => setTrendMode('deaths')}
                       className={trendMode === 'deaths' ? 'rounded-full bg-accent px-3 py-1 text-white shadow-xs' : 'rounded-full px-3 py-1 text-text-secondary hover:text-text'}
                     >
-                      Deaths
-                    </button>
+                      {t(environmentMessages["Deaths"])}{' '}</button>
                     <button
                       type="button"
                       onClick={() => setTrendMode('loss')}
                       className={trendMode === 'loss' ? 'rounded-full bg-accent px-3 py-1 text-white shadow-xs' : 'rounded-full px-3 py-1 text-text-secondary hover:text-text'}
                     >
-                      Est. loss
-                    </button>
+                      {t(environmentMessages["Est. loss"])}{' '}</button>
                   </div>
                 </div>
                 <div className="mt-4">
                   {trendMode === 'deaths' ? (
-                    <LineChart data={series.deaths} color="var(--danger)" height={135} title="Deaths per year" formatValue={formatNum} />
+                    <LineChart data={series.deaths} color="var(--danger)" height={135} title={t(environmentMessages["Deaths per year"])} formatValue={formatNum} />
                   ) : (
-                    <LineChart data={series.loss} color="var(--accent)" height={135} title="Estimated loss per year" formatValue={formatNpr} />
+                    <LineChart data={series.loss} color="var(--accent)" height={135} title={t(environmentMessages["Estimated loss per year"])} formatValue={formatNpr} />
                   )}
                 </div>
               </article>
@@ -848,17 +847,16 @@ export default function DisastersPage() {
             <aside className="flex flex-col rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-accent">USGS · Nepal</p>
+                  <p className="text-type-caption font-bold uppercase tracking-[0.12em] text-accent">{t(environmentMessages["USGS · Nepal"])}</p>
                   <h2 className="mt-0.5 font-[family-name:var(--font-serif)] text-xl font-medium text-text">
-                    Recent earthquakes
-                  </h2>
+                    {t(environmentMessages["Recent earthquakes"])}{' '}</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => jumpToTab('earthquakes')}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
                 >
-                  All ({quakes.length}) <ArrowRight className="size-3" aria-hidden="true" />
+                  {t(environmentMessages["All ("])}{localizeDigits(quakes.length,locale)}) <ArrowRight className="size-3" aria-hidden="true" />
                 </button>
               </div>
 
@@ -890,19 +888,18 @@ export default function DisastersPage() {
                           q.mag >= 4.5 ? 'bg-danger-light text-danger' : 'bg-warning-light text-warning'
                         }`}
                       >
-                        M{q.mag.toFixed(1)}
+                        M{localizeDigits(q.mag.toFixed(1),locale)}
                       </span>
                       <div className="min-w-0 flex-1">
                         <strong className="block truncate text-xs font-semibold text-text">
                           {q.place.replace(/, Nepal$/, '')}
                         </strong>
-                        <span className="mt-0.5 block text-[0.66rem] text-text-tertiary">
-                          {timeAgoLong(q.time)} · {dateLabel} NPT
-                        </span>
+                        <span className="mt-0.5 block text-type-caption text-text-tertiary">
+                          {timeAgoLong(q.time)} · {dateLabel} {t(environmentMessages["NPT"])}{' '}</span>
                       </div>
                       <Link
                         href={`/map?${params.toString()}`}
-                        aria-label={`Open M${q.mag.toFixed(1)} earthquake on map`}
+                        aria-label={`Open M${localizeDigits(q.mag.toFixed(1),locale)} earthquake on map`}
                         className="grid size-8 shrink-0 place-items-center rounded-lg border border-border text-accent transition-colors hover:border-accent hover:bg-accent-light"
                       >
                         <MapPin className="size-3.5" aria-hidden="true" />
@@ -912,7 +909,7 @@ export default function DisastersPage() {
                 })}
                 {!quakes.length && (
                   <p className="py-8 text-center text-xs text-text-tertiary">
-                    {quakesLoading ? 'Loading recent earthquakes...' : 'No recent earthquakes returned.'}
+                    {quakesLoading ? t(environmentMessages["Loading recent earthquakes..."]) : t(environmentMessages["No recent earthquakes returned."])}
                   </p>
                 )}
               </div>
@@ -922,33 +919,28 @@ export default function DisastersPage() {
           {/* Recovery in Focus Highlight */}
           <section className="grid gap-5 rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-light/70 via-bg-elevated to-bg-elevated p-5 shadow-sm lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:p-6">
             <div>
-              <p className="inline-flex items-center gap-1.5 text-[0.64rem] font-bold uppercase tracking-[0.12em] text-accent">
+              <p className="inline-flex items-center gap-1.5 text-type-caption font-bold uppercase tracking-[0.12em] text-accent">
                 <Waves className="size-3.5" aria-hidden="true" />
-                Recovery in focus · Rasuwa-Bhotekoshi flood
-              </p>
+                {t(environmentMessages["Recovery in focus · Rasuwa-Bhotekoshi flood"])}{' '}</p>
               <h2 className="mt-1 font-[family-name:var(--font-serif)] text-2xl font-medium tracking-[-0.02em] text-text">
-                Rebuilding needs extend well beyond emergency relief
-              </h2>
+                {t(environmentMessages["Rebuilding needs extend well beyond emergency relief"])}{' '}</h2>
               <p className="mt-2 max-w-3xl text-xs leading-relaxed text-text-secondary">
-                NDRRMA&apos;s rapid damage and needs assessment (11 Sep 2026) estimated damage and losses above {formatNpr(408_280_000_000)},
-                with {formatNpr(723_315_200_000)} needed for reconstruction, including {formatNpr(8_735_000_000)} for immediate relief.
-                These are planning estimates, not allocated or spent budgets.
-              </p>
+                {t(environmentMessages["NDRRMA&apos;s rapid damage and needs assessment (11 Sep 2026) estimated damage and losses above"])}{' '}{formatNpr(408_280_000_000)}{t(environmentMessages[", with"])}{' '}{formatNpr(723_315_200_000)} {t(environmentMessages["needed for reconstruction, including"])}{' '}{formatNpr(8_735_000_000)} {t(environmentMessages["for immediate relief. These are planning estimates, not allocated or spent budgets."])}{' '}</p>
               <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold">
                 <a href="https://ndrrma.gov.np/en/news/239" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
-                  Assessment summary <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  {t(environmentMessages["Assessment summary"])}{' '}<ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </a>
                 <a href="https://ndrrma.gov.np/en/situation-report" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
-                  Situation reports <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  {t(environmentMessages["Situation reports"])}{' '}<ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </a>
               </div>
             </div>
             <div className="rounded-xl border border-accent/25 bg-bg-elevated px-5 py-4 lg:text-right">
-              <span className="text-[0.62rem] font-bold uppercase tracking-[0.1em] text-accent">Est. recovery need</span>
+              <span className="text-type-caption font-bold uppercase tracking-[0.1em] text-accent">{t(environmentMessages["Est. recovery need"])}</span>
               <strong className="mt-1 block text-2xl font-bold tracking-[-0.03em] text-text tabular-nums">
                 {formatNpr(723_315_200_000)}
               </strong>
-              <small className="mt-0.5 block text-[0.68rem] text-text-tertiary">2026 assessment</small>
+              <small className="mt-0.5 block text-type-caption text-text-tertiary">{t(environmentMessages["2026 assessment"])}</small>
             </div>
           </section>
 
@@ -957,15 +949,15 @@ export default function DisastersPage() {
             <section className="rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-text-tertiary">Latest entries</p>
-                  <h2 className="font-[family-name:var(--font-serif)] text-xl font-medium text-text">Recent incidents</h2>
+                  <p className="text-type-caption font-bold uppercase tracking-[0.12em] text-text-tertiary">{t(environmentMessages["Latest entries"])}</p>
+                  <h2 className="font-[family-name:var(--font-serif)] text-xl font-medium text-text">{t(environmentMessages["Recent incidents"])}</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => jumpToTab('incidents')}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
                 >
-                  Open full ledger <ArrowRight className="size-3" aria-hidden="true" />
+                  {t(environmentMessages["Open full ledger"])}{' '}<ArrowRight className="size-3" aria-hidden="true" />
                 </button>
               </div>
               <div className="divide-y divide-border-light">
@@ -979,7 +971,7 @@ export default function DisastersPage() {
                     <div className="min-w-0 flex-1">
                       <div className="mb-1 flex flex-wrap items-center gap-2">
                         <HazardTag hazard={hazardById.get(Number(r.hazard))} />
-                        <span className="text-[0.66rem] text-text-tertiary">{fmtDate(r.incidentOn)}</span>
+                        <span className="text-type-caption text-text-tertiary">{fmtDate(r.incidentOn)}</span>
                       </div>
                       <strong className="block truncate text-xs font-semibold text-text">
                         {String(r.title ?? '-')}
@@ -987,18 +979,18 @@ export default function DisastersPage() {
                     </div>
                     <div className="shrink-0 text-right tabular-nums">
                       {(r.lost?.peopleDeathCount ?? 0) > 0 ? (
-                        <span className="block text-xs font-bold text-danger">{r.lost?.peopleDeathCount} dead</span>
+                        <span className="block text-xs font-bold text-danger">{r.lost?.peopleDeathCount} {t(environmentMessages["dead"])}</span>
                       ) : (
-                        <span className="block text-xs text-text-tertiary">0 dead</span>
+                        <span className="block text-xs text-text-tertiary">{t(environmentMessages["0 dead"])}</span>
                       )}
-                      <span className="block text-[0.66rem] text-text-tertiary">
-                        {r.lost?.estimatedLoss ? formatNpr(r.lost.estimatedLoss) : 'No loss fig.'}
+                      <span className="block text-type-caption text-text-tertiary">
+                        {r.lost?.estimatedLoss ? formatNpr(r.lost.estimatedLoss) : t(environmentMessages["No loss fig."])}
                       </span>
                     </div>
                   </button>
                 ))}
                 {loading && !orderedRows.length && (
-                  <p className="py-8 text-center text-xs text-text-tertiary">Loading incidents...</p>
+                  <p className="py-8 text-center text-xs text-text-tertiary">{t(environmentMessages["Loading incidents..."])}</p>
                 )}
               </div>
             </section>
@@ -1016,13 +1008,12 @@ export default function DisastersPage() {
                   <ArrowRight className="size-4 text-text-tertiary transition-transform group-hover:translate-x-1 group-hover:text-accent" aria-hidden="true" />
                 </div>
                 <div className="mt-4">
-                  <p className="text-[0.64rem] font-bold uppercase tracking-[0.1em] text-text-tertiary">Relief distributed</p>
+                  <p className="text-type-caption font-bold uppercase tracking-[0.1em] text-text-tertiary">{t(environmentMessages["Relief distributed"])}</p>
                   <strong className="mt-1 block text-2xl font-bold tracking-[-0.03em] text-text tabular-nums">
                     {relief.length ? formatNpr(reliefTotal.amount) : '-'}
                   </strong>
                   <span className="mt-1 block text-xs text-text-secondary">
-                    {formatNum(reliefTotal.families)} families across {relief.length} loaded records
-                  </span>
+                    {formatNum(reliefTotal.families)} {t(environmentMessages["families across"])}{' '}{localizeDigits(relief.length,locale)} {t(environmentMessages["loaded records"])}{' '}</span>
                 </div>
               </button>
 
@@ -1032,15 +1023,14 @@ export default function DisastersPage() {
                 className="group flex flex-1 items-center justify-between gap-4 rounded-2xl border border-border bg-bg-elevated p-5 text-left shadow-sm transition-all hover:border-accent/50 hover:shadow-md"
               >
                 <div>
-                  <p className="text-[0.64rem] font-bold uppercase tracking-[0.1em] text-text-tertiary">DRR Budget vs Spend</p>
+                  <p className="text-type-caption font-bold uppercase tracking-[0.1em] text-text-tertiary">{t(environmentMessages["DRR Budget vs Spend"])}</p>
                   <strong className="mt-1 block text-2xl font-bold tracking-[-0.03em] text-text tabular-nums">
                     {budget.length ? formatNpr(budgetStats.spent) : '-'}
                   </strong>
                   <span className="mt-1 block text-xs text-text-secondary">
-                    of {budget.length ? formatNpr(budgetStats.total) : '-'} budgeted ({budget.length} lines)
-                  </span>
+                    {t(environmentMessages["of"])}{' '}{budget.length ? formatNpr(budgetStats.total) : '-'} {t(environmentMessages["budgeted ("])}{localizeDigits(budget.length,locale)} {t(environmentMessages["lines)"])}{' '}</span>
                 </div>
-                <ProgressRing value={budgetStats.pct} size={74} color="var(--accent)" label={`${budgetStats.pct.toFixed(0)}%`} />
+                <ProgressRing value={budgetStats.pct} size={74} color="var(--accent)" label={`${localizeDigits(budgetStats.pct.toFixed(0),locale)}%`} />
               </button>
             </div>
           </div>
@@ -1049,14 +1039,13 @@ export default function DisastersPage() {
 
       {/* ────────── INCIDENTS TAB ────────── */}
       {activeTab === 'incidents' && (
-        <section className="mt-5 space-y-4" aria-label="Incident ledger">
+        <section className="mt-5 space-y-4" aria-label={t(environmentMessages["Incident ledger"])}>
           <div className="flex flex-col gap-3 rounded-2xl border border-border bg-bg-elevated p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-[family-name:var(--font-serif)] text-xl font-medium text-text">
-                Incident-by-incident ledger
-              </h2>
+                {t(environmentMessages["Incident-by-incident ledger"])}{' '}</h2>
               <p className="text-xs text-text-secondary">
-                Click column headers to sort, or click any row for full BIPAD detail. {lossesPending ? 'Still loading loss records...' : `${filteredIncidents.length} matching records.`}
+                {t(environmentMessages["Click column headers to sort, or click any row for full BIPAD detail."])}{' '}{lossesPending ? t(environmentMessages["Still loading loss records..."]) : `${filteredIncidents.length} matching records.`}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1065,7 +1054,7 @@ export default function DisastersPage() {
                 <input
                   value={query}
                   onChange={e => { setQuery(e.target.value); setIncidentLimit(PAGE_STEP) }}
-                  placeholder="Search title..."
+                  placeholder={t(environmentMessages["Search title..."])}
                   className="w-40 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
                 />
               </div>
@@ -1076,8 +1065,7 @@ export default function DisastersPage() {
                   onChange={e => { setVerifiedOnly(e.target.checked); setIncidentLimit(PAGE_STEP) }}
                   className="accent-accent"
                 />
-                Verified only
-              </label>
+                {t(environmentMessages["Verified only"])}{' '}</label>
             </div>
           </div>
 
@@ -1091,7 +1079,7 @@ export default function DisastersPage() {
                   : 'rounded-full border border-border bg-bg-elevated px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-accent'
               }
             >
-              All ({rows.length})
+              {t(environmentMessages["All ("])}{localizeDigits(rows.length,locale)})
             </button>
             {hazardCounts.map(([id, count]) => {
               const active = String(hazardFilter) === String(id)
@@ -1106,14 +1094,14 @@ export default function DisastersPage() {
                       : 'rounded-full border border-border bg-bg-elevated px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-accent'
                   }
                 >
-                  {hazardById.get(id)?.titleEn ?? hazardById.get(id)?.title ?? `Hazard ${id}`} ({count})
+                  {hazardName(hazardById.get(id))} ({localizeDigits(count,locale)})
                 </button>
               )
             })}
           </div>
 
           {loading && !rows.length ? (
-            <p className="py-12 text-center text-xs text-text-tertiary">Loading incidents...</p>
+            <p className="py-12 text-center text-xs text-text-tertiary">{t(environmentMessages["Loading incidents..."])}</p>
           ) : (
             <>
               <SortableTable
@@ -1121,15 +1109,15 @@ export default function DisastersPage() {
                 sort={incidentSort}
                 onSort={key => setIncidentSort(prev => toggleSort(prev, key, key === 'title' || key === 'hazard' ? 'asc' : 'desc'))}
                 columns={[
-                  { key: 'date', label: 'Date' },
-                  { key: 'hazard', label: 'Hazard' },
-                  { key: 'title', label: 'Incident' },
-                  { key: 'deaths', label: 'Deaths', align: 'right' },
-                  { key: 'missing', label: 'Missing', align: 'right' },
-                  { key: 'injured', label: 'Injured', align: 'right' },
-                  { key: 'families', label: 'Families', align: 'right' },
-                  { key: 'houses', label: 'Houses', align: 'right' },
-                  { key: 'loss', label: 'Est. Loss', align: 'right' },
+                  { key: 'date', label: t(environmentMessages["Date"]) },
+                  { key: 'hazard', label: t(environmentMessages["Hazard"]) },
+                  { key: 'title', label: t(environmentMessages["Incident"]) },
+                  { key: 'deaths', label: t(environmentMessages["Deaths"]), align: 'right' },
+                  { key: 'missing', label: t(environmentMessages["Missing"]), align: 'right' },
+                  { key: 'injured', label: t(environmentMessages["Injured"]), align: 'right' },
+                  { key: 'families', label: t(environmentMessages["Families"]), align: 'right' },
+                  { key: 'houses', label: t(environmentMessages["Houses"]), align: 'right' },
+                  { key: 'loss', label: t(environmentMessages["Est. Loss"]), align: 'right' },
                 ]}
               >
                 {visibleIncidents.map(r => (
@@ -1142,19 +1130,19 @@ export default function DisastersPage() {
                     <td className="px-3.5 py-2.5"><HazardTag hazard={hazardById.get(Number(r.hazard))} /></td>
                     <td className="max-w-[300px] px-3.5 py-2.5">
                       <strong className="block truncate font-semibold text-text">{String(r.title ?? '-')}</strong>
-                      <small className="inline-flex items-center gap-1 text-[0.62rem] text-text-tertiary">
+                      <small className="inline-flex items-center gap-1 text-type-caption text-text-tertiary">
                         {r.verified && <CheckCircle2 className="size-3 text-accent" aria-hidden="true" />}
-                        {r.verified ? 'Verified' : 'Unverified'}
+                        {r.verified ? t(environmentMessages["Verified"]) : t(environmentMessages["Unverified"])}
                         {r.dataSource ? ` · ${r.dataSource}` : ''}
                       </small>
                     </td>
                     <td className={`px-3.5 py-2.5 text-right tabular-nums ${(r.lost?.peopleDeathCount ?? 0) > 0 ? 'font-bold text-danger' : 'text-text-tertiary'}`}>
-                      {n(r.lost?.peopleDeathCount)}
+                      {displayN(r.lost?.peopleDeathCount)}
                     </td>
-                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.lost?.peopleMissingCount)}</td>
-                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.lost?.peopleInjuredCount)}</td>
-                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.lost?.familyAffectedCount)}</td>
-                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.lost?.infrastructureDestroyedHouseCount)}</td>
+                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{displayN(r.lost?.peopleMissingCount)}</td>
+                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{displayN(r.lost?.peopleInjuredCount)}</td>
+                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{displayN(r.lost?.familyAffectedCount)}</td>
+                    <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{displayN(r.lost?.infrastructureDestroyedHouseCount)}</td>
                     <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-medium tabular-nums text-text">
                       {r.lost?.estimatedLoss ? formatNpr(r.lost.estimatedLoss) : '-'}
                     </td>
@@ -1163,8 +1151,7 @@ export default function DisastersPage() {
                 {!visibleIncidents.length && (
                   <tr>
                     <td colSpan={9} className="px-4 py-10 text-center text-xs text-text-tertiary">
-                      No incidents match your filters.
-                    </td>
+                      {t(environmentMessages["No incidents match your filters."])}{' '}</td>
                   </tr>
                 )}
               </SortableTable>
@@ -1184,17 +1171,16 @@ export default function DisastersPage() {
       {activeTab === 'alerts' && (
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
           {/* Main column: Highways & Roadblocks first */}
-          <section aria-label="Highway roadblocks" className="min-w-0 space-y-3">
+          <section aria-label={t(environmentMessages["Highway roadblocks"])} className="min-w-0 space-y-3">
             <div className="flex flex-col gap-3 rounded-2xl border border-border bg-bg-elevated p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-2.5">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-light text-accent">
                   <Route className="size-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="font-[family-name:var(--font-serif)] text-xl font-medium text-text">Highways &amp; roadblocks</h2>
+                  <h2 className="font-[family-name:var(--font-serif)] text-xl font-medium text-text">{t(environmentMessages["Highways &amp; roadblocks"])}</h2>
                   <p className="text-xs text-text-secondary">
-                    Department of Roads blockage log via BIPAD ({closedRoadCount} closed). Click any header to sort.
-                  </p>
+                    {t(environmentMessages["Department of Roads blockage log via BIPAD ("])}{closedRoadCount} {t(environmentMessages["closed). Click any header to sort."])}{' '}</p>
                 </div>
               </div>
 
@@ -1204,7 +1190,7 @@ export default function DisastersPage() {
                   <input
                     value={roadQuery}
                     onChange={e => { setRoadQuery(e.target.value); setRoadLimit(PAGE_STEP) }}
-                    placeholder="Search highway, location..."
+                    placeholder={t(environmentMessages["Search highway, location..."])}
                     className="w-44 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
                   />
                 </div>
@@ -1219,7 +1205,7 @@ export default function DisastersPage() {
                         : 'rounded-full border border-border bg-bg px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-accent'
                     }
                   >
-                    {st === 'all' ? 'All' : st.charAt(0) + st.slice(1).toLowerCase()}
+                    {st === 'all' ? t(environmentMessages["All"]) : st.charAt(0) + st.slice(1).toLowerCase()}
                   </button>
                 ))}
               </div>
@@ -1230,12 +1216,12 @@ export default function DisastersPage() {
               sort={roadSort}
               onSort={key => setRoadSort(prev => toggleSort(prev, key, key === 'date' ? 'desc' : 'asc'))}
               columns={[
-                { key: 'date', label: 'Started' },
-                { key: 'status', label: 'Status' },
-                { key: 'title', label: 'Highway / Section' },
-                { key: 'district', label: 'District' },
-                { key: 'reason', label: 'Reason' },
-                { key: 'map', label: 'Map', sortable: false },
+                { key: 'date', label: t(environmentMessages["Started"]) },
+                { key: 'status', label: t(environmentMessages["Status"]) },
+                { key: 'title', label: t(environmentMessages["Highway / Section"]) },
+                { key: 'district', label: t(environmentMessages["District"]) },
+                { key: 'reason', label: t(environmentMessages["Reason"]) },
+                { key: 'map', label: t(environmentMessages["Map"]), sortable: false },
               ]}
             >
               {visibleRoads.map(r => {
@@ -1248,16 +1234,15 @@ export default function DisastersPage() {
                     <td className="whitespace-nowrap px-3.5 py-2.5 text-text-secondary">{fmtDate(r.dateRoadblockStart)}</td>
                     <td className="px-3.5 py-2.5"><RoadStatusBadge status={r.status} /></td>
                     <td className="max-w-[260px] px-3.5 py-2.5">
-                      <strong className="block truncate font-semibold text-text">{r.title}</strong>
-                      <small className="block truncate text-[0.66rem] text-text-tertiary">{r.location || r.roadRefno || '-'}</small>
+                      <strong className="block truncate font-semibold text-text">{locale==='ne' && typeof r.titleNe==='string' && r.titleNe.trim() ? r.titleNe : r.title}</strong>
+                      <small className="block truncate text-type-caption text-text-tertiary">{r.location || r.roadRefno || '-'}</small>
                     </td>
                     <td className="px-3.5 py-2.5 text-text-secondary">{r.district != null ? districtById.get(r.district)?.title ?? '-' : '-'}</td>
                     <td className="max-w-[210px] px-3.5 py-2.5 text-text-secondary">{r.closureReason || '-'}</td>
                     <td className="px-3.5 py-2.5">
                       {mapHref ? (
                         <Link href={mapHref} className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
-                          <MapPin className="size-3" aria-hidden="true" /> Pin
-                        </Link>
+                          <MapPin className="size-3" aria-hidden="true" /> {t(environmentMessages["Pin"])}{' '}</Link>
                       ) : (
                         <span className="text-text-tertiary">-</span>
                       )}
@@ -1268,7 +1253,7 @@ export default function DisastersPage() {
               {!visibleRoads.length && (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-xs text-text-tertiary">
-                    {loading ? 'Loading highway roadblocks...' : 'No roadblock events match this filter.'}
+                    {loading ? t(environmentMessages["Loading highway roadblocks..."]) : t(environmentMessages["No roadblock events match this filter."])}
                   </td>
                 </tr>
               )}
@@ -1284,7 +1269,7 @@ export default function DisastersPage() {
 
           {/* Right sticky sidebar: compact Active Alerts feed */}
           <aside
-            aria-label="Active BIPAD alerts"
+            aria-label={t(environmentMessages["Active BIPAD alerts"])}
             className="rounded-2xl border border-border bg-bg-elevated p-4 shadow-sm lg:sticky lg:top-[132px]"
           >
             <div className="mb-3 flex items-center justify-between gap-2 border-b border-border-light pb-3">
@@ -1294,14 +1279,12 @@ export default function DisastersPage() {
                 </span>
                 <div>
                   <h3 className="font-[family-name:var(--font-serif)] text-base font-medium leading-tight text-text">
-                    Active alerts
-                  </h3>
-                  <p className="text-[0.62rem] font-semibold uppercase tracking-[0.08em] text-text-tertiary">
-                    Live · BIPAD
-                  </p>
+                    {t(environmentMessages["Active alerts"])}{' '}</h3>
+                  <p className="text-type-caption font-semibold uppercase tracking-[0.08em] text-text-tertiary">
+                    {t(environmentMessages["Live · BIPAD"])}{' '}</p>
                 </div>
               </div>
-              <span className="rounded-full bg-warning-light px-2 py-0.5 text-[0.65rem] font-bold text-warning tabular-nums">
+              <span className="rounded-full bg-warning-light px-2 py-0.5 text-type-caption font-bold text-warning tabular-nums">
                 {alerts.length}
               </span>
             </div>
@@ -1318,25 +1301,24 @@ export default function DisastersPage() {
                     <article key={a.id} className="rounded-xl border border-border-light bg-bg p-3 transition-colors hover:border-warning/45">
                       <div className="flex items-start justify-between gap-2">
                         <strong className="text-xs font-semibold leading-snug text-text">
-                          {a.title}
+                          {locale==='ne'&&typeof a.titleNe==='string'?a.titleNe:a.title}
                         </strong>
                         {mapHref && (
                           <Link
                             href={mapHref}
-                            aria-label={`Open alert ${a.title} on map`}
+                            aria-label={`Open alert ${locale==='ne'&&typeof a.titleNe==='string'?a.titleNe:a.title} on map`}
                             className="grid size-6 shrink-0 place-items-center rounded-md border border-border text-accent transition-colors hover:border-accent hover:bg-accent-light"
                           >
                             <MapPin className="size-3" aria-hidden="true" />
                           </Link>
                         )}
                       </div>
-                      <p className="mt-1 text-[0.64rem] text-text-tertiary">
-                        {a.createdOn ? `${timeAgoLong(a.createdOn)} · ${fmtDate(a.createdOn)}` : 'Date not listed'}
+                      <p className="mt-1 text-type-caption text-text-tertiary">
+                        {a.createdOn ? `${timeAgoLong(a.createdOn)} · ${fmtDate(a.createdOn)}` : t(environmentMessages["Date not listed"])}
                       </p>
                       {hasDemo && a.affectedDemography && (
-                        <p className="mt-1.5 text-[0.64rem] font-medium text-text-secondary">
-                          {formatNum(a.affectedDemography.householdCount)} households · {formatNum(a.affectedDemography.maleCount)} M / {formatNum(a.affectedDemography.femaleCount)} F
-                        </p>
+                        <p className="mt-1.5 text-type-caption font-medium text-text-secondary">
+                          {formatNum(a.affectedDemography.householdCount)} {t(environmentMessages["households ·"])}{' '}{formatNum(a.affectedDemography.maleCount)} {t(environmentMessages["M /"])}{' '}{formatNum(a.affectedDemography.femaleCount)} {t(environmentMessages["F"])}{' '}</p>
                       )}
                     </article>
                   )
@@ -1344,7 +1326,7 @@ export default function DisastersPage() {
               </div>
             ) : (
               <p className="py-6 text-center text-xs text-text-tertiary">
-                {loading ? 'Loading alerts...' : 'No active alerts right now.'}
+                {loading ? t(environmentMessages["Loading alerts..."]) : t(environmentMessages["No active alerts right now."])}
               </p>
             )}
           </aside>
@@ -1353,20 +1335,20 @@ export default function DisastersPage() {
 
       {/* ────────── EARTHQUAKES TAB ────────── */}
       {activeTab === 'earthquakes' && (
-        <section className="mt-5 space-y-4" aria-label="Recent earthquakes">
+        <section className="mt-5 space-y-4" aria-label={t(environmentMessages["Recent earthquakes"])}>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-border bg-bg-elevated p-4">
-              <p className="text-[0.68rem] font-medium text-text-tertiary">Events returned</p>
-              <strong className="mt-1 block text-2xl font-bold tabular-nums text-text">{quakes.length}</strong>
+              <p className="text-type-caption font-medium text-text-tertiary">{t(environmentMessages["Events returned"])}</p>
+              <strong className="mt-1 block text-2xl font-bold tabular-nums text-text">{localizeDigits(quakes.length,locale)}</strong>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elevated p-4">
-              <p className="text-[0.68rem] font-medium text-text-tertiary">Strongest magnitude</p>
+              <p className="text-type-caption font-medium text-text-tertiary">{t(environmentMessages["Strongest magnitude"])}</p>
               <strong className={`mt-1 block text-2xl font-bold tabular-nums ${(quakeStats.max ?? 0) >= 4.5 ? 'text-danger' : 'text-warning'}`}>
                 {quakeStats.max != null ? `M${quakeStats.max.toFixed(1)}` : '-'}
               </strong>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elevated p-4">
-              <p className="text-[0.68rem] font-medium text-text-tertiary">Average depth</p>
+              <p className="text-type-caption font-medium text-text-tertiary">{t(environmentMessages["Average depth"])}</p>
               <strong className="mt-1 block text-2xl font-bold tabular-nums text-text">
                 {quakeStats.avgDepth != null ? `${Math.round(quakeStats.avgDepth)} km` : '-'}
               </strong>
@@ -1386,11 +1368,11 @@ export default function DisastersPage() {
                       : 'rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-xs font-medium text-text-secondary hover:border-accent hover:text-accent'
                   }
                 >
-                  {mag === 0 ? 'All events' : `M${mag.toFixed(1)}+`}
+                  {mag === 0 ? t(environmentMessages["All events"]) : `M${mag.toFixed(1)}+`}
                 </button>
               ))}
             </div>
-            <p className="text-xs text-text-tertiary">Source: USGS catalogue · times in Nepal Time (NPT)</p>
+            <p className="text-xs text-text-tertiary">{t(environmentMessages["Source: USGS catalogue · times in Nepal Time (NPT)"])}</p>
           </div>
 
           {filteredQuakes.length ? (
@@ -1421,20 +1403,19 @@ export default function DisastersPage() {
                           q.mag >= 4.5 ? 'bg-danger-light text-danger' : 'bg-warning-light text-warning'
                         }`}
                       >
-                        M{q.mag.toFixed(1)}
+                        M{localizeDigits(q.mag.toFixed(1),locale)}
                       </span>
                       <Link
                         href={`/map?${params.toString()}`}
-                        className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-light/50 px-2.5 py-1 text-[0.68rem] font-semibold text-accent transition-colors hover:bg-accent hover:text-white"
+                        className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-light/50 px-2.5 py-1 text-type-caption font-semibold text-accent transition-colors hover:bg-accent hover:text-white"
                       >
-                        <MapPin className="size-3" aria-hidden="true" /> Map
-                      </Link>
+                        <MapPin className="size-3" aria-hidden="true" /> {t(environmentMessages["Map"])}{' '}</Link>
                     </div>
                     <div>
                       <strong className="block text-sm font-semibold text-text">{q.place.replace(/, Nepal$/, '')}</strong>
-                      <p className="mt-1 text-[0.7rem] text-text-secondary">{timeAgoLong(q.time)} · {dateLabel} NPT</p>
-                      <p className="mt-0.5 text-[0.68rem] text-text-tertiary">
-                        {q.depthKm != null ? `${Math.round(q.depthKm)} km deep` : 'Depth unavailable'}
+                      <p className="mt-1 text-type-label text-text-secondary">{timeAgoLong(q.time)} · {dateLabel} {t(environmentMessages["NPT"])}</p>
+                      <p className="mt-0.5 text-type-caption text-text-tertiary">
+                        {q.depthKm != null ? `${Math.round(q.depthKm)} km deep` : t(environmentMessages["Depth unavailable"])}
                       </p>
                     </div>
                   </article>
@@ -1443,7 +1424,7 @@ export default function DisastersPage() {
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-border p-10 text-center text-xs text-text-tertiary">
-              {quakesLoading ? 'Loading earthquakes...' : 'No earthquakes match this magnitude filter.'}
+              {quakesLoading ? t(environmentMessages["Loading earthquakes..."]) : t(environmentMessages["No earthquakes match this magnitude filter."])}
             </div>
           )}
         </section>
@@ -1451,33 +1432,33 @@ export default function DisastersPage() {
 
       {/* ────────── RELIEF TAB ────────── */}
       {activeTab === 'relief' && (
-        <section className="mt-5 space-y-4" aria-label="Relief distributions">
+        <section className="mt-5 space-y-4" aria-label={t(environmentMessages["Relief distributions"])}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-accent/25 bg-accent p-4 text-white">
-              <p className="text-[0.68rem] text-white/80">Relief in loaded records</p>
+              <p className="text-type-caption text-white/80">{t(environmentMessages["Relief in loaded records"])}</p>
               <strong className="mt-1 block text-2xl font-bold tabular-nums">{formatNpr(reliefTotal.amount)}</strong>
-              <span className="mt-0.5 block text-[0.66rem] text-white/75">{relief.length} of {reliefCount} BIPAD records</span>
+              <span className="mt-0.5 block text-type-caption text-white/75">{localizeDigits(relief.length,locale)} {t(environmentMessages["of"])}{' '}{reliefCount} {t(environmentMessages["BIPAD records"])}</span>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elevated p-4">
-              <p className="text-[0.68rem] text-text-tertiary">Beneficiary families</p>
+              <p className="text-type-caption text-text-tertiary">{t(environmentMessages["Beneficiary families"])}</p>
               <strong className="mt-1 block text-2xl font-bold tabular-nums text-text">{formatNum(reliefTotal.families)}</strong>
-              <span className="mt-0.5 block text-[0.66rem] text-text-tertiary">{formatNum(reliefTotal.male + reliefTotal.female)} people recorded</span>
+              <span className="mt-0.5 block text-type-caption text-text-tertiary">{formatNum(reliefTotal.male + reliefTotal.female)} {t(environmentMessages["people recorded"])}</span>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elevated p-4">
-              <p className="text-[0.68rem] text-text-tertiary">Gender split recorded</p>
+              <p className="text-type-caption text-text-tertiary">{t(environmentMessages["Gender split recorded"])}</p>
               <div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-bg-sunken">
                 <div className="bg-accent" style={{ width: `${reliefTotal.malePct}%` }} />
                 <div className="bg-warning" style={{ width: `${reliefTotal.femalePct}%` }} />
               </div>
-              <div className="mt-1.5 flex justify-between text-[0.66rem] text-text-secondary">
-                <span>Male {formatNum(reliefTotal.male)}</span>
-                <span>Female {formatNum(reliefTotal.female)}</span>
+              <div className="mt-1.5 flex justify-between text-type-caption text-text-secondary">
+                <span>{t(environmentMessages["Male"])}{' '}{formatNum(reliefTotal.male)}</span>
+                <span>{t(environmentMessages["Female"])}{' '}{formatNum(reliefTotal.female)}</span>
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elevated p-4">
-              <p className="text-[0.68rem] text-text-tertiary">Window covered</p>
+              <p className="text-type-caption text-text-tertiary">{t(environmentMessages["Window covered"])}</p>
               <strong className="mt-1 block text-lg font-bold text-text">{fmtDate(reliefTotal.from)}</strong>
-              <span className="mt-0.5 block text-[0.66rem] text-text-tertiary">to {fmtDate(reliefTotal.to)}</span>
+              <span className="mt-0.5 block text-type-caption text-text-tertiary">{t(environmentMessages["to"])}{' '}{fmtDate(reliefTotal.to)}</span>
             </div>
           </div>
 
@@ -1487,7 +1468,7 @@ export default function DisastersPage() {
               <input
                 value={reliefQuery}
                 onChange={e => { setReliefQuery(e.target.value); setReliefLimit(PAGE_STEP) }}
-                placeholder="Search district, municipality, beneficiary..."
+                placeholder={t(environmentMessages["Search district, municipality, beneficiary..."])}
                 className="w-60 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
               />
             </div>
@@ -1495,11 +1476,11 @@ export default function DisastersPage() {
               value={reliefFy}
               onChange={e => { setReliefFy(e.target.value); setReliefLimit(PAGE_STEP) }}
               className="rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-xs font-medium text-text outline-none"
-              aria-label="Filter by fiscal year"
+              aria-label={t(environmentMessages["Filter by fiscal year"])}
             >
-              <option value="all">All fiscal years</option>
+              <option value="all">{t(environmentMessages["All fiscal years"])}</option>
               {reliefFyOptions.map(fy => (
-                <option key={fy} value={fy}>FY {fy}</option>
+                <option key={fy} value={fy}>{t(environmentMessages["FY"])}{' '}{fy}</option>
               ))}
             </select>
           </div>
@@ -1509,14 +1490,14 @@ export default function DisastersPage() {
             sort={reliefSort}
             onSort={key => setReliefSort(prev => toggleSort(prev, key, key === 'amount' || key === 'families' || key === 'date' ? 'desc' : 'asc'))}
             columns={[
-              { key: 'date', label: 'Distributed' },
-              { key: 'fy', label: 'Fiscal year (BS)' },
-              { key: 'district', label: 'District' },
-              { key: 'muni', label: 'Municipality' },
-              { key: 'beneficiary', label: 'Beneficiary' },
-              { key: 'families', label: 'Families', align: 'right' },
-              { key: 'amount', label: 'Amount', align: 'right' },
-              { key: 'mf', label: 'M / F', align: 'right', sortable: false },
+              { key: 'date', label: t(environmentMessages["Distributed"]) },
+              { key: 'fy', label: t(environmentMessages["Fiscal year (BS)"]) },
+              { key: 'district', label: t(environmentMessages["District"]) },
+              { key: 'muni', label: t(environmentMessages["Municipality"]) },
+              { key: 'beneficiary', label: t(environmentMessages["Beneficiary"]) },
+              { key: 'families', label: t(environmentMessages["Families"]), align: 'right' },
+              { key: 'amount', label: t(environmentMessages["Amount"]), align: 'right' },
+              { key: 'mf', label: t(environmentMessages["M / F"]), align: 'right', sortable: false },
             ]}
           >
             {visibleRelief.map(r => (
@@ -1526,19 +1507,19 @@ export default function DisastersPage() {
                 <td className="px-3.5 py-2.5 font-medium text-text">{r.districtName ?? (r.district ?? '-')}</td>
                 <td className="px-3.5 py-2.5 text-text-secondary">{r.muniName ?? (r.municipality ?? '-')}</td>
                 <td className="max-w-[220px] truncate px-3.5 py-2.5 text-text-secondary">{r.nameOfBeneficiary?.trim() || '-'}</td>
-                <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{n(r.numberOfBeneficiaryFamily)}</td>
+                <td className="px-3.5 py-2.5 text-right tabular-nums text-text-secondary">{displayN(r.numberOfBeneficiaryFamily)}</td>
                 <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-semibold tabular-nums text-accent">
                   {r.reliefAmountNpr ? formatNpr(r.reliefAmountNpr) : '-'}
                 </td>
                 <td className="whitespace-nowrap px-3.5 py-2.5 text-right tabular-nums text-text-tertiary">
-                  {n(r.totalMaleBenefited)} / {n(r.totalFemaleBenefited)}
+                  {displayN(r.totalMaleBenefited)} / {displayN(r.totalFemaleBenefited)}
                 </td>
               </tr>
             ))}
             {!visibleRelief.length && (
               <tr>
                 <td colSpan={8} className="px-4 py-10 text-center text-xs text-text-tertiary">
-                  {loading ? 'Loading relief records...' : 'No relief records match this filter.'}
+                  {loading ? t(environmentMessages["Loading relief records..."]) : t(environmentMessages["No relief records match this filter."])}
                 </td>
               </tr>
             )}
@@ -1551,26 +1532,25 @@ export default function DisastersPage() {
             onLess={() => setReliefLimit(PAGE_STEP)}
           />
 
-          <p className="text-[0.72rem] leading-relaxed text-text-tertiary">
-            These {reliefRows.length} relief entries total {formatNpr(reliefTotal.amount)}, while NDRRMA&apos;s published incident losses for {lastFull?.year ?? '-'} total{' '}
-            {lastFull ? formatNpr(lastFull.values.estimatedTotalLoss) : '-'}. Relief is logged per distribution event rather than per incident.
-          </p>
+          <p className="text-type-label leading-relaxed text-text-tertiary">
+            {t(environmentMessages["These"])}{' '}{reliefRows.length} {t(environmentMessages["relief entries total"])}{' '}{formatNpr(reliefTotal.amount)}{t(environmentMessages[", while NDRRMA&apos;s published incident losses for"])}{' '}{localizeDigits(lastFull?.year ?? '-',locale)} {t(environmentMessages["total"])}{' '}
+            {lastFull ? formatNpr(lastFull.values.estimatedTotalLoss) : '-'}{t(environmentMessages[". Relief is logged per distribution event rather than per incident."])}{' '}</p>
         </section>
       )}
 
       {/* ────────── DRR BUDGET TAB ────────── */}
       {activeTab === 'budget' && (
-        <section className="mt-5 space-y-4" aria-label="DRR budget activities">
+        <section className="mt-5 space-y-4" aria-label={t(environmentMessages["DRR budget activities"])}>
           <div className="grid gap-5 rounded-2xl border border-border bg-bg-elevated p-5 shadow-sm lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
             <div className="flex items-center gap-5">
-              <ProgressRing value={budgetStats.pct} size={96} color="var(--accent)" label={`${budgetStats.pct.toFixed(0)}% spent`} />
+              <ProgressRing value={budgetStats.pct} size={96} color="var(--accent)" label={`${localizeDigits(budgetStats.pct.toFixed(0),locale)}% spent`} />
               <div className="space-y-2">
                 <div>
-                  <span className="text-[0.62rem] font-bold uppercase tracking-[0.08em] text-text-tertiary">Budgeted</span>
+                  <span className="text-type-caption font-bold uppercase tracking-[0.08em] text-text-tertiary">{t(environmentMessages["Budgeted"])}</span>
                   <strong className="block text-xl font-bold tabular-nums text-text">{formatNpr(budgetStats.total)}</strong>
                 </div>
                 <div>
-                  <span className="text-[0.62rem] font-bold uppercase tracking-[0.08em] text-text-tertiary">Recorded spend</span>
+                  <span className="text-type-caption font-bold uppercase tracking-[0.08em] text-text-tertiary">{t(environmentMessages["Recorded spend"])}</span>
                   <strong className="block text-xl font-bold tabular-nums text-accent">{formatNpr(budgetStats.spent)}</strong>
                 </div>
               </div>
@@ -1608,7 +1588,7 @@ export default function DisastersPage() {
               <input
                 value={budgetQuery}
                 onChange={e => { setBudgetQuery(e.target.value); setBudgetLimit(PAGE_STEP) }}
-                placeholder="Search activity or funder..."
+                placeholder={t(environmentMessages["Search activity or funder..."])}
                 className="w-56 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
               />
             </div>
@@ -1616,11 +1596,11 @@ export default function DisastersPage() {
               value={statusFilter}
               onChange={e => { setStatusFilter(e.target.value); setBudgetLimit(PAGE_STEP) }}
               className="rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-xs font-medium text-text outline-none"
-              aria-label="Filter by status"
+              aria-label={t(environmentMessages["Filter by status"])}
             >
-              <option value="all">All statuses</option>
+              <option value="all">{t(environmentMessages["All statuses"])}</option>
               {budgetStats.statuses.map(([st, count]) => (
-                <option key={st} value={st}>{st} ({count})</option>
+                <option key={st} value={st}>{st} ({localizeDigits(count,locale)})</option>
               ))}
             </select>
             {(fundTypeFilter !== 'all' || statusFilter !== 'all' || budgetQuery) && (
@@ -1629,8 +1609,7 @@ export default function DisastersPage() {
                 onClick={() => { setFundTypeFilter('all'); setStatusFilter('all'); setBudgetQuery(''); setBudgetLimit(PAGE_STEP) }}
                 className="rounded-full bg-accent-light px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent hover:text-white"
               >
-                Reset
-              </button>
+                {t(environmentMessages["Reset"])}{' '}</button>
             )}
           </div>
 
@@ -1639,14 +1618,14 @@ export default function DisastersPage() {
             sort={budgetSort}
             onSort={key => setBudgetSort(prev => toggleSort(prev, key, key === 'amount' || key === 'spend' || key === 'used' ? 'desc' : 'asc'))}
             columns={[
-              { key: 'activity', label: 'Activity' },
-              { key: 'funder', label: 'Funder' },
-              { key: 'fundType', label: 'Fund type' },
-              { key: 'amount', label: 'Budgeted', align: 'right' },
-              { key: 'spend', label: 'Spend', align: 'right' },
-              { key: 'used', label: 'Used', align: 'right' },
-              { key: 'status', label: 'Status' },
-              { key: 'period', label: 'Period' },
+              { key: 'activity', label: t(environmentMessages["Activity"]) },
+              { key: 'funder', label: t(environmentMessages["Funder"]) },
+              { key: 'fundType', label: t(environmentMessages["Fund type"]) },
+              { key: 'amount', label: t(environmentMessages["Budgeted"]), align: 'right' },
+              { key: 'spend', label: t(environmentMessages["Spend"]), align: 'right' },
+              { key: 'used', label: t(environmentMessages["Used"]), align: 'right' },
+              { key: 'status', label: t(environmentMessages["Status"]) },
+              { key: 'period', label: t(environmentMessages["Period"]) },
             ]}
           >
             {visibleBudget.map(b => {
@@ -1667,7 +1646,7 @@ export default function DisastersPage() {
                   <td className="w-24 px-3.5 py-2.5 text-right">
                     {pct != null ? (
                       <div className="flex flex-col items-end gap-1">
-                        <span className="text-[0.68rem] font-semibold tabular-nums text-text">{pct.toFixed(0)}%</span>
+                        <span className="text-type-caption font-semibold tabular-nums text-text">{localizeDigits(pct.toFixed(0),locale)}%</span>
                         <div className="h-1.5 w-14 overflow-hidden rounded-full bg-bg-sunken">
                           <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
                         </div>
@@ -1677,8 +1656,8 @@ export default function DisastersPage() {
                     )}
                   </td>
                   <td className="px-3.5 py-2.5 text-text-secondary">{b.status?.trim() || '-'}</td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-[0.68rem] text-text-tertiary">
-                    {fmtDate(b.projectStartDate)} to {fmtDate(b.projectEndDate)}
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-type-caption text-text-tertiary">
+                    {fmtDate(b.projectStartDate)} {t(environmentMessages["to"])}{' '}{fmtDate(b.projectEndDate)}
                   </td>
                 </tr>
               )
@@ -1686,7 +1665,7 @@ export default function DisastersPage() {
             {!visibleBudget.length && (
               <tr>
                 <td colSpan={8} className="px-4 py-10 text-center text-xs text-text-tertiary">
-                  {loading ? 'Loading budget lines...' : 'No budget lines match this filter.'}
+                  {loading ? t(environmentMessages["Loading budget lines..."]) : t(environmentMessages["No budget lines match this filter."])}
                 </td>
               </tr>
             )}
@@ -1699,9 +1678,8 @@ export default function DisastersPage() {
             onLess={() => setBudgetLimit(PAGE_STEP)}
           />
 
-          <p className="text-[0.72rem] leading-relaxed text-text-tertiary">
-            {budget.length} of {budgetCount} pilot DRR budget activities loaded. {budgetStats.unpriced} line{budgetStats.unpriced === 1 ? '' : 's'} carry no amount and {budgetStats.noSpend} have no expenditure recorded. Spend reflects what the reporting body entered, not an audited figure.
-          </p>
+          <p className="text-type-label leading-relaxed text-text-tertiary">
+            {localizeDigits(budget.length,locale)} {t(environmentMessages["of"])}{' '}{budgetCount} {t(environmentMessages["pilot DRR budget activities loaded."])}{' '}{budgetStats.unpriced} {t(environmentMessages["line"])}{budgetStats.unpriced === 1 ? '' : 's'} {t(environmentMessages["carry no amount and"])}{' '}{budgetStats.noSpend} {t(environmentMessages["have no expenditure recorded. Spend reflects what the reporting body entered, not an audited figure."])}{' '}</p>
         </section>
       )}
 
@@ -1710,11 +1688,10 @@ export default function DisastersPage() {
         <div className="flex items-start gap-2.5 text-xs text-text-secondary">
           <Wind className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
           <p>
-            <strong className="text-text">Source: BIPAD / NDRRMA</strong> (bipadportal.gov.np) &amp; <strong className="text-text">USGS</strong>. Figures are reproduced unaltered, gaps and blanks included.
-          </p>
+            <strong className="text-text">{t(environmentMessages["Source: BIPAD / NDRRMA"])}</strong> {t(environmentMessages["(bipadportal.gov.np) &amp;"])}{' '}<strong className="text-text">USGS</strong>{t(environmentMessages[". Figures are reproduced unaltered, gaps and blanks included."])}{' '}</p>
         </div>
         <Link href="/environment" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent hover:underline">
-          Climate projections <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          {t(environmentMessages["Climate projections"])}{' '}<ArrowUpRight className="size-3.5" aria-hidden="true" />
         </Link>
       </footer>
 
@@ -1724,7 +1701,7 @@ export default function DisastersPage() {
           className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
-          aria-label="Incident details"
+          aria-label={t(environmentMessages["Incident details"])}
           onMouseDown={e => {
             if (e.target === e.currentTarget) setSelectedIncident(null)
           }}
@@ -1735,7 +1712,7 @@ export default function DisastersPage() {
               <button
                 type="button"
                 onClick={() => setSelectedIncident(null)}
-                aria-label="Close incident details"
+                aria-label={t(environmentMessages["Close incident details"])}
                 className="grid size-8 place-items-center rounded-full bg-bg-sunken text-text-secondary transition-colors hover:bg-border hover:text-text"
               >
                 <X className="size-4" aria-hidden="true" />
@@ -1743,29 +1720,29 @@ export default function DisastersPage() {
             </div>
 
             <h2 className="mt-3 font-[family-name:var(--font-serif)] text-2xl font-medium leading-snug text-text">
-              {String(selectedIncident.title ?? 'Incident record')}
+              {locale==='ne'?(incidentDetail?.titleNe || selectedIncident.titleNe || String(selectedIncident.title ?? t(environmentMessages['Incident record']))):String(selectedIncident.title ?? 'Incident record')}
             </h2>
-            {incidentDetail?.titleNe && (
+            {locale==='en'&&incidentDetail?.titleNe && (
               <p className="mt-1 text-sm text-text-secondary">{incidentDetail.titleNe}</p>
             )}
             <p className="mt-1.5 text-xs text-text-tertiary">
-              {fmtDate(selectedIncident.incidentOn)} · {selectedIncident.verified ? 'Verified record' : 'Unverified record'}
+              {fmtDate(selectedIncident.incidentOn)} · {selectedIncident.verified ? t(environmentMessages["Verified record"]) : t(environmentMessages["Unverified record"])}
               {selectedIncident.dataSource ? ` · ${selectedIncident.dataSource}` : ''}
             </p>
 
             {/* Enriched location & cause from BIPAD detail endpoint */}
             {(detailLoading || incidentPlace || incidentDetail?.cause || incidentDetail?.description) && (
               <div className="mt-4 space-y-2 rounded-xl border border-accent/25 bg-accent-light/35 p-3.5 text-xs">
-                {detailLoading && <p className="text-text-tertiary">Loading full BIPAD record...</p>}
+                {detailLoading && <p className="text-text-tertiary">{t(environmentMessages["Loading full BIPAD record..."])}</p>}
                 {incidentPlace && (
                   <p className="text-text">
-                    <strong className="font-semibold">Location:</strong>{' '}
+                    <strong className="font-semibold">{t(environmentMessages["Location:"])}</strong>{' '}
                     {[incidentPlace.municipality, incidentPlace.ward ? `Ward ${incidentPlace.ward}` : null, incidentPlace.district].filter(Boolean).join(', ')}
                   </p>
                 )}
                 {incidentDetail?.cause && (
                   <p className="text-text-secondary">
-                    <strong className="font-semibold text-text">Cause:</strong> {incidentDetail.cause}
+                    <strong className="font-semibold text-text">{t(environmentMessages["Cause:"])}</strong> {incidentDetail.cause}
                   </p>
                 )}
                 {incidentDetail?.description && (
@@ -1776,15 +1753,15 @@ export default function DisastersPage() {
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               {[
-                { label: 'Deaths', val: n(selectedIncident.lost?.peopleDeathCount), danger: (selectedIncident.lost?.peopleDeathCount ?? 0) > 0 },
-                { label: 'Missing', val: n(selectedIncident.lost?.peopleMissingCount) },
-                { label: 'Injured', val: n(selectedIncident.lost?.peopleInjuredCount) },
-                { label: 'Families affected', val: n(selectedIncident.lost?.familyAffectedCount) },
-                { label: 'Houses destroyed', val: n(selectedIncident.lost?.infrastructureDestroyedHouseCount) },
-                { label: 'Estimated loss', val: selectedIncident.lost?.estimatedLoss ? formatNpr(selectedIncident.lost.estimatedLoss) : '-' },
+                { label: t(environmentMessages["Deaths"]), val: displayN(selectedIncident.lost?.peopleDeathCount), danger: (selectedIncident.lost?.peopleDeathCount ?? 0) > 0 },
+                { label: t(environmentMessages["Missing"]), val: displayN(selectedIncident.lost?.peopleMissingCount) },
+                { label: t(environmentMessages["Injured"]), val: displayN(selectedIncident.lost?.peopleInjuredCount) },
+                { label: t(environmentMessages["Families affected"]), val: displayN(selectedIncident.lost?.familyAffectedCount) },
+                { label: t(environmentMessages["Houses destroyed"]), val: displayN(selectedIncident.lost?.infrastructureDestroyedHouseCount) },
+                { label: t(environmentMessages["Estimated loss"]), val: selectedIncident.lost?.estimatedLoss ? formatNpr(selectedIncident.lost.estimatedLoss) : '-' },
               ].map(item => (
                 <div key={item.label} className="rounded-xl border border-border-light bg-bg p-3">
-                  <span className="block text-[0.64rem] font-medium uppercase tracking-[0.06em] text-text-tertiary">
+                  <span className="block text-type-caption font-medium uppercase tracking-[0.06em] text-text-tertiary">
                     {item.label}
                   </span>
                   <strong className={`mt-1 block text-lg font-bold tabular-nums ${item.danger ? 'text-danger' : 'text-text'}`}>
@@ -1807,8 +1784,7 @@ export default function DisastersPage() {
                 className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-full border border-accent/35 bg-accent-light/50 px-4 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-white"
               >
                 <MapPin className="size-3.5" aria-hidden="true" />
-                Open location on National Map
-              </Link>
+                {t(environmentMessages["Open location on National Map"])}{' '}</Link>
             )}
 
             <a
@@ -1817,7 +1793,7 @@ export default function DisastersPage() {
               rel="noreferrer"
               className="mt-2.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
             >
-              Verify on BIPAD portal <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              {t(environmentMessages["Verify on BIPAD portal"])}{' '}<ArrowUpRight className="size-3.5" aria-hidden="true" />
             </a>
           </div>
         </div>

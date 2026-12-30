@@ -1,3 +1,8 @@
+'use client'
+
+import { LocalizedText } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, politicalPlace } from '@/lib/political-locale'
+
 // Leader panels for the place pages.
 //
 // These used to import `lib/leadership` directly, which statically pulls in
@@ -9,7 +14,6 @@
 // Nothing here imports a data module at runtime: only the feed types, which
 // are erased. Keep it that way, or the bundle saving disappears.
 
-'use client'
 
 import Link from 'next/link'
 import { useCallback, useRef, useState, type ReactNode } from 'react'
@@ -47,7 +51,7 @@ function useLeaderFeed<T>(url: string) {
 function FeedError({ what }: { what: string }) {
   return (
     <p className="rep-note">
-      Could not load {what}. The full lists are in the{' '}
+      <LocalizedText message={politicalMessage("Could not load")} /> {what}. The full lists are in the{' '}
       <Link href="/leadership" className="text-button">leadership directory</Link>.
     </p>
   )
@@ -143,15 +147,15 @@ function VoteCount({ person }: { person: FeedPerson }) {
   if (person.unopposed) {
     return (
       <div className="rep-votes">
-        <b>Unopposed</b>
-        <small>no contest</small>
+        <b><LocalizedText message={politicalMessage("Unopposed")} /></b>
+        <small><LocalizedText message={politicalMessage("no contest")} /></small>
       </div>
     )
   }
   return (
     <div className="rep-votes">
       <b>{person.votes != null ? nf.format(person.votes) : 'n/a'}</b>
-      <small>votes</small>
+      <small><LocalizedText message={politicalMessage("votes")} /></small>
     </div>
   )
 }
@@ -174,7 +178,7 @@ function CommitteeRow({ label, children }: { label: string; children: ReactNode 
 }
 
 function NoRecord() {
-  return <span className="rep-committee-empty">no record</span>
+  return <span className="text-type-label italic text-text-tertiary"><LocalizedText message={politicalMessage("no record")} /></span>
 }
 
 function PartyNote({ party }: { party: string | null }) {
@@ -186,8 +190,8 @@ function VacantBadge({ leaderId, vacant }: { leaderId: string; vacant: Record<st
   const mpId = vacant[leaderId]
   if (!mpId) return null
   return (
-    <Link href={`/leadership/${mpId}`} className="rep-vacant" title="Now a member of parliament">
-      Seat vacant · now MP
+    <Link href={`/leadership/${mpId}`} className="inline-flex items-center w-fit text-type-caption font-bold tracking-[.02em] text-accent bg-accent-light [border:1px_solid_var(--accent)] rounded-full [padding:.14rem_.55rem] mt-[.25rem] no-underline" title="Now a member of parliament">
+      <LocalizedText message={politicalMessage("Seat vacant · now MP")} />
     </Link>
   )
 }
@@ -230,9 +234,9 @@ export function LocalLeadershipCard({
       <summary>
         <div className="panel-head">
           <h3>
-            <Vote size={16} /> Leaders from {name}
+            <Vote size={16} /> <LocalizedText message={politicalMessage("Leaders from")} /> {name}
           </h3>
-          <span className="place-tag">Local election 2079 BS</span>
+          <span className="place-tag"><LocalizedText message={politicalMessage("Local election 2079 BS")} /></span>
         </div>
         <ChevronDown size={15} className="place-fold-chevron" />
       </summary>
@@ -241,7 +245,7 @@ export function LocalLeadershipCard({
       {opened && feed.state === 'error' && <FeedError what="this council" />}
 
       {opened && feed.state === 'ready' && !record?.head && (
-        <p className="rep-note">No elected council record on file for this local unit.</p>
+        <p className="rep-note"><LocalizedText message={politicalMessage("No elected council record on file for this local unit.")} /></p>
       )}
 
       {opened && feed.state === 'ready' && record?.head && (
@@ -250,7 +254,7 @@ export function LocalLeadershipCard({
             <article className="rep-row">
               <div className="rep-seat">
                 <span>{record.head.office}</span>
-                <small>{record.wards} wards</small>
+                <small>{record.wards} <LocalizedText message={politicalMessage("wards")} /></small>
               </div>
               <div className="rep-person">
                 <Link href={`/leadership/${record.head.id}`} className="rep-name-link">
@@ -264,7 +268,7 @@ export function LocalLeadershipCard({
               <div className="rep-runner">
                 {record.head.runnerUp?.[0] ? (
                   <>
-                    <span>Runner-up: <span lang={record.head.runnerUp[0].nameNe ? 'ne' : undefined}>{record.head.runnerUp[0].nameNe || record.head.runnerUp[0].name}</span></span>
+                    <span><LocalizedText message={politicalMessage("Runner-up:")} /> <span lang={record.head.runnerUp[0].nameNe ? 'ne' : undefined}>{record.head.runnerUp[0].nameNe || record.head.runnerUp[0].name}</span></span>
                     <small>{record.head.runnerUp[0].party}</small>
                   </>
                 ) : (
@@ -289,7 +293,7 @@ export function LocalLeadershipCard({
                 </div>
                 <VoteCount person={record.deputy} />
                 <div className="rep-runner">
-                  <span>{record.elected} of {record.candidates} candidates elected</span>
+                  <span>{record.elected} of {record.candidates} <LocalizedText message={politicalMessage("candidates elected")} /></span>
                 </div>
               </article>
             )}
@@ -303,17 +307,17 @@ export function LocalLeadershipCard({
                 </span>
                 <ChevronDown size={14} className="place-fold-chevron" />
               </summary>
-              <div className="rep-ward-committees">
+              <div className="grid grid-cols-[repeat(auto-fill,_minmax(300px,_1fr))] gap-[.5rem]">
                 {record.wardChairs.map(chair => {
                   const members = membersByWard.get(chair.ward ?? -1) ?? []
                   const open = members.filter(m => m.post === 'member')
                   const female = members.find(m => m.post === 'female')
                   const dalitFemale = members.find(m => m.post === 'dalitFemale')
                   return (
-                    <article key={chair.id} className="rep-committee">
-                      <div className="rep-committee-head">
-                        <span>Ward {chair.ward ?? '?'}</span>
-                        {vacant[chair.id] && <span className="rep-ward-vacant">Chair seat vacant</span>}
+                    <article key={chair.id} className="bg-sunken [border:1px_solid_var(--border-light)] rounded-[var(--radius-md)] [padding:.6rem_.75rem_.45rem]">
+                      <div className="flex items-center justify-between gap-[.5rem] text-type-caption font-bold tracking-[.05em] uppercase text-text pb-[.4rem]">
+                        <span><LocalizedText message={politicalMessage("Ward")} /> {chair.ward ?? '?'}</span>
+                        {vacant[chair.id] && <span className="text-type-caption font-bold text-accent"><LocalizedText message={politicalMessage("Chair seat vacant")} /></span>}
                       </div>
                       <CommitteeRow label="Chairperson">
                         <PersonLink person={chair} />
@@ -377,16 +381,16 @@ function PreviewChip({ chip }: { chip: LeaderChip }) {
     <Link href={`/leadership/${chip.id}`} className="rep-chip">
       {chip.photo && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="rep-chip-photo" src={chip.photo} alt="" loading="lazy" width={140} height={170} />
+        <img className="w-full h-[120px] object-cover object-top rounded-[6px] [border:1px_solid_var(--border-light)] mb-[.35rem] bg-sunken" src={chip.photo} alt="" loading="lazy" width={140} height={170} />
       )}
-      <span className="rep-chip-seat">{chip.area}</span>
+      <span className="text-type-caption font-bold tracking-[.04em] uppercase text-text-tertiary">{chip.area}</span>
       <strong>{chip.name}</strong>
       <small>
         {chip.party}
         {chip.tier === 'local' ? ` · ${chip.office}` : ''}
       </small>
       {chip.votes != null && <small>{nf.format(chip.votes)} votes</small>}
-      {chip.nowMpId && <small>Seat vacant</small>}
+      {chip.nowMpId && <small><LocalizedText message={politicalMessage("Seat vacant")} /></small>}
     </Link>
   )
 }
@@ -406,9 +410,9 @@ function PreviewSection({
   return (
     <>
       <div className="rep-subhead-row">
-        <h4 className="rep-subhead">{title}</h4>
+        <h4 className="rep-subhead"><LocalizedText message={politicalMessage(title)} /></h4>
         <Link href={href} className="text-button rep-more" aria-label={moreLabel}>
-          See more <ArrowRight size={13} />
+          <LocalizedText message={politicalMessage("See more")} /> <ArrowRight size={13} />
         </Link>
       </div>
       <div className="rep-grid">
@@ -441,9 +445,9 @@ export function ProvinceLeadership({ province }: { province: string }) {
       <summary>
         <div className="panel-head">
           <h3>
-            <Landmark size={16} /> Leaders from {province}
+            <Landmark size={16} /> <LocalizedText message={politicalMessage("Leaders from")} /> {province}
           </h3>
-          <span className="place-tag">Federal 2082 · Provincial/local 2079</span>
+          <span className="place-tag"><LocalizedText message={politicalMessage("Federal 2082 · Provincial/local 2079")} /></span>
         </div>
         <ChevronDown size={15} className="place-fold-chevron" />
       </summary>
@@ -453,7 +457,7 @@ export function ProvinceLeadership({ province }: { province: string }) {
 
       {opened && feed.state === 'ready' && feed.data && (
         <>
-          <h4 className="rep-subhead">House seats by party (2082)</h4>
+          <h4 className="rep-subhead"><LocalizedText message={politicalMessage("House seats by party (2082)")} /></h4>
           <div className="rep-tally">
             {feed.data.tally.map(([party, count]) => (
               <span key={party} className="rep-tally-item">
@@ -526,9 +530,9 @@ export function DistrictLeadersPanel({
       <summary>
         <div className="panel-head">
           <h3>
-            <Landmark size={16} /> Leaders from {districtName}
+            <Landmark size={16} /> <LocalizedText message={politicalMessage("Leaders from")} /> {districtName}
           </h3>
-          <span className="place-tag">Federal 2082 · Provincial/local 2079</span>
+          <span className="place-tag"><LocalizedText message={politicalMessage("Federal 2082 · Provincial/local 2079")} /></span>
         </div>
         <ChevronDown size={15} className="place-fold-chevron" />
       </summary>
@@ -540,7 +544,7 @@ export function DistrictLeadersPanel({
         <>
           {feed.data.seats > 1 && (
             <>
-              <h4 className="rep-subhead">House seats by party (2082)</h4>
+              <h4 className="rep-subhead"><LocalizedText message={politicalMessage("House seats by party (2082)")} /></h4>
               <div className="rep-tally">
                 {feed.data.tally.map(([party, count]) => (
                   <span key={party} className="rep-tally-item">

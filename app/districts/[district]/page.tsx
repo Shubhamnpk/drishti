@@ -1,4 +1,8 @@
-﻿'use client'
+'use client'
+
+import { useLanguage } from '@/components/language-provider'
+import { placeMessages, placeMessage, placeName, placeNumber, placeDigits } from '@/lib/place-locale'
+
 
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -32,9 +36,9 @@ import { DistrictStatCards, type DistrictPalikaValue } from '@/components/distri
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
 
-const nf = new Intl.NumberFormat('en-IN')
-
 export default function DistrictPage() {
+  const { locale, t } = useLanguage()
+  const nf = useMemo(() => placeNumber(locale), [locale])
   const params = useParams()
   const slug = String(params?.district ?? '')
   const district = useMemo(() => findDistrict(slug), [slug])
@@ -114,9 +118,9 @@ export default function DistrictPage() {
   if (!district) {
     return (
       <main className="content-wrap">
-        <p className="eyebrow">Not found</p>
-        <h1>District not found</h1>
-        <p className="muted">There is no district at “{slug}”. <Link href="/places" className="text-accent">Browse all places</Link>.</p>
+        <p className="eyebrow">{t(placeMessages["Not found"])}</p>
+        <h1>{t(placeMessages["District not found"])}</h1>
+        <p className="muted">There is no district at “{slug}”. <Link href="/places" className="text-accent">{t(placeMessages["Browse all places"])}</Link>.</p>
       </main>
     )
   }
@@ -165,41 +169,41 @@ export default function DistrictPage() {
 
   return (
     <main className="content-wrap">
-      <nav className="place-crumbs" aria-label="Breadcrumb">
-        <Link href="/places"><ArrowLeft size={13} /> All places</Link>
+      <nav className="place-crumbs" aria-label={t(placeMessages.Breadcrumb)}>
+        <Link href="/places"><ArrowLeft size={13} /> {t(placeMessages["All places"])}</Link>
         <span>/</span>
-        <Link href="/nepal">Nepal</Link>
+        <Link href="/nepal">{t(placeMessages["Nepal"])}</Link>
         <span>/</span>
-        {provinceSlug ? <Link href={`/provinces/${provinceSlug}`}>{province}</Link> : <span>{province}</span>}
+        {provinceSlug ? <Link href={`/provinces/${provinceSlug}`}>{placeName(province,'province',locale)}</Link> : <span>{placeName(province,'province',locale)}</span>}
         <span>/</span>
-        <strong>{district.name}</strong>
+        <strong>{placeName(district.name,'district',locale)}</strong>
       </nav>
 
       <section className="place-hero">
         <div className="place-hero-copy">
-          <p className="eyebrow">{province} Province · District</p>
-          <h1>{district.name}</h1>
-          {area?.nameNe && <p className="place-ne">{area.nameNe}</p>}
+          <p className="eyebrow">{placeName(province,'province',locale)} {t(placeMessages['Province · District'])}</p>
+          <h1>{placeName(district.name,'district',locale)}</h1>
+          <p className="place-ne">{locale === 'ne' ? district.name : placeName(district.name,'district','ne')}</p>
           <p className="lede">
-            {wiki?.extract
+            {locale === 'ne' ? t({en:'Census, weather and places around {name}.',ne:'{name}को जनगणना, मौसम र वरपरका स्थानहरू।'},{name:placeName(district.name,'district',locale)}) : wiki?.extract
               ? wiki.extract.split('. ').slice(0, 2).join('. ') + (wiki.extract.split('. ').length > 2 ? '.' : '')
               : `Census, weather and places around ${district.name}.`}
           </p>
           <div className="place-hero-tags">
-            {area?.areaSqKm != null && <span className="place-tag">{Math.round(area.areaSqKm).toLocaleString('en-IN')} km²</span>}
-            <span className="place-tag">{palikas.length} local units</span>
+            {area?.areaSqKm != null && <span className="place-tag">{Math.round(area.areaSqKm).toLocaleString(locale === 'ne' ? 'ne-NP' : 'en-IN')} km²</span>}
+            <span className="place-tag">{nf.format(palikas.length)} {t(placeMessages["local units"])}</span>
             {(() => {
               const code = districtPostalCode(district.name)
               return code ? <PostalCodeTag code={code} title={`${district.name} district post office code (click to copy)`} /> : null
             })()}
-            {facts?.censusYear && <span className="place-tag">Census {facts.censusYear}</span>}
+            {facts?.censusYear && <span className="place-tag">{facts.censusYear === '2021' ? t(placeMessages['Census 2021']) : t(placeMessages.Census)+' '+placeDigits(facts.censusYear ?? '',locale)}</span>}
             {coords && <span className="place-tag"><MapPin size={12} /> {coords.lat.toFixed(2)}°N, {coords.lon.toFixed(2)}°E</span>}
           </div>
         </div>
         {wiki?.image && (
           <figure className="place-hero-media">
             <img src={wiki.image} alt={`${district.name}`} loading="lazy" />
-            <figcaption>Photo: Wikimedia Commons</figcaption>
+            <figcaption>{t(placeMessages["Photo: Wikimedia Commons"])}</figcaption>
           </figure>
         )}
       </section>
@@ -209,15 +213,15 @@ export default function DistrictPage() {
         placeLabel={`${district.name} district`}
         palikas={palikaMapValues}
         cards={[
-          { metric: 'population', label: 'Population', value: facts?.population != null ? nf.format(facts.population) : 'N/A', note: 'NSO district total' },
-          { metric: 'households', label: 'Households', value: facts?.households != null ? nf.format(facts.households) : 'N/A', note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
-          { metric: 'literacy', label: 'Literacy', value: facts?.literacy != null ? `${facts.literacy.toFixed(1)}%` : 'N/A', note: 'age 5+, NSO published' },
-          { metric: 'area', label: 'Area', value: area?.areaSqKm != null ? `${Math.round(area.areaSqKm).toLocaleString('en-IN')} km²` : 'N/A', note: `${palikas.length} local units` },
+          { metric: 'population', label: t(placeMessages["Population"]), value: facts?.population != null ? nf.format(facts.population) : t(placeMessages["N/A"]), note: t(placeMessages["NSO district total"]) },
+          { metric: 'households', label: t(placeMessages["Households"]), value: facts?.households != null ? nf.format(facts.households) : t(placeMessages["N/A"]), note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
+          { metric: 'literacy', label: t(placeMessages["Literacy"]), value: facts?.literacy != null ? `${facts.literacy.toFixed(1)}%` : t(placeMessages["N/A"]), note: locale === "ne" ? "५ वर्ष र माथि · राष्ट्रिय तथ्याङ्क कार्यालय" : "age 5+, NSO published" },
+          { metric: 'area', label: t(placeMessages["Area"]), value: area?.areaSqKm != null ? `${Math.round(area.areaSqKm).toLocaleString(locale === 'ne' ? 'ne-NP' : 'en-IN')} km²` : t(placeMessages["N/A"]), note: `${nf.format(palikas.length)} local units` },
         ]}
       />
 
       {institutionalGap && institutionalGap.population > 0 && (
-        <p className="muted" style={{ fontSize: '.78rem', marginTop: '.5rem' }}>
+        <p className="muted" style={{ fontSize: 'var(--type-support)', marginTop: '.5rem' }}>
           The {profile ? nf.format(profile.population) : ''} people in {district.name}&apos;s palika rows ({profile?.units} local units) plus{' '}
           {nf.format(institutionalGap.population)} people living in institutions ({nf.format(Math.max(0, institutionalGap.households))} institutional households)
           make up the NSO district total above. Institutional residents are counted at district level and are not assigned to any palika.
@@ -234,16 +238,16 @@ export default function DistrictPage() {
         <PlaceAboutPanel
           title={`About ${district.name}`}
           wiki={wiki}
-          emptyText={loading ? 'Loading summary…' : 'No Wikipedia summary available for this district.'}
+          emptyText={loading ? t(placeMessages["Loading summary…"]) : t(placeMessages["No Wikipedia summary available for this district."])}
         />
         <PlaceWeatherPanel
-          title="Weather today"
+          title={t(placeMessages["Weather today"])}
           weather={weather}
           condition={condition}
           pm25={pm}
           pmBand={pmBand}
           daily={daily}
-          emptyText={loading ? 'Loading weather…' : 'Weather unavailable right now.'}
+          emptyText={loading ? t(placeMessages["Loading weather…"]) : t(placeMessages["Weather unavailable right now."])}
         />
       </div>
 
@@ -280,16 +284,16 @@ export default function DistrictPage() {
       {coords && (
         <section className="place-map-section">
           <div className="panel-head" style={{ marginBottom: '.6rem' }}>
-            <h3><MapPin size={16} /> {district.name} in {province}</h3>
+            <h3><MapPin size={16} /> {t({en:'{district} in {province}',ne:'{province} प्रदेशमा {district} जिल्ला'},{district:placeName(district.name,'district',locale),province:placeName(province,'province',locale)})}</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap' }}>
               <Link
                 href={`/map?lat=${coords.lat}&lon=${coords.lon}&zoom=10&from=${encodeURIComponent(`/districts/${district.slug}`)}`}
                 className="text-button"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: '.72rem', fontWeight: 650 }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: 'var(--type-label)', fontWeight: 650 }}
               >
-                <Compass size={13} /> Open national map <ArrowRight size={12} />
+                <Compass size={13} /> {t(placeMessages["Open national map"])} <ArrowRight size={12} />
               </Link>
-              {provinceSlug && <Link href={`/provinces/${provinceSlug}`} className="text-button">Province profile <ArrowRight size={13} /></Link>}
+              {provinceSlug && <Link href={`/provinces/${provinceSlug}`} className="text-button">{t(placeMessages["Province profile"])} <ArrowRight size={13} /></Link>}
             </div>
           </div>
           <div className="place-map-box">
@@ -297,7 +301,7 @@ export default function DistrictPage() {
               href={`/map?lat=${coords.lat}&lon=${coords.lon}&zoom=10&from=${encodeURIComponent(`/districts/${district.slug}`)}`}
               className="place-map-expand"
               aria-label={`Expand ${district.name} map in national map`}
-              title="Expand in national map"
+              title={t(placeMessages["Expand in national map"])}
             ><Maximize2 size={16} /></Link>
             <DistrictMap
               geoSlug={provinceGeoSlug}
@@ -310,28 +314,28 @@ export default function DistrictPage() {
             />
           </div>
           <div className="province-map-legend">
-            <span><i className="map-dot is-selected" /> {district.name} district</span>
-            <span><i className="map-dot is-palika" /> Local units</span>
-            {palikaMarkers.length > 0 && <span><i className="map-dot is-palika" /> Local unit</span>}
-            {nearbyMarkers.length > 0 && <span><i className="map-dot is-attraction" /> Nearby place</span>}
+            <span><i className="map-dot is-selected" /> {placeName(district.name,'district',locale)} {t(placeMessages['district'])}</span>
+            <span><i className="map-dot is-palika" /> {t(placeMessages["Local units"])}</span>
+            {palikaMarkers.length > 0 && <span><i className="map-dot is-palika" /> {t(placeMessages["Local unit"])}</span>}
+            {nearbyMarkers.length > 0 && <span><i className="map-dot is-attraction" /> {t(placeMessages["Nearby place"])}</span>}
           </div>
         </section>
       )}
 
       <section className="place-palikas">
         <div className="section-heading" style={{ marginBottom: '.8rem' }}>
-          <h2>Local units</h2>
-          <span className="muted">{palikas.length} municipalities &amp; rural municipalities</span>
+          <h2>{t(placeMessages["Local units"])}</h2>
+          <span className="muted">{nf.format(palikas.length)} {t(placeMessages["municipalities & rural municipalities"])}</span>
         </div>
         {grouped.map(g => (
           <div key={g.kind} className="palika-group">
-            <p className="palika-group-title">{KIND_LABEL[g.kind]} <span>({g.items.length})</span></p>
+            <p className="palika-group-title">{t(placeMessage(KIND_LABEL[g.kind]))} <span>({nf.format(g.items.length)})</span></p>
             <div className="palika-grid">
               {g.items.map(p => {
                 const c = palikaCensusOf(census, p.name)
                 return (
                   <Link key={p.slug} href={`/districts/${district.slug}/${p.slug}`} className="palika-card">
-                    <strong>{p.name}</strong>
+                    <strong>{placeName(p.name,'palika',locale,district.name)}</strong>
                     <span>{c ? `${nf.format(c.population)} people` : KIND_LABEL[p.kind]}</span>
                     <ArrowRight size={13} />
                   </Link>
@@ -345,8 +349,8 @@ export default function DistrictPage() {
       {nearby.length > 0 && (
         <section className="place-nearby">
           <div className="section-heading" style={{ marginBottom: '.8rem' }}>
-            <h2>Popular &amp; nearby places</h2>
-            <span className="muted">Top landmarks and attractions in and around {district.name}, ranked by notability and proximity</span>
+            <h2>{t(placeMessages["Popular & nearby places"])}</h2>
+            <span className="muted">{t(placeMessages["Top landmarks and attractions in and around"])} {district.name}{t(placeMessages[", ranked by notability and proximity"])}</span>
           </div>
           <div className="nearby-grid">
             {nearby.map(n => (
@@ -355,7 +359,7 @@ export default function DistrictPage() {
                 <div>
                   <strong>{n.title}</strong>
                   <span className="nearby-dist">
-                    {n.distanceKm} km away{n.sitelinks ? ` · ${n.sitelinks} Wikipedia editions` : ''}
+                    {nf.format(n.distanceKm)} {t(placeMessages["km away"])}{n.sitelinks ? ` · ${n.sitelinks} Wikipedia editions` : ''}
                   </span>
                   <p>{excerpt(n.extract)}</p>
                 </div>

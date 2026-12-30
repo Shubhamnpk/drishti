@@ -1,3 +1,5 @@
+import { procurementMessages, procurementNumberMessage } from '@/lib/procurement-messages'
+import { LocalizedText } from '@/components/language-provider'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
@@ -21,31 +23,12 @@ import { LiveProcurementTable } from '@/components/live-procurement'
 import { egpAgencySlug, fetchEgpFeed, type EgpTender } from '@/lib/egp'
 import { fetchOcdsTenders, type OcdsTender } from '@/lib/ocds'
 import { slugify } from '@/lib/data'
+import { tenderDeadline } from '@/lib/tender-deadline'
+import { formatNepalDate } from '@/lib/time'
 import { pageMetadata } from '@/lib/seo'
 
 type Props = {
   params: Promise<{ slug: string }>
-}
-
-function formatNepalDate(value: string | null | undefined) {
-  if (!value) return 'Date not listed'
-  const date = new Date(value)
-  if (!Number.isFinite(date.getTime())) return 'Date not listed'
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Kathmandu',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(date)
-}
-
-function daysUntil(deadline: string | null | undefined): number | null {
-  if (!deadline) return null
-  const ms = new Date(deadline).getTime() - Date.now()
-  if (!Number.isFinite(ms)) return null
-  return Math.ceil(ms / (1000 * 60 * 60 * 24))
 }
 
 export async function generateMetadata({ params }: Props) {
@@ -108,12 +91,9 @@ export default async function AgencyProcurementPage({ params }: Props) {
       statusMap.set(t.status, (statusMap.get(t.status) ?? 0) + 1)
     }
 
-    if (t.deadline) {
-      const ms = new Date(t.deadline).getTime() - now
-      const days = Math.ceil(ms / (1000 * 60 * 60 * 24))
-      if (days > 0 && days < 7) urgent++
-      else if (days >= 7 && days < 30) soon++
-    }
+    const info = tenderDeadline(t, now)
+    if (info.urgent) urgent++
+    else if (info.soon) soon++
   }
 
   const totalNotices = agencyTenders.length
@@ -130,7 +110,7 @@ export default async function AgencyProcurementPage({ params }: Props) {
 
   // Upcoming deadlines sorted by closest
   const upcomingDeadlines = agencyTenders
-    .filter(t => t.deadline && new Date(t.deadline).getTime() > now)
+    .filter(t => tenderDeadline(t, now).days !== null)
     .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
     .slice(0, 4)
 
@@ -148,12 +128,11 @@ export default async function AgencyProcurementPage({ params }: Props) {
   return (
     <div className="content-wrap">
       {/* Breadcrumb Navigation */}
-      <nav style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: '.68rem', margin: '.6rem 0 .75rem', flexWrap: 'wrap' }}>
+      <nav style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 'var(--type-caption)', margin: '.6rem 0 .75rem', flexWrap: 'wrap' }}>
         <Link href="/procurement" className="text-secondary hover:text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', textDecoration: 'none' }}>
-          <ArrowLeft size={12} /> All procurement
-        </Link>
+          <ArrowLeft size={12} /> <LocalizedText message={procurementMessages["All procurement"]}/>{' '}</Link>
         <span className="text-tertiary">/</span>
-        <span className="text-secondary">Agencies</span>
+        <span className="text-secondary"><LocalizedText message={procurementMessages["Agencies"]}/></span>
         <span className="text-tertiary">/</span>
         <span className="text-primary font-semibold" style={{ maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {profileAgencyName}
@@ -180,15 +159,14 @@ export default async function AgencyProcurementPage({ params }: Props) {
               background: 'rgba(255,255,255,.12)',
               borderRadius: 20,
               padding: '.25rem .65rem',
-              fontSize: '.62rem',
+              fontSize: 'var(--type-caption)',
               fontWeight: 700,
               letterSpacing: '.06em',
               textTransform: 'uppercase',
               color: '#ffffff',
             }}
           >
-            <ShieldCheck size={12} style={{ color: '#38bdf8' }} /> Verified e-GP Procuring Entity
-          </span>
+            <ShieldCheck size={12} style={{ color: '#38bdf8' }} /> <LocalizedText message={procurementMessages["Verified e-GP Procuring Entity"]}/>{' '}</span>
           {agencyRank && (
             <span
               style={{
@@ -198,13 +176,12 @@ export default async function AgencyProcurementPage({ params }: Props) {
                 background: 'rgba(255,255,255,.12)',
                 borderRadius: 20,
                 padding: '.25rem .65rem',
-                fontSize: '.62rem',
+                fontSize: 'var(--type-caption)',
                 fontWeight: 700,
                 color: '#facc15',
               }}
             >
-              <TrendingUp size={12} /> #{agencyRank} Procuring Volume Nationwide
-            </span>
+              <TrendingUp size={12} /> #{agencyRank} <LocalizedText message={procurementMessages["Procuring Volume Nationwide"]}/>{' '}</span>
           )}
         </div>
 
@@ -251,7 +228,7 @@ export default async function AgencyProcurementPage({ params }: Props) {
                     background: 'rgba(255,255,255,.1)',
                     borderRadius: 20,
                     padding: '.25rem .6rem',
-                    fontSize: '.65rem',
+                    fontSize: 'var(--type-caption)',
                     fontWeight: 600,
                     color: '#ffffff',
                   }}
@@ -264,12 +241,12 @@ export default async function AgencyProcurementPage({ params }: Props) {
                   background: 'rgba(255,255,255,.1)',
                   borderRadius: 20,
                   padding: '.25rem .6rem',
-                  fontSize: '.65rem',
+                  fontSize: 'var(--type-caption)',
                   fontWeight: 600,
                   color: '#ffffff',
                 }}
               >
-                {totalNotices.toLocaleString()} active {totalNotices === 1 ? 'notice' : 'notices'}
+                <LocalizedText message={procurementNumberMessage(totalNotices)}/> <LocalizedText message={procurementMessages["active"]}/>{' '}<LocalizedText message={procurementMessages[totalNotices===1?'notice':'notices']}/>
               </span>
               <a
                 href="https://bolpatra.gov.np/projects"
@@ -282,13 +259,13 @@ export default async function AgencyProcurementPage({ params }: Props) {
                   background: 'rgba(255,255,255,.16)',
                   borderRadius: 20,
                   padding: '.25rem .65rem',
-                  fontSize: '.65rem',
+                  fontSize: 'var(--type-caption)',
                   fontWeight: 700,
                   color: '#ffffff',
                   textDecoration: 'none',
                 }}
               >
-                Official e-GP Portal <ExternalLink size={10} />
+                <LocalizedText message={procurementMessages["Official e-GP Portal"]}/>{' '}<ExternalLink size={10} />
               </a>
             </div>
           </div>
@@ -308,51 +285,43 @@ export default async function AgencyProcurementPage({ params }: Props) {
             }}
           >
             <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '.8rem .9rem' }}>
-              <span className="text-secondary" style={{ display: 'block', fontSize: '.62rem', fontWeight: 650 }}>
-                Active tenders
-              </span>
-              <strong style={{ display: 'block', fontSize: '1.35rem', letterSpacing: '-.02em', marginTop: '.2rem', color: 'var(--text)' }}>
-                {totalNotices.toLocaleString()}
+              <span className="text-secondary" style={{ display: 'block', fontSize: 'var(--type-caption)', fontWeight: 650 }}>
+                <LocalizedText message={procurementMessages["Active tenders"]}/>{' '}</span>
+              <strong style={{ display: 'block', fontSize: 'var(--type-title)', letterSpacing: '-.02em', marginTop: '.2rem', color: 'var(--text)' }}>
+                <LocalizedText message={procurementNumberMessage(totalNotices)}/>
               </strong>
-              <span className="text-tertiary" style={{ fontSize: '.58rem', marginTop: '.15rem', display: 'block' }}>
-                Open on e-GP
-              </span>
+              <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', marginTop: '.15rem', display: 'block' }}>
+                <LocalizedText message={procurementMessages["Open on e-GP"]}/>{' '}</span>
             </div>
 
             <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '.8rem .9rem' }}>
-              <span className="text-secondary" style={{ display: 'block', fontSize: '.62rem', fontWeight: 650 }}>
-                Civil works share
-              </span>
-              <strong style={{ display: 'block', fontSize: '1.35rem', letterSpacing: '-.02em', marginTop: '.2rem', color: '#7c3aed' }}>
+              <span className="text-secondary" style={{ display: 'block', fontSize: 'var(--type-caption)', fontWeight: 650 }}>
+                <LocalizedText message={procurementMessages["Civil works share"]}/>{' '}</span>
+              <strong style={{ display: 'block', fontSize: 'var(--type-title)', letterSpacing: '-.02em', marginTop: '.2rem', color: '#7c3aed' }}>
                 {worksPct}%
               </strong>
-              <span className="text-tertiary" style={{ fontSize: '.58rem', marginTop: '.15rem', display: 'block' }}>
-                {works} works notices
-              </span>
+              <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', marginTop: '.15rem', display: 'block' }}>
+                {works} <LocalizedText message={procurementMessages["works notices"]}/>{' '}</span>
             </div>
 
             <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '.8rem .9rem' }}>
-              <span className="text-secondary" style={{ display: 'block', fontSize: '.62rem', fontWeight: 650 }}>
-                Urgent deadlines
-              </span>
-              <strong style={{ display: 'block', fontSize: '1.35rem', letterSpacing: '-.02em', marginTop: '.2rem', color: urgent > 0 ? '#dc2626' : '#d97706' }}>
+              <span className="text-secondary" style={{ display: 'block', fontSize: 'var(--type-caption)', fontWeight: 650 }}>
+                <LocalizedText message={procurementMessages["Urgent deadlines"]}/>{' '}</span>
+              <strong style={{ display: 'block', fontSize: 'var(--type-title)', letterSpacing: '-.02em', marginTop: '.2rem', color: urgent > 0 ? '#dc2626' : '#d97706' }}>
                 {urgent}
               </strong>
-              <span className="text-tertiary" style={{ fontSize: '.58rem', marginTop: '.15rem', display: 'block' }}>
-                Closing in &lt;7 days
-              </span>
+              <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', marginTop: '.15rem', display: 'block' }}>
+                <LocalizedText message={procurementMessages["Closing in &lt;7 days"]}/>{' '}</span>
             </div>
 
             <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '.8rem .9rem' }}>
-              <span className="text-secondary" style={{ display: 'block', fontSize: '.62rem', fontWeight: 650 }}>
-                Lead procedure
-              </span>
-              <strong style={{ display: 'block', fontSize: '1.05rem', letterSpacing: '-.02em', marginTop: '.35rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#2563eb' }}>
+              <span className="text-secondary" style={{ display: 'block', fontSize: 'var(--type-caption)', fontWeight: 650 }}>
+                <LocalizedText message={procurementMessages["Lead procedure"]}/>{' '}</span>
+              <strong style={{ display: 'block', fontSize: 'var(--type-body)', letterSpacing: '-.02em', marginTop: '.35rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#2563eb' }}>
                 {sortedMethods[0]?.[0] || 'NCB'}
               </strong>
-              <span className="text-tertiary" style={{ fontSize: '.58rem', marginTop: '.2rem', display: 'block' }}>
-                {sortedMethods[0]?.[1] || totalNotices} notices
-              </span>
+              <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', marginTop: '.2rem', display: 'block' }}>
+                {sortedMethods[0]?.[1] || totalNotices} <LocalizedText message={procurementMessages["notices"]}/>{' '}</span>
             </div>
           </div>
 
@@ -362,14 +331,13 @@ export default async function AgencyProcurementPage({ params }: Props) {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.65rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>
                   <Clock size={15} className="text-primary" />
-                  <strong style={{ fontSize: '.82rem' }}>Imminent Bid Submissions</strong>
+                  <strong style={{ fontSize: 'var(--type-support)' }}><LocalizedText message={procurementMessages["Imminent Bid Submissions"]}/></strong>
                 </div>
-                <span className="text-tertiary" style={{ fontSize: '.62rem' }}>Closing soonest</span>
+                <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)' }}><LocalizedText message={procurementMessages["Closing soonest"]}/></span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '.45rem' }}>
                 {upcomingDeadlines.map(t => {
-                  const days = daysUntil(t.deadline)
-                  const isUrgent = days !== null && days < 7
+                  const { days, urgent: isUrgent } = tenderDeadline(t, now)
                   return (
                     <div
                       key={t.id}
@@ -383,11 +351,11 @@ export default async function AgencyProcurementPage({ params }: Props) {
                       }}
                     >
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <span style={{ display: 'block', fontSize: '.72rem', fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>
+                        <span style={{ display: 'block', fontSize: 'var(--type-label)', fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>
                           {t.title}
                         </span>
-                        <span className="text-tertiary" style={{ display: 'block', fontSize: '.6rem', marginTop: '.15rem' }}>
-                          Ref: {t.reference} · {t.location || 'Location unlisted'}
+                        <span className="text-tertiary" style={{ display: 'block', fontSize: 'var(--type-caption)', marginTop: '.15rem' }}>
+                          <LocalizedText message={procurementMessages["Ref:"]}/>{' '}{t.reference} · {t.location || <LocalizedText message={procurementMessages['Location unlisted']}/>}
                         </span>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
@@ -398,15 +366,14 @@ export default async function AgencyProcurementPage({ params }: Props) {
                             gap: '.25rem',
                             padding: '.2rem .55rem',
                             borderRadius: 99,
-                            fontSize: '.6rem',
+                            fontSize: 'var(--type-caption)',
                             fontWeight: 700,
                             background: isUrgent ? 'rgba(220,38,38,.12)' : 'rgba(217,119,6,.12)',
                             color: isUrgent ? '#dc2626' : '#d97706',
                           }}
                         >
-                          <CalendarDays size={10} /> {days} days left
-                        </span>
-                        <span className="text-tertiary" style={{ fontSize: '.56rem', marginTop: '.2rem' }}>
+                          <CalendarDays size={10} /> {days} <LocalizedText message={procurementMessages["days left"]}/>{' '}</span>
+                        <span className="text-tertiary" style={{ fontSize: 'var(--type-micro)', marginTop: '.2rem' }}>
                           {formatNepalDate(t.deadline)}
                         </span>
                       </div>
@@ -421,12 +388,11 @@ export default async function AgencyProcurementPage({ params }: Props) {
           <section className="panel">
             <div className="section-heading">
               <div>
-                <p className="eyebrow">TENDER DIRECTORY</p>
-                <h2>All notices by {profileAgencyName}</h2>
+                <p className="eyebrow"><LocalizedText message={procurementMessages["TENDER DIRECTORY"]}/></p>
+                <h2><LocalizedText message={procurementMessages["All notices by"]}/>{' '}{profileAgencyName}</h2>
               </div>
-              <span className="muted" style={{ fontSize: '.68rem' }}>
-                {totalNotices.toLocaleString()} total loaded
-              </span>
+              <span className="muted" style={{ fontSize: 'var(--type-caption)' }}>
+                <LocalizedText message={procurementNumberMessage(totalNotices)}/> <LocalizedText message={procurementMessages["total loaded"]}/>{' '}</span>
             </div>
 
             <LiveProcurementTable
@@ -442,20 +408,19 @@ export default async function AgencyProcurementPage({ params }: Props) {
           {/* Historical OCDS record if any exist for this entity */}
           {ocdsMatches.length > 0 && (
             <details className="panel">
-              <summary style={{ cursor: 'pointer', padding: '1rem 1.1rem', display: 'flex', alignItems: 'center', gap: '.55rem', fontWeight: 650, fontSize: '.85rem' }}>
-                <FileArchive size={16} className="text-primary" /> Historical OCDS records ({ocdsMatches.length})
-                <span className="muted" style={{ fontWeight: 400, fontSize: '.68rem', marginLeft: 'auto' }}>Archived 2016-2018</span>
+              <summary style={{ cursor: 'pointer', padding: '1rem 1.1rem', display: 'flex', alignItems: 'center', gap: '.55rem', fontWeight: 650, fontSize: 'var(--type-support)' }}>
+                <FileArchive size={16} className="text-primary" /> <LocalizedText message={procurementMessages["Historical OCDS records ("]}/>{ocdsMatches.length})
+                <span className="muted" style={{ fontWeight: 400, fontSize: 'var(--type-caption)', marginLeft: 'auto' }}><LocalizedText message={procurementMessages["Archived 2016-2018"]}/></span>
               </summary>
               <div style={{ borderTop: '1px solid var(--border)', padding: '1rem 1.1rem' }}>
-                <p className="muted" style={{ margin: '0 0 .75rem', fontSize: '.7rem', lineHeight: 1.55 }}>
-                  Archived procurement records matched from the Open Contracting Partnership dataset.
-                </p>
+                <p className="muted" style={{ margin: '0 0 .75rem', fontSize: 'var(--type-label)', lineHeight: 1.55 }}>
+                  <LocalizedText message={procurementMessages["Archived procurement records matched from the Open Contracting Partnership dataset."]}/>{' '}</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '.45rem' }}>
                   {ocdsMatches.slice(0, 10).map((t, index) => (
                     <div key={t.ocid || index} className="bg-sunken rounded-lg" style={{ padding: '.65rem .8rem' }}>
-                      <strong style={{ fontSize: '.74rem', display: 'block' }}>{t.title || 'Untitled contract'}</strong>
-                      <span className="text-tertiary" style={{ display: 'block', fontSize: '.62rem', marginTop: '.15rem' }}>
-                        {t.date ? `Date: ${t.date.slice(0, 10)}` : ''} · Buyer: {t.buyer}
+                      <strong style={{ fontSize: 'var(--type-label)', display: 'block' }}>{t.title || <LocalizedText message={procurementMessages['Untitled contract']}/>}</strong>
+                      <span className="text-tertiary" style={{ display: 'block', fontSize: 'var(--type-caption)', marginTop: '.15rem' }}>
+                        {t.date ? `Date: ${t.date.slice(0, 10)}` : ''} <LocalizedText message={procurementMessages["· Buyer:"]}/>{' '}{t.buyer}
                       </span>
                     </div>
                   ))}
@@ -473,29 +438,28 @@ export default async function AgencyProcurementPage({ params }: Props) {
               <div className="rounded-[8px] bg-sunken text-primary" style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                 <Building2 size={16} />
               </div>
-              <strong style={{ fontSize: '.82rem' }}>Procuring Entity Profile</strong>
+              <strong style={{ fontSize: 'var(--type-support)' }}><LocalizedText message={procurementMessages["Procuring Entity Profile"]}/></strong>
             </div>
 
-            <dl style={{ margin: 0, display: 'grid', gap: '.55rem', fontSize: '.72rem' }}>
+            <dl style={{ margin: 0, display: 'grid', gap: '.55rem', fontSize: 'var(--type-label)' }}>
               <div>
-                <dt className="text-tertiary" style={{ fontSize: '.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '.05em' }}>Official Name</dt>
+                <dt className="text-tertiary" style={{ fontSize: 'var(--type-caption)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '.05em' }}><LocalizedText message={procurementMessages["Official Name"]}/></dt>
                 <dd style={{ margin: '.15rem 0 0', fontWeight: 650, color: 'var(--text)', lineHeight: 1.35 }}>{agencyName}</dd>
               </div>
 
               <div>
-                <dt className="text-tertiary" style={{ fontSize: '.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '.05em' }}>Portal Status</dt>
+                <dt className="text-tertiary" style={{ fontSize: 'var(--type-caption)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '.05em' }}><LocalizedText message={procurementMessages["Portal Status"]}/></dt>
                 <dd style={{ margin: '.15rem 0 0', display: 'flex', alignItems: 'center', gap: '.3rem', color: '#16a34a', fontWeight: 650 }}>
-                  <CheckCircle2 size={12} /> Active Publisher on e-GP
-                </dd>
+                  <CheckCircle2 size={12} /> <LocalizedText message={procurementMessages["Active Publisher on e-GP"]}/>{' '}</dd>
               </div>
 
               <div>
-                <dt className="text-tertiary" style={{ fontSize: '.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '.05em' }}>Oversight Authority</dt>
-                <dd style={{ margin: '.15rem 0 0', color: 'var(--text-secondary)' }}>Public Procurement Monitoring Office (PPMO)</dd>
+                <dt className="text-tertiary" style={{ fontSize: 'var(--type-caption)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '.05em' }}><LocalizedText message={procurementMessages["Oversight Authority"]}/></dt>
+                <dd style={{ margin: '.15rem 0 0', color: 'var(--text-secondary)' }}><LocalizedText message={procurementMessages["Public Procurement Monitoring Office (PPMO)"]}/></dd>
               </div>
 
               <div>
-                <dt className="text-tertiary" style={{ fontSize: '.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '.05em' }}>Official Portal Source</dt>
+                <dt className="text-tertiary" style={{ fontSize: 'var(--type-caption)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '.05em' }}><LocalizedText message={procurementMessages["Official Portal Source"]}/></dt>
                 <dd style={{ margin: '.25rem 0 0' }}>
                   <a
                     href="https://bolpatra.gov.np/"
@@ -505,12 +469,12 @@ export default async function AgencyProcurementPage({ params }: Props) {
                     style={{
                       width: '100%',
                       justifyContent: 'center',
-                      fontSize: '.68rem',
+                      fontSize: 'var(--type-caption)',
                       padding: '.4rem',
                       textDecoration: 'none',
                     }}
                   >
-                    Open bolpatra.gov.np <ExternalLink size={11} />
+                    <LocalizedText message={procurementMessages["Open bolpatra.gov.np"]}/>{' '}<ExternalLink size={11} />
                   </a>
                 </dd>
               </div>
@@ -522,9 +486,9 @@ export default async function AgencyProcurementPage({ params }: Props) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.65rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>
                 <PieChart size={15} className="text-primary" />
-                <strong style={{ fontSize: '.82rem' }}>Procurement Portfolio Mix</strong>
+                <strong style={{ fontSize: 'var(--type-support)' }}><LocalizedText message={procurementMessages["Procurement Portfolio Mix"]}/></strong>
               </div>
-              <span className="text-tertiary" style={{ fontSize: '.6rem' }}>{totalNotices} notices</span>
+              <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)' }}>{totalNotices} <LocalizedText message={procurementMessages["notices"]}/></span>
             </div>
 
             {/* Segmented bar */}
@@ -537,24 +501,24 @@ export default async function AgencyProcurementPage({ params }: Props) {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.45rem' }}>
               <div className="bg-sunken rounded-lg" style={{ padding: '.5rem .6rem' }}>
-                <span style={{ display: 'block', fontSize: '.58rem', fontWeight: 700, color: '#7c3aed' }}>Works</span>
-                <strong style={{ fontSize: '.9rem', color: 'var(--text)' }}>{works}</strong>
-                <span className="text-tertiary" style={{ fontSize: '.56rem', marginLeft: '.25rem' }}>({worksPct}%)</span>
+                <span style={{ display: 'block', fontSize: 'var(--type-caption)', fontWeight: 700, color: '#7c3aed' }}><LocalizedText message={procurementMessages["Works"]}/></span>
+                <strong style={{ fontSize: 'var(--type-copy)', color: 'var(--text)' }}>{works}</strong>
+                <span className="text-tertiary" style={{ fontSize: 'var(--type-micro)', marginLeft: '.25rem' }}>({worksPct}%)</span>
               </div>
               <div className="bg-sunken rounded-lg" style={{ padding: '.5rem .6rem' }}>
-                <span style={{ display: 'block', fontSize: '.58rem', fontWeight: 700, color: '#16a34a' }}>Goods</span>
-                <strong style={{ fontSize: '.9rem', color: 'var(--text)' }}>{goods}</strong>
-                <span className="text-tertiary" style={{ fontSize: '.56rem', marginLeft: '.25rem' }}>({goodsPct}%)</span>
+                <span style={{ display: 'block', fontSize: 'var(--type-caption)', fontWeight: 700, color: '#16a34a' }}><LocalizedText message={procurementMessages["Goods"]}/></span>
+                <strong style={{ fontSize: 'var(--type-copy)', color: 'var(--text)' }}>{goods}</strong>
+                <span className="text-tertiary" style={{ fontSize: 'var(--type-micro)', marginLeft: '.25rem' }}>({goodsPct}%)</span>
               </div>
               <div className="bg-sunken rounded-lg" style={{ padding: '.5rem .6rem' }}>
-                <span style={{ display: 'block', fontSize: '.58rem', fontWeight: 700, color: '#d97706' }}>Consultancy</span>
-                <strong style={{ fontSize: '.9rem', color: 'var(--text)' }}>{consult}</strong>
-                <span className="text-tertiary" style={{ fontSize: '.56rem', marginLeft: '.25rem' }}>({consultPct}%)</span>
+                <span style={{ display: 'block', fontSize: 'var(--type-caption)', fontWeight: 700, color: '#d97706' }}><LocalizedText message={procurementMessages["Consultancy"]}/></span>
+                <strong style={{ fontSize: 'var(--type-copy)', color: 'var(--text)' }}>{consult}</strong>
+                <span className="text-tertiary" style={{ fontSize: 'var(--type-micro)', marginLeft: '.25rem' }}>({consultPct}%)</span>
               </div>
               <div className="bg-sunken rounded-lg" style={{ padding: '.5rem .6rem' }}>
-                <span style={{ display: 'block', fontSize: '.58rem', fontWeight: 700, color: 'var(--text-secondary)' }}>Others</span>
-                <strong style={{ fontSize: '.9rem', color: 'var(--text)' }}>{others}</strong>
-                <span className="text-tertiary" style={{ fontSize: '.56rem', marginLeft: '.25rem' }}>({othersPct}%)</span>
+                <span style={{ display: 'block', fontSize: 'var(--type-caption)', fontWeight: 700, color: 'var(--text-secondary)' }}><LocalizedText message={procurementMessages["Others"]}/></span>
+                <strong style={{ fontSize: 'var(--type-copy)', color: 'var(--text)' }}>{others}</strong>
+                <span className="text-tertiary" style={{ fontSize: 'var(--type-micro)', marginLeft: '.25rem' }}>({othersPct}%)</span>
               </div>
             </div>
           </div>
@@ -564,15 +528,15 @@ export default async function AgencyProcurementPage({ params }: Props) {
             <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '1rem 1.1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginBottom: '.65rem' }}>
                 <MapPin size={15} className="text-primary" />
-                <strong style={{ fontSize: '.82rem' }}>Operational Locations</strong>
+                <strong style={{ fontSize: 'var(--type-support)' }}><LocalizedText message={procurementMessages["Operational Locations"]}/></strong>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
                 {sortedLocations.slice(0, 6).map(([loc, count]) => (
-                  <div key={loc} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '.7rem' }}>
+                  <div key={loc} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 'var(--type-label)' }}>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 220, color: 'var(--text-secondary)' }}>
                       {loc}
                     </span>
-                    <strong style={{ fontSize: '.72rem', color: 'var(--text)' }}>{count} {count === 1 ? 'notice' : 'notices'}</strong>
+                    <strong style={{ fontSize: 'var(--type-label)', color: 'var(--text)' }}>{count} {count === 1 ? 'notice' : 'notices'}</strong>
                   </div>
                 ))}
               </div>
@@ -584,13 +548,13 @@ export default async function AgencyProcurementPage({ params }: Props) {
             <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '1rem 1.1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginBottom: '.65rem' }}>
                 <Layers size={15} className="text-primary" />
-                <strong style={{ fontSize: '.82rem' }}>Procurement Methods</strong>
+                <strong style={{ fontSize: 'var(--type-support)' }}><LocalizedText message={procurementMessages["Procurement Methods"]}/></strong>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
                 {sortedMethods.map(([method, count]) => (
-                  <div key={method} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '.7rem' }}>
+                  <div key={method} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 'var(--type-label)' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>{method}</span>
-                    <span className="bg-sunken text-tertiary rounded-[6px]" style={{ padding: '.15rem .45rem', fontSize: '.62rem', fontWeight: 650 }}>
+                    <span className="bg-sunken text-tertiary rounded-[6px]" style={{ padding: '.15rem .45rem', fontSize: 'var(--type-caption)', fontWeight: 650 }}>
                       {count}
                     </span>
                   </div>
@@ -601,21 +565,19 @@ export default async function AgencyProcurementPage({ params }: Props) {
 
           {/* Regulatory Note Card */}
           <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '.85rem 1rem' }}>
-            <strong style={{ display: 'block', fontSize: '.74rem', color: 'var(--text)' }}>Legal Framework</strong>
-            <p className="text-secondary" style={{ margin: '.3rem 0 0', fontSize: '.64rem', lineHeight: 1.55 }}>
-              All notices published under the Public Procurement Act, 2063 (2007) and Public Procurement Rules, 2064. Bid submission and tender document access remain strictly with the official PPMO portal.
-            </p>
+            <strong style={{ display: 'block', fontSize: 'var(--type-label)', color: 'var(--text)' }}><LocalizedText message={procurementMessages["Legal Framework"]}/></strong>
+            <p className="text-secondary" style={{ margin: '.3rem 0 0', fontSize: 'var(--type-caption)', lineHeight: 1.55 }}>
+              <LocalizedText message={procurementMessages["All notices published under the Public Procurement Act, 2063 (2007) and Public Procurement Rules, 2064. Bid submission and tender document access remain strictly with the official PPMO portal."]}/>{' '}</p>
           </div>
         </aside>
       </div>
 
       {/* Bottom Navigation */}
       <div className="border-t border-line-light" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.5rem', paddingTop: '1rem', flexWrap: 'wrap', gap: '.5rem' }}>
-        <Link href="/procurement" className="outline-button" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', textDecoration: 'none', fontSize: '.7rem' }}>
-          <ArrowLeft size={13} /> Back to all procurement notices
-        </Link>
-        <Link href="/sources" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: '.7rem', fontWeight: 600 }}>
-          Official sources <ArrowUpRight size={12} />
+        <Link href="/procurement" className="outline-button" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', textDecoration: 'none', fontSize: 'var(--type-label)' }}>
+          <ArrowLeft size={13} /> <LocalizedText message={procurementMessages["Back to all procurement notices"]}/>{' '}</Link>
+        <Link href="/sources" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: 'var(--type-label)', fontWeight: 600 }}>
+          <LocalizedText message={procurementMessages["Official sources"]}/>{' '}<ArrowUpRight size={12} />
         </Link>
       </div>
     </div>

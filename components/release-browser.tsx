@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 import { ArrowDownToLine, ArrowUpRight, CalendarDays, GitBranch, Tag } from 'lucide-react'
+import { LocalizedText } from '@/components/language-provider'
+import { formatLocaleDate, localizeDigits } from '@/lib/i18n'
+import { releaseMessage } from '@/lib/release-i18n'
 
 export type ReleaseAsset = { name: string; browser_download_url: string; download_count: number; size: number }
 export type ReleaseAuthor = { login: string; html_url: string; avatar_url: string }
@@ -18,11 +21,11 @@ export type ReleaseEntry = {
   assets: ReleaseAsset[]
 }
 
-function formatDate(value: string) {
+function formatDate(value: string, locale: 'en' | 'ne' = 'en') {
   if (!value) return ''
   const date = new Date(value)
   if (!Number.isFinite(date.getTime())) return ''
-  return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'Asia/Kathmandu' }).format(date)
+  return locale === 'ne' ? formatLocaleDate(date, 'ne', { dateStyle: 'long' }) : new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'Asia/Kathmandu' }).format(date)
 }
 
 /** Catalog label: release names open with "Drishti vX.Y.Z -", the catalog
@@ -173,12 +176,12 @@ function ReleaseNotes({ body }: { body: string | null }) {
     blocks.push(<p key={`p-${first}`}>{inlineMarkdown(parts.join(' '), `p-${first}`)}</p>)
   }
 
-  if (!blocks.length) return <p className="mt-4 text-[0.7rem] italic text-tertiary">No release notes were added for this version.</p>
+  if (!blocks.length) return <p className="mt-4 text-type-label italic text-tertiary"><LocalizedText message={releaseMessage("No release notes were added for this version.")} /></p>
   return (
-    <div className="mt-4 max-w-none border-t border-line pt-3 text-[0.75rem] leading-[1.65] text-secondary
-      [&_h3]:mt-4 [&_h3]:mb-1 [&_h3]:text-[0.8rem] [&_h3]:font-bold [&_h3]:text-ink [&_h3]:first:mt-0
-      [&_h4]:mt-3 [&_h4]:mb-1 [&_h4]:text-[0.73rem] [&_h4]:font-semibold [&_h4]:text-ink first:[&_h4]:mt-0
-      [&_h5]:mt-2.5 [&_h5]:mb-0.5 [&_h5]:text-[0.62rem] [&_h5]:font-bold [&_h5]:uppercase [&_h5]:tracking-wide [&_h5]:text-accent
+    <div className="mt-4 max-w-none border-t border-line pt-3 text-type-label leading-[1.65] text-secondary
+      [&_h3]:mt-4 [&_h3]:mb-1 [&_h3]:text-type-support [&_h3]:font-bold [&_h3]:text-ink [&_h3]:first:mt-0
+      [&_h4]:mt-3 [&_h4]:mb-1 [&_h4]:text-type-label [&_h4]:font-semibold [&_h4]:text-ink first:[&_h4]:mt-0
+      [&_h5]:mt-2.5 [&_h5]:mb-0.5 [&_h5]:text-type-caption [&_h5]:font-bold [&_h5]:uppercase [&_h5]:tracking-wide [&_h5]:text-accent
       [&_p]:my-[0.4rem] [&_p]:leading-[1.65]
       [&_ul]:my-[0.45rem] [&_ul]:list-disc [&_ul]:space-y-[0.3rem] [&_ul]:pl-[1.1rem]
       [&_ol]:my-[0.45rem] [&_ol]:list-decimal [&_ol]:space-y-[0.3rem] [&_ol]:pl-[1.1rem]
@@ -201,9 +204,9 @@ function ReleaseNotes({ body }: { body: string | null }) {
 
 function ChannelBadge({ label, preview = false }: { label: string; preview?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[0.6rem] font-extrabold uppercase tracking-[0.12em] ${preview ? 'text-[#ba7b22]' : 'text-accent'}`}>
+    <span className={`inline-flex items-center gap-1.5 text-type-caption font-extrabold uppercase tracking-[0.12em] ${preview ? 'text-[#ba7b22]' : 'text-accent'}`}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {label}
+      <LocalizedText message={releaseMessage(label)} />
     </span>
   )
 }
@@ -226,7 +229,7 @@ export function ReleaseTimeline({ releases, currentVersion }: { releases: Releas
                     {release.prerelease && <ChannelBadge label="Pre-release" preview />}
                   </div>
                   <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h3 className="text-[1.15rem] font-bold tracking-tight text-ink">{release.tag_name}</h3>
+                    <h3 className="text-type-lead font-bold tracking-tight text-ink">{release.tag_name}</h3>
                     {release.name && release.name !== release.tag_name && (
                       <span className="text-sm font-semibold text-secondary">{release.name}</span>
                     )}
@@ -242,13 +245,13 @@ export function ReleaseTimeline({ releases, currentVersion }: { releases: Releas
                   {date && (
                     <span className="inline-flex items-center gap-1.5">
                       <CalendarDays size={13} />
-                      <time dateTime={releasedAt}>{date}</time>
+                      <time dateTime={releasedAt}><LocalizedText message={{ en: date, ne: formatDate(releasedAt, 'ne') }} /></time>
                     </span>
                   )}
                   <a href={release.html_url} target="_blank" rel="noreferrer" aria-label={`View ${release.tag_name} on GitHub`}
                     className="inline-flex items-center gap-1 rounded-md border border-line bg-sunken px-2.5 py-1 font-medium text-secondary transition-colors hover:border-accent hover:text-accent">
                     <GitBranch size={13} />
-                    <span>View on GitHub</span>
+                    <span><LocalizedText message={releaseMessage("View on GitHub")} /></span>
                     <ArrowUpRight size={12} />
                   </a>
                 </div>
@@ -258,12 +261,12 @@ export function ReleaseTimeline({ releases, currentVersion }: { releases: Releas
 
               {release.assets.length > 0 && (
                 <div className="mt-6 grid gap-2 border-t border-line pt-4">
-                  <span className="text-[0.6rem] font-extrabold uppercase tracking-[0.12em] text-tertiary">Downloads</span>
+                  <span className="text-type-caption font-extrabold uppercase tracking-[0.12em] text-tertiary"><LocalizedText message={releaseMessage("Downloads")} /></span>
                   {release.assets.map(asset => (
                     <a key={asset.name} href={asset.browser_download_url} className="flex items-center gap-2 text-sm text-secondary hover:text-accent">
                       <ArrowDownToLine size={13} className="shrink-0 text-accent" />
                       <span className="truncate">{asset.name}</span>
-                      <small className="ml-auto whitespace-nowrap text-xs text-tertiary">{formatSize(asset.size)}</small>
+                      <small className="ml-auto whitespace-nowrap text-xs text-tertiary"><LocalizedText message={{ en: formatSize(asset.size), ne: localizeDigits(formatSize(asset.size), 'ne') }} /></small>
                     </a>
                   ))}
                 </div>
@@ -272,7 +275,7 @@ export function ReleaseTimeline({ releases, currentVersion }: { releases: Releas
               {release.author && (
                 <div className="mt-6 flex items-center gap-2.5 border-t border-line pt-4 text-xs text-tertiary">
                   <img src={release.author.avatar_url} alt="" width={20} height={20} loading="lazy" className="h-5 w-5 rounded-full border border-line" />
-                  <span>Released by <a href={release.author.html_url} target="_blank" rel="noreferrer" className="font-semibold text-ink hover:text-accent">@{release.author.login}</a></span>
+                  <span><LocalizedText message={releaseMessage("Released by")} />{' '}<a href={release.author.html_url} target="_blank" rel="noreferrer" className="font-semibold text-ink hover:text-accent">@{release.author.login}</a></span>
                 </div>
               )}
             </article>
@@ -282,8 +285,8 @@ export function ReleaseTimeline({ releases, currentVersion }: { releases: Releas
 
       <aside aria-label="Release versions" className="order-first rounded-2xl border border-line bg-card p-3 shadow-sm lg:order-none lg:sticky lg:top-24">
         <div className="flex items-center justify-between gap-2 border-b border-line px-1 pb-2.5">
-          <span className="text-[0.6rem] font-extrabold uppercase tracking-[0.12em] text-tertiary">Versions</span>
-          <span className="text-[0.62rem] text-tertiary">{releases.length} total</span>
+          <span className="text-type-caption font-extrabold uppercase tracking-[0.12em] text-tertiary"><LocalizedText message={releaseMessage("Versions")} /></span>
+          <span className="text-type-caption text-tertiary"><LocalizedText message={{ en: `${releases.length} total`, ne: `जम्मा ${localizeDigits(releases.length, 'ne')}` }} /></span>
         </div>
         <nav className="mt-2 flex gap-1 overflow-x-auto pb-1 lg:max-h-[70vh] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:pb-0" aria-label="Jump to a release">
           {releases.map(release => {
@@ -294,10 +297,10 @@ export function ReleaseTimeline({ releases, currentVersion }: { releases: Releas
                 className="grid min-w-[150px] shrink-0 gap-0.5 rounded-lg px-2.5 py-2 hover:bg-sunken lg:min-w-0">
                 <span className="flex items-center justify-between gap-2">
                   <strong className="text-sm font-bold tabular-nums text-ink">{release.tag_name}</strong>
-                  {isCurrent && <span className="rounded-full bg-accent px-1.5 py-px text-[0.5rem] font-extrabold uppercase tracking-wide text-white">Current</span>}
+                  {isCurrent && <span className="rounded-full bg-accent px-1.5 py-px text-type-micro font-extrabold uppercase tracking-wide text-white"><LocalizedText message={releaseMessage("Current")} /></span>}
                 </span>
                 <span className="truncate text-xs text-secondary" title={catalogLabel(release)}>{catalogLabel(release)}</span>
-                <span className="text-[0.65rem] text-tertiary">{versionDate || 'In this build'}</span>
+                <span className="text-type-caption text-tertiary">{versionDate ? <LocalizedText message={{ en: versionDate, ne: formatDate(release.published_at || release.created_at, 'ne') }} /> : <LocalizedText message={releaseMessage("In this build")} />}</span>
               </a>
             )
           })}

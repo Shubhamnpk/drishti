@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Download, Share, X } from 'lucide-react'
+import { useLanguage } from '@/components/language-provider'
+import { shellMessages as m } from '@/lib/i18n-shell'
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -20,6 +22,7 @@ function isStandalone() {
  *  for browsers that never fire `beforeinstallprompt` (Safari, Firefox).
  *  Hidden once the app is installed. */
 export function AppDownloadButton() {
+  const { t } = useLanguage()
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
   const [ios, setIos] = useState(false)
   const [installed, setInstalled] = useState(false)
@@ -72,12 +75,12 @@ export function AppDownloadButton() {
         aria-haspopup={deferred ? undefined : 'dialog'}
       >
         <Download size={13} aria-hidden="true" />
-        Download the app
+        {t(m['Download the app'])}
       </button>
       {showHelp && !deferred && (
         <div
           role="dialog"
-          aria-label="Install Drishti app"
+          aria-label={t(m['Install Drishti app'])}
           className="absolute top-[calc(100%+10px)] left-0 w-[min(320px,86vw)] z-40 rounded-xl border border-line bg-card p-4 shadow-lg"
         >
           <div className="flex items-start gap-3">
@@ -89,22 +92,21 @@ export function AppDownloadButton() {
               className="rounded-[9px] shrink-0"
             />
             <div className="flex-1 min-w-0">
-              <p className="text-ink font-semibold m-0">Install Drishti</p>
+              <p className="text-ink font-semibold m-0">{t(m['Install Drishti'])}</p>
               {ios ? (
-                <p className="text-secondary mt-[0.3rem] mb-0 text-[0.85rem] leading-normal">
-                  Tap <Share size={13} className="inline align-[-2px]" aria-hidden /> Share,
-                  then &ldquo;Add to Home Screen&rdquo; to install the app.
+                <p className="text-secondary mt-[0.3rem] mb-0 text-type-support leading-normal">
+                  {t(m.Tap)} <Share size={13} className="inline align-[-2px]" aria-hidden /> {t(m['Share, then “Add to Home Screen” to install the app.'])}
                 </p>
               ) : (
-                <p className="text-secondary mt-[0.3rem] mb-0 text-[0.85rem] leading-normal">
-                  Open your browser menu and choose &ldquo;Install app&rdquo; or &ldquo;Add to Home screen&rdquo;.
+                <p className="text-secondary mt-[0.3rem] mb-0 text-type-support leading-normal">
+                  {t(m['Open your browser menu and choose “Install app” or “Add to Home screen”.'])}
                 </p>
               )}
             </div>
             <button
               type="button"
               onClick={() => setShowHelp(false)}
-              aria-label="Close install instructions"
+              aria-label={t(m['Close install instructions'])}
               className="text-tertiary bg-transparent border-0 cursor-pointer p-0.5 shrink-0 hover:text-ink"
             >
               <X size={16} />

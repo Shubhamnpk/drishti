@@ -1,5 +1,29 @@
+import { FEDERAL_AGENCIES, generateProvincialAgencies } from '../lib/government-agencies'
+import { PROVINCES } from '../lib/geo-constants'
 import assert from 'node:assert/strict'
 import { DEFAULT_EXPANDED, ORG_NODES, ORG_VIEWS, PROTOCOL, PROVINCE_TOTAL_SEATS, type OrgTree } from '../lib/organogram'
+
+// Review these placements against ministry charts before updating the baseline.
+const divisionCounts = {
+  opmcm: 9, finance: 9, defence: 3, home: 6, foreign: 15, law: 6, energy: 5,
+  agriculture: 7, communication: 3, culture: 4, education: 4, health: 4,
+  industry: 4, infra: 11, land: 6, science: 3, women: 3, youth: 3,
+}
+const placements: Record<string, string[]> = {
+  'ministry-education': ['Department of Education', 'National Sports Council', 'Sports and School Education Division'],
+  'ministry-science': ['Nepal Academy of Science and Technology'],
+  'ministry-youth': ['National Youth Council', 'National Employment Promotion Programme'],
+  'ministry-women': ['Social Security Fund'],
+  'ministry-health': ['Department of Food Technology and Quality Control', 'Health Emergency and Disaster Management Unit'],
+  'ministry-agriculture': ['Department of Forests', 'Animal Health and Livestock Services Division'],
+  'ministry-agriculture-department-of-agriculture': ['Seed Quality Control Centre', 'National Plant Quarantine and Biosecurity Centre'],
+  'ministry-youth-department-of-labour-and-occupational-safety': ['Occupational Safety and Health Centre'],
+  'ministry-education-department-of-education': ['Education Development and Coordination Units'],
+  'ministry-land': ['Office of the Registrar of Cooperatives', 'Land Problem Settlement Committee'],
+  'ministry-infra': ['Department of Local Infrastructure Development', 'Department of Water Supply and Sewerage Management'],
+  'ministry-communication': ['Department of Printing', 'Department of Postal Services', 'Department of Information and Broadcasting'],
+  'local-offices': ['Employment Service Centre'],
+}
 
 // Run with bun scripts/check-organogram.ts. This tests the data, not live officeholders.
 const reachable = new Set<string>()
@@ -19,7 +43,7 @@ function index(view: keyof typeof ORG_VIEWS) {
   for (const id of DEFAULT_EXPANDED[view]) assert(parents.has(id), 'Missing default node ' + id)
   assert(DEFAULT_EXPANDED[view].includes('federal-executive'))
   for (const [i, office] of ['president', 'vice-president', 'pm'].entries()) {
-    assert.equal(parents.get(office), 'federal-executive')
+    assert.equal(parents.get(office), office === 'vice-president' ? 'president' : 'federal-executive')
     assert.equal(PROTOCOL[office]?.order, i + 1)
   }
   assert.equal(parents.get('foreign-employment-tribunal'), 'special-courts')
@@ -38,6 +62,49 @@ function index(view: keyof typeof ORG_VIEWS) {
   assert.equal(parents.get('ministry-opmcm'), 'council-of-ministers')
   const portfolios = [...parents].filter(([, parent]) => parent === 'council-of-ministers')
   assert.equal(portfolios.length, 18)
+  assert.equal(parents.get('army-hq'), 'ministry-defence-nepali-army-sub-1')
+  assert.equal(parents.get('army-divisions'), 'army-hq')
+  for (const [key, expected] of Object.entries({
+    finance: 40, agriculture: 38, home: 19, energy: 17, land: 23, defence: 8,
+    communication: 10, industry: 19, infra: 36, youth: 13, education: 20,
+    health: 12, culture: 12, science: 15, women: 15, law: 10, foreign: 36, opmcm: 25,
+  })) {
+    const ministry = 'ministry-' + key
+    const divisions = [...parents].filter(([id, parent]) => parent === ministry && ORG_NODES[id].kind === 'Division')
+    let total = 0
+    for (const [division] of divisions) {
+      const sections = [...parents].filter(([, parent]) => parent === division)
+      assert(sections.length > 0, 'Missing sections for ' + division)
+      total += sections.length
+      for (const [id] of sections) {
+        const node = ORG_NODES[id]
+        assert.equal(node.kind, 'Section')
+        assert(node.titleNe && node.links?.some(link => link.label.includes('chart')), id)
+        if (ministry === 'ministry-agriculture') assert.equal(node.tagline, 'Proposed structure')
+      }
+    }
+    assert.equal(total, expected, ministry)
+  }
+  const dri = ORG_NODES['ministry-finance-department-of-revenue-investigation']
+  assert.equal(parents.get(dri.id), 'ministry-finance')
+  assert.equal(dri.kind, 'Department')
+  assert.match(dri.tagline ?? '', /Abolition proposed/)
+  assert(dri.links?.some(link => link.href.startsWith('https://digital.parliament.gov.np/bills/')))
+  for (const [key, count] of Object.entries(divisionCounts)) {
+    const actual = [...parents].filter(([id, parent]) => parent === 'ministry-' + key && ORG_NODES[id].kind === 'Division')
+    assert.equal(actual.length, count, key)
+  }
+  for (const [expected, names] of Object.entries(placements)) {
+    for (const name of names) {
+      const matches = [...parents].filter(([id]) => ORG_NODES[id].title === name)
+      assert.deepEqual(matches.map(([, parent]) => parent), [expected], name)
+    }
+  }
+  const departmentNames = [...parents].filter(([id, parent]) =>
+    parent?.startsWith('ministry-') && ORG_NODES[id].kind === 'Department' && ORG_NODES[parent].kind === 'Ministry'
+  ).map(([id]) => ORG_NODES[id].title)
+  assert.equal(new Set(departmentNames).size, departmentNames.length, 'Repeated federal department')
+  assert.equal(parents.get('province-services'), 'provincial-ministry')
   for (const [id] of portfolios) {
     const children = [...parents].filter(([, parent]) => parent === id).map(([child]) => ORG_NODES[child])
     assert(children.some(child => child.kind === 'Division'), 'Missing divisions for ' + id)
@@ -79,3 +146,19 @@ for (const [id, parent] of tier) {
 }
 assert.deepEqual(Object.keys(ORG_NODES).filter(id => !reachable.has(id)), [])
 console.log(reachable.size, 'distinct nodes reachable across both views')
+
+function checkDirectory(parent: string, agencies: typeof FEDERAL_AGENCIES, suffix = '', suffixNe = '') {
+  const offices = agencies.filter(a => a.category === 'ministry')
+  const nodes = [...tier].filter(([, p]) => p === parent).map(([id]) => ORG_NODES[id])
+  assert(nodes.length > 0, parent)
+  assert.equal(new Set(offices.map(a => a.id)).size, nodes.length, parent)
+  assert.deepEqual(
+    offices.map(a => [a.name, a.nameNe]).sort(),
+    nodes.map(n => [n.title + suffix, n.titleNe + suffixNe]).sort(),
+    parent,
+  )
+}
+checkDirectory('council-of-ministers', FEDERAL_AGENCIES)
+for (const { slug, name } of PROVINCES) {
+  checkDirectory('province-' + slug, generateProvincialAgencies(name), ', ' + name + ' Province', ', ' + name + ' प्रदेश')
+}

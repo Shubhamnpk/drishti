@@ -1,3 +1,6 @@
+import { LocalizedText } from '@/components/language-provider'
+import { companyMessages } from '@/lib/company-messages'
+import { CompanyDisplayText } from '@/components/company-localized'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ExternalLink, FileText, Building2, CalendarDays } from 'lucide-react'
@@ -63,12 +66,11 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
             display: 'inline-flex',
             alignItems: 'center',
             gap: '.4rem',
-            fontSize: '.78rem',
+            fontSize: 'var(--type-support)',
             fontWeight: 600,
           }}
         >
-          <ArrowLeft size={16} /> Back to companies
-        </Link>
+          <ArrowLeft size={16} />{' '}<LocalizedText message={companyMessages["Back to companies"]} /></Link>
         <div style={{ display: 'flex', gap: '.5rem' }}>
           {prev ? (
             <Link
@@ -78,7 +80,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '.3rem',
-                fontSize: '.72rem',
+                fontSize: 'var(--type-label)',
                 fontWeight: 600,
                 padding: '.4rem .65rem',
               }}
@@ -91,12 +93,10 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                fontSize: '.72rem',
+                fontSize: 'var(--type-label)',
                 padding: '.4rem .65rem',
               }}
-            >
-              No previous
-            </span>
+            ><LocalizedText message={companyMessages["No previous"]} /></span>
           )}
           {next ? (
             <Link
@@ -106,7 +106,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '.3rem',
-                fontSize: '.72rem',
+                fontSize: 'var(--type-label)',
                 fontWeight: 600,
                 padding: '.4rem .65rem',
               }}
@@ -119,12 +119,10 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                fontSize: '.72rem',
+                fontSize: 'var(--type-label)',
                 padding: '.4rem .65rem',
               }}
-            >
-              No next
-            </span>
+            ><LocalizedText message={companyMessages["No next"]} /></span>
           )}
         </div>
       </div>
@@ -150,7 +148,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
           }}
         />
         <p className="eyebrow" style={{ margin: 0 }}>
-          {(company.entityType ?? getCompanyCategory(company)).toUpperCase()} · <CompanyFinancialYear company={company} />
+          {<CompanyDisplayText text={(company.entityType ?? getCompanyCategory(company))} />} · <CompanyFinancialYear company={company} />
         </p>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap', marginTop: '.35rem' }}>
           <div style={{ flex: '1 1 280px', minWidth: 0, display: 'flex', gap: '.85rem', alignItems: 'flex-start' }}>
@@ -176,17 +174,17 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '.3rem',
-                    fontSize: '.68rem',
+                    fontSize: 'var(--type-caption)',
                     padding: '.2rem .5rem',
                   }}
                 >
-                  <Building2 size={12} /> {company.entityType ?? getCompanyCategory(company)}
+                  <Building2 size={12} /> {<CompanyDisplayText text={company.entityType ?? getCompanyCategory(company)} />}
                 </span>
               </div>
-              {(companyProfile?.ministry || companyProfile?.websiteUrl) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.45rem', marginTop: '.55rem', fontSize: '.68rem' }}>
-                {companyProfile.ministry && <span className="text-secondary">Under: {companyProfile.ministry}</span>}
+              {(companyProfile?.ministry || companyProfile?.websiteUrl) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.45rem', marginTop: '.55rem', fontSize: 'var(--type-caption)' }}>
+                {companyProfile.ministry && <span className="text-secondary"><LocalizedText message={companyMessages["Under:"]} />{' '}{companyProfile.ministry}</span>}
                 {companyProfile.ministryUrl && <a href={companyProfile.ministryUrl} target="_blank" rel="noreferrer" className="text-primary" aria-label={`Visit ${companyProfile.ministry}`}><ExternalLink size={12} /></a>}
-                {companyProfile.websiteUrl && <a href={companyProfile.websiteUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', fontWeight: 700 }}>Official website <ExternalLink size={12} /></a>}
+                {companyProfile.websiteUrl && <a href={companyProfile.websiteUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', fontWeight: 700 }}><LocalizedText message={companyMessages["Official website"]} />{' '}<ExternalLink size={12} /></a>}
               </div>}
             </div>
           </div>
@@ -220,19 +218,19 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
             <CompanyRevenue company={company} />
           </div>
           <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
-            <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>Fiscal year</span>
-            <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '.15rem' }}><CompanyFinancialYear company={company} /></strong>
-            <span className="text-secondary" style={{ fontSize: '.64rem' }}>{company.operatingStatus}</span>
+            <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}><LocalizedText message={companyMessages["Fiscal year"]} /></span>
+            <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.15rem' }}><CompanyFinancialYear company={company} /></strong>
+            <span className="text-secondary" style={{ fontSize: 'var(--type-caption)' }}>{<CompanyDisplayText text={company.operatingStatus} />}</span>
           </div>
           {company.ownership && <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
-            <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>{company.entityType ? 'Public status' : 'Government ownership'}</span>
-            <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '.15rem' }}>{company.ownership}</strong>
-            <span className="text-secondary" style={{ fontSize: '.64rem' }}>{company.entityType ? 'Not a share-based ownership structure' : 'As stated in the attached ownership record'}</span>
+            <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>{company.entityType ? <LocalizedText message={companyMessages["Public status"]} /> : <LocalizedText message={companyMessages["Government ownership"]} />}</span>
+            <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.15rem' }}>{company.ownership}</strong>
+            <span className="text-secondary" style={{ fontSize: 'var(--type-caption)' }}>{company.entityType ? <LocalizedText message={companyMessages["Not a share-based ownership structure"]} /> : <LocalizedText message={companyMessages["As stated in the attached ownership record"]} />}</span>
           </div>}
           <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
-            <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>Last updated</span>
-            <strong style={{ display: 'flex', alignItems: 'center', gap: '.35rem', fontSize: '.95rem', marginTop: '.2rem' }}><CalendarDays size={14} className="text-primary" /><CompanyUpdatedDate /></strong>
-            <span className="text-secondary" style={{ fontSize: '.64rem' }}>Based on the latest dated filing we found</span>
+            <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}><LocalizedText message={companyMessages["Last updated"]} /></span>
+            <strong style={{ display: 'flex', alignItems: 'center', gap: '.35rem', fontSize: 'var(--type-copy)', marginTop: '.2rem' }}><CalendarDays size={14} className="text-primary" /><CompanyUpdatedDate /></strong>
+            <span className="text-secondary" style={{ fontSize: 'var(--type-caption)' }}><LocalizedText message={companyMessages["Based on the latest dated filing we found"]} /></span>
           </div>
         </div>
       </section>
@@ -256,12 +254,11 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                 <FileText size={16} />
               </div>
               <div>
-                <strong style={{ display: 'block', fontSize: '.82rem' }}>Source evidence</strong>
-                <p className="text-secondary" style={{ margin: '.25rem 0 0', fontSize: '.72rem', lineHeight: 1.55 }}>
+                <strong style={{ display: 'block', fontSize: 'var(--type-support)' }}><LocalizedText message={companyMessages["Source evidence"]} /></strong>
+                <p className="text-secondary" style={{ margin: '.25rem 0 0', fontSize: 'var(--type-label)', lineHeight: 1.55 }}>
                   {formatNprText(company.note)}
                 </p>
-                <p className="text-secondary" style={{ margin: '.6rem 0 0', fontSize: '.7rem' }}>
-                  Reported by <strong className="text-ink">{company.source}</strong>
+                <p className="text-secondary" style={{ margin: '.6rem 0 0', fontSize: 'var(--type-label)' }}><LocalizedText message={companyMessages["Reported by"]} />{' '}<strong className="text-ink">{company.source}</strong>
                 </p>
                 <a
                   href={company.sourceUrl}
@@ -273,16 +270,13 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                     alignItems: 'center',
                     gap: '.3rem',
                     marginTop: '.55rem',
-                    fontSize: '.74rem',
+                    fontSize: 'var(--type-label)',
                     fontWeight: 600,
                     padding: '.45rem .65rem',
                   }}
-                >
-                  View official source <ExternalLink size={13} />
+                ><LocalizedText message={companyMessages["View official source"]} />{' '}<ExternalLink size={13} />
                 </a>
-                <p className="text-tertiary" style={{ margin: '.6rem 0 0', fontSize: '.62rem', lineHeight: 1.5 }}>
-                  Evidence attached from the latest public record. Quarter figures are shown only where the publication provides a usable breakdown; otherwise marked Unavailable.
-                </p>
+                <p className="text-tertiary" style={{ margin: '.6rem 0 0', fontSize: 'var(--type-caption)', lineHeight: 1.5 }}><LocalizedText message={companyMessages["Evidence attached from the latest public record. Quarter figures are shown only where the publication provides a usable breakdown; otherwise marked Unavailable."]} /></p>
               </div>
             </div>
           </div>
@@ -296,14 +290,14 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
       {/* Bottom nav */}
       <div className="border-t border-line-light" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.5rem', paddingTop: '1rem' }}>
         {prev ? (
-          <Link href={`/companies/${slugify(prev.name)}`} className="text-secondary" style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.78rem', fontWeight: 600 }}>
+          <Link href={`/companies/${slugify(prev.name)}`} className="text-secondary" style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: 'var(--type-support)', fontWeight: 600 }}>
             <ArrowLeft size={14} /> {prev.name}
           </Link>
         ) : (
           <span />
         )}
         {next ? (
-          <Link href={`/companies/${slugify(next.name)}`} className="text-secondary" style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.78rem', fontWeight: 600 }}>
+          <Link href={`/companies/${slugify(next.name)}`} className="text-secondary" style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: 'var(--type-support)', fontWeight: 600 }}>
             {next.name} <ArrowRight size={14} />
           </Link>
         ) : (

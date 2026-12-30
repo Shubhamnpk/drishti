@@ -1,3 +1,7 @@
+import { PoliticalSearchInput, PoliticalSelect } from '@/components/political-filter'
+import { LocalizedText } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, partyResultSummary } from '@/lib/political-locale'
+
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Search } from 'lucide-react'
@@ -114,6 +118,7 @@ export default async function PartiesPage({ searchParams }: { searchParams: Sear
       if (!group) return null
       return {
         partyLabel: group.nameEn ?? group.label,
+        partyNameNe: group.nameNe,
         partyShort: group.label,
         partyColor: partyBranding(topSlug).color,
         share: topCount / total, topCount, total,
@@ -173,12 +178,19 @@ export default async function PartiesPage({ searchParams }: { searchParams: Sear
             locN && locT.get(d.slug) ? `${Math.round((locN / locT.get(d.slug)!) * 100)}% of local leaders` : null,
             naTopSlug === bestSlug ? 'largest National Assembly party in the province' : null,
           ].filter(Boolean).join(' · ') : null
+          const detailNe = group ? [
+            fedN ? politicalNumber(fedT.get(d.slug) ?? 0).ne + ' मध्ये ' + politicalNumber(fedN).ne + ' प्रतिनिधिसभा सिट' : null,
+            provN ? politicalNumber(provT.get(d.slug) ?? 0).ne + ' मध्ये ' + politicalNumber(provN).ne + ' प्रदेशसभा सिट' : null,
+            locN && locT.get(d.slug) ? politicalNumber(Math.round((locN / locT.get(d.slug)!) * 100)).ne + '% स्थानीय प्रतिनिधि' : null,
+            naTopSlug === bestSlug ? politicalMessage('largest National Assembly party in the province').ne : null,
+          ].filter(Boolean).join(' · ') : null
           districtParties.push({
             name: d.name, slug: d.slug, lon: meta.lon, lat: meta.lat,
             partyLabel: group ? (group.nameEn ?? group.label) : null,
+            partyNameNe: group?.nameNe ?? null,
             partyShort: group?.label ?? null,
             partyColor: group ? partyBranding(bestSlug).color : null,
-            detail, share: bestScore / 7, topCount: fedN, total: fedT.get(d.slug) ?? 0,
+            detail, detailNe, share: bestScore / 7, topCount: fedN, total: fedT.get(d.slug) ?? 0,
           })
         }
       } else {
@@ -198,7 +210,8 @@ export default async function PartiesPage({ searchParams }: { searchParams: Sear
           const top = topOf(counts.get(d.slug), totals.get(d.slug) ?? 0)
           districtParties.push({
             name: d.name, slug: d.slug, lon: meta.lon, lat: meta.lat,
-            partyLabel: top?.partyLabel ?? null, partyShort: top?.partyShort ?? null, partyColor: top?.partyColor ?? null,
+            partyLabel: top?.partyLabel ?? null,
+            partyNameNe: top?.partyNameNe ?? null, partyShort: top?.partyShort ?? null, partyColor: top?.partyColor ?? null,
             share: top?.share ?? 0, topCount: top?.topCount ?? 0, total: top?.total ?? 0,
           })
         }
@@ -220,7 +233,8 @@ export default async function PartiesPage({ searchParams }: { searchParams: Sear
         const top = topOf(counts.get(p.name), totals.get(p.name) ?? 0)
         provinceParties.push({
           name: p.name, slug: p.slug,
-          partyLabel: top?.partyLabel ?? null, partyShort: top?.partyShort ?? null, partyColor: top?.partyColor ?? null,
+          partyLabel: top?.partyLabel ?? null,
+            partyNameNe: top?.partyNameNe ?? null, partyShort: top?.partyShort ?? null, partyColor: top?.partyColor ?? null,
           share: top?.share ?? 0, topCount: top?.topCount ?? 0, total: top?.total ?? 0,
         })
       }
@@ -230,25 +244,22 @@ export default async function PartiesPage({ searchParams }: { searchParams: Sear
   return (
     <main className="content-wrap">
       <nav className="place-crumbs" aria-label="Breadcrumb">
-        <Link href="/leadership">Leadership</Link>
+        <Link href="/leadership"><LocalizedText message={politicalMessage("Leadership")} /></Link>
         <span>/</span>
-        <strong>Parties</strong>
+        <strong><LocalizedText message={politicalMessage("Parties")} /></strong>
       </nav>
 
       <section className="place-hero parties-hero" style={{ borderBottom: 'none' }}>
         <div className="place-hero-copy self-center">
-          <p className="eyebrow">Parties in office</p>
-          <h1>Political parties</h1>
+          <p className="eyebrow"><LocalizedText message={politicalMessage("Parties in office")} /></p>
+          <h1><LocalizedText message={politicalMessage("Political parties")} /></h1>
           <p className="lede">
-            {nf.format(allParties.length)} parties and groupings currently hold elected office in Nepal, from the House
-            of Representatives and the National Assembly down to ward committees. Counts cover every elected leader
-            in the directory, so bigger parties are mostly decided at local level. Open a party to see its members
-            by house, province and office.
+            <LocalizedText message={politicalNumber(nf.format(allParties.length))} /> <LocalizedText message={politicalMessage("parties and groupings currently hold elected office in Nepal, from the House of Representatives and the National Assembly down to ward committees. Counts cover every elected leader in the directory, so bigger parties are mostly decided at local level. Open a party to see its members by house, province and office.")} />
           </p>
           <div className="place-hero-tags">
-            <span className="place-tag">{nf.format(allParties.length)} parties in office</span>
-            <span className="place-tag">{nf.format(ALL_LEADERS.length)} elected leaders counted</span>
-            <Link href="/leadership" className="place-tag">Browse leaders</Link>
+            <span className="place-tag"><LocalizedText message={politicalNumber(nf.format(allParties.length))} /> <LocalizedText message={politicalMessage("parties in office")} /></span>
+            <span className="place-tag"><LocalizedText message={politicalNumber(nf.format(ALL_LEADERS.length))} /> <LocalizedText message={politicalMessage("elected leaders counted")} /></span>
+            <Link href="/leadership" className="place-tag"><LocalizedText message={politicalMessage("Browse leaders")} /></Link>
           </div>
         </div>
         <PartyDotMap districts={districtParties} provinces={provinceParties} mode={mapMode} caption={mapCaption} titleNoun={titleNoun} />
@@ -259,51 +270,38 @@ export default async function PartiesPage({ searchParams }: { searchParams: Sear
       <SmoothFilterForm className="leader-search" action="/parties" omitValues={['', 'all', 'count']}>
         <label className="leader-search-field">
           <Search size={15} />
-          <input type="search" name="q" defaultValue={query} placeholder="Search parties by name or symbol" aria-label="Search parties" />
+          <PoliticalSearchInput type="search" name="q" defaultValue={query} placeholder="Search parties by name or symbol" aria-label="Search parties" />
         </label>
         <label className="leader-search-field leader-search-province">
-          <span>Holds seats in</span>
-          <select name="tier" defaultValue={tier} aria-label="Filter by tier">
-            <option value="all">Every tier</option>
-            {TIER_ORDER.map(item => (
-              <option key={item} value={item}>
-                {TIER_SHORT[item]}
-              </option>
-            ))}
-          </select>
+          <span><LocalizedText message={politicalMessage("Holds seats in")} /></span>
+          <PoliticalSelect name="tier" defaultValue={tier} aria-label="Filter by tier"
+            options={[{ value: 'all', label: 'Every tier' }, ...TIER_ORDER.map(item => ({ value: item, label: TIER_SHORT[item] }))]} />
         </label>
         <label className="leader-search-field leader-search-province">
-          <span>Sort</span>
-          <select name="sort" defaultValue={sort} aria-label="Sort parties">
-            {Object.entries(SORT_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <span><LocalizedText message={politicalMessage("Sort")} /></span>
+          <PoliticalSelect name="sort" defaultValue={sort} aria-label="Sort parties"
+            options={Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label }))} />
         </label>
         <button type="submit" className="button leader-search-button">
-          Search
+          <LocalizedText message={politicalMessage("Search")} />
         </button>
         {hasFilters && (
           <Link href="/parties" className="text-button leader-search-clear">
-            Clear filters
+            <LocalizedText message={politicalMessage("Clear filters")} />
           </Link>
         )}
       </SmoothFilterForm>
 
-      <p className="leader-result-count" aria-live="polite">
-        {nf.format(shownCount)} of {nf.format(totalParties)} parties and groupings
-        {query ? ` matching "${query}"` : ''}
-        {tier !== 'all' ? ` with ${TIER_SHORT[tier].toLowerCase()} leaders` : ''}
-        {sort !== 'count' ? ` · sorted by ${SORT_LABELS[sort].toLowerCase()}` : ''}
+      <p className="leader-result-count text-type-support" aria-live="polite">
+        <LocalizedText message={partyResultSummary(nf.format(shownCount), nf.format(totalParties), query,
+          tier === 'all' ? undefined : TIER_SHORT[tier], sort === 'count' ? undefined : SORT_LABELS[sort])} />
       </p>
 
       {shownCount === 0 ? (
         <section className="panel leader-empty">
           <Search size={24} />
-          <h2>No parties found</h2>
-          <p>Try a different spelling, or clear the search and filters above.</p>
+          <h2><LocalizedText message={politicalMessage("No parties found")} /></h2>
+          <p><LocalizedText message={politicalMessage("Try a different spelling, or clear the search and filters above.")} /></p>
         </section>
       ) : (
         <>
@@ -317,10 +315,9 @@ export default async function PartiesPage({ searchParams }: { searchParams: Sear
 
           {others.length > 0 && (
             <>
-              <h2 className="party-section-title">Not parties</h2>
+              <h2 className="party-section-title"><LocalizedText message={politicalMessage("Not parties")} /></h2>
               <p className="party-section-note">
-                Independents won their seats without a party ticket, and the two nominated National Assembly members were
-                appointed by the President on the government recommendation. They are listed here so the counts add up.
+                <LocalizedText message={politicalMessage("Independents won their seats without a party ticket, and the two nominated National Assembly members were appointed by the President on the government recommendation. They are listed here so the counts add up.")} />
               </p>
               <div className="party-grid">
                 {others.map(group => (
@@ -333,20 +330,11 @@ export default async function PartiesPage({ searchParams }: { searchParams: Sear
       )}
 
       <p className="place-sources">
-        Leader counts come from the same directory as <Link href="/leadership">Leadership</Link>: Election Commission
-        of Nepal results for constituency members, proportional members from the Federal Parliament and provincial
-        assembly registries, and National Assembly members from the National Assembly secretariat. Party logos were
-        taken from the Ratopati election portal party list (
+        <LocalizedText message={{ en: 'Leader counts come from the same directory as ', ne: 'प्रतिनिधिको सङ्ख्या ' }} />
+        <Link href="/leadership"><LocalizedText message={politicalMessage("Leadership")} /></Link>
+        <LocalizedText message={{ en: ': Election Commission of Nepal results for constituency members, proportional members from the Federal Parliament and provincial assembly registries, and National Assembly members from the National Assembly secretariat. Party logos were taken from the Ratopati election portal party list (', ne: ' विवरणबाट लिइएको हो: निर्वाचन क्षेत्रका सदस्यका लागि निर्वाचन आयोग नेपालका नतिजा, समानुपातिक सदस्यका लागि संघीय संसद र प्रदेशसभाका अभिलेख तथा राष्ट्रिय सभा सदस्यका लागि राष्ट्रिय सभा सचिवालयका विवरण प्रयोग गरिएको छ। दलका लोगो रातोपाटीको निर्वाचन पोर्टलको दल सूचीबाट लिइएका हुन् (' }} />
         <a href={PARTY_LOGO_SOURCE} target="_blank" rel="noreferrer">election.ratopati.com</a>
-        ), which publishes logos for the parties that contested the 2082 House election. Four parties it does not
-        list take their flag or logo from their Wikipedia article instead: Loktantrik Samajbadi Party Nepal,
-        Bibekshil Sajha, Terai Madhesh Loktantrik Party and Nepal Samajbadi Party. The remaining few groupings show
-        a letter tile because no verified logo could be found for them online. Chart colours are the ones
-        Ratopati assigns on its 2082 result cards where it publishes one (Rastriya Swatantra Party, Nepali Congress,
-        UML, Nepali Communist Party, Shram Sanskriti and RPP); for the other parties the colour is the dominant
-        saturated colour sampled from the party logo itself. Parties whose logo is a plain black line symbol fall
-        back to a stable hashed tone for their chart colour, and groupings with no verified logo show a letter tile.
-        Only elected office holders are counted; losing candidates are not listed.
+        <LocalizedText message={{ en: '), which publishes logos for the parties that contested the 2082 House election. Four parties it does not list take their flag or logo from their Wikipedia article instead: Loktantrik Samajbadi Party Nepal, Bibekshil Sajha, Terai Madhesh Loktantrik Party and Nepal Samajbadi Party. The remaining few groupings show a letter tile because no verified logo could be found for them online. Chart colours are the ones Ratopati assigns on its 2082 result cards where it publishes one (Rastriya Swatantra Party, Nepali Congress, UML, Nepali Communist Party, Shram Sanskriti and RPP); for the other parties the colour is the dominant saturated colour sampled from the party logo itself. Parties whose logo is a plain black line symbol fall back to a stable hashed tone for their chart colour, and groupings with no verified logo show a letter tile. Only elected office holders are counted; losing candidates are not listed.', ne: ')। त्यहाँ २०८२ को प्रतिनिधिसभा निर्वाचनमा सहभागी दलका लोगो प्रकाशित छन्। सूचीमा नभएका चार दल (लोकतान्त्रिक समाजवादी पार्टी नेपाल, विवेकशील साझा, तराई मधेश लोकतान्त्रिक पार्टी र नेपाल समाजवादी पार्टी) का झण्डा वा लोगो तिनका विकिपिडिया लेखबाट लिइएका हुन्। केही बाँकी समूहका प्रमाणित लोगो नभेटिएकाले अक्षर देखाइएको छ। चार्टका रङ रातोपाटीले २०८२ को नतिजामा तोकेका रङ हुन्, जहाँ ती उपलब्ध छन् (राष्ट्रिय स्वतन्त्र पार्टी, नेपाली कांग्रेस, एमाले, नेपाली कम्युनिस्ट पार्टी, श्रम संस्कृति र राप्रपा)। अन्य दलको रङ उनीहरूको लोगोमा प्रमुख रूपमा रहेको गाढा रङबाट लिइएको छ। साधारण कालो रेखाको चुनाव चिह्न भएका दलका लागि निश्चित रङ प्रयोग गरिएको छ। प्रमाणित लोगो नभएका समूहलाई अक्षरले जनाइएको छ। निर्वाचित पदाधिकारी मात्र गणना गरिएका छन्; पराजित उम्मेदवार समावेश छैनन्।' }} />
       </p>
     </main>
   )

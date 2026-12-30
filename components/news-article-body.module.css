@@ -26,7 +26,7 @@
 }
 
 .story :global(.gov-translation-body) :is(p, ul, ol):lang(ne) {
-  font-family: var(--font-devanagari), sans-serif;
+  font-family: var(--font-inter), var(--font-devanagari), sans-serif;
   font-size: calc(var(--story-text-size) + 0.0625rem);
   line-height: 1.95;
   letter-spacing: normal;
@@ -47,7 +47,7 @@
 }
 
 .story :global(.gov-translation-body) :global(.gov-translation-heading):lang(ne) {
-  font-family: var(--font-devanagari), sans-serif;
+  font-family: var(--font-inter), var(--font-devanagari), sans-serif;
   line-height: 1.65;
 }
 

@@ -1,4 +1,6 @@
 'use client'
+import { LocalizedText, useLanguage } from '@/components/language-provider'
+import { economyMessages, economyLabel, economyNumber, economyDate } from '@/lib/economy-messages'
 
 import Link from 'next/link'
 import { useEffect, useState, useCallback } from 'react'
@@ -82,6 +84,7 @@ function formatTrendTooltip(value: number, label: string, unit?: string, display
 function Stat({ icon: Icon, label, value, change, color, sparkData, sparkForecastFrom, onExpand }: {
   icon: React.ElementType; label: string; value: string; change?: number; color?: string; sparkData?: WbDataPoint[]; sparkForecastFrom?: number; onExpand?: () => void
 }) {
+  const { locale: uiLocale } = useLanguage()
   const up = (change ?? 0) >= 0
   return (
     <div onClick={onExpand} style={{
@@ -96,14 +99,13 @@ function Stat({ icon: Icon, label, value, change, color, sparkData, sparkForecas
       {onExpand && <Maximize2 size={11} style={{ position: 'absolute', top: '.7rem', right: '.7rem', color: 'var(--text-tertiary)' }} />}
       <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>
         <Icon size={15} style={{ color: color || 'var(--primary)' }} />
-        <span style={{ fontSize: '.7rem', color: 'var(--text-secondary)', fontWeight: 500 }}>{label}</span>
+        <span style={{ fontSize: 'var(--type-label)', color: 'var(--text-secondary)', fontWeight: 500 }}>{economyLabel(label, uiLocale)}</span>
       </div>
-      <strong style={{ fontSize: '1.25rem', letterSpacing: '-.04em', lineHeight: 1.1 }}>{value}</strong>
+      <strong style={{ fontSize: 'var(--type-title-sm)', letterSpacing: '-.04em', lineHeight: 1.1 }}>{economyNumber(economyLabel(value, uiLocale), uiLocale)}</strong>
       {change !== undefined && (
-        <span style={{ fontSize: '.62rem', color: up ? 'var(--primary)' : 'var(--danger)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '.15rem' }}>
+        <span style={{ fontSize: 'var(--type-caption)', color: up ? 'var(--primary)' : 'var(--danger)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '.15rem' }}>
           {up ? <ArrowUpRight size={11} /> : <ArrowDownRight size={11} />}
-          {Math.abs(change).toFixed(1)}% vs prev year
-        </span>
+          {economyNumber(Math.abs(change).toFixed(1), uiLocale)}<LocalizedText message={economyMessages["% vs prev year"]} /></span>
       )}
       {sparkData && sparkData.length > 1 && (
         <div style={{ marginTop: '.3rem', opacity: .55 }}>
@@ -117,6 +119,7 @@ function Stat({ icon: Icon, label, value, change, color, sparkData, sparkForecas
 function TrendCard({ icon: Icon, label, value, unit, data, color, wide, onExpand, delta, spark, forecastFrom, previewYears = 5, showYAxis = false }: {
   icon: React.ElementType; label: string; value: string; unit?: string; data: WbDataPoint[]; color: string; wide?: boolean; onExpand?: () => void; delta?: number; spark?: WbDataPoint[]; forecastFrom?: number; previewYears?: number; showYAxis?: boolean
 }) {
+  const { locale: uiLocale } = useLanguage()
   const series = spark && spark.length > 1 ? spark : data
   const view = forecastFrom == null
     ? series.slice(-previewYears)
@@ -135,30 +138,28 @@ function TrendCard({ icon: Icon, label, value, unit, data, color, wide, onExpand
         <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: `${color}15`, display: 'grid', placeItems: 'center' }}>
           <Icon size={15} style={{ color }} />
         </div>
-        <span style={{ fontSize: '.72rem', color: 'var(--text-secondary)', fontWeight: 500 }}>{label}</span>
+        <span style={{ fontSize: 'var(--type-label)', color: 'var(--text-secondary)', fontWeight: 500 }}>{economyLabel(label, uiLocale)}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '.4rem' }}>
-        <strong style={{ fontSize: '1.3rem', letterSpacing: '-.03em' }}>{value}</strong>
-        {unit && <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)' }}>{unit}</span>}
+        <strong style={{ fontSize: 'var(--type-title-sm)', letterSpacing: '-.03em' }}>{economyNumber(economyLabel(value, uiLocale), uiLocale)}</strong>
+        {unit && <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{economyLabel(unit, uiLocale)}</span>}
       </div>
       <div style={{ marginTop: '.5rem' }}>
         {view.length > 0 ? (
-          <LineChart data={view} color={color} height={wide ? 85 : 72} showArea forecastFrom={forecastFrom} yAxis={showYAxis} formatValue={v => formatTrendTooltip(v, label, unit, value)} />
+          <LineChart data={view} color={color} height={wide ? 85 : 72} showArea forecastFrom={forecastFrom} yAxis={showYAxis} formatValue={v => economyNumber(formatTrendTooltip(v, label, unit, value), uiLocale)} />
         ) : (
-          <div style={{ height: wide ? 85 : 72, display: 'grid', placeItems: 'center', color: 'var(--text-tertiary)', fontSize: '.62rem' }}>
-            Data unavailable
-          </div>
+          <div style={{ height: wide ? 85 : 72, display: 'grid', placeItems: 'center', color: 'var(--text-tertiary)', fontSize: 'var(--type-caption)' }}><LocalizedText message={economyMessages["Data unavailable"]} /></div>
         )}
       </div>
       {view.length > 0 && (
         <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.52rem', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
-            <span>{view[0]?.year}</span>
-            <span>{view[view.length - 1]?.year}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
+            <span>{economyNumber(view[0]?.year ?? '', uiLocale)}</span>
+            <span>{economyNumber(view[view.length - 1]?.year ?? '', uiLocale)}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.52rem', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
             <span style={{ color: up ? 'var(--primary)' : 'var(--danger)', fontWeight: 600 }}>
-              {up ? '↑' : '↓'} {Math.abs(change).toFixed(1)}% {delta != null ? 'vs prev year' : 'over period'}
+              {up ? '↑' : '↓'} {economyNumber(Math.abs(change).toFixed(1), uiLocale)}% {delta != null ? economyLabel("vs prev year", uiLocale) : economyLabel("over period", uiLocale)}
             </span>
           </div>
         </>
@@ -168,8 +169,9 @@ function TrendCard({ icon: Icon, label, value, unit, data, color, wide, onExpand
 }
 
 function HeroSkeleton() {
+  const { locale: uiLocale } = useLanguage()
   return (
-    <div className="eco-hero" aria-busy="true" aria-label="Loading headline economy figures">
+    <div className="eco-hero" aria-busy="true" aria-label={economyLabel("Loading headline economy figures", uiLocale)}>
       <div className="eco-hero-grid">
         <div>
           <span className="sk" style={{ width: 150, height: 11, background: 'rgba(255,255,255,.2)' }} />
@@ -202,7 +204,7 @@ function SectionSkeleton({ eyebrow, title, cards = 4 }: { eyebrow: string; title
   return (
     <article className="panel" style={{ marginBottom: '1rem' }} aria-busy="true" aria-label={`Loading ${title}`}>
       <p className="eyebrow">{eyebrow}</p>
-      <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>{title}</h3>
+      <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-title-sm)', margin: '.15rem 0 0' }}>{title}</h3>
       <span className="sk" style={{ width: '60%', height: 12, margin: '.55rem 0 .9rem' }} />
       <div className="grid-auto" style={{ marginBottom: 0 }}>
         {Array.from({ length: cards }, (_, i) => (
@@ -214,8 +216,9 @@ function SectionSkeleton({ eyebrow, title, cards = 4 }: { eyebrow: string; title
 }
 
 function MarketSkeleton() {
+  const { locale: uiLocale } = useLanguage()
   return (
-    <div aria-busy="true" aria-label="Loading NEPSE snapshot">
+    <div aria-busy="true" aria-label={economyLabel("Loading NEPSE snapshot", uiLocale)}>
       <div className="grid-4" style={{ marginTop: '.3rem', marginBottom: 0 }}>
         {[0, 1, 2, 3].map(i => (
           <span key={i} className="sk" style={{ display: 'block', width: '100%', height: 108, borderRadius: 'var(--radius-lg)' }} />
@@ -230,6 +233,7 @@ function MarketSkeleton() {
 }
 
 export default function EconomyPage() {
+  const { locale: uiLocale } = useLanguage()
   const [core, setCore] = useState<EconomyCoreData | null>(null)
   const [growth, setGrowth] = useState<EconomyGrowthData | null>(null)
   const [prices, setPrices] = useState<EconomyPricesData | null>(null)
@@ -377,12 +381,11 @@ export default function EconomyPage() {
           <div className="eco-hero">
             <div className="eco-hero-grid">
               <div>
-                <p style={{ fontSize: '.6rem', letterSpacing: '.16em', fontWeight: 700, opacity: .7, margin: 0 }}>NEPAL ECONOMY · LIVE DATA</p>
+                <p style={{ fontSize: 'var(--type-caption)', letterSpacing: '.16em', fontWeight: 700, opacity: .7, margin: 0 }}><LocalizedText message={economyMessages["NEPAL ECONOMY · LIVE DATA"]} /></p>
                 <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(2.2rem, 4vw, 3.2rem)', fontWeight: 500, letterSpacing: '-.04em', margin: '.3rem 0 .4rem', lineHeight: 1.02 }}>
-                  {gdpL?.value != null ? formatUsd(gdpL.value) : 'N/A'}
+                  {gdpL?.value != null ? economyNumber(formatUsd(gdpL.value), uiLocale) : economyLabel("N/A", uiLocale)}
                 </h1>
-                <p style={{ fontSize: '.8rem', opacity: .85, margin: 0 }}>
-                  Gross Domestic Product · {gdpL?.year ?? 'latest'} estimate · {gdpL?.value != null ? formatNpr(gdpL.value * (liveNrb ?? liveNprRate)) : 'N/A'} at {liveNrb ? 'today’s NRB rate' : 'official rate'}
+                <p style={{ fontSize: 'var(--type-support)', opacity: .85, margin: 0 }}><LocalizedText message={economyMessages["Gross Domestic Product ·"]} />{' '}{gdpL?.year ?? 'latest'}{' '}<LocalizedText message={economyMessages["estimate ·"]} />{' '}{gdpL?.value != null ? economyNumber(formatNpr(gdpL.value * (liveNrb ?? liveNprRate)), uiLocale) : economyLabel("N/A", uiLocale)} at {liveNrb ? economyLabel("today’s NRB rate", uiLocale) : economyLabel("official rate", uiLocale)}
                 </p>
                 <div style={{ display: 'flex', gap: '1.5rem', marginTop: '1.1rem', flexWrap: 'wrap' }}>
                   {[
@@ -392,19 +395,18 @@ export default function EconomyPage() {
                     { label: 'Inflation', val: inflL?.value != null ? `${inflL.value.toFixed(1)}%` : 'N/A' },
                   ].map(item => (
                     <div key={item.label}>
-                      <span style={{ fontSize: '.55rem', opacity: .6, textTransform: 'uppercase', letterSpacing: '.1em' }}>{item.label}</span>
-                      <strong style={{ display: 'block', fontSize: '1.15rem', letterSpacing: '-.03em' }}>{item.val}</strong>
+                      <span style={{ fontSize: 'var(--type-micro)', opacity: .6, textTransform: 'uppercase', letterSpacing: '.1em' }}>{economyLabel(item.label, uiLocale)}</span>
+                      <strong style={{ display: 'block', fontSize: 'var(--type-lead)', letterSpacing: '-.03em' }}>{economyNumber(economyLabel(item.val, uiLocale), uiLocale)}</strong>
                     </div>
                   ))}
                 </div>
                 {liveNrb && (
-                  <div style={{ display: 'inline-block', marginTop: '1rem', background: 'rgba(255,255,255,.14)', borderRadius: 20, padding: '.35rem .8rem', fontSize: '.7rem', fontWeight: 700 }}>
-                    Live NRB fixing today: {formatFxPair(liveNrb)}
+                  <div style={{ display: 'inline-block', marginTop: '1rem', background: 'rgba(255,255,255,.14)', borderRadius: 20, padding: '.35rem .8rem', fontSize: 'var(--type-label)', fontWeight: 700 }}><LocalizedText message={economyMessages["Live NRB fixing today:"]} />{' '}{economyNumber(formatFxPair(liveNrb), uiLocale)}
                   </div>
                 )}
               </div>
               <div>
-                <p style={{ fontSize: '.55rem', opacity: .6, textTransform: 'uppercase', letterSpacing: '.1em', margin: '0 0 .3rem' }}>Nominal GDP · current US$</p>
+                <p style={{ fontSize: 'var(--type-micro)', opacity: .6, textTransform: 'uppercase', letterSpacing: '.1em', margin: '0 0 .3rem' }}><LocalizedText message={economyMessages["Nominal GDP · current US$"]} /></p>
                 <LineChart
                   data={gdpHeroChart}
                   color="#ffffff"
@@ -414,16 +416,16 @@ export default function EconomyPage() {
                   showForecastChange
                   tickColor="rgba(255,255,255,.76)"
                   forecastFrom={gdpForecastPoints.length ? FORECAST_START : undefined}
-                  formatValue={v => formatUsd(v)}
+                  formatValue={v => economyNumber(formatUsd(v), uiLocale)}
                 />
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', marginTop: '.1rem', color: 'rgba(255,255,255,.65)', fontSize: '.52rem' }}>
-                  <span>World Bank actuals</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', marginTop: '.1rem', color: 'rgba(255,255,255,.65)', fontSize: 'var(--type-micro)' }}>
+                  <span><LocalizedText message={economyMessages["World Bank actuals"]} /></span>
                   <span>
                     {imfLoading
-                      ? 'Loading IMF projections…'
+                      ? economyLabel("Loading IMF projections…", uiLocale)
                       : gdpForecastPoints.length
                         ? `IMF projections · ${gdpForecastPoints.map(point => point.year).join(' · ')}`
-                        : 'IMF projections unavailable'}
+                        : economyLabel("IMF projections unavailable", uiLocale)}
                   </span>
                 </div>
               </div>
@@ -434,14 +436,14 @@ export default function EconomyPage() {
         )}
 
         {/* ─── SECTION NAV ─── */}
-        <nav className="eco-nav" aria-label="Economy sections">
-          <a href="#growth">01 · Growth</a>
-          <a href="#prices">02 · Prices & money</a>
-          <a href="#people">03 · People</a>
-          <a href="#structure">04 · Structure</a>
-          <a href="#market">05 · Nepali market</a>
-          <a href="#everyday">06 · Everyday prices</a>
-          <a href="#outlook">07 · World outlook</a>
+        <nav className="eco-nav" aria-label={economyLabel("Economy sections", uiLocale)}>
+          <a href="#growth"><LocalizedText message={economyMessages["01 · Growth"]} /></a>
+          <a href="#prices"><LocalizedText message={economyMessages["02 · Prices & money"]} /></a>
+          <a href="#people"><LocalizedText message={economyMessages["03 · People"]} /></a>
+          <a href="#structure"><LocalizedText message={economyMessages["04 · Structure"]} /></a>
+          <a href="#market"><LocalizedText message={economyMessages["05 · Nepali market"]} /></a>
+          <a href="#everyday"><LocalizedText message={economyMessages["06 · Everyday prices"]} /></a>
+          <a href="#outlook"><LocalizedText message={economyMessages["07 · World outlook"]} /></a>
         </nav>
 
         {/* ─── PULSE ─── */}
@@ -467,14 +469,14 @@ export default function EconomyPage() {
         <section id="growth" className="eco-section">
           {core && growth ? (
             <article className="panel" style={{ marginBottom: '1rem' }}>
-              <p className="eyebrow">01 · GROWTH</p>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>How fast Nepal grows</h3>
-              <p className="muted" style={{ marginBottom: '.6rem' }}>Annual growth, investment appetite, and what funds the state. Hover any chart for exact values.</p>
-              <BarChart data={core.gdpGrowth} height={170} color="var(--primary)" formatValue={v => `${v.toFixed(1)}%`} />
-              <div style={{ marginTop: '.6rem', padding: '.65rem', background: 'var(--bg-sunken)', borderRadius: '8px', fontSize: '.7rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                Nepal grew {(gdpGrL?.value ?? 0).toFixed(1)}% in {gdpGrL?.year ?? 'the latest year'}.
-                {inflL && (inflL.value ?? 0) < 5 ? ` Inflation eased to ${(inflL.value ?? 0).toFixed(1)}%.` : inflL ? ` Inflation stood at ${(inflL.value ?? 0).toFixed(1)}%.` : ''}
-                {gdpPcL?.value != null ? ` GDP per capita reached ${formatUsd(gdpPcL.value)}.` : ''}
+              <p className="eyebrow"><LocalizedText message={economyMessages["01 · GROWTH"]} /></p>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-title-sm)', margin: '.15rem 0 0' }}><LocalizedText message={economyMessages["How fast Nepal grows"]} /></h3>
+              <p className="muted" style={{ marginBottom: '.6rem' }}><LocalizedText message={economyMessages["Annual growth, investment appetite, and what funds the state. Hover any chart for exact values."]} /></p>
+              <BarChart data={core.gdpGrowth} height={170} color="var(--primary)" formatValue={v => economyNumber(`${v.toFixed(1)}%`, uiLocale)} />
+              <div style={{ marginTop: '.6rem', padding: '.65rem', background: 'var(--bg-sunken)', borderRadius: '8px', fontSize: 'var(--type-label)', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                Nepal grew {economyNumber((gdpGrL?.value ?? 0).toFixed(1), uiLocale)}% in {gdpGrL?.year ?? 'the latest year'}.
+                {inflL && (inflL.value ?? 0) < 5 ? ` Inflation eased to ${economyNumber((inflL.value ?? 0).toFixed(1), uiLocale)}%.` : inflL ? ` Inflation stood at ${economyNumber((inflL.value ?? 0).toFixed(1), uiLocale)}%.` : ''}
+                {gdpPcL?.value != null ? ` GDP per capita reached ${economyNumber(formatUsd(gdpPcL.value), uiLocale)}.` : ''}
               </div>
               <div className="grid-4" style={{ marginTop: '.7rem', marginBottom: 0 }}>
                 <TrendCard icon={Banknote} label="Investment" value={growth.investment.length ? `${(latest(growth.investment)?.value ?? 0).toFixed(1)}%` : 'N/A'} unit={growth.investment.length ? `of GDP · ${latest(growth.investment)?.year}` : undefined} data={growth.investment} color="#3b82f6" onExpand={() => openModal({ label: 'Investment (% of GDP)', value: `${(latest(growth.investment)?.value ?? 0).toFixed(1)}%`, unit: 'gross capital formation', data: growth.investment, color: '#3b82f6', icon: Banknote })} />
@@ -482,12 +484,10 @@ export default function EconomyPage() {
                 <TrendCard icon={GraduationCap} label="Education spend" value={eduL ? `${(eduL.value ?? 0).toFixed(1)}%` : 'N/A'} unit={eduL ? `of GDP · ${eduL.year}` : undefined} data={growth.educationSpending} color="#3b82f6" onExpand={() => openModal({ label: 'Education spending', value: eduL ? `${(eduL.value ?? 0).toFixed(1)}%` : 'N/A', unit: '% of GDP', data: growth.educationSpending, color: '#3b82f6', icon: GraduationCap })} />
                 <TrendCard icon={Heart} label="Health spend" value={healthL ? `${(healthL.value ?? 0).toFixed(1)}%` : 'N/A'} unit={healthL ? `of GDP · ${healthL.year}` : undefined} data={growth.healthSpending} color="#e11d48" onExpand={() => openModal({ label: 'Health spending', value: healthL ? `${(healthL.value ?? 0).toFixed(1)}%` : 'N/A', unit: '% of GDP', data: growth.healthSpending, color: '#e11d48', icon: Heart })} />
               </div>
-              <div style={{ marginTop: '.4rem', fontSize: '.58rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                SDG targets: 4–6% of GDP on education, 5% on health. FDI remains among the lowest in South Asia.
-              </div>
+              <div style={{ marginTop: '.4rem', fontSize: 'var(--type-caption)', color: 'var(--text-secondary)', lineHeight: 1.5 }}><LocalizedText message={economyMessages["SDG targets: 4–6% of GDP on education, 5% on health. FDI remains among the lowest in South Asia."]} /></div>
             </article>
           ) : (
-            <SectionSkeleton eyebrow="01 · GROWTH" title="How fast Nepal grows" />
+            <SectionSkeleton eyebrow={economyLabel("01 · GROWTH", uiLocale)} title={economyLabel("How fast Nepal grows", uiLocale)} />
           )}
         </section>
 
@@ -495,9 +495,9 @@ export default function EconomyPage() {
         <section id="prices" className="eco-section">
           {core && prices ? (
             <article className="panel" style={{ marginBottom: '1rem' }}>
-              <p className="eyebrow">02 · PRICES & MONEY</p>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>What money buys, and where it comes from</h3>
-              <p className="muted" style={{ marginBottom: '.6rem' }}>Inflation, the rupee, remittances that fund a third of the economy, and the trade gap they cover.</p>
+              <p className="eyebrow"><LocalizedText message={economyMessages["02 · PRICES & MONEY"]} /></p>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-title-sm)', margin: '.15rem 0 0' }}><LocalizedText message={economyMessages["What money buys, and where it comes from"]} /></h3>
+              <p className="muted" style={{ marginBottom: '.6rem' }}><LocalizedText message={economyMessages["Inflation, the rupee, remittances that fund a third of the economy, and the trade gap they cover."]} /></p>
               <div className="grid-auto">
                 <TrendCard icon={BarChart3} label="Inflation rate" value={inflL ? `${(inflL.value ?? 0).toFixed(1)}%` : 'N/A'} unit="annual %" data={core.inflation} color="var(--warning)" onExpand={() => openModal({ label: 'Inflation rate', value: `${(inflL?.value ?? 0).toFixed(1)}%`, unit: 'annual %', data: core.inflation, color: 'var(--warning)', icon: BarChart3 })} />
                 <TrendCard icon={Banknote} label="Remittances" value={remL?.value != null ? formatUsd(remL.value) : 'N/A'} data={prices.remittances} color="#8b5cf6" onExpand={() => openModal({ label: 'Remittances', value: formatUsd(remL?.value ?? 0), data: prices.remittances, color: '#8b5cf6', icon: Banknote })} />
@@ -506,33 +506,33 @@ export default function EconomyPage() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '.6rem', marginTop: '.6rem', marginBottom: '.6rem' }}>
                 <div style={{ padding: '.7rem', background: 'var(--primary-50)', borderRadius: '10px' }}>
-                  <span style={{ fontSize: '.6rem', color: 'var(--primary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>Exports ({expL?.year ?? 'N/A'})</span>
-                  <strong style={{ display: 'block', fontSize: '1.1rem', margin: '.2rem 0 0' }}>{expL?.value != null ? formatUsd(expL.value) : 'N/A'}</strong>
+                  <span style={{ fontSize: 'var(--type-caption)', color: 'var(--primary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={economyMessages["Exports ("]} />{expL?.year ?? 'N/A'})</span>
+                  <strong style={{ display: 'block', fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}>{expL?.value != null ? economyNumber(formatUsd(expL.value), uiLocale) : economyLabel("N/A", uiLocale)}</strong>
                 </div>
                 <div style={{ padding: '.7rem', background: 'var(--danger-light)', borderRadius: '10px' }}>
-                  <span style={{ fontSize: '.6rem', color: 'var(--danger)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>Imports ({impL?.year ?? 'N/A'})</span>
-                  <strong style={{ display: 'block', fontSize: '1.1rem', margin: '.2rem 0 0' }}>{impL?.value != null ? formatUsd(impL.value) : 'N/A'}</strong>
+                  <span style={{ fontSize: 'var(--type-caption)', color: 'var(--danger)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={economyMessages["Imports ("]} />{impL?.year ?? 'N/A'})</span>
+                  <strong style={{ display: 'block', fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}>{impL?.value != null ? economyNumber(formatUsd(impL.value), uiLocale) : economyLabel("N/A", uiLocale)}</strong>
                 </div>
                 <div style={{ padding: '.7rem', background: tradeBalance >= 0 ? 'var(--primary-50)' : 'var(--danger-light)', borderRadius: '10px' }}>
-                  <span style={{ fontSize: '.6rem', color: tradeBalance >= 0 ? 'var(--primary)' : 'var(--danger)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>Trade balance</span>
-                  <strong style={{ display: 'block', fontSize: '1.1rem', margin: '.2rem 0 0', color: tradeBalance >= 0 ? 'var(--primary)' : 'var(--danger)' }}>{formatUsd(tradeBalance)}</strong>
+                  <span style={{ fontSize: 'var(--type-caption)', color: tradeBalance >= 0 ? 'var(--primary)' : 'var(--danger)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={economyMessages["Trade balance"]} /></span>
+                  <strong style={{ display: 'block', fontSize: 'var(--type-lead)', margin: '.2rem 0 0', color: tradeBalance >= 0 ? 'var(--primary)' : 'var(--danger)' }}>{economyNumber(formatUsd(tradeBalance), uiLocale)}</strong>
                 </div>
               </div>
               <div className="grid-2" style={{ marginBottom: 0 }}>
                 <div>
-                  <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: '.55rem' }}>EXPORTS VS IMPORTS</p>
-                  <LineChart data={core.exports} color="var(--primary)" height={110} title="Exports over time" />
+                  <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: 'var(--type-micro)' }}><LocalizedText message={economyMessages["EXPORTS VS IMPORTS"]} /></p>
+                  <LineChart data={core.exports} color="var(--primary)" height={110} title={economyLabel("Exports over time", uiLocale)} />
                   <div style={{ marginTop: '.4rem' }}>
-                    <LineChart data={prices.imports} color="var(--danger)" height={110} title="Imports over time" />
+                    <LineChart data={prices.imports} color="var(--danger)" height={110} title={economyLabel("Imports over time", uiLocale)} />
                   </div>
                 </div>
                 <div>
-                  <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: '.55rem' }}>{NPR_SYMBOL} PER US DOLLAR</p>
+                  <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: 'var(--type-micro)' }}>{NPR_SYMBOL}{' '}<LocalizedText message={economyMessages["PER US DOLLAR"]} /></p>
                   {core.exchangeRate.length ? (
                     <>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: '.4rem' }}>
-                        <strong style={{ fontSize: '1.3rem', letterSpacing: '-.03em' }}>{formatNprRate(latest(core.exchangeRate)?.value ?? 0)}</strong>
-                        <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)' }}>{USD_SYMBOL}1 · {latest(core.exchangeRate)?.year}</span>
+                        <strong style={{ fontSize: 'var(--type-title-sm)', letterSpacing: '-.03em' }}>{economyNumber(formatNprRate(latest(core.exchangeRate)?.value ?? 0), uiLocale)}</strong>
+                        <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{USD_SYMBOL}1 · {latest(core.exchangeRate)?.year}</span>
                       </div>
                       <div style={{ marginTop: '.4rem' }}>
                         <LineChart
@@ -540,33 +540,31 @@ export default function EconomyPage() {
                           color="#e0a351"
                           height={110}
                           formatValue={v => formatNprRate(v)}
-                          title="Exchange rate trend"
+                          title={economyLabel("Exchange rate trend", uiLocale)}
                           highlightLastColor={liveNrb == null ? undefined : '#0d7c5f'}
                         />
                         {liveNrb != null && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '.35rem', marginTop: '.15rem', color: 'var(--text-tertiary)', fontSize: '.56rem' }}>
-                            <i style={{ width: 7, height: 7, borderRadius: '50%', background: '#0d7c5f', display: 'inline-block' }} />
-                            NRB live fixing today · {formatNprRate(liveNrb)}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '.35rem', marginTop: '.15rem', color: 'var(--text-tertiary)', fontSize: 'var(--type-micro)' }}>
+                            <i style={{ width: 7, height: 7, borderRadius: '50%', background: '#0d7c5f', display: 'inline-block' }} /><LocalizedText message={economyMessages["NRB live fixing today ·"]} />{' '}{economyNumber(formatNprRate(liveNrb), uiLocale)}
                           </div>
                         )}
                       </div>
                       {liveNrb && (
-                        <div style={{ marginTop: '.4rem', padding: '.5rem .65rem', background: 'var(--primary-50)', borderRadius: 8, fontSize: '.68rem', fontWeight: 700, color: 'var(--primary)' }}>
-                          Live NRB fixing today: {formatNprRate(liveNrb)}
+                        <div style={{ marginTop: '.4rem', padding: '.5rem .65rem', background: 'var(--primary-50)', borderRadius: 8, fontSize: 'var(--type-caption)', fontWeight: 700, color: 'var(--primary)' }}><LocalizedText message={economyMessages["Live NRB fixing today:"]} />{' '}{economyNumber(formatNprRate(liveNrb), uiLocale)}
                         </div>
                       )}
                     </>
                   ) : (
-                    <p className="muted">Exchange rate data unavailable.</p>
+                    <p className="muted"><LocalizedText message={economyMessages["Exchange rate data unavailable."]} /></p>
                   )}
                   <div style={{ marginTop: '.5rem' }}>
-                    <LineChart data={prices.tradeOpenness} color="#8b5cf6" height={80} formatValue={v => `${v.toFixed(1)}%`} title="Trade openness (% of GDP)" />
+                    <LineChart data={prices.tradeOpenness} color="#8b5cf6" height={80} formatValue={v => economyNumber(`${v.toFixed(1)}%`, uiLocale)} title={economyLabel("Trade openness (% of GDP)", uiLocale)} />
                   </div>
                 </div>
               </div>
             </article>
           ) : (
-            <SectionSkeleton eyebrow="02 · PRICES & MONEY" title="What money buys, and where it comes from" />
+            <SectionSkeleton eyebrow={economyLabel("02 · PRICES & MONEY", uiLocale)} title={economyLabel("What money buys, and where it comes from", uiLocale)} />
           )}
         </section>
 
@@ -574,14 +572,14 @@ export default function EconomyPage() {
         <section id="people" className="eco-section">
           {core && people ? (
             <article className="panel" style={{ marginBottom: '1rem' }}>
-              <p className="eyebrow">03 · PEOPLE</p>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>Who the economy serves</h3>
-              <p className="muted" style={{ marginBottom: '.6rem' }}>Population, health, learning and work. Click any card for the full series.</p>
+              <p className="eyebrow"><LocalizedText message={economyMessages["03 · PEOPLE"]} /></p>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-title-sm)', margin: '.15rem 0 0' }}><LocalizedText message={economyMessages["Who the economy serves"]} /></h3>
+              <p className="muted" style={{ marginBottom: '.6rem' }}><LocalizedText message={economyMessages["Population, health, learning and work. Click any card for the full series."]} /></p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.5rem', alignItems: 'start', marginTop: '.6rem', marginBottom: '.7rem' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '.5rem', marginBottom: '.5rem' }}>
-                    <strong style={{ fontSize: '1.6rem', letterSpacing: '-.04em' }}>{popL?.value != null ? formatNum(popL.value) : 'N/A'}</strong>
-                    <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)' }}>{popL?.year}</span>
+                    <strong style={{ fontSize: 'var(--type-title-md)', letterSpacing: '-.04em' }}>{popL?.value != null ? economyNumber(formatNum(popL.value), uiLocale) : economyLabel("N/A", uiLocale)}</strong>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{popL?.year}</span>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.35rem' }}>
                     {[
@@ -591,15 +589,15 @@ export default function EconomyPage() {
                       { label: 'Life expectancy', val: lifeL ? `${(lifeL.value ?? 0).toFixed(1)} yrs` : '-' },
                     ].map(item => (
                       <div key={item.label} style={{ padding: '.4rem', background: 'var(--bg-sunken)', borderRadius: '6px' }}>
-                        <span style={{ fontSize: '.52rem', color: 'var(--text-tertiary)' }}>{item.label}</span>
-                        <strong style={{ display: 'block', fontSize: '.75rem' }}>{item.val}</strong>
+                        <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)' }}>{economyLabel(item.label, uiLocale)}</span>
+                        <strong style={{ display: 'block', fontSize: 'var(--type-label)' }}>{economyNumber(economyLabel(item.val, uiLocale), uiLocale)}</strong>
                       </div>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: '.55rem' }}>POPULATION TREND</p>
-                  <LineChart data={people.population} color="#3b82f6" height={120} title="Population trend" formatValue={v => formatNum(v)} />
+                  <p className="eyebrow" style={{ margin: '0 0 .3rem', fontSize: 'var(--type-micro)' }}><LocalizedText message={economyMessages["POPULATION TREND"]} /></p>
+                  <LineChart data={people.population} color="#3b82f6" height={120} title={economyLabel("Population trend", uiLocale)} formatValue={v => formatNum(v)} />
                 </div>
               </div>
               <div className="grid-auto">
@@ -612,7 +610,7 @@ export default function EconomyPage() {
               </div>
             </article>
           ) : (
-            <SectionSkeleton eyebrow="03 · PEOPLE" title="Who the economy serves" cards={6} />
+            <SectionSkeleton eyebrow={economyLabel("03 · PEOPLE", uiLocale)} title={economyLabel("Who the economy serves", uiLocale)} cards={6} />
           )}
         </section>
 
@@ -620,9 +618,9 @@ export default function EconomyPage() {
         <section id="structure" className="eco-section">
           {structure ? (
             <article className="panel" style={{ marginBottom: '1rem' }}>
-              <p className="eyebrow">04 · STRUCTURE</p>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>What Nepal makes, and how it connects</h3>
-              <p className="muted" style={{ marginBottom: '.6rem' }}>Sector shares, fairness, energy and the digital leap.</p>
+              <p className="eyebrow"><LocalizedText message={economyMessages["04 · STRUCTURE"]} /></p>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-title-sm)', margin: '.15rem 0 0' }}><LocalizedText message={economyMessages["What Nepal makes, and how it connects"]} /></h3>
+              <p className="muted" style={{ marginBottom: '.6rem' }}><LocalizedText message={economyMessages["Sector shares, fairness, energy and the digital leap."]} /></p>
               <div className="grid-auto">
                 <TrendCard icon={Leaf} label="Agriculture" value={structure.agriculture.length ? `${(latest(structure.agriculture)?.value ?? 0).toFixed(1)}%` : 'N/A'} unit={structure.agriculture.length ? `of GDP · ${latest(structure.agriculture)?.year}` : undefined} data={structure.agriculture} color="#16a34a" onExpand={() => openModal({ label: 'Agriculture (% of GDP)', value: `${(latest(structure.agriculture)?.value ?? 0).toFixed(1)}%`, unit: '% of GDP', data: structure.agriculture, color: '#16a34a', icon: Leaf })} />
                 <TrendCard icon={Zap} label="Industry" value={structure.industry.length ? `${(latest(structure.industry)?.value ?? 0).toFixed(1)}%` : 'N/A'} unit={structure.industry.length ? `of GDP · ${latest(structure.industry)?.year}` : undefined} data={structure.industry} color="#e0a351" onExpand={() => openModal({ label: 'Industry (% of GDP)', value: `${(latest(structure.industry)?.value ?? 0).toFixed(1)}%`, unit: '% of GDP', data: structure.industry, color: '#e0a351', icon: Zap })} />
@@ -640,7 +638,7 @@ export default function EconomyPage() {
               </div>
             </article>
           ) : (
-            <SectionSkeleton eyebrow="04 · STRUCTURE" title="What Nepal makes, and how it connects" cards={8} />
+            <SectionSkeleton eyebrow={economyLabel("04 · STRUCTURE", uiLocale)} title={economyLabel("What Nepal makes, and how it connects", uiLocale)} cards={8} />
           )}
         </section>
 
@@ -649,18 +647,17 @@ export default function EconomyPage() {
           <article className="panel" style={{ marginBottom: '1rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0 }}>
-                <p className="eyebrow">05 · NEPALI MARKET</p>
-                <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>What the bourse is pricing</h3>
-                <p className="muted" style={{ marginBottom: '.6rem' }}>NEPSE close, traded value, market breadth and sector leadership from the latest session.</p>
+                <p className="eyebrow"><LocalizedText message={economyMessages["05 · NEPALI MARKET"]} /></p>
+                <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-title-sm)', margin: '.15rem 0 0' }}><LocalizedText message={economyMessages["What the bourse is pricing"]} /></h3>
+                <p className="muted" style={{ marginBottom: '.6rem' }}><LocalizedText message={economyMessages["NEPSE close, traded value, market breadth and sector leadership from the latest session."]} /></p>
               </div>
               <Link
                 href="/market"
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '.35rem', background: 'var(--primary)', color: '#fff',
-                  borderRadius: 999, padding: '.5rem .9rem', fontSize: '.7rem', fontWeight: 700, whiteSpace: 'nowrap',
+                  borderRadius: 999, padding: '.5rem .9rem', fontSize: 'var(--type-label)', fontWeight: 700, whiteSpace: 'nowrap',
                 }}
-              >
-                Open market dashboard <ArrowUpRight size={13} />
+              ><LocalizedText message={economyMessages["Open market dashboard"]} />{' '}<ArrowUpRight size={13} />
               </Link>
             </div>
 
@@ -668,66 +665,66 @@ export default function EconomyPage() {
               <>
                 <div className="grid-4" style={{ marginTop: '.3rem', marginBottom: 0 }}>
                   <div style={{ padding: '1rem 1.1rem', background: 'var(--bg-sunken)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-                    <span className="eyebrow" style={{ fontSize: '.55rem', margin: 0 }}>NEPSE INDEX</span>
-                    <strong style={{ display: 'block', fontSize: '1.55rem', letterSpacing: '-.04em', marginTop: '.1rem' }}>{headline ? headline.close.toFixed(2) : '-'}</strong>
-                    <span style={{ fontSize: '.66rem', fontWeight: 700, color: indexMove >= 0 ? 'var(--primary)' : 'var(--danger)' }}>
+                    <span className="eyebrow" style={{ fontSize: 'var(--type-micro)', margin: 0 }}><LocalizedText message={economyMessages["NEPSE INDEX"]} /></span>
+                    <strong style={{ display: 'block', fontSize: 'var(--type-title-md)', letterSpacing: '-.04em', marginTop: '.1rem' }}>{headline ? economyNumber(headline.close.toFixed(2), uiLocale) : '-'}</strong>
+                    <span style={{ fontSize: 'var(--type-caption)', fontWeight: 700, color: indexMove >= 0 ? 'var(--primary)' : 'var(--danger)' }}>
                       {indexMove >= 0 ? <ArrowUpRight size={11} style={{ display: 'inline' }} /> : <ArrowDownRight size={11} style={{ display: 'inline' }} />}
-                      {` ${signed(indexMove)} (${signed(indexPct)}%) today`}
+                      {` ${economyNumber(signed(indexMove), uiLocale)} (${economyNumber(signed(indexPct), uiLocale)}%) today`}
                     </span>
                     {headline && indexRange > 0 && (
                       <div style={{ marginTop: '.55rem' }}>
                         <div style={{ height: 4, background: 'var(--border)', borderRadius: 999, position: 'relative' }}>
                           <span style={{ position: 'absolute', left: `${indexRangePos}%`, top: -2, width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', transform: 'translateX(-50%)' }} />
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.52rem', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
-                          <span>52W low {headline.low52.toFixed(2)}</span>
-                          <span>high {headline.high52.toFixed(2)}</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
+                          <span><LocalizedText message={economyMessages["52W low"]} />{' '}{economyNumber(headline.low52.toFixed(2), uiLocale)}</span>
+                          <span><LocalizedText message={economyMessages["high"]} />{' '}{economyNumber(headline.high52.toFixed(2), uiLocale)}</span>
                         </div>
                       </div>
                     )}
                   </div>
 
                   <div style={{ padding: '1rem 1.1rem', background: 'var(--bg-sunken)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-                    <span className="eyebrow" style={{ fontSize: '.55rem', margin: 0 }}>TURNOVER</span>
-                    <strong style={{ display: 'block', fontSize: '1.25rem', letterSpacing: '-.03em', marginTop: '.2rem' }}>{summary ? formatNpr(summary.totalTurnover) : '-'}</strong>
-                    <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)' }}>
-                      {summary ? `${formatNum(summary.totalTrades)} trades · ${formatNum(summary.totalVolume)} shares` : 'Awaiting session data'}
+                    <span className="eyebrow" style={{ fontSize: 'var(--type-micro)', margin: 0 }}><LocalizedText message={economyMessages["TURNOVER"]} /></span>
+                    <strong style={{ display: 'block', fontSize: 'var(--type-title-sm)', letterSpacing: '-.03em', marginTop: '.2rem' }}>{summary ? economyNumber(formatNpr(summary.totalTurnover), uiLocale) : '-'}</strong>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
+                      {summary ? `${economyNumber(formatNum(summary.totalTrades), uiLocale)} trades · ${economyNumber(formatNum(summary.totalVolume), uiLocale)} shares` : economyLabel("Awaiting session data", uiLocale)}
                     </span>
                   </div>
 
                   <div style={{ padding: '1rem 1.1rem', background: 'var(--bg-sunken)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-                    <span className="eyebrow" style={{ fontSize: '.55rem', margin: 0 }}>MARKET CAP</span>
-                    <strong style={{ display: 'block', fontSize: '1.25rem', letterSpacing: '-.03em', marginTop: '.2rem' }}>{summary?.marketCap ? formatNpr(summary.marketCap) : '-'}</strong>
-                    <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)' }}>{summary ? `${formatNum(summary.scripsTraded ?? 0)} scrips traded` : 'Listed equity value'}</span>
+                    <span className="eyebrow" style={{ fontSize: 'var(--type-micro)', margin: 0 }}><LocalizedText message={economyMessages["MARKET CAP"]} /></span>
+                    <strong style={{ display: 'block', fontSize: 'var(--type-title-sm)', letterSpacing: '-.03em', marginTop: '.2rem' }}>{summary?.marketCap ? economyNumber(formatNpr(summary.marketCap), uiLocale) : '-'}</strong>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{summary ? `${economyNumber(formatNum(summary.scripsTraded ?? 0), uiLocale)} scrips traded` : economyLabel("Listed equity value", uiLocale)}</span>
                   </div>
 
                   <div style={{ padding: '1rem 1.1rem', background: 'var(--bg-sunken)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-                    <span className="eyebrow" style={{ fontSize: '.55rem', margin: 0 }}>BREADTH</span>
+                    <span className="eyebrow" style={{ fontSize: 'var(--type-micro)', margin: 0 }}><LocalizedText message={economyMessages["BREADTH"]} /></span>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '.45rem', marginTop: '.15rem' }}>
-                      <strong style={{ fontSize: '1.1rem', color: 'var(--primary)' }}>{breadth?.advances ?? 0}</strong>
-                      <span style={{ fontSize: '.58rem', color: 'var(--text-tertiary)' }}>up</span>
-                      <strong style={{ fontSize: '1.1rem', color: 'var(--danger)' }}>{breadth?.declines ?? 0}</strong>
-                      <span style={{ fontSize: '.58rem', color: 'var(--text-tertiary)' }}>down</span>
+                      <strong style={{ fontSize: 'var(--type-lead)', color: 'var(--primary)' }}>{breadth?.advances ?? 0}</strong>
+                      <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}><LocalizedText message={economyMessages["up"]} /></span>
+                      <strong style={{ fontSize: 'var(--type-lead)', color: 'var(--danger)' }}>{breadth?.declines ?? 0}</strong>
+                      <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}><LocalizedText message={economyMessages["down"]} /></span>
                     </div>
                     <div style={{ display: 'flex', height: 5, borderRadius: 999, overflow: 'hidden', background: 'var(--border)', marginTop: '.45rem' }}>
                       <span style={{ width: `${advanceWidth}%`, background: 'var(--primary)' }} />
                       <span style={{ width: `${declineWidth}%`, background: 'var(--danger)' }} />
                     </div>
-                    <span style={{ display: 'block', fontSize: '.55rem', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>{breadth?.flat ?? 0} unchanged of {breadth?.total ?? 0} securities</span>
+                    <span style={{ display: 'block', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>{breadth?.flat ?? 0}{' '}<LocalizedText message={economyMessages["unchanged of"]} />{' '}{breadth?.total ?? 0}{' '}<LocalizedText message={economyMessages["securities"]} /></span>
                   </div>
                 </div>
 
                 <div className="grid-2" style={{ marginTop: '.7rem', marginBottom: 0 }}>
                   <div style={{ padding: '1rem 1.1rem', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '.55rem' }}>
-                      <span className="eyebrow" style={{ fontSize: '.55rem', margin: 0 }}>SECTOR PULSE</span>
-                      <span style={{ fontSize: '.52rem', color: 'var(--text-tertiary)' }}>average move</span>
+                      <span className="eyebrow" style={{ fontSize: 'var(--type-micro)', margin: 0 }}><LocalizedText message={economyMessages["SECTOR PULSE"]} /></span>
+                      <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)' }}><LocalizedText message={economyMessages["average move"]} /></span>
                     </div>
                     {topSectors.map(sector => (
                       <div key={sector.name} style={{ marginBottom: '.45rem' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.68rem', marginBottom: '.18rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-caption)', marginBottom: '.18rem' }}>
                           <span style={{ color: 'var(--text-secondary)' }}>{sector.name}</span>
-                          <strong style={{ color: sector.avg >= 0 ? 'var(--primary)' : 'var(--danger)' }}>{signed(sector.avg)}%</strong>
+                          <strong style={{ color: sector.avg >= 0 ? 'var(--primary)' : 'var(--danger)' }}>{economyNumber(signed(sector.avg), uiLocale)}%</strong>
                         </div>
                         <div style={{ height: 4, background: 'var(--bg-sunken)', borderRadius: 999, overflow: 'hidden' }}>
                           <div style={{ height: '100%', width: `${Math.max(4, (Math.abs(sector.avg) / maxSectorMove) * 100)}%`, background: sector.avg >= 0 ? 'var(--primary)' : 'var(--danger)', opacity: .7, borderRadius: 999 }} />
@@ -735,57 +732,56 @@ export default function EconomyPage() {
                       </div>
                     ))}
                     {bottomSectors[0] && (
-                      <div style={{ marginTop: '.3rem', paddingTop: '.45rem', borderTop: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', fontSize: '.62rem' }}>
-                        <span style={{ color: 'var(--text-tertiary)' }}>Weakest: {bottomSectors[0].name}</span>
-                        <span style={{ color: 'var(--danger)', fontWeight: 700 }}>{signed(bottomSectors[0].avg)}%</span>
+                      <div style={{ marginTop: '.3rem', paddingTop: '.45rem', borderTop: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-caption)' }}>
+                        <span style={{ color: 'var(--text-tertiary)' }}><LocalizedText message={economyMessages["Weakest:"]} />{' '}{bottomSectors[0].name}</span>
+                        <span style={{ color: 'var(--danger)', fontWeight: 700 }}>{economyNumber(signed(bottomSectors[0].avg), uiLocale)}%</span>
                       </div>
                     )}
                   </div>
 
                   <div style={{ padding: '1rem 1.1rem', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '.55rem' }}>
-                      <span className="eyebrow" style={{ fontSize: '.55rem', margin: 0 }}>SESSION MOVERS</span>
-                      <span style={{ fontSize: '.52rem', color: 'var(--text-tertiary)' }}>{market.session ? formatSessionDate(market.session) : 'Latest session'}</span>
+                      <span className="eyebrow" style={{ fontSize: 'var(--type-micro)', margin: 0 }}><LocalizedText message={economyMessages["SESSION MOVERS"]} /></span>
+                      <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)' }}>{market.session ? economyDate(formatSessionDate(market.session), uiLocale) : economyLabel("Latest session", uiLocale)}</span>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.7rem' }}>
                       <div>
-                        <span style={{ fontSize: '.52rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em' }}>Gainers</span>
+                        <span style={{ fontSize: 'var(--type-micro)', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={economyMessages["Gainers"]} /></span>
                         {market.gainers.map(stock => (
                           <Link key={stock.symbol} href={`/market/${stock.symbol}`} style={{ display: 'flex', justifyContent: 'space-between', gap: '.3rem', padding: '.3rem 0', borderBottom: '1px solid var(--border-light)', textDecoration: 'none' }}>
                             <span style={{ minWidth: 0 }}>
-                              <strong style={{ display: 'block', fontSize: '.64rem' }}>{stock.symbol}</strong>
-                              <span style={{ fontSize: '.52rem', color: 'var(--text-tertiary)' }}>{formatNpr(stock.ltp)}</span>
+                              <strong style={{ display: 'block', fontSize: 'var(--type-caption)' }}>{stock.symbol}</strong>
+                              <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)' }}>{economyNumber(formatNpr(stock.ltp), uiLocale)}</span>
                             </span>
-                            <span style={{ fontSize: '.62rem', color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>{signed(stock.percentChange ?? 0)}%</span>
+                            <span style={{ fontSize: 'var(--type-caption)', color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>{economyNumber(signed(stock.percentChange ?? 0), uiLocale)}%</span>
                           </Link>
                         ))}
-                        {market.gainers.length === 0 && <p className="muted" style={{ fontSize: '.6rem', margin: '.3rem 0 0' }}>No gainers.</p>}
+                        {market.gainers.length === 0 && <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.3rem 0 0' }}><LocalizedText message={economyMessages["No gainers."]} /></p>}
                       </div>
                       <div>
-                        <span style={{ fontSize: '.52rem', color: 'var(--danger)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em' }}>Losers</span>
+                        <span style={{ fontSize: 'var(--type-micro)', color: 'var(--danger)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={economyMessages["Losers"]} /></span>
                         {market.losers.map(stock => (
                           <Link key={stock.symbol} href={`/market/${stock.symbol}`} style={{ display: 'flex', justifyContent: 'space-between', gap: '.3rem', padding: '.3rem 0', borderBottom: '1px solid var(--border-light)', textDecoration: 'none' }}>
                             <span style={{ minWidth: 0 }}>
-                              <strong style={{ display: 'block', fontSize: '.64rem' }}>{stock.symbol}</strong>
-                              <span style={{ fontSize: '.52rem', color: 'var(--text-tertiary)' }}>{formatNpr(stock.ltp)}</span>
+                              <strong style={{ display: 'block', fontSize: 'var(--type-caption)' }}>{stock.symbol}</strong>
+                              <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)' }}>{economyNumber(formatNpr(stock.ltp), uiLocale)}</span>
                             </span>
-                            <span style={{ fontSize: '.62rem', color: 'var(--danger)', fontWeight: 700, whiteSpace: 'nowrap' }}>{signed(stock.percentChange ?? 0)}%</span>
+                            <span style={{ fontSize: 'var(--type-caption)', color: 'var(--danger)', fontWeight: 700, whiteSpace: 'nowrap' }}>{economyNumber(signed(stock.percentChange ?? 0), uiLocale)}%</span>
                           </Link>
                         ))}
-                        {market.losers.length === 0 && <p className="muted" style={{ fontSize: '.6rem', margin: '.3rem 0 0' }}>No losers.</p>}
+                        {market.losers.length === 0 && <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.3rem 0 0' }}><LocalizedText message={economyMessages["No losers."]} /></p>}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', fontSize: '.58rem', color: 'var(--text-tertiary)', marginTop: '.6rem' }}>
-                  <span>{market.session ? `Session ${formatSessionDate(market.session)} · ` : ''}yonepse mirror</span>
-                  <span>{market.isOpen === true ? 'Market open' : market.isOpen === false ? 'Market closed' : 'Status unavailable'}{market.lastChecked ? ` · updated ${formatSessionDate(market.lastChecked)}` : ''}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', marginTop: '.6rem' }}>
+                  <span>{market.session ? `Session ${economyDate(formatSessionDate(market.session), uiLocale)} · ` : ''}yonepse mirror</span>
+                  <span>{market.isOpen === true ? economyLabel("Market open", uiLocale) : market.isOpen === false ? economyLabel("Market closed", uiLocale) : economyLabel("Status unavailable", uiLocale)}{market.lastChecked ? ` · updated ${economyDate(formatSessionDate(market.lastChecked), uiLocale)}` : ''}</span>
                 </div>
               </>
             ) : marketError ? (
-              <div style={{ padding: '.9rem 1rem', background: 'var(--bg-sunken)', borderRadius: 'var(--radius-lg)', fontSize: '.7rem', color: 'var(--text-secondary)' }}>
-                Market snapshot unavailable right now. The full board is still live on the <Link href="/market" style={{ color: 'var(--primary)', fontWeight: 600 }}>market dashboard</Link>.
+              <div style={{ padding: '.9rem 1rem', background: 'var(--bg-sunken)', borderRadius: 'var(--radius-lg)', fontSize: 'var(--type-label)', color: 'var(--text-secondary)' }}><LocalizedText message={economyMessages["Market snapshot unavailable right now. The full board is still live on the"]} />{' '}<Link href="/market" style={{ color: 'var(--primary)', fontWeight: 600 }}><LocalizedText message={economyMessages["market dashboard"]} /></Link>.
               </div>
             ) : (
               <MarketSkeleton />
@@ -796,9 +792,9 @@ export default function EconomyPage() {
         {/* ─── 06 EVERYDAY PRICES ─── */}
         <section id="everyday" className="eco-section">
           <article className="panel" style={{ marginBottom: '1rem' }}>
-            <p className="eyebrow">06 · EVERYDAY PRICES</p>
-            <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>Gold, silver and fuel</h3>
-            <p className="muted" style={{ marginBottom: '.6rem' }}>The rates a Nepali household actually pays, tracked over time. Gold and silver are the federation&apos;s daily published rate per tola; fuel is NOC&apos;s retail price in Kathmandu. Click any card to explore.</p>
+            <p className="eyebrow"><LocalizedText message={economyMessages["06 · EVERYDAY PRICES"]} /></p>
+            <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-title-sm)', margin: '.15rem 0 0' }}><LocalizedText message={economyMessages["Gold, silver and fuel"]} /></h3>
+            <p className="muted" style={{ marginBottom: '.6rem' }}><LocalizedText message={economyMessages["The rates a Nepali household actually pays, tracked over time. Gold and silver are the federation&apos;s daily published rate per tola; fuel is NOC&apos;s retail price in Kathmandu. Click any card to explore."]} /></p>
             <EverydayPrices onExpand={openModal} />
           </article>
         </section>
@@ -806,12 +802,12 @@ export default function EconomyPage() {
         {/* ─── 07 WORLD OUTLOOK ─── */}
         <section id="outlook" className="eco-section">
           {imfLoading ? (
-            <SectionSkeleton eyebrow="07 · WORLD OUTLOOK" title="What the world expects of Nepal" cards={6} />
+            <SectionSkeleton eyebrow={economyLabel("07 · WORLD OUTLOOK", uiLocale)} title={economyLabel("What the world expects of Nepal", uiLocale)} cards={6} />
           ) : outlook.length > 0 ? (
             <article className="panel" style={{ marginBottom: '1rem' }}>
-              <p className="eyebrow">07 · WORLD OUTLOOK · IMF FORECASTS TO {outlookYear}</p>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>What the world expects of Nepal</h3>
-              <p className="muted" style={{ marginBottom: '.6rem' }}>IMF World Economic Outlook: history through {FORECAST_START - 1}, projections {FORECAST_START}–{outlookYear}{imfSource ? ` · ${imfSource}` : ''}. Solid = actual, dashed = forecast. Click any card to explore.</p>
+              <p className="eyebrow"><LocalizedText message={economyMessages["07 · WORLD OUTLOOK · IMF FORECASTS TO"]} />{' '}{outlookYear}</p>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-title-sm)', margin: '.15rem 0 0' }}><LocalizedText message={economyMessages["What the world expects of Nepal"]} /></h3>
+              <p className="muted" style={{ marginBottom: '.6rem' }}><LocalizedText message={economyMessages["IMF World Economic Outlook: history through"]} />{' '}{FORECAST_START - 1}<LocalizedText message={economyMessages[", projections"]} />{' '}{FORECAST_START}–{outlookYear}{imfSource ? ` · ${imfSource}` : ''}<LocalizedText message={economyMessages[". Solid = actual, dashed = forecast. Click any card to explore."]} /></p>
               <div className="grid-auto">
                 {outlook.map(c => (
                   <TrendCard key={c.label} icon={c.icon} label={c.label} value={c.cur ? c.fmt(c.cur.value ?? 0) : '-'} unit={c.cur ? `${c.unit} · ${c.cur.year}${Number(c.cur.year) >= Number(CURRENT_YEAR) ? ' forecast' : ''}` : c.unit} data={c.d} spark={c.d.slice(-16)} previewYears={5} showYAxis forecastFrom={FORECAST_START} delta={c.delta} color={c.color} wide onExpand={() => openModal({ label: `${c.label} (IMF)`, value: c.cur ? c.fmt(c.cur.value ?? 0) : '-', unit: `${c.unit}, solid = actual · dashed = forecast`, data: c.d, color: c.color, icon: c.icon, forecastFrom: FORECAST_START })} />
@@ -820,9 +816,9 @@ export default function EconomyPage() {
             </article>
           ) : (
             <article className="panel" style={{ marginBottom: '1rem' }}>
-              <p className="eyebrow">07 · WORLD OUTLOOK</p>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: '1.3rem', margin: '.15rem 0 0' }}>What the world expects of Nepal</h3>
-              <p className="muted" style={{ marginTop: '.45rem' }}>IMF World Economic Outlook projections are unavailable right now.</p>
+              <p className="eyebrow"><LocalizedText message={economyMessages["07 · WORLD OUTLOOK"]} /></p>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-title-sm)', margin: '.15rem 0 0' }}><LocalizedText message={economyMessages["What the world expects of Nepal"]} /></h3>
+              <p className="muted" style={{ marginTop: '.45rem' }}><LocalizedText message={economyMessages["IMF World Economic Outlook projections are unavailable right now."]} /></p>
             </article>
           )}
         </section>
@@ -831,11 +827,9 @@ export default function EconomyPage() {
         <div style={{ padding: '.9rem 1.1rem', background: 'var(--bg-elevated)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '.6rem', boxShadow: 'var(--shadow-sm)' }}>
           <Info size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
-            <strong style={{ fontSize: '.74rem' }}>Data sources: World Bank Open Data API · IMF World Economic Outlook · NRB fixing · NEPSE (yonepse) · FENEGOSIDA · Nepal Oil Corporation</strong>
-            <p style={{ margin: '.1rem 0 0', fontSize: '.62rem', color: 'var(--text-secondary)' }}>
-              Historical data from api.worldbank.org, projections from the IMF World Economic Outlook (SDMX/DataMapper), today&apos;s rate from nrb.org.np, gold and silver from api.fenegosida.org, fuel from noc.org.np · Hover any chart for exact values
-              <a href="https://data.worldbank.org/country/nepal" target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600, marginLeft: '.3rem' }}>View on World Bank <ArrowUpRight size={10} style={{ display: 'inline' }} /></a>
-              <a href="https://www.imf.org/en/Publications/WEO" target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600, marginLeft: '.5rem' }}>IMF World Economic Outlook <ArrowUpRight size={10} style={{ display: 'inline' }} /></a>
+            <strong style={{ fontSize: 'var(--type-label)' }}><LocalizedText message={economyMessages["Data sources: World Bank Open Data API · IMF World Economic Outlook · NRB fixing · NEPSE (yonepse) · FENEGOSIDA · Nepal Oil Corporation"]} /></strong>
+            <p style={{ margin: '.1rem 0 0', fontSize: 'var(--type-caption)', color: 'var(--text-secondary)' }}><LocalizedText message={economyMessages["Historical data from api.worldbank.org, projections from the IMF World Economic Outlook (SDMX/DataMapper), today&apos;s rate from nrb.org.np, gold and silver from api.fenegosida.org, fuel from noc.org.np · Hover any chart for exact values"]} /><a href="https://data.worldbank.org/country/nepal" target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600, marginLeft: '.3rem' }}><LocalizedText message={economyMessages["View on World Bank"]} />{' '}<ArrowUpRight size={10} style={{ display: 'inline' }} /></a>
+              <a href="https://www.imf.org/en/Publications/WEO" target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600, marginLeft: '.5rem' }}><LocalizedText message={economyMessages["IMF World Economic Outlook"]} />{' '}<ArrowUpRight size={10} style={{ display: 'inline' }} /></a>
             </p>
           </div>
         </div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import type { GeoJSONSource, Map as LibreMap, MapMouseEvent } from 'maplibre-gl'
 import { traceMeasurePath, type MeasurePoint as Point } from '@/lib/measure-geometry'
+import { measurementAreaLabelPoint } from './measurement-label'
 
 const sourceId = 'atlas-measure'
 const fillId = 'atlas-measure-fill'
@@ -20,26 +21,7 @@ export function snapsToMeasureStart(map: LibreMap, points: Point[], cursor: Poin
   return first.dist(map.project(cursor)) <= radius
 }
 
-function polygonCentroid(pts: Point[]): Point {
-  let twiceArea = 0
-  let cx = 0
-  let cy = 0
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i]
-    const q = pts[(i + 1) % pts.length]
-    const cross = p.lng * q.lat - q.lng * p.lat
-    twiceArea += cross
-    cx += (p.lng + q.lng) * cross
-    cy += (p.lat + q.lat) * cross
-  }
-  if (Math.abs(twiceArea) < 1e-12) {
-    return {
-      lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length,
-      lng: pts.reduce((s, p) => s + p.lng, 0) / pts.length,
-    }
-  }
-  return { lng: cx / (3 * twiceArea), lat: cy / (3 * twiceArea) }
-}
+
 
 /** One smart measure tool: an open path reports distance, an enclosed loop
  *  (clicked back on its first vertex) fills as a polygon and reports area. */
@@ -76,7 +58,7 @@ export function useMapLibreMeasure(
         },
       })
       map.addLayer({ id: labelsId, source: sourceId, type: 'symbol', filter: ['==', ['get', 'role'], 'label'], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, -0.8], 'text-padding': 4 }, paint: { 'text-color': '#991b1b', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } })
-      map.addLayer({ id: areaLabelId, source: sourceId, type: 'symbol', filter: ['==', ['get', 'role'], 'area'], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-padding': 6 }, paint: { 'text-color': '#991b1b', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } })
+      map.addLayer({ id: areaLabelId, source: sourceId, type: 'symbol', filter: ['==', ['get', 'role'], 'area'], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-padding': 2, 'text-anchor': 'center', 'text-allow-overlap': true }, paint: { 'text-color': '#991b1b', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } })
       render.current(lastCursor.current)
     }
     render.current = cursor => {
@@ -110,16 +92,22 @@ export function useMapLibreMeasure(
       }
       if (path.length > 1) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: path }, properties: {} })
       if (closedShape) features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [path] }, properties: {} })
+      // Preserve the total-area label even for a few square metres. Skip
+      // competing edge labels near the center instead of pushing it away.
+      const areaCenter = closedShape && aLabel ? measurementAreaLabelPoint(vertices) : null
+      const areaScreen = areaCenter ? map.project(areaCenter) : null
       for (let i = 1; i < labelVertices.length; i++) {
         const a = labelVertices[i - 1], b = labelVertices[i]
         const start = screen[i - 1]
         const end = screen[i] ?? (closedShape ? screen[0] : map.project(b))
         if (start.dist(end) < 60) continue
+        const midpoint = { lng: (a.lng + b.lng) / 2, lat: (a.lat + b.lat) / 2 }
+        const middle = map.project(midpoint)
+        if (areaScreen && Math.abs(middle.x - areaScreen.x) < Math.max(36, (aLabel?.length ?? 0) * 4 + 14) && Math.abs(middle.y - areaScreen.y) < 24) continue
         features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [(a.lng + b.lng) / 2, (a.lat + b.lat) / 2] }, properties: { role: 'label', label: state.current.segmentLabel(a, b) } })
       }
-      if (closedShape && aLabel && width >= Math.max(56, aLabel.length * 6 + 12) && height >= 38) {
-        const center = polygonCentroid(vertices)
-        features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [center.lng, center.lat] }, properties: { role: 'area', label: aLabel } })
+      if (areaCenter && aLabel) {
+        features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [areaCenter.lng, areaCenter.lat] }, properties: { role: 'area', label: aLabel } })
       }
       void map.getSource<GeoJSONSource>(sourceId)?.setData({ type: 'FeatureCollection', features })
     }

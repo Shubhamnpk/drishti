@@ -1,5 +1,9 @@
 'use client'
 
+import { useLanguage } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, politicalPlace } from '@/lib/political-locale'
+
+
 import { useState } from 'react'
 import Link from 'next/link'
 import { allocateCounts, MAX_HEMICYCLE_DOTS, type DotGroup } from '@/lib/hemicycle'
@@ -55,28 +59,33 @@ export function ParliamentHemicycle({
   title,
   unit = 'leaders',
   compact = false,
+  nepaliLabels,
 }: {
   groups: DotGroup[]
   totalCount: number
   title: string
   unit?: string
   compact?: boolean
+  nepaliLabels?: Record<string, string>
 }) {
+  const { locale, t } = useLanguage()
+  const nf = new Intl.NumberFormat(locale === "ne" ? "ne-NP-u-nu-deva" : "en-IN")
   const { dots, dotR } = layoutHemicycleDots(groups)
   const legend = groups.slice(0, 6)
   const rest = groups.slice(6)
   const restCount = rest.reduce((sum, group) => sum + group.count, 0)
   const [activeSlug, setActiveSlug] = useState<string | null>(null)
   const active = activeSlug ? groups.find(group => group.slug === activeSlug) : null
+  const partyLabel = (label: string, slug: string) => t(politicalMessage(label, nepaliLabels?.[slug]))
 
   return (
     <div className={compact ? 'leader-hero-dots org-hemicycle' : 'leader-hero-dots'}>
-      <p className="leader-dots-title">
-        {title}{' '}
-        <span className="leader-dots-hint">
+      <p className="m-0 text-type-caption font-bold tracking-[.05em] uppercase text-text">
+        {t(politicalMessage(title))}{' '}
+        <span className="normal-case tracking-[0em] font-medium text-text-tertiary">
           {active
-            ? `${active.label}: ${nf.format(active.count)} ${unit} · click for the party page`
-            : 'hover a party, click for its page'}
+            ? `${partyLabel(active.label, active.slug)}: ${nf.format(active.count)} ${t(politicalMessage(unit))} · click for the party page`
+            : t(politicalMessage("hover a party, click for its page"))}
         </span>
       </p>
       {dots.length > 0 && (
@@ -84,7 +93,7 @@ export function ParliamentHemicycle({
           className="leader-parliament"
           viewBox="0 0 440 232"
           role="img"
-          aria-label={`Parliament chart of ${nf.format(totalCount)} ${unit} by party. Hover a party to highlight all its dots, click a dot to open the party page.`}
+          aria-label={`Parliament chart of ${nf.format(totalCount)} ${t(politicalMessage(unit))} by party. Hover a party to highlight all its dots, click a dot to open the party page.`}
           onMouseLeave={() => setActiveSlug(null)}
         >
           {dots.map((dot, i) => (
@@ -92,7 +101,7 @@ export function ParliamentHemicycle({
             <a
               key={i}
               href={`/parties/${dot.slug}`}
-              aria-label={`${dot.label}: ${nf.format(dot.count)} ${unit}. Open party page.`}
+              aria-label={`${partyLabel(dot.label, dot.slug)}: ${nf.format(dot.count)} ${t(politicalMessage(unit))}. Open party page.`}
               onMouseEnter={() => setActiveSlug(dot.slug)}
               onFocus={() => setActiveSlug(dot.slug)}
               onBlur={() => setActiveSlug(null)}
@@ -108,35 +117,35 @@ export function ParliamentHemicycle({
                   activeSlug === dot.slug ? 'is-active-party' : activeSlug ? 'is-dim-party' : undefined
                 }
               >
-                <title>{`${dot.label}: ${nf.format(dot.count)} ${unit} · open party page`}</title>
+                <title>{`${partyLabel(dot.label, dot.slug)}: ${nf.format(dot.count)} ${t(politicalMessage(unit))} · open party page`}</title>
               </circle>
             </a>
           ))}
         </svg>
       )}
       {legend.length > 0 && (
-        <div className="leader-dot-legend">
+        <div className="flex flex-wrap [gap:.3rem_.7rem]">
           {legend.map(group => (
             <Link
               key={group.label}
               href={`/parties/${group.slug}`}
               className={`leader-dot-legend-item${group.slug === activeSlug ? ' is-active-party' : ''}`}
-              title={`${group.label}: ${nf.format(group.count)} ${unit}`}
+              title={`${partyLabel(group.label, group.slug)}: ${nf.format(group.count)} ${t(politicalMessage(unit))}`}
               onMouseEnter={() => setActiveSlug(group.slug)}
               onFocus={() => setActiveSlug(group.slug)}
               onBlur={() => setActiveSlug(null)}
             >
               <i style={{ background: group.color }} />
-              {group.label} <b>{nf.format(group.count)}</b>
+              {partyLabel(group.label, group.slug)} <b>{nf.format(group.count)}</b>
             </Link>
           ))}
           {rest.length > 0 && (
             <Link
               href="/parties"
               className="leader-dot-legend-item"
-              title={`Other parties: ${nf.format(restCount)} ${unit}`}
+              title={`Other parties: ${nf.format(restCount)} ${t(politicalMessage(unit))}`}
             >
-              Other parties <b>{nf.format(restCount)}</b>
+              {t(politicalMessage("Other parties"))} <b>{nf.format(restCount)}</b>
             </Link>
           )}
         </div>

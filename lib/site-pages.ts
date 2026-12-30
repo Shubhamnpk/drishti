@@ -1,10 +1,14 @@
 export type SitePageEntry = {
   id: string
   title: string
+  titleNe: string
   section: string
+  sectionNe: string
   href: string
   desc: string
+  descNe: string
   keywords: string
+  keywordsNe: string
 }
 
 export const SITE_PAGES: SitePageEntry[] = [
@@ -15,6 +19,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/',
     desc: 'Live snapshot of Nepal economy, market, places, leadership and alerts',
     keywords: 'home landing dashboard overview drishti nepal today signals',
+    titleNe: 'गृहपृष्ठ',
+    sectionNe: 'सारांश',
+    descNe: 'नेपालको अर्थतन्त्र, बजार, स्थान, नेतृत्व र सतर्कताको अद्यावधिक झलक',
+    keywordsNe: 'गृहपृष्ठ नेपाल दृष्टि',
   },
   {
     id: 'economy',
@@ -23,6 +31,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/economy',
     desc: 'GDP, inflation, trade, remittances, IMF forecasts and World Bank charts',
     keywords: 'economy gdp inflation cpi imf forecast world bank forex usd npr nrb remittance trade fiscal debt unemployment chart charts graph graphs trend statistics analytics',
+    titleNe: 'अर्थतन्त्र',
+    sectionNe: 'अर्थतन्त्र',
+    descNe: 'कुल गार्हस्थ्य उत्पादन, मुद्रास्फीति, व्यापार, विप्रेषण र आर्थिक पूर्वानुमान',
+    keywordsNe: 'जीडीपी महँगी विदेशी मुद्रा विप्रेषण',
   },
   {
     id: 'market',
@@ -31,6 +43,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/market',
     desc: 'Live stock board, sector treemap, index charts and daily movers',
     keywords: 'market nepse stocks shares equity treemap heatmap index turnover ipo movers gainers losers chart charts graph stock chart price chart',
+    titleNe: 'नेप्से बजार',
+    sectionNe: 'अर्थतन्त्र',
+    descNe: 'लाइभ सेयर कारोबार, क्षेत्रगत नक्सा, सूचकाङ्क र दैनिक परिवर्तन',
+    keywordsNe: 'नेप्से शेयर सेयर बजार कारोबार',
   },
   {
     id: 'market-brokers',
@@ -39,6 +55,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/market/brokers',
     desc: 'Broker directory, top 30-day turnover rankings and branch details',
     keywords: 'brokers tms nepse turnover ranking podium commission stockbroker',
+    titleNe: 'नेप्से दलालहरू',
+    sectionNe: 'अर्थतन्त्र',
+    descNe: 'धितोपत्र दलालहरूको सूची, कारोबार र शाखा विवरण',
+    keywordsNe: 'दलाल ब्रोकर धितोपत्र',
   },
   {
     id: 'market-floor-sheet',
@@ -47,6 +67,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/market/floor-sheet',
     desc: 'Latest session trades, buyer and seller brokers and largest transactions',
     keywords: 'floor sheet floorsheet trades transactions buyer seller volume nepse',
+    titleNe: 'फ्लोर सिट',
+    sectionNe: 'अर्थतन्त्र',
+    descNe: 'पछिल्लो कारोबार सत्रका खरिद, बिक्री र ठूला कारोबारको विवरण',
+    keywordsNe: 'फ्लोरसिट कारोबार',
   },
   {
     id: 'market-funds',
@@ -55,6 +79,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/market/open-end-funds',
     desc: 'Open-end fund NAVs, managers and performance heatmap',
     keywords: 'mutual funds open end nav sip fund managers nepse',
+    titleNe: 'खुलामुखी सामूहिक लगानी कोष',
+    sectionNe: 'अर्थतन्त्र',
+    descNe: 'खुलामुखी कोषको खुद सम्पत्ति मूल्य, व्यवस्थापक र प्रदर्शन',
+    keywordsNe: 'सामूहिक लगानी कोष म्युचुअल फन्ड',
   },
   {
     id: 'companies',
@@ -63,6 +91,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/companies',
     desc: 'State-owned enterprises and major Nepali firms with financial records',
     keywords: 'companies soe state owned enterprise corporations financials profit revenue nea nac noc ntc',
+    titleNe: 'कम्पनीहरू',
+    sectionNe: 'अर्थतन्त्र',
+    descNe: 'सरकारी स्वामित्व तथा प्रमुख नेपाली कम्पनीहरूको वित्तीय विवरण',
+    keywordsNe: 'कम्पनी उद्योग वित्तीय विवरण',
   },
   {
     id: 'leadership',
@@ -71,6 +103,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/leadership',
     desc: 'House of Representatives, National Assembly, provincial and local elected leaders',
     keywords: 'leadership leaders politicians mp parliament house national assembly mayor chair ward members election ecn',
+    titleNe: 'जनप्रतिनिधि',
+    sectionNe: 'सरकार',
+    descNe: 'प्रतिनिधि सभा, राष्ट्रिय सभा, प्रदेश र स्थानीय तहका निर्वाचित प्रतिनिधि',
+    keywordsNe: 'नेतृत्व सांसद मेयर अध्यक्ष जनप्रतिनिधि',
   },
   {
     id: 'organogram',
@@ -79,6 +115,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/leadership/organogram',
     desc: 'Interactive hierarchy and org chart of Nepal state offices, branches and constitutional bodies',
     keywords: 'organogram hierarchy org chart orgchart structure power map flowchart diagram tree chain of command government structure state structure executive legislature judiciary ministries constitution supreme court cabinet president prime minister constitutional bodies',
+    titleNe: 'सरकारको सङ्गठन संरचना',
+    sectionNe: 'सरकार',
+    descNe: 'नेपालका राज्य निकाय, शाखा र संवैधानिक संस्थाको अन्तरक्रियात्मक संरचना',
+    keywordsNe: 'संगठन संरचना कार्यपालिका व्यवस्थापिका न्यायपालिका सरकार',
   },
   {
     id: 'nepal-police-organogram',
@@ -87,6 +127,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/leadership/organogram/nepal-police',
     desc: 'Police headquarters, seven provincial offices and the Inspector General to Constable rank ladder',
     keywords: 'nepal police organogram structure hierarchy rank ranks insignia igp aig dig inspector constable headquarters manoj kumar kc provincial police नेपाल प्रहरी दर्जा',
+    titleNe: 'नेपाल प्रहरीको सङ्गठन संरचना',
+    sectionNe: 'सरकार',
+    descNe: 'प्रहरी प्रधान कार्यालय, प्रदेश कार्यालयहरू र पदक्रम',
+    keywordsNe: 'नेपाल प्रहरी पद दर्जा संगठन',
   },
   {
     id: 'nepal-army-organogram',
@@ -95,6 +139,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/leadership/organogram/nepal-army',
     desc: 'Army leadership, regional divisions and the General to Private rank ladder',
     keywords: 'nepal army nepali army organogram structure hierarchy rank ranks insignia general colonel warrant officer coas headquarters ashok raj sigdel नेपाली सेना दर्जा',
+    titleNe: 'नेपाली सेनाको सङ्गठन संरचना',
+    sectionNe: 'सरकार',
+    descNe: 'सैनिक नेतृत्व, क्षेत्रीय पृतना र पदक्रम',
+    keywordsNe: 'नेपाली सेना पद दर्जा संगठन',
   },
   {
     id: 'parties',
@@ -103,6 +151,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/parties',
     desc: 'Every party in office with seat counts, district map and elected members',
     keywords: 'parties political party seats congress uml maoist rsp rpp jsp ncp symbols election',
+    titleNe: 'राजनीतिक दलहरू',
+    sectionNe: 'सरकार',
+    descNe: 'निर्वाचित दलहरू, सिट सङ्ख्या, जिल्लागत नक्सा र जनप्रतिनिधि',
+    keywordsNe: 'राजनीतिक दल पार्टी निर्वाचन',
   },
   {
     id: 'bills',
@@ -111,6 +163,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/bills',
     desc: 'Legislative bills, stages and parliamentary journey tracker',
     keywords: 'bills legislation laws acts parliament house assembly tracker status',
+    titleNe: 'संसदीय विधेयक',
+    sectionNe: 'सरकार',
+    descNe: 'विधेयक, कानुन निर्माणका चरण र संसदीय यात्राको विवरण',
+    keywordsNe: 'विधेयक कानुन संसद',
   },
   {
     id: 'agencies',
@@ -119,6 +175,34 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/agencies',
     desc: 'Federal ministries, provincial offices, departments and statutory bodies',
     keywords: 'agencies government ministry department office authority dao dpo cdo police immigration passport',
+    titleNe: 'सरकारी निकायहरू',
+    sectionNe: 'सरकार',
+    descNe: 'सङ्घीय मन्त्रालय, प्रादेशिक कार्यालय, विभाग र कानुनी निकायहरू',
+    keywordsNe: 'मन्त्रालय विभाग सरकारी कार्यालय',
+  },
+  {
+    id: 'judiciary',
+    title: 'Justice Tracker',
+    section: 'Government',
+    href: '/judiciary',
+    desc: 'Court statistics, pending cases, decisions and district court activity',
+    keywords: 'judiciary court justice tracker decisions cases supreme court district courts',
+    titleNe: 'न्यायपालिका विवरण',
+    sectionNe: 'सरकार',
+    descNe: 'अदालतका तथ्याङ्क, बाँकी मुद्दा, निर्णय र जिल्ला अदालतको गतिविधि',
+    keywordsNe: 'न्यायपालिका न्यायालय अदालत मुद्दा न्याय सर्वोच्च अदालत',
+  },
+  {
+    id: 'constitution',
+    title: 'Constitution of Nepal',
+    section: 'Government',
+    href: '/constitution',
+    desc: 'Read the Constitution of Nepal and find its articles',
+    keywords: 'constitution nepal law article constitutional rights',
+    titleNe: 'नेपालको संविधान',
+    sectionNe: 'सरकार',
+    descNe: 'नेपालको संविधान पढ्नुहोस् र धाराहरू खोज्नुहोस्',
+    keywordsNe: 'संविधान संवैधानिक धारा अधिकार',
   },
   {
     id: 'nepal',
@@ -127,6 +211,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/nepal',
     desc: 'National census, demographic charts, cabinet, president and headline indicators',
     keywords: 'nepal profile country population literacy life expectancy area density census cabinet president chart charts graph age structure demographics statistics',
+    titleNe: 'नेपाल परिचय',
+    sectionNe: 'स्थानहरू',
+    descNe: 'राष्ट्रिय जनगणना, जनसाङ्ख्यिक विवरण, मन्त्रिपरिषद् र प्रमुख सूचकहरू',
+    keywordsNe: 'नेपाल जनगणना जनसंख्या साक्षरता',
   },
   {
     id: 'places',
@@ -135,6 +223,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/places',
     desc: 'Browse all 7 provinces, 77 districts and 753 local units',
     keywords: 'places geography provinces districts palikas municipalities rural local units wards administrative',
+    titleNe: 'प्रदेश र जिल्लाहरू',
+    sectionNe: 'स्थानहरू',
+    descNe: '७ प्रदेश, ७७ जिल्ला र ७५३ स्थानीय तहको विवरण',
+    keywordsNe: 'स्थान प्रदेश जिल्ला पालिका स्थानीय तह',
   },
   {
     id: 'provinces',
@@ -143,6 +235,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/provinces',
     desc: 'Federal overview of all 7 provinces with census, weather and districts',
     keywords: 'provinces federal koshi madhesh bagmati gandaki lumbini karnali sudurpashchim',
+    titleNe: 'प्रदेशहरू',
+    sectionNe: 'स्थानहरू',
+    descNe: '७ प्रदेशको जनगणना, मौसम र जिल्लागत विवरण',
+    keywordsNe: 'प्रदेश कोशी मधेश बागमती गण्डकी लुम्बिनी कर्णाली सुदूरपश्चिम',
   },
   {
     id: 'districts',
@@ -151,6 +247,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/districts',
     desc: 'Explore all 77 districts and 753 palika profiles',
     keywords: 'districts 77 palika municipality local government census profile',
+    titleNe: 'जिल्लाहरू',
+    sectionNe: 'स्थानहरू',
+    descNe: '७७ जिल्ला र ७५३ स्थानीय तहको परिचय',
+    keywordsNe: 'जिल्ला पालिका नगरपालिका गाउँपालिका',
   },
   {
     id: 'map',
@@ -159,6 +259,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/map',
     desc: 'Interactive 2D and 3D atlas of Nepal with census, economy, agriculture and ward layers',
     keywords: 'map atlas 2d 3d terrain leaflet maplibre layers wards choropleth rainfall pm25 air quality',
+    titleNe: 'नेपालको नक्सा',
+    sectionNe: 'स्थानहरू',
+    descNe: 'जनगणना, अर्थतन्त्र, कृषि र वडाका तहसहितको दुई तथा त्रिआयामिक नक्सा',
+    keywordsNe: 'नक्सा नक्शा भूगोल नक्शामा वडा',
   },
   {
     id: 'projects',
@@ -167,6 +271,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/projects',
     desc: 'Major public infrastructure, hydropower, roads and World Bank projects',
     keywords: 'projects infrastructure hydropower roads airports bridges tunnels irrigation development world bank',
+    titleNe: 'आयोजनाहरू',
+    sectionNe: 'आयोजनाहरू',
+    descNe: 'प्रमुख पूर्वाधार, जलविद्युत्, सडक र विकास आयोजना',
+    keywordsNe: 'आयोजना परियोजना पूर्वाधार विकास',
   },
   {
     id: 'projects-map',
@@ -175,6 +283,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/projects/map',
     desc: 'Geographic map of infrastructure projects across Nepal',
     keywords: 'projects map locations infrastructure hydropower roads geography',
+    titleNe: 'आयोजनाको नक्सा',
+    sectionNe: 'आयोजनाहरू',
+    descNe: 'नेपालभरिका पूर्वाधार आयोजनाको भौगोलिक नक्सा',
+    keywordsNe: 'आयोजना नक्सा परियोजना',
   },
   {
     id: 'procurement',
@@ -183,6 +295,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/procurement',
     desc: 'Government tenders, contracts and e-GP procurement archive',
     keywords: 'procurement tenders contracts egp ppmo bidding awards public spending',
+    titleNe: 'सार्वजनिक खरिद',
+    sectionNe: 'आयोजनाहरू',
+    descNe: 'सरकारी बोलपत्र, ठेक्का र विद्युतीय खरिद विवरण',
+    keywordsNe: 'खरिद बोलपत्र ठेक्का',
   },
   {
     id: 'procurement-agencies',
@@ -191,6 +307,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/procurement/agencies',
     desc: 'Public buying agencies ranked by tender and contract activity',
     keywords: 'procurement agencies buyers tenders contracts ministries departments',
+    titleNe: 'खरिद निकायहरू',
+    sectionNe: 'आयोजनाहरू',
+    descNe: 'बोलपत्र र ठेक्का गतिविधिअनुसार सार्वजनिक खरिद गर्ने निकायहरू',
+    keywordsNe: 'खरिद निकाय बोलपत्र ठेक्का',
   },
   {
     id: 'environment',
@@ -199,6 +319,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/environment',
     desc: 'Live weather, air quality, river gauges, rainfall and seismic activity',
     keywords: 'environment weather forecast air quality aqi pm25 rivers hydrology dhm earthquakes usgs climate',
+    titleNe: 'वातावरण',
+    sectionNe: 'वातावरण',
+    descNe: 'मौसम, वायु गुणस्तर, नदीको जलस्तर, वर्षा र भूकम्प गतिविधि',
+    keywordsNe: 'मौसम वातावरण वायु नदी वर्षा भूकम्प',
   },
   {
     id: 'disasters',
@@ -207,6 +331,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/disasters',
     desc: 'BIPAD incidents, hazard alerts, earthquakes, losses and relief data',
     keywords: 'disasters hazards flood landslide earthquake fire alerts bipad losses relief risk',
+    titleNe: 'विपद् र सतर्कता',
+    sectionNe: 'वातावरण',
+    descNe: 'विपद् घटना, सतर्कता, भूकम्प, क्षति र राहत विवरण',
+    keywordsNe: 'विपद् विपद भूकम्प बाढी पहिरो आगलागी',
   },
   {
     id: 'calendar',
@@ -215,6 +343,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/calendar',
     desc: 'Public holidays, fiscal dates, Bikram Sambat events and upcoming IPOs',
     keywords: 'calendar holidays bs bikram sambat dates fiscal year ipo events festivals',
+    titleNe: 'पात्रो',
+    sectionNe: 'वातावरण',
+    descNe: 'सार्वजनिक बिदा, आर्थिक मिति, विक्रम संवत् र आगामी प्राथमिक सेयर निष्कासन',
+    keywordsNe: 'पात्रो क्यालेन्डर बिदा विक्रम संवत् चाडपर्व',
   },
   {
     id: 'news',
@@ -223,6 +355,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/news',
     desc: 'Official government notices, press releases and public updates',
     keywords: 'news updates notices press releases government announcements',
+    titleNe: 'समाचार र सूचना',
+    sectionNe: 'अद्यावधिकहरू',
+    descNe: 'सरकारी आधिकारिक सूचना, प्रेस विज्ञप्ति र सार्वजनिक अद्यावधिक',
+    keywordsNe: 'समाचार सूचना विज्ञप्ति',
   },
   {
     id: 'blog',
@@ -231,6 +367,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/blog',
     desc: 'Guides, explainers and notes on Nepal public data and Drishti features',
     keywords: 'blog articles guides explainers tutorials reading notes',
+    titleNe: 'ब्लग',
+    sectionNe: 'अद्यावधिकहरू',
+    descNe: 'नेपालका सार्वजनिक तथ्याङ्क र दृष्टिका सुविधासम्बन्धी जानकारी र लेखहरू',
+    keywordsNe: 'ब्लग लेख निर्देशिका',
   },
   {
     id: 'releases',
@@ -239,6 +379,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/releases',
     desc: 'Changelog and version history of Drishti updates',
     keywords: 'releases changelog versions updates github notes',
+    titleNe: 'संस्करणहरू',
+    sectionNe: 'अद्यावधिकहरू',
+    descNe: 'दृष्टिका अद्यावधिक र संस्करण इतिहास',
+    keywordsNe: 'संस्करण परिवर्तन',
   },
   {
     id: 'datasets',
@@ -247,6 +391,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/datasets',
     desc: 'Catalog of Nepal open datasets and downloadable resources',
     keywords: 'datasets open data csv json ckan opendatanepal statistics catalog',
+    titleNe: 'खुला तथ्याङ्क सङ्ग्रह',
+    sectionNe: 'तथ्याङ्क',
+    descNe: 'नेपालका खुला तथ्याङ्क र डाउनलोड गर्न मिल्ने स्रोतहरूको सूची',
+    keywordsNe: 'तथ्यांक तथ्याङ्क डाटा डाउनलोड',
   },
   {
     id: 'sources',
@@ -255,6 +403,10 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/sources',
     desc: 'Publishers, official portals, APIs and attribution records',
     keywords: 'sources publishers attribution apis references official citations',
+    titleNe: 'तथ्याङ्क स्रोतहरू',
+    sectionNe: 'तथ्याङ्क',
+    descNe: 'प्रकाशक, आधिकारिक पोर्टल, एपीआई र स्रोत उल्लेख',
+    keywordsNe: 'स्रोत प्रकाशक आधिकारिक',
   },
   {
     id: 'about',
@@ -263,5 +415,9 @@ export const SITE_PAGES: SitePageEntry[] = [
     href: '/about',
     desc: 'Mission, methodology, open-source links and how Drishti works',
     keywords: 'about drishti mission methodology github contact open source',
+    titleNe: 'दृष्टिबारे',
+    sectionNe: 'जानकारी',
+    descNe: 'उद्देश्य, कार्यविधि, खुला स्रोतका लिङ्क र दृष्टिबारे जानकारी',
+    keywordsNe: 'दृष्टि परिचय जानकारी',
   },
 ]

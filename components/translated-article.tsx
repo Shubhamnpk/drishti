@@ -1,5 +1,6 @@
 'use client'
 
+import { useContentLanguage } from '@/components/content-language'
 import { useEffect, useState } from 'react'
 import { Check, Copy, Languages, Pause, Play, Square, Volume2 } from 'lucide-react'
 import { parseArticleText } from '@/lib/article-text-parser'
@@ -18,6 +19,7 @@ function renderHighlighted(text: string, keyPrefix: string) {
 }
 
 export function TranslatedArticle({ text, target, bare }: Props) {
+  const { contentT } = useContentLanguage()
   const [copied, setCopied] = useState(false)
   const blocks = parseArticleText(text, target)
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
@@ -87,27 +89,27 @@ export function TranslatedArticle({ text, target, bare }: Props) {
   return (
     <section className={bare ? undefined : 'gov-translation-result'}>
       <div className="gov-translation-result-head">
-        <div><Languages size={15} /><strong>{target === 'en' ? 'English translation' : 'नेपाली अनुवाद'}</strong></div>
+        <div><Languages size={15} /><strong>{target === 'en' ? contentT("English translation") : 'नेपाली अनुवाद'}</strong></div>
         <div className="gov-translation-result-meta"><span>MyMemory</span>
-          <button type="button" className="gov-translation-copy" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch {} }} aria-label="Copy translation">{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? 'Copied' : 'Copy'}</button>
+          <button type="button" className="gov-translation-copy" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch {} }} aria-label={contentT("Copy translation")}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? contentT("Copied") : contentT("Copy")}</button>
         </div>
       </div>
-      <div className="gov-translation-speech" role="group" aria-label="Read translation aloud">
-        <label className="gov-translation-voice"><Volume2 size={15} /><span className="sr-only">Speech voice</span>
-          <select value={voiceUri} onChange={event => setVoiceUri(event.target.value)} disabled={!speechSupported || voices.length === 0} aria-label="Choose a speech voice">
-            <option value="">Automatic voice</option>
+      <div className="gov-translation-speech" role="group" aria-label={contentT("Read translation aloud")}>
+        <label className="gov-translation-voice"><Volume2 size={15} /><span className="sr-only">{contentT("Speech voice")}</span>
+          <select value={voiceUri} onChange={event => setVoiceUri(event.target.value)} disabled={!speechSupported || voices.length === 0} aria-label={contentT("Choose a speech voice")}>
+            <option value="">{contentT("Automatic voice")}</option>
             {voices.map((voice, index) => <option value={voice.voiceURI} key={`${voice.voiceURI || voice.name}:${voice.lang}:${index}`}>{voice.name} · {voice.lang}</option>)}
           </select>
         </label>
-        {!speaking ? <button type="button" onClick={startReading} disabled={!speechSupported}><Play size={14} /> Read aloud</button> : <>
-          <button type="button" onClick={() => { window.speechSynthesis.pause(); setPaused(true) }} disabled={paused}><Pause size={14} /> Pause</button>
-          {paused && <button type="button" onClick={() => { window.speechSynthesis.resume(); setPaused(false) }}><Play size={14} /> Resume</button>}
-          <button type="button" onClick={stopReading}><Square size={13} /> Stop</button>
+        {!speaking ? <button type="button" onClick={startReading} disabled={!speechSupported}><Play size={14} /> {contentT("Read aloud")}</button> : <>
+          <button type="button" onClick={() => { window.speechSynthesis.pause(); setPaused(true) }} disabled={paused}><Pause size={14} /> {contentT("Pause")}</button>
+          {paused && <button type="button" onClick={() => { window.speechSynthesis.resume(); setPaused(false) }}><Play size={14} /> {contentT("Resume")}</button>}
+          <button type="button" onClick={stopReading}><Square size={13} /> {contentT("Stop")}</button>
         </>}
-        {!speechSupported && <span className="gov-translation-speech-note">Speech playback is unavailable in this browser.</span>}
-        {speechSupported && voices.length === 0 && <span className="gov-translation-speech-note">Using the device’s default voice.</span>}
+        {!speechSupported && <span className="gov-translation-speech-note">{contentT("Speech playback is unavailable in this browser.")}</span>}
+        {speechSupported && voices.length === 0 && <span className="gov-translation-speech-note">{contentT("Using the device’s default voice.")}</span>}
       </div>
-      {speechError && <p className="gov-translation-speech-error" role="status">{speechError}</p>}
+      {speechError && <p className="[margin:-.35rem_0_.75rem] text-text-secondary text-type-caption" role="status">{speechError}</p>}
       <div className="gov-translation-body">
         {blocks.map((block, index) => {
           const content = block.lines.map((line, lineIndex) => renderHighlighted(line, `block-${index}-${lineIndex}`))

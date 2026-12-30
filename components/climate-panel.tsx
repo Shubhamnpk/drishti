@@ -1,4 +1,7 @@
 'use client'
+import { useLanguage } from '@/components/language-provider'
+import { environmentMessages, environmentMessage } from '@/lib/environment-messages'
+import { localizeDigits, formatLocaleDate, normalizeNepaliDigits } from '@/lib/i18n'
 
 import { useEffect, useState } from 'react'
 import { LineChart } from '@/components/charts'
@@ -80,7 +83,7 @@ function periodCell(points: BipadNapPoint[] | undefined, from: number, to: numbe
   return `${head} · ${delta}`
 }
 
-const thClass = 'text-right px-[0.55rem] py-[0.45rem] border-b border-line text-[0.56rem] tracking-[0.09em] uppercase font-bold'
+const thClass = 'text-right px-[0.55rem] py-[0.45rem] border-b border-line text-type-micro tracking-[0.09em] uppercase font-bold'
 const tdClass = 'px-[0.55rem] py-2 border-b border-line-light text-right tabular-nums'
 
 export function ClimatePanel({
@@ -92,6 +95,7 @@ export function ClimatePanel({
   /** District dropdown + national option (used on /environment). */
   picker?: boolean
 }) {
+  const {t,locale}=useLanguage()
   const [districts, setDistricts] = useState<BipadGeo[]>([])
   const [pick, setPick] = useState<number | ''>(picker ? districtId ?? '' : '')
   const [nap, setNap] = useState<{ temp?: BipadNapRow; precip?: BipadNapRow }>({})
@@ -124,7 +128,7 @@ export function ClimatePanel({
   const napLabel = napRcp === 'rcp45' ? 'RCP4.5' : 'RCP8.5'
   const napName = target == null
     ? 'Nepal'
-    : districtName ?? districts.find(d => d.id === target)?.title ?? 'district'
+    : districtName ?? (locale==='ne'?(districts.find(d=>d.id===target)?.titleNe || districts.find(d=>d.id===target)?.title):districts.find(d=>d.id===target)?.title) ?? t(environmentMessages['District'])
 
   const range = NAP_RANGES.find(r => r.key === napRange)!
   const shownTemp = napBins(napTemp, 'temp').filter(b => b.from >= range.from && b.to <= range.to)
@@ -135,18 +139,17 @@ export function ClimatePanel({
       <section className="panel">
         <div className="panel-head flex-wrap">
           <div>
-            <p className="eyebrow">NAP · DOWNSCALED PROJECTIONS · 1981–2100</p>
-            <h3>How hot and how wet by the end of the century</h3>
+            <p className="eyebrow">{t(environmentMessages["NAP · DOWNSCALED PROJECTIONS · 1981–2100"])}</p>
+            <h3>{t(environmentMessages["How hot and how wet by the end of the century"])}</h3>
             <p className="muted">
-              Annual mean temperature and annual rainfall under two emissions pathways, as published in Nepal&apos;s National Adaptation Plan.
-              {target != null && districtName ? ` Shown for the district nearest to this station: ${districtName}.` : ' Pick any district, or the national average.'}
+              {t(environmentMessages["Annual mean temperature and annual rainfall under two emissions pathways, as published in Nepal&apos;s National Adaptation Plan."])}{' '}{target != null && districtName ? t(environmentMessages[' Shown for the district nearest to this station: {district}.'],{district:districtName}) : t(environmentMessages[" Pick any district, or the national average."])}
             </p>
           </div>
           <div className="flex gap-[0.4rem] items-center flex-wrap shrink-0">
             {picker && (
               <select value={pick} onChange={e => setPick(e.target.value === '' ? '' : Number(e.target.value))}>
-                <option value="">Nepal · national</option>
-                {districts.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}
+                <option value="">{t(environmentMessages["Nepal · national"])}</option>
+                {districts.map(d => <option key={d.id} value={d.id}>{locale==='ne'?(d.titleNe||d.title):d.title}</option>)}
               </select>
             )}
             {(['rcp45', 'rcp85'] as const).map(k => (
@@ -162,14 +165,14 @@ export function ClimatePanel({
         </div>
 
         <div className="flex items-center gap-[0.4rem] mt-[0.8rem] flex-wrap">
-          <span className="text-[0.56rem] tracking-[0.09em] uppercase font-bold text-tertiary">Range</span>
+          <span className="text-type-micro tracking-[0.09em] uppercase font-bold text-tertiary">{t(environmentMessages["Range"])}</span>
           {NAP_RANGES.map(r => (
             <button
               key={r.key}
               onClick={() => setNapRange(r.key)}
               className={`${napRange === r.key ? 'status-badge status-good' : 'status-badge'} cursor-pointer border border-line-light`}
             >
-              {r.label}
+              {t(environmentMessage(r.label))}
             </button>
           ))}
         </div>
@@ -184,8 +187,8 @@ export function ClimatePanel({
                   height={130}
                   forecastFrom={PROJECT_FROM}
                   xTicks={napTicks(shownTemp)}
-                  title={`${napName} · temperature change vs 1981–2010 · °C · ${napLabel} · 5-yr mean`}
-                  formatValue={v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}°C`}
+                  title={t(environmentMessages['{label} · temperature change vs 1981–2010 · °C · {rcp} · 5-yr mean'],{label:napName,rcp:napLabel})}
+                  formatValue={v=>localizeDigits((v>=0?'+':'')+v.toFixed(1),locale)+'°C'}
                 />
               </div>
               <div>
@@ -195,53 +198,47 @@ export function ClimatePanel({
                   height={130}
                   forecastFrom={PROJECT_FROM}
                   xTicks={napTicks(shownPrecip)}
-                  title={`${napName} · rainfall change vs 1981–2010 · % · ${napLabel} · 5-yr mean`}
-                  formatValue={v => `${v >= 0 ? '+' : ''}${v.toFixed(0)}%`}
+                  title={t(environmentMessages['{label} · rainfall change vs 1981–2010 · % · {rcp} · 5-yr mean'],{label:napName,rcp:napLabel})}
+                  formatValue={v=>localizeDigits((v>=0?'+':'')+v.toFixed(0),locale)+'%'}
                 />
               </div>
             </div>
-            <div className="flex items-center gap-4 mt-2 text-[0.6rem] text-secondary flex-wrap">
+            <div className="flex items-center gap-4 mt-2 text-type-caption text-secondary flex-wrap">
               <span className="inline-flex items-center gap-[0.35rem]">
-                <span className="inline-block w-[22px] border-t-2 border-solid border-secondary" /> past model run
-              </span>
+                <span className="inline-block w-[22px] border-t-2 border-solid border-secondary" /> {t(environmentMessages["past model run"])}{' '}</span>
               <span className="inline-flex items-center gap-[0.35rem]">
-                <span className="inline-block w-[22px] border-t-2 border-dashed border-secondary" /> projection from {PROJECT_FROM}
+                <span className="inline-block w-[22px] border-t-2 border-dashed border-secondary" /> {t(environmentMessages["projection from"])}{' '}{localizeDigits(PROJECT_FROM,locale)}
               </span>
             </div>
             <div className="overflow-x-auto mt-[0.9rem]">
-              <table className="w-full min-w-[620px] border-collapse text-[0.72rem]">
+              <table className="w-full min-w-[620px] border-collapse text-type-label">
                 <thead>
                   <tr>
-                    <th className={`${thClass} text-left`}>Period</th>
-                    <th className={thClass}>Temp · RCP4.5</th>
-                    <th className={thClass}>Temp · RCP8.5</th>
-                    <th className={thClass}>Rain · RCP4.5</th>
-                    <th className={thClass}>Rain · RCP8.5</th>
+                    <th className={`${thClass} text-left`}>{t(environmentMessages["Period"])}</th>
+                    <th className={thClass}>{t(environmentMessages["Temp · RCP4.5"])}</th>
+                    <th className={thClass}>{t(environmentMessages["Temp · RCP8.5"])}</th>
+                    <th className={thClass}>{t(environmentMessages["Rain · RCP4.5"])}</th>
+                    <th className={thClass}>{t(environmentMessages["Rain · RCP8.5"])}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {PERIODS.map(p => (
                     <tr key={p.label}>
-                      <td className={`${tdClass} text-left text-secondary`}>{p.label}</td>
-                      <td className={tdClass}>{periodCell(nap.temp?.rcp45, p.from, p.to, 'temp')}</td>
-                      <td className={tdClass}>{periodCell(nap.temp?.rcp85, p.from, p.to, 'temp')}</td>
-                      <td className={tdClass}>{periodCell(nap.precip?.rcp45, p.from, p.to, 'rain')}</td>
-                      <td className={tdClass}>{periodCell(nap.precip?.rcp85, p.from, p.to, 'rain')}</td>
+                      <td className={`${tdClass} text-left text-secondary`}>{t(environmentMessage(p.label))}</td>
+                      <td className={tdClass}>{localizeDigits(periodCell(nap.temp?.rcp45, p.from, p.to, 'temp'),locale)}</td>
+                      <td className={tdClass}>{localizeDigits(periodCell(nap.temp?.rcp85, p.from, p.to, 'temp'),locale)}</td>
+                      <td className={tdClass}>{localizeDigits(periodCell(nap.precip?.rcp45, p.from, p.to, 'rain'),locale)}</td>
+                      <td className={tdClass}>{localizeDigits(periodCell(nap.precip?.rcp85, p.from, p.to, 'rain'),locale)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="mt-[0.7rem] mb-0 text-[0.76rem] leading-[1.55] text-secondary">
-              Each point is a 5-year mean (change against the 1981–2010 baseline), so the chart stays readable without flattening the trend.
-              The dashed stretch starts with the {PROJECT_FROM}–{PROJECT_FROM + 4} period; everything before it is the past model run. The 120
-              annual points per region are reproduced from BIPAD&apos;s NAP tables, and the 30-year means and changes shown are computed here
-              from those points, which NAP does not publish. RCP4.5 and RCP8.5 are two emissions pathways, not two forecasts, and the spread
-              between model runs (`sdRcp45`/`sdRcp85`) is not drawn.
-            </p>
+            <p className="mt-[0.7rem] mb-0 text-type-label leading-[1.55] text-secondary">
+              {t(environmentMessages["Each point is a 5-year mean (change against the 1981–2010 baseline), so the chart stays readable without flattening the trend. The dashed stretch starts with the"])}{' '}{localizeDigits(PROJECT_FROM,locale)}–{localizeDigits(PROJECT_FROM+4,locale)} {t(environmentMessages["period; everything before it is the past model run. The 120 annual points per region are reproduced from BIPAD&apos;s NAP tables, and the 30-year means and changes shown are computed here from those points, which NAP does not publish. RCP4.5 and RCP8.5 are two emissions pathways, not two forecasts, and the spread between model runs (`sdRcp45`/`sdRcp85`) is not drawn."])}{' '}</p>
           </>
         ) : (
-          <p className="mt-3 mb-0 text-[0.76rem] leading-[1.55] text-secondary">Loading projections…</p>
+          <p className="mt-3 mb-0 text-type-label leading-[1.55] text-secondary">{t(environmentMessages["Loading projections…"])}</p>
         )}
       </section>
     </div>

@@ -1,8 +1,12 @@
 'use client'
 
+import { useLanguage } from '@/components/language-provider'
+import { placeMessages } from '@/lib/place-locale'
+
+import { HoverTooltip } from './chart-tooltip'
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Maximize2 } from 'lucide-react'
-import { NsoChartModal, NsoTopChart, colorFor } from '@/components/nso-top-chart'
+import { ChartModal, NsoTopChart, colorFor } from '@/components/nso-top-chart'
 import { MiniBar, NsoStatCard, ShareBar } from '@/components/age-structure-panel'
 import { BarChart } from '@/components/charts'
 import { fetchNsoAreaExtra, fetchNsoAreaMore, fetchNsoNationalPopulation, type NsoAreaExtra, type NsoNationalMore, type NsoNationalPopulation } from '@/lib/nso-census'
@@ -148,12 +152,6 @@ function chartRows(block: CensusChartBlock | null, mode: 'count' | 'sex') {
   })).filter(row => mode === 'count' ? row.value > 0 : row.male > 0 || row.female > 0)
 }
 
-/** Hover card for a chart row: the row itself carries `group/tip relative`
- *  and `cursor-help`, this span explains the exact figure behind the bar. */
-function RowTip({ children }: { children: ReactNode }) {
-  return <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 w-max max-w-[230px] -translate-x-1/2 rounded-lg border border-border bg-bg-elevated px-2.5 py-1.5 text-left opacity-0 shadow-lg transition-opacity duration-150 group-hover/tip:opacity-100">{children}</span>
-}
-
 /** Segments for the shared NSO modal (the pie chart's View all): published
  *  shares win, otherwise computed from counts, largest first like the pies. */
 function modalSegments(rows: { label: string; value: number; share?: number }[]) {
@@ -165,17 +163,19 @@ function modalSegments(rows: { label: string; value: number; share?: number }[])
 }
 
 function ViewAllButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const { locale, t } = useLanguage()
   return <button
     type="button"
     onClick={onClick}
-    className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground"
+    className="inline-flex shrink-0 items-center gap-1 text-type-caption font-medium text-muted-foreground hover:text-foreground"
     title={`Open full ${label} table`}
   >
-    <Maximize2 size={11} aria-hidden="true" /> View all
+    <Maximize2 size={11} aria-hidden="true" /> {t(placeMessages["View all"])}
   </button>
 }
 
 function CensusBarChart({ title, block, mode = 'count', limit = 7, sortByValue = true }: { title: string; block: CensusChartBlock | null; mode?: 'count' | 'sex'; limit?: number; sortByValue?: boolean }) {
+  const { locale, t } = useLanguage()
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const allRows = chartRows(block, mode)
   const rows = (sortByValue
@@ -191,40 +191,42 @@ function CensusBarChart({ title, block, mode = 'count', limit = 7, sortByValue =
     <div className="flex items-baseline justify-between gap-2">
       <h4 className="text-xs font-semibold">{title}</h4>
       {mode === 'count' && segments.length >= 2 && <ViewAllButton label={title} onClick={() => setOpenIndex(0)} />}
-      {mode === 'sex' && <span className="flex shrink-0 items-center gap-2.5 text-[10px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-blue-600/80" aria-hidden="true" />Men</span>
-        <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-pink-600/80" aria-hidden="true" />Women</span>
+      {mode === 'sex' && <span className="flex shrink-0 items-center gap-2.5 text-type-caption text-muted-foreground">
+        <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-blue-600/80" aria-hidden="true" />{t(placeMessages["Men"])}</span>
+        <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full bg-pink-600/80" aria-hidden="true" />{t(placeMessages["Women"])}</span>
         {sexRows.length >= 2 && <ViewAllButton label={title} onClick={() => setOpenIndex(0)} />}
       </span>}
     </div>
     <div className="mt-2 grid gap-1.5">
       {rows.map(row => mode === 'count'
-        ? <div key={row.label} className={`group/tip relative grid gap-1 ${segments.length >= 2 ? 'cursor-pointer' : 'cursor-help'}`} onClick={segments.length >= 2 ? () => openForLabel(row.label) : undefined}>
-            <RowTip><strong className="block text-xs">{row.label}</strong><span className="tabular-nums">{nf.format(row.value)}{row.share > 0 && ` · ${row.share.toFixed(1)}%`}</span></RowTip>
-            <div className="flex items-baseline justify-between gap-2 text-[11px]">
-              <span className="min-w-0 truncate" title={row.label}>{row.label}</span>
+        ? <HoverTooltip key={row.label} content={<><strong className="block text-xs">{row.label}</strong><span className="tabular-nums">{nf.format(row.value)}{row.share > 0 && ` · ${row.share.toFixed(1)}%`}</span></>}>
+          {bindings => <div {...bindings} tabIndex={0} className={`grid gap-1 ${segments.length >= 2 ? 'cursor-pointer' : 'cursor-help'}`} onClick={segments.length >= 2 ? () => openForLabel(row.label) : undefined}>
+            <div className="flex items-baseline justify-between gap-2 text-type-label">
+              <span className="min-w-0 truncate">{row.label}</span>
               <strong className="shrink-0 tabular-nums">{compactCount(row.value)}{row.share > 0 && <span className="ml-1 font-normal text-muted-foreground">· {row.share.toFixed(1)}%</span>}</strong>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-accent" style={{ width: `${row.value / max * 100}%` }} /></div>
-          </div>
-        : <div key={row.label} className={`group/tip relative grid grid-cols-[minmax(4.75rem,0.85fr)_minmax(0,2.15fr)] items-center gap-2 ${sexRows.length >= 2 ? 'cursor-pointer' : 'cursor-help'}`} onClick={sexRows.length >= 2 ? () => openForSexLabel(row.label) : undefined}>
-            <RowTip><strong className="block text-xs">{row.label}</strong><span className="tabular-nums"><b className="font-semibold text-blue-600">Men {row.male.toFixed(1)}%</b> <span className="text-muted-foreground">·</span> <b className="font-semibold text-pink-600">Women {row.female.toFixed(1)}%</b></span></RowTip>
-            <span className="truncate text-[11px]" title={row.label}>{row.label}</span>
+          </div>}
+        </HoverTooltip>
+        : <HoverTooltip key={row.label} content={<><strong className="block text-xs">{row.label}</strong><span className="tabular-nums"><b className="font-semibold text-blue-600">{t(placeMessages["Men"])} {row.male.toFixed(1)}%</b> <span className="text-muted-foreground">·</span> <b className="font-semibold text-pink-600">{t(placeMessages["Women"])} {row.female.toFixed(1)}%</b></span></>}>
+          {bindings => <div {...bindings} tabIndex={0} className={`grid grid-cols-[minmax(4.75rem,0.85fr)_minmax(0,2.15fr)] items-center gap-2 ${sexRows.length >= 2 ? 'cursor-pointer' : 'cursor-help'}`} onClick={sexRows.length >= 2 ? () => openForSexLabel(row.label) : undefined}>
+            <span className="truncate text-type-label">{row.label}</span>
             <div className="relative h-4 overflow-hidden rounded bg-muted" aria-hidden="true">
               <span className="absolute inset-y-0 right-1/2 bg-blue-600/80" style={{ width: `${(row.male / max) * 50}%` }} />
               <span className="absolute inset-y-0 left-1/2 bg-pink-600/80" style={{ width: `${(row.female / max) * 50}%` }} />
-              <span className="pointer-events-none absolute inset-0 flex items-center text-[9px] font-bold tabular-nums text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.42)]">
+              <span className="pointer-events-none absolute inset-0 flex items-center text-type-micro font-bold tabular-nums text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.42)]">
                 <span className="w-1/2 pr-1 text-right">M {row.male.toFixed(1)}%</span>
                 <span className="w-1/2 pl-1">F {row.female.toFixed(1)}%</span>
               </span>
             </div>
-          </div>)}
+          </div>}
+        </HoverTooltip>)}
     </div>
     {openIndex != null && segments.length >= 2 && (
-      <NsoChartModal title={title} placeLabel="Nepal" countUnit="people" segments={segments} chartKind="bars" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
+      <ChartModal title={title} placeLabel={t(placeMessages.Nepal)} countUnit="people" segments={segments} chartKind="bars" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
     )}
     {openIndex != null && mode === 'sex' && sexRows.length >= 2 && (
-      <NsoChartModal title={title} placeLabel="Nepal" countUnit="people" segments={[]} sexRows={sexRows} chartKind="sex" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
+      <ChartModal title={title} placeLabel={t(placeMessages.Nepal)} countUnit="people" segments={[]} sexRows={sexRows} chartKind="sex" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
     )}
   </section>
 }
@@ -249,6 +251,7 @@ function findPath(value: unknown, keys: string[]): CensusChartBlock | null {
 }
 
 function FertilityByChildrenChart({ block }: { block: CensusChartBlock | null }) {
+  const { locale, t } = useLanguage()
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const series = blockSeries(block, 'countSeries')
   const totals = series.map(raw => {
@@ -265,10 +268,10 @@ function FertilityByChildrenChart({ block }: { block: CensusChartBlock | null })
   return <section>
     <div className="flex items-start justify-between gap-2">
       <div>
-        <h4 className="text-xs font-semibold">Children ever born</h4>
-        <p className="mt-0.5 text-[10px] text-muted-foreground">Ever-married women, by number of children</p>
+        <h4 className="text-xs font-semibold">{t(placeMessages["Children ever born"])}</h4>
+        <p className="mt-0.5 text-type-caption text-muted-foreground">{t(placeMessages["Ever-married women, by number of children"])}</p>
       </div>
-      {segments.length >= 2 && <ViewAllButton label="Children ever born" onClick={() => setOpenIndex(0)} />}
+      {segments.length >= 2 && <ViewAllButton label={t(placeMessages["Children ever born"])} onClick={() => setOpenIndex(0)} />}
     </div>
     <div className="mt-2">
       <BarChart
@@ -282,13 +285,14 @@ function FertilityByChildrenChart({ block }: { block: CensusChartBlock | null })
       />
     </div>
     {openIndex != null && segments.length >= 2 && (
-      <NsoChartModal title="Children ever born" placeLabel="Nepal" countUnit="women" segments={segments} chartKind="columns" barColor="#db2777" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
+      <ChartModal title={t(placeMessages["Children ever born"])} placeLabel={t(placeMessages.Nepal)} countUnit="women" segments={segments} chartKind="columns" barColor="#db2777" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
     )}
   </section>
 }
 
 /** Vertical bars in the economy-page style: compact axis numbers, exact hover. */
 function CensusColumnChart({ title, block, ascending = false, limit }: { title: string; block: CensusChartBlock | null; ascending?: boolean; limit?: number }) {
+  const { t } = useLanguage()
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const rows = chartRows(block, 'count')
   if (!rows.length) return null
@@ -319,7 +323,7 @@ function CensusColumnChart({ title, block, ascending = false, limit }: { title: 
       />
     </div>
     {openIndex != null && segments.length >= 2 && (
-      <NsoChartModal title={title} placeLabel="Nepal" countUnit="people" segments={segments} chartKind="columns" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
+      <ChartModal title={title} placeLabel={t(placeMessages.Nepal)} countUnit="people" segments={segments} chartKind="columns" initialIndex={openIndex} onClose={() => setOpenIndex(null)} />
     )}
   </section>
 }
@@ -337,7 +341,7 @@ function HouseholdSummary({ data }: { data: unknown }) {
   ].filter((tile): tile is [string, string] => tile[1] != null)
   if (!tiles.length) return null
   return <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 rounded-lg bg-sunken px-3 py-2.5 sm:col-span-2">
-    {tiles.map(([label, value], index) => <div key={label} className={`min-w-0 ${index >= 3 ? 'hidden sm:block' : ''}`}><span className="text-[10px] uppercase tracking-wide text-tertiary">{label}</span><strong className="ml-1.5 text-sm tabular-nums">{value}</strong></div>)}
+    {tiles.map(([label, value], index) => <div key={label} className={`min-w-0 ${index >= 3 ? 'hidden sm:block' : ''}`}><span className="text-type-caption uppercase tracking-wide text-tertiary">{label}</span><strong className="ml-1.5 text-sm tabular-nums">{value}</strong></div>)}
   </div>
 }
 
@@ -400,6 +404,7 @@ function migrationFlows(value: unknown, depth = 0): Flow[] {
 }
 
 function MigrationFlowDiagram({ flows }: { flows: Flow[] }) {
+  const { locale, t } = useLanguage()
   // The NSO table is a place-of-birth breakdown feeding one total node, so the
   // intermediate "Born in Nepal → Total" edge is dropped and the five real
   // categories (including Born abroad) read as ranked bars, not fake flows.
@@ -409,31 +414,33 @@ function MigrationFlowDiagram({ flows }: { flows: Flow[] }) {
   const max = Math.max(...rows.map(flow => flow.amount), 1)
   const row = (flow: Flow, index: number) => {
     const label = flow.target === 'Born in Nepal' || flow.target === 'Total' ? flow.source : `${flow.source} → ${flow.target}`
-    return <div key={`${flow.source}-${flow.target}-${index}`} className="group/tip relative grid cursor-help gap-1">
-      <RowTip><strong className="block text-xs">{flow.source} → {flow.target}</strong><span className="tabular-nums">{nf.format(flow.amount)} people</span></RowTip>
-      <div className="flex items-baseline justify-between gap-2 text-[11px]">
-        <span className="min-w-0 truncate" title={label}>{label}</span>
+    return <HoverTooltip key={`${flow.source}-${flow.target}-${index}`} content={<><strong className="block text-xs">{flow.source} → {flow.target}</strong><span className="tabular-nums">{nf.format(flow.amount)} {t(placeMessages["people"])}</span></>}>
+          {bindings => <div {...bindings} tabIndex={0} className="grid cursor-help gap-1">
+      <div className="flex items-baseline justify-between gap-2 text-type-label">
+        <span className="min-w-0 truncate">{label}</span>
         <strong className="shrink-0 tabular-nums">{compactCount(flow.amount)}</strong>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-accent" style={{ width: `${flow.amount / max * 100}%` }} /></div>
-    </div>
+    </div>}
+        </HoverTooltip>
   }
   return <section className="sm:col-span-2">
-    <h4 className="text-xs font-semibold">Population by place of birth</h4>
-    <p className="mt-0.5 text-[10px] text-muted-foreground">Where people were born · Census 2021</p>
+    <h4 className="text-xs font-semibold">{t(placeMessages["Population by place of birth"])}</h4>
+    <p className="mt-0.5 text-type-caption text-muted-foreground">{t(placeMessages["Where people were born · Census 2021"])}</p>
     <div className="mt-2 grid gap-1.5">{featured.map(row)}</div>
-    {remaining.length > 0 && <details className="mt-2"><summary className="w-fit cursor-pointer text-[10px] font-medium text-accent">Show {remaining.length} more</summary><div className="mt-1.5 grid gap-1.5">{remaining.map(row)}</div></details>}
+    {remaining.length > 0 && <details className="mt-2"><summary className="w-fit cursor-pointer text-type-caption font-medium text-accent">{t(placeMessages["Show"])} {remaining.length} {t(placeMessages["more"])}</summary><div className="mt-1.5 grid gap-1.5">{remaining.map(row)}</div></details>}
   </section>
 }
 
 function CensusTopics({ more, placeLabel }: { more: NsoNationalMore; placeLabel: string }) {
+  const { locale, t } = useLanguage()
   const [topic, setTopic] = useState<TopicKey>('homes')
   return (
     <>
-        {more && <section className="mt-6" aria-label="Census topics">
+        {more && <section className="mt-6" aria-label={t(placeMessages["Census topics"])}>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-            <h3 className="text-sm font-semibold">Living, work and movement</h3>
-            <div role="tablist" aria-label="Population topics" className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-sunken p-1">
+            <h3 className="text-sm font-semibold">{t(placeMessages["Living, work and movement"])}</h3>
+            <div role="tablist" aria-label={t(placeMessages["Population topics"])} className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-sunken p-1">
               {TOPICS.map(item => <button
                 key={item.key}
                 type="button"
@@ -446,49 +453,49 @@ function CensusTopics({ more, placeLabel }: { more: NsoNationalMore; placeLabel:
               >{item.label}</button>)}
             </div>
           </div>
-          <p className="mt-2.5 text-[11px] text-muted-foreground">{TOPICS.find(item => item.key === topic)?.hint}</p>
+          <p className="mt-2.5 text-type-label text-muted-foreground">{TOPICS.find(item => item.key === topic)?.hint}</p>
 
           {topic === 'homes' && <div className="mt-3">
             <HouseholdSummary data={more.household.highlight} />
             <div className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CensusDonutChart placeLabel={placeLabel} household title="Housing ownership" block={findBlock(more.household, 'ownership')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Toilet facilities" block={findBlock(more.household, 'toiletUsedTypes')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Cooking fuel" block={findBlock(more.household, 'cookingFuelTypes')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Drinking water source" block={findBlock(more.household, 'mainSourceOfDrinkingWater')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Lighting source" block={findBlock(more.household, 'sourceOfLighting')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Household amenities" block={findBlock(more.household, 'householdAmenities')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Housing ownership"])} block={findBlock(more.household, 'ownership')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Toilet facilities"])} block={findBlock(more.household, 'toiletUsedTypes')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Cooking fuel"])} block={findBlock(more.household, 'cookingFuelTypes')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Drinking water source"])} block={findBlock(more.household, 'mainSourceOfDrinkingWater')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Lighting source"])} block={findBlock(more.household, 'sourceOfLighting')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Household amenities"])} block={findBlock(more.household, 'householdAmenities')} />
             </div>
             <div className="mt-5">
-            <Appendix label="More housing, utilities and household indicators">
-              <CensusDonutChart placeLabel={placeLabel} household title="Foundation material" block={findBlock(more.household, 'foundationOfHouses')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Outer wall material" block={findBlock(more.household, 'outerwallOfHouse')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Roof material" block={findBlock(more.household, 'roofOfHouse')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Floor material" block={findBlock(more.household, 'floorOfHouse')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Women&apos;s ownership of fixed assets" block={findBlock(more.household, 'femaleOwnershipOfFixedAsset')} />
-              <CensusDonutChart placeLabel={placeLabel} household title="Residential and other buildings" block={findBlock(more.household, 'numberOfBuilding')} />
-              <CensusDonutChart placeLabel={placeLabel} title="Household deaths by cause" block={findBlock(more.household, 'householdDeathByCauseOfDeath')} />
-              <CensusDonutChart placeLabel={placeLabel} title="Absent household members by sex" block={findPath(findBlock(more.household, 'abroadAbsenteePopulation'), ['bySex'])} />
-              <CensusDonutChart placeLabel={placeLabel} title="Members absent elsewhere in Nepal by sex" block={findPath(findBlock(more.household, 'countryAbsenteePopulation'), ['bySex'])} />
-              <CensusDonutChart placeLabel={placeLabel} title="Deaths in the last 12 months, by sex" block={findPath(findBlock(more.household, 'numberOfDeathsInLast12Months'), ['distributionOfDeathBySex'])} />
-              <CensusBarChart title="Households reporting a death" block={findPath(findBlock(more.household, 'numberOfDeathsInLast12Months'), ['percentHouseholdDeathAgainstTotalHouseholdDeath'])} limit={2} />
+            <Appendix label={t(placeMessages["More housing, utilities and household indicators"])}>
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Foundation material"])} block={findBlock(more.household, 'foundationOfHouses')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Outer wall material"])} block={findBlock(more.household, 'outerwallOfHouse')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Roof material"])} block={findBlock(more.household, 'roofOfHouse')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Floor material"])} block={findBlock(more.household, 'floorOfHouse')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Women's ownership of fixed assets"])} block={findBlock(more.household, 'femaleOwnershipOfFixedAsset')} />
+              <CensusDonutChart placeLabel={placeLabel} household title={t(placeMessages["Residential and other buildings"])} block={findBlock(more.household, 'numberOfBuilding')} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Household deaths by cause"])} block={findBlock(more.household, 'householdDeathByCauseOfDeath')} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Absent household members by sex"])} block={findPath(findBlock(more.household, 'abroadAbsenteePopulation'), ['bySex'])} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Members absent elsewhere in Nepal by sex"])} block={findPath(findBlock(more.household, 'countryAbsenteePopulation'), ['bySex'])} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Deaths in the last 12 months, by sex"])} block={findPath(findBlock(more.household, 'numberOfDeathsInLast12Months'), ['distributionOfDeathBySex'])} />
+              <CensusBarChart title={t(placeMessages["Households reporting a death"])} block={findPath(findBlock(more.household, 'numberOfDeathsInLast12Months'), ['percentHouseholdDeathAgainstTotalHouseholdDeath'])} limit={2} />
             </Appendix>
             </div>
           </div>}
 
           {topic === 'work' && <div className="mt-3">
-            <CensusBarChart title="Employment status · share by sex" block={findBlock(more.economic, 'economicActiveType')} mode="sex" />
+            <CensusBarChart title={t(placeMessages["Employment status · share by sex"])} block={findBlock(more.economic, 'economicActiveType')} mode="sex" />
             <div className="mt-5 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CensusDonutChart placeLabel={placeLabel} title="Occupation groups" block={findBlock(more.economic, 'majorOccupation')} />
-              <CensusDonutChart placeLabel={placeLabel} title="Economic sector" block={findBlock(more.economic, 'sector')} />
-              <CensusDonutChart placeLabel={placeLabel} title="Employment arrangement" block={findBlock(more.economic, 'employmentStats')} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Occupation groups"])} block={findBlock(more.economic, 'majorOccupation')} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Economic sector"])} block={findBlock(more.economic, 'sector')} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Employment arrangement"])} block={findBlock(more.economic, 'employmentStats')} />
             </div>
             <div className="mt-5">
-            <Appendix label="More employment breakdowns">
-              <CensusBarChart title="Months worked · share by sex" block={findBlock(more.economic, 'workMonth')} mode="sex" />
-              <CensusBarChart title="Industry" block={findBlock(more.economic, 'industry')} limit={8} />
-              <CensusBarChart title="Reasons for not working" block={findBlock(more.economic, 'reason')} limit={8} />
-              <CensusBarChart title="Economic activity" block={findBlock(more.economic, 'economicType')} limit={5} />
-              <CensusBarChart title="Usually active population" block={findBlock(more.economic, 'activeInactivePopulation')} mode="sex" />
+            <Appendix label={t(placeMessages["More employment breakdowns"])}>
+              <CensusBarChart title={t(placeMessages["Months worked · share by sex"])} block={findBlock(more.economic, 'workMonth')} mode="sex" />
+              <CensusBarChart title={t(placeMessages["Industry"])} block={findBlock(more.economic, 'industry')} limit={8} />
+              <CensusBarChart title={t(placeMessages["Reasons for not working"])} block={findBlock(more.economic, 'reason')} limit={8} />
+              <CensusBarChart title={t(placeMessages["Economic activity"])} block={findBlock(more.economic, 'economicType')} limit={5} />
+              <CensusBarChart title={t(placeMessages["Usually active population"])} block={findBlock(more.economic, 'activeInactivePopulation')} mode="sex" />
             </Appendix>
             </div>
           </div>}
@@ -496,49 +503,49 @@ function CensusTopics({ more, placeLabel }: { more: NsoNationalMore; placeLabel:
           {topic === 'migration' && <div className="mt-3">
             {migrationFlows(more.migration).length > 0 && <MigrationFlowDiagram flows={migrationFlows(more.migration)} />}
             <div className="mt-5 grid items-start gap-4 lg:grid-cols-3">
-              <CensusDonutChart placeLabel={placeLabel} title="Former place of residence" block={findBlock(more.migration, 'migrantPopulationByFormerPlaceOfResidence')} />
-              <div className="lg:col-span-2"><CensusBarChart title="Reason for migration · share by sex" block={findBlock(more.migration, 'migrantPopulationByReason')} mode="sex" limit={6} /></div>
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Former place of residence"])} block={findBlock(more.migration, 'migrantPopulationByFormerPlaceOfResidence')} />
+              <div className="lg:col-span-2"><CensusBarChart title={t(placeMessages["Reason for migration · share by sex"])} block={findBlock(more.migration, 'migrantPopulationByReason')} mode="sex" limit={6} /></div>
             </div>
             <div className="mt-5">
-            <Appendix label="More migration breakdowns">
-              <CensusColumnChart title="Time in current location" block={findBlock(more.migration, 'migrantPopulationByDurationResidingInCurrentLocation')} ascending limit={6} />
-              <CensusDonutChart placeLabel={placeLabel} title="Foreign-born residents by origin" block={findBlock(more.migration, 'foreignBornPopulationByCountryOfBirth')} />
-              <CensusDonutChart placeLabel={placeLabel} title="International migration by former region" block={findBlock(more.migration, 'internationalMigrantPopulationByFormerRegionOfResidence')} />
+            <Appendix label={t(placeMessages["More migration breakdowns"])}>
+              <CensusColumnChart title={t(placeMessages["Time in current location"])} block={findBlock(more.migration, 'migrantPopulationByDurationResidingInCurrentLocation')} ascending limit={6} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Foreign-born residents by origin"])} block={findBlock(more.migration, 'foreignBornPopulationByCountryOfBirth')} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["International migration by former region"])} block={findBlock(more.migration, 'internationalMigrantPopulationByFormerRegionOfResidence')} />
             </Appendix>
             </div>
           </div>}
 
           {topic === 'abroad' && <div className="mt-3">
             <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CensusDonutChart placeLabel={placeLabel} title="Destination region" block={findBlock(more.absent, 'absentPopulationByCountry')} />
-              <CensusBarChart title="Reason for absence · share by sex" block={findBlock(more.absent, 'absentPopulationByReason')} mode="sex" limit={7} />
-              <CensusBarChart title="Age groups of absent people" block={findBlock(more.absent, 'absentAgeGroupPopulationBySex')} mode="sex" limit={7} sortByValue={false} />
+              <CensusDonutChart placeLabel={placeLabel} title={t(placeMessages["Destination region"])} block={findBlock(more.absent, 'absentPopulationByCountry')} />
+              <CensusBarChart title={t(placeMessages["Reason for absence · share by sex"])} block={findBlock(more.absent, 'absentPopulationByReason')} mode="sex" limit={7} />
+              <CensusBarChart title={t(placeMessages["Age groups of absent people"])} block={findBlock(more.absent, 'absentAgeGroupPopulationBySex')} mode="sex" limit={7} sortByValue={false} />
             </div>
             <div className="mt-5">
-            <Appendix label="More about people abroad">
-              <CensusColumnChart title="Age at departure" block={findBlock(more.absent, 'absentPopulationByAgeAtDeparture')} ascending limit={7} />
-              <CensusBarChart title="Education level" block={findBlock(more.absent, 'absentPopulationByLevelOfEducation')} limit={7} />
+            <Appendix label={t(placeMessages["More about people abroad"])}>
+              <CensusColumnChart title={t(placeMessages["Age at departure"])} block={findBlock(more.absent, 'absentPopulationByAgeAtDeparture')} ascending limit={7} />
+              <CensusBarChart title={t(placeMessages["Education level"])} block={findBlock(more.absent, 'absentPopulationByLevelOfEducation')} limit={7} />
             </Appendix>
             </div>
           </div>}
 
           {topic === 'family' && <div className="mt-3 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <FertilityByChildrenChart block={findBlock(more.fertility, 'everMarriedFemalePopulationByNumberOfChildrenEverBorn')} />
-            <CensusColumnChart title="Children ever born, alive and deceased" block={findBlock(more.fertility, 'reportedChildrenStatusBySex')} />
-            <CensusColumnChart title="Children born alive by age group" block={findBlock(more.fertility, 'childrenBornAlive')} ascending />
-            <Appendix label="More fertility breakdowns" className="sm:col-span-2 lg:col-span-3">
-              <CensusBarChart title="Children ever born by literacy" block={findBlock(more.fertility, 'numberOfChildrenBornByLiteracyStatus')} limit={7} />
-              <CensusColumnChart title="Ever born, alive and died by age group" block={findBlock(more.fertility, 'childrenEverBornAliveDied')} ascending limit={7} />
-              <CensusColumnChart title="Women with children born alive by age group" block={findBlock(more.fertility, 'everMarriedFemaleWithChildrenBornAlive')} ascending limit={7} />
-              <CensusBarChart title="Children ever born by occupation" block={findBlock(more.fertility, 'numberOfCebByOccupation')} limit={7} />
-              <CensusBarChart title="Children deceased by occupation" block={findBlock(more.fertility, 'numberOfDeadChildrenByOccupation')} limit={7} />
-              <CensusBarChart title="Children alive by occupation" block={findBlock(more.fertility, 'numberOfAliveChildrenBornByOccupation')} limit={7} />
-              <CensusBarChart title="Children ever born by industry" block={findBlock(more.fertility, 'numberOfCebByIndustry')} limit={7} />
-              <CensusBarChart title="Children deceased by industry" block={findBlock(more.fertility, 'numberOfDeadChildrenByIndustry')} limit={7} />
-              <CensusBarChart title="Children alive by industry" block={findBlock(more.fertility, 'numberOfChildrenBornAliveByIndustry')} limit={7} />
-              <CensusBarChart title="Children ever born by reason inactive" block={findBlock(more.fertility, 'numberOfChildrenEverBornByInactiveReason')} limit={7} />
-              <CensusBarChart title="Children deceased by reason inactive" block={findBlock(more.fertility, 'numberOfDeadChildrenByInactiveReason')} limit={7} />
-              <CensusBarChart title="Children alive by reason inactive" block={findBlock(more.fertility, 'numberOfBornAliveChildrenByInactiveReason')} limit={7} />
+            <CensusColumnChart title={t(placeMessages["Children ever born, alive and deceased"])} block={findBlock(more.fertility, 'reportedChildrenStatusBySex')} />
+            <CensusColumnChart title={t(placeMessages["Children born alive by age group"])} block={findBlock(more.fertility, 'childrenBornAlive')} ascending />
+            <Appendix label={t(placeMessages["More fertility breakdowns"])} className="sm:col-span-2 lg:col-span-3">
+              <CensusBarChart title={t(placeMessages["Children ever born by literacy"])} block={findBlock(more.fertility, 'numberOfChildrenBornByLiteracyStatus')} limit={7} />
+              <CensusColumnChart title={t(placeMessages["Ever born, alive and died by age group"])} block={findBlock(more.fertility, 'childrenEverBornAliveDied')} ascending limit={7} />
+              <CensusColumnChart title={t(placeMessages["Women with children born alive by age group"])} block={findBlock(more.fertility, 'everMarriedFemaleWithChildrenBornAlive')} ascending limit={7} />
+              <CensusBarChart title={t(placeMessages["Children ever born by occupation"])} block={findBlock(more.fertility, 'numberOfCebByOccupation')} limit={7} />
+              <CensusBarChart title={t(placeMessages["Children deceased by occupation"])} block={findBlock(more.fertility, 'numberOfDeadChildrenByOccupation')} limit={7} />
+              <CensusBarChart title={t(placeMessages["Children alive by occupation"])} block={findBlock(more.fertility, 'numberOfAliveChildrenBornByOccupation')} limit={7} />
+              <CensusBarChart title={t(placeMessages["Children ever born by industry"])} block={findBlock(more.fertility, 'numberOfCebByIndustry')} limit={7} />
+              <CensusBarChart title={t(placeMessages["Children deceased by industry"])} block={findBlock(more.fertility, 'numberOfDeadChildrenByIndustry')} limit={7} />
+              <CensusBarChart title={t(placeMessages["Children alive by industry"])} block={findBlock(more.fertility, 'numberOfChildrenBornAliveByIndustry')} limit={7} />
+              <CensusBarChart title={t(placeMessages["Children ever born by reason inactive"])} block={findBlock(more.fertility, 'numberOfChildrenEverBornByInactiveReason')} limit={7} />
+              <CensusBarChart title={t(placeMessages["Children deceased by reason inactive"])} block={findBlock(more.fertility, 'numberOfDeadChildrenByInactiveReason')} limit={7} />
+              <CensusBarChart title={t(placeMessages["Children alive by reason inactive"])} block={findBlock(more.fertility, 'numberOfBornAliveChildrenByInactiveReason')} limit={7} />
             </Appendix>
           </div>}
         </section>}
@@ -547,6 +554,7 @@ function CensusTopics({ more, placeLabel }: { more: NsoNationalMore; placeLabel:
 }
 
 export function OnDemandNsoTopics({ codes, placeLabel }: { codes: { province?: number; district?: number; municipality?: number }; placeLabel: string }) {
+  const { locale, t } = useLanguage()
   const [more, setMore] = useState<NsoNationalMore | null | undefined>(undefined)
   const requested = useRef(false)
   const load = () => {
@@ -555,15 +563,16 @@ export function OnDemandNsoTopics({ codes, placeLabel }: { codes: { province?: n
     void fetchNsoAreaMore(codes).then(setMore).catch(() => setMore(null))
   }
   return <details className="mt-4 rounded-xl border border-border p-3" onToggle={event => { if (event.currentTarget.open) load() }}>
-    <summary className="cursor-pointer text-xs font-semibold">Explore more Census details</summary>
-    <p className="mt-1 text-[11px] text-muted-foreground">Households, work, migration, people abroad and family indicators for {placeLabel}.</p>
-    {more === undefined && <p className="mt-3 text-xs text-muted-foreground">Loading NSO Census details…</p>}
+    <summary className="cursor-pointer text-xs font-semibold">{t(placeMessages["Explore more Census details"])}</summary>
+    <p className="mt-1 text-type-label text-muted-foreground">{t(placeMessages["Households, work, migration, people abroad and family indicators for"])} {placeLabel}.</p>
+    {more === undefined && <p className="mt-3 text-xs text-muted-foreground">{t(placeMessages["Loading NSO Census details…"])}</p>}
     {more && <CensusTopics more={more} placeLabel={placeLabel} />}
-    {more === null && <p className="mt-3 text-xs text-muted-foreground">Additional NSO census details are currently unavailable.</p>}
+    {more === null && <p className="mt-3 text-xs text-muted-foreground">{t(placeMessages["Additional NSO census details are currently unavailable."])}</p>}
   </details>
 }
 
 export function NationalPopulationDetails({ hdi }: { hdi: number | null }) {
+  const { locale, t } = useLanguage()
   const [population, setPopulation] = useState<NsoNationalPopulation | null | undefined>(undefined)
   const [nso, setNso] = useState<NsoAreaExtra | null | undefined>(undefined)
   const requested = useRef(false)
@@ -602,50 +611,50 @@ export function NationalPopulationDetails({ hdi }: { hdi: number | null }) {
       <summary className="place-age-summary">
         <div className="panel-head">
           <div>
-            <h2>National population and wellbeing</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Age, sex, communities, literacy and living conditions</p>
+            <h2>{t(placeMessages["National population and wellbeing"])}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t(placeMessages["Age, sex, communities, literacy and living conditions"])}</p>
           </div>
           <span className="place-age-meta">
-            <span className="muted">Census 2021</span>
+            <span className="muted">{t(placeMessages["Census 2021"])}</span>
             <ChevronDown size={15} className="place-age-chevron" aria-hidden="true" />
           </span>
         </div>
         <div className="district-population-split">
           <div className="district-population-split-head">
-            <strong>Population split</strong>
-            <span>{nf.format(splitTotal)} people</span>
+            <strong>{t(placeMessages["Population split"])}</strong>
+            <span>{nf.format(splitTotal)} {t(placeMessages["people"])}</span>
           </div>
           <div className="sex-bar">
             <span style={{ width: `${(splitMale / splitTotal) * 100}%` }} className="sex-male" />
             <span style={{ width: `${(splitFemale / splitTotal) * 100}%` }} className="sex-female" />
           </div>
           <div className="sex-legend">
-            <span><i className="dot sex-male" /> Male {nf.format(splitMale)} ({((splitMale / splitTotal) * 100).toFixed(1)}%)</span>
-            <span><i className="dot sex-female" /> Female {nf.format(splitFemale)} ({((splitFemale / splitTotal) * 100).toFixed(1)}%)</span>
+            <span><i className="dot sex-male" /> {t(placeMessages["Male"])} {nf.format(splitMale)} ({((splitMale / splitTotal) * 100).toFixed(1)}%)</span>
+            <span><i className="dot sex-female" /> {t(placeMessages["Female"])} {nf.format(splitFemale)} ({((splitFemale / splitTotal) * 100).toFixed(1)}%)</span>
           </div>
         </div>
       </summary>
       <div className="place-age-body">
         <div className="census-tile-grid">
-          <NsoStatCard label="Population" value="29,164,578" color="var(--text)" />
-          <NsoStatCard label="Literacy age 5+" value="76.2%" color="var(--text)" />
-          <NsoStatCard label="HDI" value={hdi == null ? 'N/A' : hdi.toFixed(3)} color="var(--text)">
-            <span className="muted" style={{ display: 'block', marginTop: '.15rem', fontSize: '.62rem' }}>Population-weighted from province HDI (NHDR 2020, 2019)</span>
+          <NsoStatCard label={t(placeMessages["Population"])} value="29,164,578" color="var(--text)" />
+          <NsoStatCard label={t(placeMessages["Literacy age 5+"])} value="76.2%" color="var(--text)" />
+          <NsoStatCard label={t(placeMessages["HDI"])} value={hdi == null ? 'N/A' : hdi.toFixed(3)} color="var(--text)">
+            <span className="muted" style={{ display: 'block', marginTop: '.15rem', fontSize: 'var(--type-caption)' }}>{t(placeMessages["Population-weighted from province HDI (NHDR 2020, 2019)"])}</span>
           </NsoStatCard>
-          <NsoStatCard label="Density" value={`${population?.density ?? 198}/km²`} color="var(--text)" />
-          <NsoStatCard label="Sex ratio" value={population?.sexRatio?.toFixed(1) ?? '95.6'} color="var(--text)">
-            <span className="muted" style={{ display: 'block', marginTop: '.15rem', fontSize: '.62rem' }}>Men per 100 women</span>
+          <NsoStatCard label={t(placeMessages["Density"])} value={`${population?.density ?? 198}/km²`} color="var(--text)" />
+          <NsoStatCard label={t(placeMessages["Sex ratio"])} value={population?.sexRatio?.toFixed(1) ?? '95.6'} color="var(--text)">
+            <span className="muted" style={{ display: 'block', marginTop: '.15rem', fontSize: 'var(--type-caption)' }}>{t(placeMessages["Men per 100 women"])}</span>
           </NsoStatCard>
-          <NsoStatCard label="Annual growth" value={`${population?.growthRate?.toFixed(2) ?? '0.92'}%`} color="var(--text)" />
+          <NsoStatCard label={t(placeMessages["Annual growth"])} value={`${population?.growthRate?.toFixed(2) ?? '0.92'}%`} color="var(--text)" />
         </div>
 
         <div className="place-age-body is-split mt-4">
           <div>
-            {population === undefined && <p className="text-sm text-muted-foreground">Loading official NSO population breakdown…</p>}
+            {population === undefined && <p className="text-sm text-muted-foreground">{t(placeMessages["Loading official NSO population breakdown…"])}</p>}
             {population?.ageBands.length ? (
-              <div className="age-pyramid" role="group" aria-label="National population by age band and gender, census 2021">
+              <div className="age-pyramid" role="group" aria-label={t(placeMessages["National population by age band and gender, census 2021"])}>
                 <div className="age-pyramid-head">
-                  <span>Male</span><span>Age band</span><span>Female</span>
+                  <span>{t(placeMessages["Male"])}</span><span>{t(placeMessages["Age band"])}</span><span>{t(placeMessages["Female"])}</span>
                 </div>
                 {population.ageBands.map(band => {
                   const total = band.male + band.female
@@ -671,44 +680,44 @@ export function NationalPopulationDetails({ hdi }: { hdi: number | null }) {
                   )
                 })}
                 <div className="sex-legend">
-                  <span><i className="dot sex-male" /> Male</span>
-                  <span><i className="dot sex-female" /> Female</span>
-                  <span>Percentages are each gender&apos;s share within the age band.</span>
+                  <span><i className="dot sex-male" /> {t(placeMessages["Male"])}</span>
+                  <span><i className="dot sex-female" /> {t(placeMessages["Female"])}</span>
+                  <span>{t(placeMessages["Percentages are each gender's share within the age band."])}</span>
                 </div>
               </div>
-            ) : population === null ? <p className="text-sm text-muted-foreground">The NSO population breakdown is currently unavailable.</p> : null}
+            ) : population === null ? <p className="text-sm text-muted-foreground">{t(placeMessages["The NSO population breakdown is currently unavailable."])}</p> : null}
           </div>
           <div className="place-age-side">
-            {ageLine && <p className="muted" style={{ fontSize: '.72rem', margin: 0, lineHeight: 1.6 }}>{ageLine}</p>}
-            {population === undefined && <p className="muted" style={{ fontSize: '.72rem', margin: 0 }}>Loading more from Census 2021…</p>}
+            {ageLine && <p className="muted" style={{ fontSize: 'var(--type-label)', margin: 0, lineHeight: 1.6 }}>{ageLine}</p>}
+            {population === undefined && <p className="muted" style={{ fontSize: 'var(--type-label)', margin: 0 }}>{t(placeMessages["Loading more from Census 2021…"])}</p>}
             {nso && (nso.literacy?.total != null || nso.disabilityPct != null || nso.marital.neverMarried != null || nso.marital.married != null) && (
               <div className="census-tile-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
                 {nso.literacy?.total != null && (
-                  <NsoStatCard label="Literacy" value={`${nso.literacy.total.toFixed(1)}%`} color="#0d7c5f">
+                  <NsoStatCard label={t(placeMessages["Literacy"])} value={`${nso.literacy.total.toFixed(1)}%`} color="#0d7c5f">
                     <div style={{ display: 'grid', gap: '.3rem', marginTop: '.5rem', marginBottom: '.35rem' }}>
-                      <MiniBar label="Men" value={nso.literacy.male} color="#2563eb" />
-                      <MiniBar label="Women" value={nso.literacy.female} color="#db2777" />
+                      <MiniBar label={t(placeMessages["Men"])} value={nso.literacy.male} color="#2563eb" />
+                      <MiniBar label={t(placeMessages["Women"])} value={nso.literacy.female} color="#db2777" />
                     </div>
                   </NsoStatCard>
                 )}
                 {nso.disabilityPct != null && (
-                  <NsoStatCard label="Disability" value={`${nso.disabilityPct.toFixed(1)}%`} color="#2563eb">
+                  <NsoStatCard label={t(placeMessages["Disability"])} value={`${nso.disabilityPct.toFixed(1)}%`} color="#2563eb">
                     <div style={{ marginBottom: '.35rem' }}><ShareBar value={nso.disabilityPct} color="#2563eb" /></div>
                   </NsoStatCard>
                 )}
                 {(nso.marital.married != null || nso.marital.neverMarried != null) && (
                   <div className="col-span-2">
-                    <NsoStatCard label="Marital status" value={`${(nso.marital.married ?? nso.marital.neverMarried)?.toFixed(1)}%`} color="#b45309">
+                    <NsoStatCard label={t(placeMessages["Marital status"])} value={`${(nso.marital.married ?? nso.marital.neverMarried)?.toFixed(1)}%`} color="#b45309">
                       <div style={{ display: 'grid', gap: '.3rem', marginTop: '.5rem', marginBottom: '.35rem' }}>
                         {nso.marital.married != null && <div className="flex items-center gap-2">
-                          <span className="w-20 shrink-0 text-[11px] text-muted-foreground">Married</span>
+                          <span className="w-20 shrink-0 text-type-label text-muted-foreground">{t(placeMessages["Married"])}</span>
                           <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, nso.marital.married)}%`, background: '#b45309' }} /></span>
-                          <strong className="w-10 shrink-0 text-right text-[11px] tabular-nums">{nso.marital.married.toFixed(1)}%</strong>
+                          <strong className="w-10 shrink-0 text-right text-type-label tabular-nums">{nso.marital.married.toFixed(1)}%</strong>
                         </div>}
                         {nso.marital.neverMarried != null && <div className="flex items-center gap-2">
-                          <span className="w-20 shrink-0 text-[11px] text-muted-foreground">Never married</span>
+                          <span className="w-20 shrink-0 text-type-label text-muted-foreground">{t(placeMessages["Never married"])}</span>
                           <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, nso.marital.neverMarried)}%`, background: '#7c3aed' }} /></span>
-                          <strong className="w-10 shrink-0 text-right text-[11px] tabular-nums">{nso.marital.neverMarried.toFixed(1)}%</strong>
+                          <strong className="w-10 shrink-0 text-right text-type-label tabular-nums">{nso.marital.neverMarried.toFixed(1)}%</strong>
                         </div>}
                       </div>
                     </NsoStatCard>
@@ -721,14 +730,14 @@ export function NationalPopulationDetails({ hdi }: { hdi: number | null }) {
 
         {nso && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginTop: '1.1rem', alignItems: 'start' }}>
-            {nso.religion.length > 0 && <NsoTopChart title="Religion" items={nso.religion} placeLabel="Nepal" />}
-            {nso.caste.length > 0 && <NsoTopChart title="Caste / ethnicity" items={nso.caste} placeLabel="Nepal" />}
-            {nso.motherTongue.length > 0 && <NsoTopChart title="Mother tongue" items={nso.motherTongue} placeLabel="Nepal" />}
+            {nso.religion.length > 0 && <NsoTopChart title={t(placeMessages["Religion"])} items={nso.religion} placeLabel={t(placeMessages.Nepal)} />}
+            {nso.caste.length > 0 && <NsoTopChart title={t(placeMessages["Caste / ethnicity"])} items={nso.caste} placeLabel={t(placeMessages.Nepal)} />}
+            {nso.motherTongue.length > 0 && <NsoTopChart title={t(placeMessages["Mother tongue"])} items={nso.motherTongue} placeLabel={t(placeMessages.Nepal)} />}
           </div>
         )}
-        {nso === null && <p className="mt-3 text-sm text-muted-foreground">Some detailed NSO community indicators are currently unavailable.</p>}
-        <OnDemandNsoTopics codes={{}} placeLabel="Nepal" />
-        <p className="mt-3 text-[11px] text-muted-foreground">Census indicators: National Statistics Office (NSO), 2021. HDI is a population-weighted estimate from district vulnerability records and is shown separately from the Census.</p>
+        {nso === null && <p className="mt-3 text-sm text-muted-foreground">{t(placeMessages["Some detailed NSO community indicators are currently unavailable."])}</p>}
+        <OnDemandNsoTopics codes={{}} placeLabel={t(placeMessages.Nepal)} />
+        <p className="mt-3 text-type-label text-muted-foreground">{t(placeMessages["Census indicators: National Statistics Office (NSO), 2021. HDI is a population-weighted estimate from district vulnerability records and is shown separately from the Census."])}</p>
       </div>
     </details>
   )

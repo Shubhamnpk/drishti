@@ -1,3 +1,6 @@
+import { LocalizedText } from '@/components/language-provider'
+import { companyMessages } from '@/lib/company-messages'
+import { CompanyDisplayText, CompanyDisplayValue } from '@/components/company-localized'
 import { ExternalLink, Landmark, PieChart, Wallet } from 'lucide-react'
 import { companyProfiles } from '@/lib/company-profiles'
 import { symbolForCompany } from '@/lib/company-symbols'
@@ -37,27 +40,27 @@ export function CompanyAccountability({ company }: { company: Company }) {
 
   return (
     <section className="bg-card border border-line-light rounded-lg shadow-sm p-[clamp(1rem,2vw,1.4rem)] mt-4">
-      <p className="m-0 text-accent text-[0.62rem] tracking-[0.16em] font-bold uppercase">
-        {company.entityType ? 'PUBLIC STATUS & FUNDING' : 'BUSINESS MODEL & OWNERSHIP'}
+      <p className="m-0 text-accent text-type-caption tracking-[0.16em] font-bold uppercase">
+        {company.entityType ? <LocalizedText message={companyMessages["PUBLIC STATUS & FUNDING"]} /> : <LocalizedText message={companyMessages["BUSINESS MODEL & OWNERSHIP"]} />}
       </p>
-      <h2 className="font-serif font-medium text-[1.25rem] mt-[0.2rem] mb-0">
+      <h2 className="font-serif font-medium text-type-title-sm mt-[0.2rem] mb-0">
         {isFund
-          ? 'How the fund works and who it serves'
+          ? <LocalizedText message={companyMessages["How the fund works and who it serves"]} />
           : isRegulator
-            ? 'How the regulator is funded and governed'
-            : 'Where the money comes from, and who owns it'}
+            ? <LocalizedText message={companyMessages["How the regulator is funded and governed"]} />
+            : <LocalizedText message={companyMessages["Where the money comes from, and who owns it"]} />}
       </h2>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-[0.8rem] mt-[0.8rem]">
         <article className="bg-sunken rounded-[10px] p-4">
           <div className="flex items-center gap-[0.45rem] text-primary">
             <Wallet size={16} />
-            <h3 className="m-0 text-[0.85rem]">How it earns</h3>
+            <h3 className="m-0 text-type-support"><LocalizedText message={companyMessages["How it earns"]} /></h3>
           </div>
-          <p className="text-secondary text-[0.77rem] leading-[1.65] mt-[0.55rem] mb-0">
+          <p className="text-secondary text-type-support leading-[1.65] mt-[0.55rem] mb-0">
             {formatNprText(profile?.earnsFrom ?? 'The company’s revenue source has not yet been summarized from a company-specific source.')}
           </p>
           {profile?.earningsCaveat && (
-            <p className="text-tertiary text-[0.69rem] leading-[1.55] mt-[0.55rem] mb-0">
+            <p className="text-tertiary text-type-label leading-[1.55] mt-[0.55rem] mb-0">
               {formatNprText(profile.earningsCaveat)}
             </p>
           )}
@@ -65,11 +68,11 @@ export function CompanyAccountability({ company }: { company: Company }) {
         <article className="bg-sunken rounded-[10px] p-4">
           <div className="flex items-center gap-[0.45rem] text-primary">
             <Landmark size={16} />
-            <h3 className="m-0 text-[0.85rem]">
-              {company.entityType ? 'Legal status & stewardship' : 'Ownership structure'}
+            <h3 className="m-0 text-type-support">
+              {company.entityType ? <LocalizedText message={companyMessages["Legal status & stewardship"]} /> : <LocalizedText message={companyMessages["Ownership structure"]} />}
             </h3>
           </div>
-          <p className="text-secondary text-[0.77rem] leading-[1.6] mt-[0.55rem] mb-0">
+          <p className="text-secondary text-type-support leading-[1.6] mt-[0.55rem] mb-0">
             {profile?.ownershipContext ?? company.ownership ?? 'Government participation is recorded in the public-enterprise inventory; a verified shareholder split is not attached.'}
           </p>
           {hasCompleteSplit ? (
@@ -84,45 +87,41 @@ export function CompanyAccountability({ company }: { company: Company }) {
               </div>
               <div className="grid gap-[0.42rem]">
                 {slices!.map(slice => (
-                  <div key={slice.label} className="flex gap-[0.45rem] items-center text-[0.7rem]">
+                  <div key={slice.label} className="flex gap-[0.45rem] items-center text-type-label">
                     <span
                       aria-hidden="true"
                       className="w-[9px] h-[9px] rounded-full"
                       style={{ background: colorByKind[slice.kind] }}
                     />
-                    <span className="text-secondary">{slice.label}</span>
-                    <strong className="ml-auto">{slice.percent}%</strong>
+                    <span className="text-secondary">{<CompanyDisplayText text={slice.label} />}</span>
+                    <strong className="ml-auto">{<CompanyDisplayValue value={slice.percent} />}%</strong>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-[0.4rem] mt-3 text-[0.68rem] text-tertiary">
-              <PieChart size={14} /> Pie chart omitted because the complete shareholder percentages are not verified.
-            </div>
+            <div className="flex items-center gap-[0.4rem] mt-3 text-type-caption text-tertiary">
+              <PieChart size={14} />{' '}<LocalizedText message={companyMessages["Pie chart omitted because the complete shareholder percentages are not verified."]} /></div>
           )}
         </article>
       </div>
       <div className="border-t border-line-light flex gap-[0.6rem] items-center flex-wrap mt-[0.85rem] pt-[0.7rem]">
-        <span className="text-tertiary text-[0.65rem] font-bold tracking-[0.06em]">NEPSE CONNECTION</span>
+        <span className="text-tertiary text-type-caption font-bold tracking-[0.06em]"><LocalizedText message={companyMessages["NEPSE CONNECTION"]} /></span>
         {symbol ? (
           <>
-            <span className="bg-primary-50 text-primary rounded-[20px] px-[0.55rem] py-1 text-[0.68rem] font-bold">
-              Listed · {symbol}
+            <span className="bg-primary-50 text-primary rounded-[20px] px-[0.55rem] py-1 text-type-caption font-bold"><LocalizedText message={companyMessages["Listed ·"]} />{' '}{symbol}
             </span>
             <a
               href="#market-performance"
-              className="text-secondary inline-flex items-center gap-1 text-[0.68rem] font-semibold hover:text-primary"
-            >
-              View live market and filings <ExternalLink size={12} />
+              className="text-secondary inline-flex items-center gap-1 text-type-caption font-semibold hover:text-primary"
+            ><LocalizedText message={companyMessages["View live market and filings"]} />{' '}<ExternalLink size={12} />
             </a>
           </>
         ) : profile?.nepseContext ? (
-          <span className="text-secondary text-[0.68rem] leading-[1.55]">
+          <span className="text-secondary text-type-caption leading-[1.55]">
             {profile.nepseContext}{' '}
             {profile.nepseUrl && (
-              <a href={profile.nepseUrl} target="_blank" rel="noreferrer" className="text-primary whitespace-nowrap hover:underline">
-                NEPSE source <ExternalLink size={11} className="inline" />
+              <a href={profile.nepseUrl} target="_blank" rel="noreferrer" className="text-primary whitespace-nowrap hover:underline"><LocalizedText message={companyMessages["NEPSE source"]} />{' '}<ExternalLink size={11} className="inline" />
               </a>
             )}{' '}
             {profile.nepseDirectoryUrl && (
@@ -131,20 +130,15 @@ export function CompanyAccountability({ company }: { company: Company }) {
                 target="_blank"
                 rel="noreferrer"
                 className="text-primary whitespace-nowrap ml-[0.35rem] hover:underline"
-              >
-                EPF directory entry <ExternalLink size={11} className="inline" />
+              ><LocalizedText message={companyMessages["EPF directory entry"]} />{' '}<ExternalLink size={11} className="inline" />
               </a>
             )}
           </span>
         ) : (
-          <span className="text-secondary text-[0.68rem]">
-            No exact NEPSE ticker is currently mapped for this company. No ticker was inferred from similar names.
-          </span>
+          <span className="text-secondary text-type-caption"><LocalizedText message={companyMessages["No exact NEPSE ticker is currently mapped for this company. No ticker was inferred from similar names."]} /></span>
         )}
       </div>
-      <p className="text-tertiary text-[0.62rem] leading-[1.5] mt-[0.55rem] mb-0">
-        Revenue descriptions summarize the enterprise’s main activity; they are not a breakdown of the latest reported revenue. Ownership charts appear only when disclosed shares add to 100%. Check linked evidence and company filings for reporting details.
-      </p>
+      <p className="text-tertiary text-type-caption leading-[1.5] mt-[0.55rem] mb-0"><LocalizedText message={companyMessages["Revenue descriptions summarize the enterprise’s main activity; they are not a breakdown of the latest reported revenue. Ownership charts appear only when disclosed shares add to 100%. Check linked evidence and company filings for reporting details."]} /></p>
     </section>
   )
 }

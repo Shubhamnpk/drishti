@@ -28,7 +28,7 @@ export function PostCover({ coverImage, coverAlt, title, category, size = 'card'
   }
 
   const wordSize = size === 'hero' ? 'text-6xl sm:text-7xl' : size === 'card' ? 'text-4xl' : 'text-2xl'
-  const labelSize = size === 'hero' ? 'text-sm' : 'text-[0.62rem]'
+  const labelSize = size === 'hero' ? 'text-sm' : 'text-type-caption'
   // A small deterministic palette so photo-less covers still feel designed.
   const palette: [string, string][] = [
     ['#0d7c5f', '#14957a'],

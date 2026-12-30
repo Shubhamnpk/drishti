@@ -1,4 +1,6 @@
 import { ArrowUpRight } from 'lucide-react'
+import { LocalizedText } from '@/components/language-provider'
+import { statusMessage } from '@/lib/i18n-status'
 
 export function StatusBadge({ status }: { status: string }) {
   const cls =
@@ -16,7 +18,7 @@ export function StatusBadge({ status }: { status: string }) {
   return (
     <span className={`status-badge ${cls}`}>
       <span className="status-dot" />
-      {status}
+      <LocalizedText message={statusMessage(status)} />
     </span>
   )
 }

@@ -1,6 +1,8 @@
 'use client'
+import { procurementMessages, procurementNumberMessage } from '@/lib/procurement-messages'
+import { useLanguage, LocalizedText } from '@/components/language-provider'
 
-import { useState } from 'react'
+import { PublisherRanking } from './publisher-ranking'
 import Link from 'next/link'
 
 export type ProcurementPublisher = {
@@ -8,8 +10,6 @@ export type ProcurementPublisher = {
   count: number
   slug: string
 }
-
-const RANK_LIMITS = [10, 25, 50, 100] as const
 
 export function ProcurementPublisherLeaderboard({
   publishers,
@@ -24,35 +24,30 @@ export function ProcurementPublisherLeaderboard({
   totalNotices: number
   complete: boolean
 }) {
-  const [limit, setLimit] = useState<(typeof RANK_LIMITS)[number]>(10)
-  const visible = publishers.slice(0, limit)
+  const { t, locale } = useLanguage()
+  const visible = publishers.slice(0, 10)
   const maxCount = publishers[0]?.count ?? 1
 
   return (
     <section className="panel procurement-publisher-panel" aria-labelledby="procurement-publishers-title">
       <header className="procurement-publisher-header">
         <div>
-          <p className="eyebrow" style={{ margin: 0 }}>LIVE E-GP · PUBLISHER RANKING</p>
-          <h2 id="procurement-publishers-title">Top tender publishers</h2>
-          <p className="muted">Ranked across {complete ? 'all' : 'the fetched'} {sampledNotices.toLocaleString()} notices returned by the e-GP register.</p>
+          <p className="eyebrow" style={{ margin: 0 }}>{t(procurementMessages["LIVE E-GP · PUBLISHER RANKING"])}</p>
+          <h2 id="procurement-publishers-title">{t(procurementMessages["Top tender publishers"])}</h2>
+          <p className="muted">{t(procurementMessages[complete ? 'Ranked across {count} notices returned by the e-GP register.' : 'Ranked across the fetched {count} notices returned by the e-GP register.'],{count:t(procurementNumberMessage(sampledNotices))})}</p>
         </div>
-        <label className="procurement-rank-limit">
-          <span>Show ranks</span>
-          <select value={limit} onChange={event => setLimit(Number(event.target.value) as (typeof RANK_LIMITS)[number])}>
-            {RANK_LIMITS.map(count => <option key={count} value={count}>Top {count}</option>)}
-          </select>
-        </label>
+        <PublisherRanking kind="notices" complete={complete} rows={publishers.map(({ slug, name, count }) => ({ id: slug, name, count }))} />
       </header>
 
       {visible.length ? (
-        <ol className="procurement-publisher-list" aria-label={`Top ${visible.length} tender publishers`}>
+        <ol className="procurement-publisher-list" aria-label={t(procurementMessages["Top tender publishers"])}>
           {visible.map((publisher, index) => (
             <li key={publisher.slug}>
               <span className={`procurement-publisher-rank${index < 3 ? ' is-leader' : ''}`}>{index + 1}</span>
-              <div className="procurement-publisher-main">
+              <div className="min-w-0 flex-1">
                 <div className="procurement-publisher-label">
                   <Link href={`/procurement/agencies/${publisher.slug}`} title={`Open ${publisher.name} agency profile`}>{publisher.name}</Link>
-                  <span>{publisher.count.toLocaleString()} {publisher.count === 1 ? 'notice' : 'notices'}</span>
+                  <span>{t(procurementNumberMessage(publisher.count))} {publisher.count === 1 ? t(procurementMessages["notice"]) : t(procurementMessages["notices"])}</span>
                 </div>
                 <span className="progress-track procurement-publisher-track" aria-hidden="true">
                   <span style={{ width: `${Math.max(3, (publisher.count / maxCount) * 100)}%` }} />
@@ -62,12 +57,12 @@ export function ProcurementPublisherLeaderboard({
           ))}
         </ol>
       ) : (
-        <p className="muted procurement-publishers-empty">Publisher rankings will appear when live e-GP notices are available.</p>
+        <p className="muted procurement-publishers-empty">{t(procurementMessages["Publisher rankings will appear when live e-GP notices are available."])}</p>
       )}
 
       <footer className="procurement-publisher-footnote">
-        <span>Ranks 1–{visible.length} of {totalPublishers.toLocaleString()} offices with notices</span>
-        <span>Portal total: {totalNotices.toLocaleString()} notices</span>
+        <span>{t(procurementNumberMessage(totalPublishers))} {t(procurementMessages["offices with notices"])}</span>
+        <span>{t(procurementMessages["Portal total:"])}{' '}{t(procurementNumberMessage(totalNotices))} {t(procurementMessages["notices"])}</span>
       </footer>
     </section>
   )

@@ -1,5 +1,8 @@
 'use client'
 
+import { useLanguage } from '@/components/language-provider'
+import { placeMessages, placeDigits } from '@/lib/place-locale'
+
 import { useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, Users } from 'lucide-react'
@@ -19,6 +22,7 @@ export function NepalMinisters({ ministers, people, portfolios }: {
   people: number
   portfolios: number
 }) {
+  const { locale, t } = useLanguage()
   const [open, setOpen] = useState(false)
   const panelId = 'nepal-ministers-panel'
 
@@ -28,10 +32,10 @@ export function NepalMinisters({ ministers, people, portfolios }: {
         className="flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent py-2.5 text-left">
         <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
           <Users size={15} className="text-accent" />
-          Council of Ministers · {people} people over {portfolios} portfolios
+          {t(placeMessages["Council of Ministers ·"])} {placeDigits(people,locale)} {t(placeMessages["people over"])} {placeDigits(portfolios,locale)} {t(placeMessages["portfolios"])}
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-tertiary">
-          {open ? 'Hide' : 'Show all'}
+          {open ? t(placeMessages["Hide"]) : t(placeMessages["Show all"])}
           <ChevronDown size={15} style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .2s ease' }} />
         </span>
       </button>
@@ -47,7 +51,7 @@ export function NepalMinisters({ ministers, people, portfolios }: {
               <span className="max-w-[150px] truncate text-xs font-medium text-secondary">{m.name}</span>
             </span>
           ))}
-          <span className="inline-flex items-center px-1 text-xs text-tertiary">+{ministers.length - 6} more</span>
+          <span className="inline-flex items-center px-1 text-xs text-tertiary">+{ministers.length - 6} {t(placeMessages["more"])}</span>
         </div>
       )}
 
@@ -58,9 +62,9 @@ export function NepalMinisters({ ministers, people, portfolios }: {
               <article key={m.name} className="nepal-minister">
                 <div className="rep-person">
                   {m.photo && (
-                    <Link href={`/leadership/${m.leaderId}`} className="rep-photo-link" aria-label={`${m.name} profile`}>
+                    <Link href={`/leadership/${m.leaderId}`} className="flex-none block" aria-label={`${m.name} profile`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img className="rep-photo" src={m.photo} alt="" loading="lazy" width={140} height={170} />
+                      <img className="w-[44px] h-[54px] object-cover object-top block rounded-[5px] [border:1px_solid_var(--border-light)] bg-sunken" src={m.photo} alt="" loading="lazy" width={140} height={170} />
                     </Link>
                   )}
                   <div>

@@ -1,0 +1,51 @@
+import type { Message } from './i18n'
+
+/** Authored reference-route interface copy; publisher records stay unchanged. */
+export const referenceUiTranslations: Readonly<Record<string, string>> = {
+  "Live feeds, APIs and datasets": "प्रत्यक्ष प्रवाह, API र तथ्याङ्क सङ्ग्रह",
+  "Registries and official portals": "दर्ता सूची र आधिकारिक पोर्टल",
+  "Reports and statistics": "प्रतिवेदन र तथ्याङ्क",
+  "Documents and updates": "कागजात र अद्यावधिक",
+  "All datasets": "सबै तथ्याङ्क सङ्ग्रह",
+  "Companies and industry": "कम्पनी र उद्योग",
+  "Projects and aid": "आयोजना र सहायता",
+  "Economy and finance": "अर्थतन्त्र र वित्त",
+  "Search the Open Data Nepal catalog": "Open Data Nepal को सूचीमा खोज्नुहोस्",
+  "Search datasets: hydropower, budget, health": "तथ्याङ्क खोज्नुहोस्: जलविद्युत्, बजेट, स्वास्थ्य",
+  "Clear search": "खोज हटाउनुहोस्",
+  "Preset searches": "पूर्वनिर्धारित खोजहरू",
+  "Searching Open Data Nepal": "Open Data Nepal मा खोजिँदैछ",
+  "Catalog unavailable right now": "हाल सूची उपलब्ध छैन",
+  "{count} datasets found": "{count} तथ्याङ्क सङ्ग्रह भेटिए",
+  "Open Data Nepal did not answer. The maintained datasets below are unaffected.": "Open Data Nepal ले जवाफ दिएन। तलका यस साइटले राखेका सङ्ग्रहमा असर परेको छैन।",
+  "Try again": "फेरि प्रयास गर्नुहोस्",
+  "No datasets found for “{query}”. Try a publisher name, or a broader word like “health”.": "“{query}” का लागि कुनै तथ्याङ्क सङ्ग्रह भेटिएन। प्रकाशकको नाम वा “स्वास्थ्य” जस्तो व्यापक शब्द खोज्नुहोस्।",
+  "Unknown publisher": "अज्ञात प्रकाशक",
+  "resource": "स्रोत फाइल",
+  "resources": "स्रोत फाइलहरू",
+  "Format": "ढाँचा",
+  "Tags": "ट्यागहरू",
+  "Not tagged": "ट्याग छैन",
+  "Modified": "परिमार्जित",
+  "Not stated": "उल्लेख छैन",
+  "Not dated": "मिति छैन",
+  "Search sources by title, publisher or type": "शीर्षक, प्रकाशक वा प्रकारअनुसार स्रोत खोज्नुहोस्",
+  "Search sources: publisher, type, title": "स्रोत खोज्नुहोस्: प्रकाशक, प्रकार, शीर्षक",
+  "Filter sources by group": "समूहअनुसार स्रोत छान्नुहोस्",
+  "All": "सबै",
+  "Showing {visible} of {total} sources": "{total} मध्ये {visible} स्रोत देखाइँदै",
+  "No source matches “{query}”.": "“{query}” सँग मेल खाने स्रोत भेटिएन।",
+  "Clear search and filters": "खोज र छनोट हटाउनुहोस्",
+  "Verified source": "प्रमाणित स्रोत",
+  "Unchecked": "जाँच नगरिएको",
+  "Finding datasets for “{query}” …": "“{query}” का तथ्याङ्क सङ्ग्रह खोजिँदैछ…",
+  "No direct datasets for “{query}”. Explore the portal for broader {broader} data.": "“{query}” को ठ्याक्कै तथ्याङ्क सङ्ग्रह भेटिएन। {broader} का थप तथ्याङ्क पोर्टलमा खोज्नुहोस्।",
+  "Search portal": "पोर्टलमा खोज्नुहोस्",
+  "Datasets: {query}": "तथ्याङ्क सङ्ग्रह: {query}",
+  "Open data: {topic}": "खुला तथ्याङ्क: {topic}",
+  "View all for “{query}”": "“{query}” का सबै सङ्ग्रह हेर्नुहोस्",
+}
+
+export function referenceUiMessage(en: string): Message {
+  return Object.prototype.hasOwnProperty.call(referenceUiTranslations, en) ? { en, ne: referenceUiTranslations[en]! } : { en, ne: en }
+}

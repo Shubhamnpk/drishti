@@ -1,3 +1,6 @@
+import { LocalizedText } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, politicalPlace } from '@/lib/political-locale'
+
 import Link from 'next/link'
 import { partyBranding } from '@/lib/party-branding'
 import type { Leader, LeaderTier, PartyGroup } from '@/lib/leadership'
@@ -69,13 +72,13 @@ export function PartyCard({ group, max }: { group: PartyGroup; max: number }) {
       <span className="party-card-top">
         <PartyLogo group={group} />
         <span className="party-card-title">
-          <strong>{group.label}</strong>
+          <strong><LocalizedText message={politicalMessage(group.label, group.nameNe)} /></strong>
           {group.nameEn && group.nameEn !== group.label && <small>{group.nameEn}</small>}
-          {group.nameNe && group.nameNe !== group.label && <small>{group.nameNe}</small>}
+          {group.nameNe && group.nameNe !== group.label && <small><LocalizedText message={{en:group.nameNe,ne:group.label}} /></small>}
         </span>
         <span className="party-card-count">
-          <b>{nf.format(group.count)}</b>
-          <small>leaders</small>
+          <b><LocalizedText message={politicalNumber(nf.format(group.count))} /></b>
+          <small><LocalizedText message={politicalMessage("leaders")} /></small>
         </span>
       </span>
       <span className="party-card-bar" aria-hidden="true">
@@ -84,12 +87,12 @@ export function PartyCard({ group, max }: { group: PartyGroup; max: number }) {
       <span className="chip-list party-card-meta">
         {TIER_ORDER.filter(tier => counts[tier] > 0).map(tier => (
           <span key={tier} className="party-chip">
-            {TIER_SHORT[tier]} <b>{nf.format(counts[tier])}</b>
+            <LocalizedText message={politicalMessage(TIER_SHORT[tier])} /> <b><LocalizedText message={politicalNumber(nf.format(counts[tier]))} /></b>
           </span>
         ))}
         {symbol && (
           <span className="party-chip" title={`${symbol.symbol}${symbol.symbolEn ? ` (${symbol.symbolEn})` : ''}: ${nf.format(symbol.count)} leaders`}>
-            Symbol {symbol.symbol} <b>{nf.format(symbol.count)}</b>
+            <LocalizedText message={politicalMessage("Symbol")} /> {symbol.symbol} <b><LocalizedText message={politicalNumber(nf.format(symbol.count))} /></b>
           </span>
         )}
       </span>

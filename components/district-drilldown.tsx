@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { MapPin } from 'lucide-react'
+import { useLanguage } from '@/components/language-provider'
+import { localizeDigits } from '@/lib/i18n'
+import { provinceNameNe,districtNameNe } from '@/lib/place-names-ne'
 import { fetchGeoDistricts, districtsOfProvince, matchDistricts, type GeoDistrict } from '@/lib/geo'
 
 export type DrillItem = {
@@ -27,6 +30,8 @@ export function DistrictDrilldown({
   selected: string | null
   onSelect: (d: string | null) => void
 }) {
+  const { t,locale } = useLanguage()
+  const provinceLabel=locale==='ne' ? provinceNameNe(province)??province : province
   const [districts, setDistricts] = useState<GeoDistrict[] | null>(null)
 
   useEffect(() => {
@@ -51,8 +56,8 @@ export function DistrictDrilldown({
 
   if (districts === null) {
     return (
-      <div style={{ marginTop: '.6rem', fontSize: '.7rem' }} className="text-tertiary">
-        Loading districts of {province}…
+      <div style={{ marginTop: '.6rem', fontSize: 'var(--type-label)' }} className="text-tertiary">
+        {t({en:'Loading districts of {province}…',ne:'{province} का जिल्ला लोड हुँदैछन्…'},{province:provinceLabel})}
       </div>
     )
   }
@@ -63,17 +68,17 @@ export function DistrictDrilldown({
   return (
     <div style={{ marginTop: '.6rem', padding: '.7rem .75rem' }} className="bg-sunken rounded-[10px] border border-line-light">
       <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap', marginBottom: '.5rem' }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: '.64rem', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }} className="text-secondary">
-          <MapPin size={12} /> Districts in {province}
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: 'var(--type-caption)', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }} className="text-secondary">
+          <MapPin size={12} /> {t({en:'Districts in {province}',ne:'{province} का जिल्ला'},{province:provinceLabel})}
         </span>
-        <span style={{ fontSize: '.62rem' }} className="text-tertiary">· {districts.length} districts · DataNepal hierarchy</span>
+        <span style={{ fontSize: 'var(--type-caption)' }} className="text-tertiary">· {t({en:'{count} districts · DataNepal hierarchy',ne:'{count} जिल्ला · DataNepal संरचना'},{count:localizeDigits(districts.length,locale)})}</span>
         {selected && (
           <button
             onClick={() => onSelect(null)}
-            style={{ marginLeft: 'auto', fontSize: '.68rem', fontWeight: 600, padding: '.25rem .55rem' }}
+            style={{ marginLeft: 'auto', fontSize: 'var(--type-caption)', fontWeight: 600, padding: '.25rem .55rem' }}
             className="text-primary bg-primary-50 rounded-[6px]"
           >
-            All districts ✕
+            {t({en:'All districts ✕',ne:'सबै जिल्ला ✕'})}
           </button>
         )}
       </div>
@@ -86,10 +91,10 @@ export function DistrictDrilldown({
               key={d.name}
               disabled={n === 0 && !active}
               onClick={() => onSelect(active ? null : d.name)}
-              title={n === 0 ? 'No tracked projects name this district' : `${n} project${n === 1 ? '' : 's'}`}
+              title={n===0 ? t({en:'No tracked projects name this district',ne:'यस जिल्लामा अनुगमन गरिएको आयोजना छैन'}) : t({en:n===1?'{count} project':'{count} projects',ne:'{count} आयोजना'},{count:localizeDigits(n,locale)})}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: '.3rem',
-                fontSize: '.68rem', fontWeight: 600, padding: '.32rem .6rem',
+                fontSize: 'var(--type-caption)', fontWeight: 600, padding: '.32rem .6rem',
                 border: `1px solid ${active ? 'var(--primary)' : 'var(--border-light)'}`,
                 background: active ? 'var(--primary)' : n > 0 ? 'var(--bg-elevated)' : 'transparent',
                 color: active ? '#fff' : n > 0 ? 'var(--text)' : 'var(--text-tertiary)',
@@ -98,14 +103,14 @@ export function DistrictDrilldown({
               }}
               className="rounded-[20px]"
             >
-              {d.name}
+              {locale==='ne' ? districtNameNe(d.name)??d.name : d.name}
               <span style={{
-                fontSize: '.62rem', fontWeight: 700, minWidth: 20, textAlign: 'center',
+                fontSize: 'var(--type-caption)', fontWeight: 700, minWidth: 20, textAlign: 'center',
                 background: active ? 'rgba(255,255,255,.22)' : n > 0 ? 'var(--primary-50)' : 'var(--bg-sunken)',
                 color: active ? '#fff' : n > 0 ? 'var(--primary)' : 'var(--text-tertiary)',
                 padding: '.05rem .3rem',
               }} className="rounded-[12px]">
-                {n}
+                {localizeDigits(n,locale)}
               </span>
             </button>
           )

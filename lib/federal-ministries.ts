@@ -13,7 +13,7 @@ export const MINISTRY_BY_NAME: Record<string, MinistryMetadata> = {
   'Ministry of Infrastructure Development': { id: 'ministry-infra', titleNe: 'पूर्वाधार विकास मन्त्रालय', romanNe: 'Purvadhar Bikash Mantralaya' },
   'Ministry of Science, Technology and Innovation': { id: 'ministry-science', titleNe: 'विज्ञान, प्रविधि तथा नवप्रवर्तन मन्त्रालय', romanNe: 'Vigyan, Pravidhi tatha Nava-pravartan Mantralaya' },
   'Ministry of Women, Children, Gender and Sexual Minorities and Social Security': { id: 'ministry-women', titleNe: 'महिला, बालबालिका, लैङ्गिक तथा यौनिक अल्पसङ्ख्यक र सामाजिक सुरक्षा मन्त्रालय', romanNe: 'Mahila, Balbalika, Laingik tatha Yaunik Alpasankhyak ra Samajik Suraksha Mantralaya' },
-  'Ministry of Land Management, Cooperatives, Federal Affairs and General Administration': { id: 'ministry-land', titleNe: 'भूमि व्यवस्था, सहकारी, संघीय मामिला तथा सामान्य प्रशासन मन्त्रालय', romanNe: 'Bhumi Byabastha, Sahakari, Sanghiya Mamala tatha Samanya Prashasan Mantralaya' },
+  'Ministry of Land Management, Cooperatives, Federal Affairs and General Administration': { id: 'ministry-land', titleNe: 'भूमि व्यवस्था, सहकारी, सङ्घीय मामिला तथा सामान्य प्रशासन मन्त्रालय', romanNe: 'Bhumi Byabastha, Sahakari, Sanghiya Mamala tatha Samanya Prashasan Mantralaya' },
   'Ministry of Health and Food Safety': { id: 'ministry-health', titleNe: 'स्वास्थ्य तथा खाद्य स्वच्छता मन्त्रालय', romanNe: 'Swasthya tatha Khadya Swachchhata Mantralaya' },
   'Ministry of Education and Sports': { id: 'ministry-education', titleNe: 'शिक्षा तथा खेलकुद मन्त्रालय', romanNe: 'Shiksha tatha Khelkud Mantralaya' },
   'Ministry of Culture, Tourism and Civil Aviation': { id: 'ministry-culture', titleNe: 'संस्कृति, पर्यटन तथा नागरिक उड्डयन मन्त्रालय', romanNe: 'Sanskriti, Paryatan tatha Nagarik Uddyan Mantralaya' },
@@ -27,7 +27,7 @@ export const MINISTRY_BY_NAME: Record<string, MinistryMetadata> = {
 export const PORTFOLIO_SOURCES: Record<string, string> = {
   'ministry-opmcm': 'https://opmcm.gov.np/content/3/introduction-to-the-office/',
   'ministry-defence': 'https://mod.gov.np/pages/introduction/',
-  'ministry-finance': 'https://www.mof.gov.np/pages/office-department/',
+  'ministry-finance': 'https://mof.gov.np/pages/office-department/',
   'ministry-law': 'https://www.moljpa.gov.np/about',
   'ministry-foreign': 'https://www.mofa.gov.np/content/1841/mofa-100-days-work-performance/',
   'ministry-energy': 'https://www.moewri.gov.np/pages/introduction-to-the-ministry/',

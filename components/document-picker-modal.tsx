@@ -36,10 +36,10 @@ export function DocumentPickerModal({ open, onClose, title, documents, onSelect 
       <div className="bg-card w-[min(540px,100%)] max-h-[min(78vh,640px)] flex flex-col border border-line rounded-[16px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.35)] overflow-hidden">
         <header className="bg-sunken flex items-center justify-between gap-3 px-4 py-3 border-b border-line-light">
           <div className="min-w-0">
-            <strong className="block text-[0.82rem] leading-[1.3] truncate">
+            <strong className="block text-type-support leading-[1.3] truncate">
               {title}
             </strong>
-            <span className="text-tertiary block mt-[0.1rem] text-[0.64rem]">
+            <span className="text-tertiary block mt-[0.1rem] text-type-caption">
               {documents.length} files attached · pick one to open
             </span>
           </div>
@@ -64,11 +64,11 @@ export function DocumentPickerModal({ open, onClose, title, documents, onSelect 
                 <FileText size={15} />
               </span>
               <span className="min-w-0 flex-1">
-                <strong className="block text-[0.74rem] truncate">
+                <strong className="block text-type-label truncate">
                   {document.name || `Document ${index + 1}`}
                 </strong>
                 {document.submittedDate ? (
-                  <span className="text-tertiary block mt-[0.1rem] text-[0.61rem]">
+                  <span className="text-tertiary block mt-[0.1rem] text-type-caption">
                     Submitted {document.submittedDate}
                   </span>
                 ) : null}

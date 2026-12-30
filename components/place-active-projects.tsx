@@ -1,3 +1,6 @@
+import { LocalizedText } from '@/components/language-provider'
+import { placeMessages } from '@/lib/place-locale'
+
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { projects, slugify, projectProgressLabel } from '@/lib/data'
@@ -58,13 +61,13 @@ export function PlaceActiveProjects({ province, district }: PlaceActiveProjectsP
     <section className="place-projects" aria-labelledby="place-projects-title">
       <div className="section-heading place-projects-head">
         <div>
-          <h2 id="place-projects-title">Active projects</h2>
+          <h2 id="place-projects-title"><LocalizedText message={placeMessages["Active projects"]} /></h2>
           <span className="muted">
             {active.length} tracked public {active.length === 1 ? 'project' : 'projects'} linked to {placeLabel}.
           </span>
         </div>
         <Link href={projectsHref} className="text-button">
-          All projects <ArrowRight size={13} />
+          <LocalizedText message={placeMessages["All projects"]} /> <ArrowRight size={13} />
         </Link>
       </div>
 
@@ -88,16 +91,16 @@ export function PlaceActiveProjects({ province, district }: PlaceActiveProjectsP
         ))}
 
         <Link href={moreHref} className="place-project-card place-project-more-card">
-          <span className="place-project-more-icon" aria-hidden="true">
+          <span className="grid place-items-center w-[34px] h-[34px] rounded-[50%] bg-elevated text-accent [border:1px_solid_var(--border-light)]" aria-hidden="true">
             <ArrowRight size={18} />
           </span>
-          <strong className="place-project-name">View more</strong>
-          <span className="place-project-more-sub">
+          <strong className="place-project-name"><LocalizedText message={placeMessages["View more"]} /></strong>
+          <span className="text-text-secondary text-type-caption">
             {remaining > 0
               ? `+${remaining.toLocaleString()} more ${remaining === 1 ? 'project' : 'projects'}`
               : 'Explore all projects'}
           </span>
-          <span className="place-project-more-cta">
+          <span className="inline-flex items-center gap-[.25rem] mt-[.15rem] text-accent text-type-caption font-[650]">
             {remaining > 0 ? `All ${active.length.toLocaleString()} projects` : 'Open project tracker'} <ArrowRight size={12} />
           </span>
         </Link>

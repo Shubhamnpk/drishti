@@ -1,10 +1,17 @@
 'use client'
 
+import { useMapLanguage } from '@/components/map/map-language'
 import { useEffect, useRef, useState } from 'react'
 import { loadHighway, prebuiltHighways, roadRefKey } from '@/lib/prebuilt-highways'
 import { ChevronDown, PersonStanding, RotateCcw, Send } from 'lucide-react'
 import { syncAtlasPinImages } from './map/atlas-pin-icons'
+import { ARCGIS_NATIVE_MAX_ZOOM, ARCGIS_RASTER_SCHEME, arcgisRasterImage, arcgisRasterTemplate } from '@/lib/arcgis-raster'
 import { enableTrackpadZoom } from './map/trackpad-zoom'
+import { installPanGlide } from './map/pan-glide'
+import { fitAtlasRegion } from './map/region-fit'
+import { historicalImageryTileUrl, LANDSAT_MAX_NATIVE_ZOOM, LANDSAT_HISTORY_ATTRIBUTION } from './map/historical-imagery'
+import { chooseTerrainPresentation, readTerrainDevice, TERRAIN_SKY, TERRAIN_SOURCE_URL, terrainHillshadePaint, terrainShouldBeActive, terrainHillshadeVisible, terrainImageryLod } from './map/terrain-presentation'
+import { pickSavedMeasurement } from './map/saved-measurement-layer'
 import type { ErrorEvent, Map as MapLibreMap, MapLayerMouseEvent, MapMouseEvent, GeoJSONSource, Marker, Popup } from 'maplibre-gl'
 
 type Geometry = { type: string; coordinates: any }
@@ -20,10 +27,12 @@ export type Atlas3DFeature = {
 type Props = {
   flat?: boolean
   measuring?: boolean
-  onEmptyClick?: () => void
+  inspecting?: boolean
+  onEmptyClick?: (point: {lat: number; lng: number}) => void
   basemap: 'osm' | 'terrain' | 'topo' | 'satellite' | 'nepal'
   /** Esri Wayback release number when satellite history is on (satellite only). */
   historyRelease?: number | null
+  landsatYear?: number | null
   center: { lat: number; lng: number }
   zoom: number
   /** Camera tilt/orientation at mount, carried over from the last 3D session
@@ -53,7 +62,7 @@ type Props = {
 }
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
-const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+const DEM = TERRAIN_SOURCE_URL
 
 /** Label ink that survives the basemap underneath, like Google Maps: white type
  *  with a dark edge over imagery, dark type with a white edge over paper maps. */
@@ -144,47 +153,40 @@ function applyRoadSelection(map: MapLibreMap, ref: string | null | undefined, na
 function hasWebGL2(): boolean {
   try {
     const canvas = document.createElement('canvas')
-    return Boolean(canvas.getContext('webgl2'))
+    const context = canvas.getContext('webgl2')
+    context?.getExtension('WEBGL_lose_context')?.loseContext()
+    return Boolean(context)
   } catch {
     return false
   }
 }
 
-function rasterTiles(basemap: Props['basemap'], historyRelease?: number | null): { tiles: string[]; attribution: string; maxzoom: number } {
+function rasterTiles(basemap: Props['basemap'], historyRelease?: number | null, landsatYear?: number | null): { tiles: string[]; attribution: string; maxzoom: number } {
   if (basemap === 'satellite') {
+    const historical = landsatYear != null ? historicalImageryTileUrl(landsatYear) : null
+    if (historical) return { tiles: [historical], attribution: LANDSAT_HISTORY_ATTRIBUTION + ' (annual composite)', maxzoom: LANDSAT_MAX_NATIVE_ZOOM }
     if (historyRelease != null) return {
       // World Imagery Wayback archive tile for one release (see national-map.tsx).
-      tiles: [`https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${historyRelease}/{z}/{y}/{x}`],
-      attribution: 'Tiles &copy; Esri, Maxar · World Imagery Wayback', maxzoom: 19,
+      tiles: [arcgisRasterTemplate('satellite', historyRelease)],
+      attribution: 'Tiles &copy; Esri, Maxar · World Imagery Wayback', maxzoom: ARCGIS_NATIVE_MAX_ZOOM,
     }
     return {
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-      // Use z18 imagery as the highest native level and overzoom it beyond that.
-      attribution: 'Tiles &copy; Esri, Maxar', maxzoom: 18,
+      tiles: [arcgisRasterTemplate('satellite')],
+      attribution: 'Tiles &copy; Esri, Maxar', maxzoom: ARCGIS_NATIVE_MAX_ZOOM,
     }
   }
   if (basemap === 'topo') return {
-    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
-    attribution: 'Tiles &copy; Esri', maxzoom: 19,
+    tiles: [arcgisRasterTemplate('topo')],
+    attribution: 'Tiles &copy; Esri', maxzoom: ARCGIS_NATIVE_MAX_ZOOM,
   }
   if (basemap === 'terrain') return {
-    tiles: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'.replace('{s}', 'a')],
+    tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
     attribution: 'Map data &copy; OpenStreetMap contributors, SRTM | Style &copy; OpenTopoMap (CC-BY-SA)', maxzoom: 17,
   }
   return {
     tiles: ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'],
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxzoom: 19,
   }
-}
-
-/** Web Mercator tile coordinates for a lng/lat at a whole zoom. */
-function mercTileXY(lng: number, lat: number, z: number): [number, number] {
-  const n = 2 ** z
-  const latRad = Math.max(-85.05, Math.min(85.05, lat)) * Math.PI / 180
-  return [
-    Math.floor((lng + 180) / 360 * n),
-    Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n),
-  ]
 }
 
 function offsetLngLat(lng: number, lat: number, bearing: number, distanceMeters: number): [number, number] {
@@ -223,9 +225,12 @@ function CompassDial({ size, bearing }: { size: number; bearing: number }) {
   )
 }
 
-export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, basemap, historyRelease, center, zoom, initialPitch = 0, initialBearing = 0, bounds, skipNextFit, boundaries, adminLabels, points, roadsVisible, selectedRoadRef, selectedRoadName, focusHighway = true, dataVizMode = false, onSelect, onMove, onReady, onFallback }: Props) {
+export function NationalMap3D({ flat = false, measuring = false, inspecting = false, onEmptyClick, basemap, historyRelease, landsatYear, center, zoom, initialPitch = 0, initialBearing = 0, bounds, skipNextFit, boundaries, adminLabels, points, roadsVisible, selectedRoadRef, selectedRoadName, focusHighway = true, dataVizMode = false, onSelect, onMove, onReady, onFallback }: Props) {
+  const { mapT } = useMapLanguage()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
+  const fallbackRef = useRef(onFallback)
+  fallbackRef.current = onFallback
   const [initError, setInitError] = useState<'webgl2' | 'load' | null>(null)
   const [loading, setLoading] = useState(true)
   const [attempt, setAttempt] = useState(0)
@@ -235,12 +240,14 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
   // the map's echo of it can never compare against a stale React value.
   const bearingRef = useRef(initialBearing)
   const pitchRef = useRef(initialPitch)
-  // Bounds seen at mount count as already framed: the centre/zoom props
-  // position the camera on mount, so fitBounds only answers a bounds CHANGE
-  // after that (picking a province/district while this map lives).
-  const lastBoundsKeyRef = useRef<string | null>(
-    bounds ? `${bounds[0][0]},${bounds[0][1]},${bounds[1][0]},${bounds[1][1]}` : null,
-  )
+  // A place deep link may load its bounds before the asynchronous renderer.
+  // Mode switches and direct camera movements use the parent's explicit skip
+  // flag, not an assumption that every newly mounted map is already framed.
+  const lastBoundsKeyRef = useRef<string | null>(null)
+  const boundsRef = useRef(bounds)
+  const skipNextFitRef = useRef(skipNextFit)
+  boundsRef.current = bounds
+  skipNextFitRef.current = skipNextFit
   const [cameraView, setCameraView] = useState<'free' | 'ground' | 'drone'>('free')
   const [gestureHint, setGestureHint] = useState(false)
   const [gestureMode, setGestureMode] = useState<'idle' | 'orbit' | 'tilt'>('idle')
@@ -252,15 +259,19 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
   const onMoveRef = useRef(onMove)
   const measuringRef = useRef(measuring)
   const emptyClickRef = useRef(onEmptyClick)
+  const inspectingRef = useRef(inspecting)
+  inspectingRef.current = inspecting
   measuringRef.current = measuring
   emptyClickRef.current = onEmptyClick
   onSelectRef.current = onSelect
   onMoveRef.current = onMove
+  const presentationRef = useRef(chooseTerrainPresentation({}))
   const boundariesRef = useRef(boundaries)
   const adminLabelsRef = useRef(adminLabels)
   const pointsRef = useRef(points)
   const basemapRef = useRef(basemap)
   const historyReleaseRef = useRef(historyRelease)
+  const landsatYearRef = useRef(landsatYear)
   const roadsRef = useRef(roadsVisible)
   const focusHighwayRef = useRef(focusHighway)
   focusHighwayRef.current = focusHighway
@@ -275,12 +286,14 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
   pointsRef.current = points
   basemapRef.current = basemap
   historyReleaseRef.current = historyRelease
+  landsatYearRef.current = landsatYear
   roadsRef.current = roadsVisible
 
   useEffect(() => {
     if (!hasWebGL2()) {
       setInitError('webgl2')
       setLoading(false)
+      fallbackRef.current()
       return
     }
     let alive = true
@@ -288,10 +301,14 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
     let cameraFrame: number | null = null
     void import('maplibre-gl').then(maplibregl => {
       if (!alive || !containerRef.current) return
+      // Raster requests are resolved on the main thread using actual local coverage.
+      maplibregl.addProtocol(ARCGIS_RASTER_SCHEME, async (request, controller) => ({ data: await arcgisRasterImage(request.url, controller.signal, !flat) }))
       maplibregl.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString())
       // Spin the tile worker pool up now instead of paying worker startup on the
       // first tile that arrives. Cheapest part of the 2026-12-14 research pass.
       maplibregl.prewarm()
+      const presentation = chooseTerrainPresentation(readTerrainDevice())
+      presentationRef.current = presentation
       const map = new maplibregl.Map({
         container: containerRef.current,
         // Glyphs were missing entirely, so no text layer could ever draw.
@@ -308,6 +325,10 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         // `circular` movement switches to pointer-angle math once the drag is ~100px
         // off the centre line, which reverses the spin mid-gesture. Pitch coupling
         // stays on: vertical travel in the same drag tilts, like Google Earth.
+        // Slightly longer native drag inertia, capped to avoid uncontrolled flings.
+        // A new gesture interrupts MapLibre's own animation; no extra camera timers.
+        dragPan: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? true : { linearity: 0.3, deceleration: 1800, maxSpeed: 700 },
         dragRotate: flat ? false : { around: 'center', movement: 'linear' },
         pitchWithRotate: !flat,
         touchPitch: !flat,
@@ -318,46 +339,47 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         refreshExpiredTiles: false,
         // Keep more zoom levels in the in-memory tile cache, so zooming back out
         // and then in again to where you were costs nothing instead of refetching.
-        maxTileCacheZoomLevels: 8,
-        pixelRatio: flat ? Math.min(window.devicePixelRatio || 1, 1.5) : undefined,
+        maxTileCacheZoomLevels: flat ? 8 : presentation.cacheZoomLevels,
+        cancelPendingTileRequestsWhileZooming: true,
+        pixelRatio: Math.min(window.devicePixelRatio || 1, flat ? 1.5 : presentation.pixelRatio),
         canvasContextAttributes: { antialias: !flat },
         fadeDuration: 0,
       })
       mapRef.current = map
       const removeTrackpadZoom = flat ? enableTrackpadZoom(map) : undefined
+      const removePanGlide = installPanGlide(map.getCanvasContainer(), {
+        enabled: () => !measuringRef.current && !inspectingRef.current,
+        moving: () => map.isMoving(),
+        center: () => map.getCenter(),
+        glide: (x, y, duration) => map.panBy([x, y], { duration, easing: t => 1 - (1 - t) ** 3 }),
+      })
       if (flat) map.touchZoomRotate.disableRotation()
       onReady(map)
 
       const installLayers = () => {
         if (!alive || !map.isStyleLoaded()) return
         if (!flat) map.setProjection({ type: 'globe' })
-        if (!flat) map.setSky({
-          'sky-color': '#78bdf4',
-          'sky-horizon-blend': 0.34,
-          'horizon-color': '#d7eaff',
-          'horizon-fog-blend': 0.72,
-          'fog-color': '#d7eaff',
-          'fog-ground-blend': 0.28,
-          'atmosphere-blend': 1,
-        })
-        // Level of detail budget: at pitch the horizon tiles are a few pixels
-        // tall, so cap how many distinct zoom levels are drawn at once and how
-        // far the tile count can balloon over the flat-view count. Fewer tiles
-        // to fetch and build on the first tilt, and the horizon still reads.
-        if (!flat) map.setSourceTileLodParams(7, 3)
+        if (!flat) map.setSky(TERRAIN_SKY)
         if (!flat && !map.getSource('atlas-dem')) {
-          // 2D/3D merged: DEM exists but terrain casts no relief until the user tilts.
-          // No terrain set and no DEM tiles while flat — cheaper and Google-Maps-like.
-          // maxzoom 13: relief past that is sub-pixel at any usable pitch, and each
-          // deeper level quadruples the tiles fetched on a city zoom. Overzoom
-          // above 13 still carries the shape.
-          map.addSource('atlas-dem', { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: 13, attribution: 'Terrain tiles by Mapzen, hosted by AWS Open Data' })
-          map.addLayer({ id: 'atlas-hillshade', type: 'hillshade', source: 'atlas-dem', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': 0.28, 'hillshade-shadow-color': '#263447', 'hillshade-highlight-color': '#fff8e8', 'hillshade-illumination-direction': 320 } })
+          // Nepal DEM is generally SRTM ~30m; reuse native detail instead of
+          // downloading a second interpolated DEM source.
+          map.addSource('atlas-dem', { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: presentation.demMaxZoom, attribution: 'Terrain tiles by Mapzen, hosted by AWS Open Data' })
+          if (presentation.separateHillshade) {
+            // Distinct tile managers avoid terrain/hillshade cache contention.
+            // The same z13 URLs remain eligible for browser-cache reuse.
+            map.addSource('atlas-hillshade-dem', { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: 13, attribution: 'Terrain tiles by Mapzen, hosted by AWS Open Data' })
+          }
+          map.addLayer({ id: 'atlas-hillshade', type: 'hillshade', source: presentation.separateHillshade ? 'atlas-hillshade-dem' : 'atlas-dem', layout: { visibility: 'none' }, paint: terrainHillshadePaint(basemapRef.current) })
+          // This API only updates sources already created, so apply budgets
+          // after adding each source rather than before source installation.
+          map.setSourceTileLodParams(...presentation.demLod, 'atlas-dem')
+          if (presentation.separateHillshade) map.setSourceTileLodParams(...presentation.demLod, 'atlas-hillshade-dem')
         }
-        const raster = rasterTiles(basemapRef.current, historyReleaseRef.current)
+        const raster = rasterTiles(basemapRef.current, historyReleaseRef.current, landsatYearRef.current)
         if (!map.getSource('atlas-base')) {
           map.addSource('atlas-base', { type: 'raster', tiles: raster.tiles, tileSize: 256, maxzoom: raster.maxzoom, attribution: raster.attribution })
           map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base', layout: { visibility: dataVizModeRef.current ? 'none' : 'visible' } }, flat ? undefined : 'atlas-hillshade')
+          if (!flat) map.setSourceTileLodParams(...terrainImageryLod(presentation, basemapRef.current), 'atlas-base')
         }
         if (!map.getSource('atlas-boundaries')) map.addSource('atlas-boundaries', { type: 'geojson', data: { type: 'FeatureCollection', features: boundariesRef.current as never[] }, promoteId: 'id' })
         if (!map.getSource('atlas-admin-labels')) map.addSource('atlas-admin-labels', { type: 'geojson', data: { type: 'FeatureCollection', features: adminLabelsRef.current as never[] } })
@@ -456,7 +478,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         }
         applyRoadSelection(map, selRoadRef.current, selRoadNameRef.current, roadsRef.current, () => focusHighwayRef.current)
         map.on('click', 'atlas-clusters', event => {
-          if (flat || measuringRef.current || event.defaultPrevented) return
+          if (flat || measuringRef.current || event.defaultPrevented || pickSavedMeasurement(map, event.point)) return
           const cluster = event.features?.[0]
           const clusterId = Number(cluster?.properties?.cluster_id)
           const source = map.getSource('atlas-points') as GeoJSONSource
@@ -469,7 +491,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
           }).catch(() => {})
         })
         const handlePointClick = (event: MapLayerMouseEvent) => {
-          if (flat || measuringRef.current || event.defaultPrevented) return
+          if (flat || measuringRef.current || event.defaultPrevented || pickSavedMeasurement(map, event.point)) return
           const f = event.features?.[0]
           const kind = String(f?.properties?.kind ?? '')
           const id = String(f?.properties?.itemId ?? '')
@@ -481,7 +503,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         map.on('click', 'atlas-points-layer', handlePointClick)
         map.on('click', 'atlas-pins-layer', handlePointClick)
         const selectIndicator = (event: MapLayerMouseEvent) => {
-          if (flat || measuringRef.current || event.defaultPrevented) return
+          if (flat || measuringRef.current || event.defaultPrevented || pickSavedMeasurement(map, event.point)) return
           event.preventDefault()
           const feature = event.features?.[0]
           const kind = String(feature?.properties?.kind ?? '')
@@ -493,7 +515,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         map.on('click', 'atlas-rain-point-markers', selectIndicator)
         map.on('click', 'atlas-pm25-point-markers', selectIndicator)
         map.on('click', 'atlas-region-line', (event: MapLayerMouseEvent) => {
-          if (flat) return
+          if (flat || measuringRef.current || event.defaultPrevented || pickSavedMeasurement(map, event.point)) return
           event.preventDefault()
           const feature = event.features?.[0]
           const kind = String(feature?.properties?.kind ?? '')
@@ -501,7 +523,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
           if (kind && id) onSelectRef.current(kind, id)
         })
         map.on('click', 'atlas-admin-labels', (event: MapLayerMouseEvent) => {
-          if (flat || measuringRef.current || event.defaultPrevented) return
+          if (flat || measuringRef.current || event.defaultPrevented || pickSavedMeasurement(map, event.point)) return
           event.preventDefault()
           const feature = event.features?.[0]
           const kind = String(feature?.properties?.kind ?? '')
@@ -563,7 +585,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         // code (NH03), name-only otherwise. The parent highlights the picked
         // road and dims the rest.
         map.on('click', 'atlas-road-labels', (event: MapLayerMouseEvent) => {
-          if (flat || measuringRef.current || event.defaultPrevented) return
+          if (flat || measuringRef.current || event.defaultPrevented || pickSavedMeasurement(map, event.point)) return
           event.preventDefault()
           const f = event.features?.[0]
           const ref = String(f?.properties?.ref ?? '')
@@ -583,22 +605,30 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         applyTiltedTerrain()
         map.resize()
       }
-      const onStyle = () => installLayers()
+      const onStyle = () => { try { installLayers() } catch (error) { console.error('Atlas layer initialization failed', error); if (alive) fallbackRef.current() } }
       map.on('style.load', onStyle)
       // Tilt is the 2D↔3D switch: flat (pitch 0) means no terrain — the globe
       // stays cartographic like Google Maps; any meaningful tilt brings the
       // elevation surface and relief shading in.
       const applyTiltedTerrain = () => {
-        const tilted = map.getPitch() >= 15
-        if (tilted && !map.getTerrain()) map.setTerrain({ source: 'atlas-dem', exaggeration: 1.25 })
-        if (!tilted && map.getTerrain()) map.setTerrain(null)
-        if (map.getLayer('atlas-hillshade')) map.setLayoutProperty('atlas-hillshade', 'visibility', tilted ? 'visible' : 'none')
+        if (flat || !map.getSource('atlas-dem')) return
+        const hadTerrain = Boolean(map.getTerrain())
+        const tilted = terrainShouldBeActive(map.getPitch(), hadTerrain)
+        if (tilted && !hadTerrain) map.setTerrain({ source: 'atlas-dem', exaggeration: 1 })
+        if (!tilted && hadTerrain) map.setTerrain(null)
+        if (map.getLayer('atlas-hillshade')) {
+          const visibility = terrainHillshadeVisible(basemapRef.current, tilted) ? 'visible' : 'none'
+          if (map.getLayoutProperty('atlas-hillshade', 'visibility') !== visibility) map.setLayoutProperty('atlas-hillshade', 'visibility', visibility)
+        }
       }
       map.on('pitch', applyTiltedTerrain)
       const handleAnchorClick = (event: MapMouseEvent) => {
         if (event.defaultPrevented) return
         if (flat) {
           if (measuringRef.current) return
+          if (inspectingRef.current) { emptyClickRef.current?.(event.lngLat); return }
+          const savedId = pickSavedMeasurement(map, event.point)
+          if (savedId) { event.preventDefault(); onSelectRef.current('saved-measurement', savedId); return }
           const pickLayers = ['atlas-points-layer', 'atlas-pins-layer', 'atlas-selected-block-dot', 'atlas-rain-point-markers', 'atlas-pm25-point-markers', 'atlas-ward-labels', 'atlas-admin-labels', 'atlas-road-labels', 'atlas-region-fill']
           const hits = map.queryRenderedFeatures(event.point, { layers: pickLayers.filter(id => map.getLayer(id)) })
           let picked = pickLayers.map(id => hits.find(feature => feature.layer.id === id)).find(Boolean)
@@ -607,7 +637,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
           // the parks still pick first, as before.
           const parkHit = hits.find(feature => feature.layer.id === 'atlas-region-fill' && feature.properties?.kind === 'park')
           if (parkHit && picked?.layer.id === 'atlas-region-fill') picked = parkHit
-          if (!picked) { emptyClickRef.current?.(); return }
+          if (!picked) { emptyClickRef.current?.(event.lngLat); return }
           const { kind, itemId, label, ref, name, name_en: englishName } = picked.properties ?? {}
           if (picked.layer.id === 'atlas-road-labels') {
             if (ref || name || englishName) onSelectRef.current('highway', `${ref ?? ''}|${englishName ?? name ?? ''}`)
@@ -617,6 +647,13 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
               new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(event.lngLat).setText(label).addTo(map)
             }
           }
+          return
+        }
+        if (measuringRef.current) return
+        const savedId = pickSavedMeasurement(map, event.point)
+        if (savedId) {
+          event.preventDefault()
+          onSelectRef.current('saved-measurement', savedId)
           return
         }
         const target = event.originalEvent.target
@@ -646,6 +683,14 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
       }
       map.on('click', handleAnchorClick)
       const canvas = map.getCanvas()
+      // Layer mouseenter/leave handlers set the canvas cursor directly. Keep
+      // the drag state on the container so those handlers cannot overwrite it.
+      const startPanningCursor = () => map.getContainer().classList.add('atlas-panning')
+      const stopPanningCursor = () => map.getContainer().classList.remove('atlas-panning')
+      map.on('dragstart', startPanningCursor)
+      map.on('dragend', stopPanningCursor)
+      const onContextLost = (event: Event) => { event.preventDefault(); if (alive) fallbackRef.current() }
+      canvas.addEventListener('webglcontextlost', onContextLost)
       // Google-Earth-style gestures: right-drag / Ctrl-drag orbit (native
       // dragRotate), Shift+drag tilts (drag down = toward the horizon), two-finger
       // pinch-rotate + tilt. Shift-drag is intercepted on the container's capture
@@ -724,153 +769,9 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
       }
       map.on('rotate', syncCameraLive)
       map.on('pitch', syncCameraLive)
-      // Retina only: draw the moving frame at 1x and restore the full backing
-      // store the moment the gesture ends. A slightly soft frame mid-drag beats
-      // a dropped one, and it costs one canvas resize per gesture. Desktop at
-      // DPR 1 never enters this path.
-      const fullPixelRatio = Math.min(window.devicePixelRatio || 1, 2)
-      // `setPixelRatio` resizes the canvas, which moves the camera and fires
-      // movestart/moveend synchronously. Calling it from those handlers without
-      // a guard re-enters until the stack dies, so ignore any move events our
-      // own ratio write causes.
-      let activePixelRatio = fullPixelRatio
-      let ratioWrite = false
-      let lastRatioWrite = 0
-      const applyPixelRatio = (ratio: number) => {
-        if (ratioWrite || activePixelRatio === ratio) return
-        activePixelRatio = ratio
-        lastRatioWrite = performance.now()
-        ratioWrite = true
-        map.setPixelRatio(ratio)
-        ratioWrite = false
-      }
-      const dropPixelRatio = () => {
-        // A move event we caused by resizing must not start the cycle again.
-        if (ratioWrite || activePixelRatio === 1) return
-        if (performance.now() - lastRatioWrite < 400) return
-        applyPixelRatio(1)
-      }
-      const restorePixelRatio = () => {
-        if (ratioWrite) return
-        applyPixelRatio(fullPixelRatio)
-      }
-      if (!flat && fullPixelRatio >= 2) {
-        map.on('movestart', dropPixelRatio)
-        map.on('moveend', restorePixelRatio)
-      }
-      // Predict where the view is going and warm those tiles into the HTTP cache
-      // once the map has settled, so zooming in finds most tiles already local.
-      // This is the "never wait at the new zoom" half of the Google Earth feel
-      // that MapLibre has no built-in option for.
-      //   - next zoom level over the visible viewport, not just the centre
-      //   - the ring of current-zoom tiles around the viewport, for pans
-      // Both hosts already send 24h Cache-Control, so the browser's own HTTP
-      // cache persists these across visits; a second CacheStorage copy would
-      // just double the bytes. Budget: 24 images per burst, 240 per session,
-      // deduped per session, cancelled on any gesture, skipped on save-data or
-      // 2G connections, and never past the raster source's real maxzoom.
-      const imagePrefetched = new Set<string>()
-      let imageTimer: number | null = null
-      const PREFETCH_PER_BURST = 24
-      const PREFETCH_PER_SESSION = 240
-      const prefetchImageryTiles = () => {
-        if (!alive) return
-        if (imagePrefetched.size >= PREFETCH_PER_SESSION) return
-        const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-        if (connection?.saveData) return
-        if (connection?.effectiveType && /(^|-)2g$/.test(connection.effectiveType)) return
-        const raster = rasterTiles(basemapRef.current, historyReleaseRef.current)
-        const template = raster.tiles[0]
-        if (raster.tiles.length !== 1) return
-        const maxZ = raster.maxzoom
-        const bounds = map.getBounds()
-        const currentZ = Math.floor(map.getZoom())
-        let burst = 0
-        const warm = (z: number, west: number, south: number, east: number, north: number, cap: number) => {
-          if (z < 1 || z > maxZ || burst >= PREFETCH_PER_BURST) return
-          const limited = Math.min(cap, PREFETCH_PER_BURST - burst, PREFETCH_PER_SESSION - imagePrefetched.size)
-          if (limited <= 0) return
-          const [x0, y0] = mercTileXY(west, north, z)
-          const [x1, y1] = mercTileXY(east, south, z)
-          const n = 2 ** z
-          let fetched = 0
-          for (let x = x0; x <= x1 && fetched < limited; x++) {
-            if (x < 0 || x >= n) continue
-            for (let y = y0; y <= y1 && fetched < limited; y++) {
-              if (y < 0 || y >= n) continue
-              const key = `${template}|${z}/${x}/${y}`
-              if (imagePrefetched.has(key)) continue
-              imagePrefetched.add(key)
-              fetched++
-              burst++
-              const img = new Image()
-              img.decoding = 'async'
-              img.onerror = () => { imagePrefetched.delete(key) }
-              img.src = template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))
-            }
-          }
-        }
-        const w = bounds.getWest(), e = bounds.getEast(), s = bounds.getSouth(), n = bounds.getNorth()
-        // Next zoom level: the viewport shrinks by half, so two thirds of it is
-        // covered by the child tiles of the current view's central band.
-        warm(Math.min(maxZ, currentZ + 1), w, s, e, n, 16)
-        // Pan ring: the current viewport padded by a quarter on each side.
-        const padX = (e - w) * 0.25
-        const padY = (n - s) * 0.25
-        warm(Math.min(maxZ, currentZ), w - padX, s - padY, e + padX, n + padY, 8)
-      }
-      const scheduleImageryPrefetch = () => {
-        if (imageTimer !== null) window.clearTimeout(imageTimer)
-        imageTimer = window.setTimeout(() => { imageTimer = null; prefetchImageryTiles() }, 700)
-      }
-      const cancelImageryPrefetch = () => {
-        if (imageTimer !== null) { window.clearTimeout(imageTimer); imageTimer = null }
-      }
-      if (!flat) map.on('idle', scheduleImageryPrefetch)
-      map.on('movestart', cancelImageryPrefetch)
-      map.on('zoomstart', cancelImageryPrefetch)
-      // Terrain cold-starts: the terrarium host answers in roughly a second per
-      // tile from Nepal, and a tilt builds meshes from whatever has arrived, so
-      // the first tilt shows flat ground while it waits. Warm a 3x3 block at the
-      // current zoom once the map has been settled for a few seconds, so the
-      // first tilt renders relief from cache. Nine tiles is about 450 KB; skip
-      // it on save-data and 2G, and cap the session at 60.
-      const demPrefetched = new Set<string>()
-      let demTimer: number | null = null
-      const prefetchDemTiles = () => {
-        if (!alive) return
-        if (demPrefetched.size >= 60) return
-        const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-        if (connection?.saveData) return
-        if (connection?.effectiveType && /(^|-)2g$/.test(connection.effectiveType)) return
-        const z = Math.min(13, Math.max(1, Math.floor(map.getZoom()) + 1))
-        const center = map.getCenter()
-        const [cx, cy] = mercTileXY(center.lng, center.lat, z)
-        const n = 2 ** z
-        let fetched = 0
-        for (let x = cx - 1; x <= cx + 1 && fetched < 9; x++) {
-          if (x < 0 || x >= n) continue
-          for (let y = cy - 1; y <= cy + 1 && fetched < 9; y++) {
-            if (y < 0 || y >= n) continue
-            const key = `${DEM}|${z}/${x}/${y}`
-            if (demPrefetched.has(key)) continue
-            demPrefetched.add(key)
-            fetched++
-            const img = new Image()
-            img.onerror = () => { demPrefetched.delete(key) }
-            img.src = DEM
-              .replace('{z}', String(z))
-              .replace('{x}', String(x))
-              .replace('{y}', String(y))
-          }
-        }
-      }
-      const scheduleDemPrefetch = () => {
-        if (demTimer !== null) window.clearTimeout(demTimer)
-        demTimer = window.setTimeout(() => { demTimer = null; prefetchDemTiles() }, 3000)
-      }
-      if (!flat) map.on('idle', scheduleDemPrefetch)
-      map.on('pitchstart', prefetchDemTiles)
+      // Device-appropriate fixed backing resolution avoids gesture-time canvas
+      // resize and camera churn. Native visible tiles own the network; no
+      // speculative Image.src bursts that compete and cannot be cancelled.
       // Dev-only measurement: one console line per zoom with how long the painted
       // frame took, how many tiles the gesture pulled and how many were served
       // from cache. "Feels fast" is not data. Silent in production builds.
@@ -907,7 +808,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
             fromCache: cached,
             networkBytes: bytes,
             kilobytes: Math.round(bytes / 1024),
-            prefetchedThisSession: imagePrefetched.size,
+            prefetchedThisSession: 0,
           }
         }
       }
@@ -919,11 +820,11 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
       map.once('idle', finishLoading)
       const loadingTimeout = window.setTimeout(finishLoading, 7000)
       cleanup = () => {
+        canvas.removeEventListener('webglcontextlost', onContextLost)
         removeTrackpadZoom?.()
+        removePanGlide()
         window.clearTimeout(loadingTimeout)
         window.clearTimeout(hintTimer)
-        if (imageTimer !== null) window.clearTimeout(imageTimer)
-        if (demTimer !== null) window.clearTimeout(demTimer)
         if (cameraFrame !== null) window.cancelAnimationFrame(cameraFrame)
         anchorMarkerRef.current?.remove(); anchorMarkerRef.current = null
         hoverPopupRef.current?.remove(); hoverPopupRef.current = null
@@ -932,32 +833,32 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         window.removeEventListener('mouseup', onGestureUp)
         map.off('style.load', onStyle)
         map.off('click', handleAnchorClick)
+        map.off('dragstart', startPanningCursor)
+        map.off('dragend', stopPanningCursor)
+        stopPanningCursor()
         map.off('moveend', handleMove)
         map.off('moveend', syncCamera)
         map.off('rotate', syncCameraLive)
         map.off('pitch', syncCameraLive)
         map.off('pitch', applyTiltedTerrain)
-        map.off('idle', scheduleImageryPrefetch)
-        map.off('movestart', cancelImageryPrefetch)
-        map.off('zoomstart', cancelImageryPrefetch)
-        map.off('idle', scheduleDemPrefetch)
-        map.off('pitchstart', prefetchDemTiles)
         map.off('zoomstart', markZoomStart)
         map.off('idle', reportZoom)
         delete (window as unknown as Record<string, unknown>).__atlasPerf
-        if (!flat && fullPixelRatio >= 2) {
-          map.off('movestart', dropPixelRatio)
-          map.off('moveend', restorePixelRatio)
-        }
         map.remove()
       }
+      // Apply the latest pending region only after initialization and the
+      // moveend listener exist, so the breadcrumb follows the real camera.
+      fitAtlasRegion(map, boundsRef.current, lastBoundsKeyRef, skipNextFitRef.current, !flat)
     }).catch(error => {
-      console.error('Unable to load 3D map renderer', error)
+      if (!alive) return
+      console.error('Unable to load map renderer', error)
       setInitError('load')
+      fallbackRef.current()
     })
     return () => {
       alive = false
-      cleanup?.()
+      if (cleanup) cleanup()
+      else { try { mapRef.current?.remove() } catch {} }
       mapRef.current = null
       onReady(null)
     }
@@ -968,12 +869,18 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    const raster = rasterTiles(basemap, historyRelease)
+    const raster = rasterTiles(basemap, historyRelease, landsatYear)
     if (map.getLayer('atlas-base-layer') && map.getSource('atlas-base')) {
       map.removeLayer('atlas-base-layer')
       map.removeSource('atlas-base')
       map.addSource('atlas-base', { type: 'raster', tiles: raster.tiles, tileSize: 256, maxzoom: raster.maxzoom, attribution: raster.attribution })
       map.addLayer({ id: 'atlas-base-layer', type: 'raster', source: 'atlas-base', layout: { visibility: dataVizModeRef.current ? 'none' : 'visible' } }, map.getLayer('atlas-hillshade') ? 'atlas-hillshade' : map.getStyle().layers[0]?.id)
+      if (!flat) map.setSourceTileLodParams(...terrainImageryLod(presentationRef.current, basemap), 'atlas-base')
+    }
+    if (!flat && map.getLayer('atlas-hillshade')) {
+      map.setPaintProperty('atlas-hillshade', 'hillshade-exaggeration', terrainHillshadePaint(basemap)['hillshade-exaggeration'])
+      const visibility = terrainHillshadeVisible(basemap, Boolean(map.getTerrain())) ? 'visible' : 'none'
+      if (map.getLayoutProperty('atlas-hillshade', 'visibility') !== visibility) map.setLayoutProperty('atlas-hillshade', 'visibility', visibility)
     }
     // Labels flip ink with the basemap so they never sink into the tiles.
     const ink = labelInk(basemap)
@@ -986,7 +893,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         ? ['case', ['==', ['get', 'selected'], true], ink.selected, ink.text]
         : ink.text)
     }
-  }, [basemap, historyRelease])
+  }, [basemap, historyRelease, landsatYear])
 
   useEffect(() => {
     const map = mapRef.current
@@ -1052,18 +959,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
   }, [points])
 
   useEffect(() => {
-    if (!bounds) { lastBoundsKeyRef.current = null; return }
-    const key = `${bounds[0][0]},${bounds[0][1]},${bounds[1][0]},${bounds[1][1]}`
-    if (lastBoundsKeyRef.current === key) return
-    lastBoundsKeyRef.current = key
-    // A pick handler already owns the camera (search fly-to, a district or
-    // palika fit of its own, zoom drill-down): stay put. Same contract the
-    // 2D FitHelper honors through this shared flag.
-    if (skipNextFit?.current) { skipNextFit.current = false; return }
-    // Mount (or a mode switch remount): the camera already sits at the carried
-    // over centre/zoom, so framing the bounds would yank the view.
-    if (!mapRef.current) return
-    mapRef.current.fitBounds([[bounds[0][1], bounds[0][0]], [bounds[1][1], bounds[1][0]]], { padding: 70, maxZoom: 12, duration: 900 })
+    fitAtlasRegion(mapRef.current, bounds, lastBoundsKeyRef, skipNextFit, !flat)
   }, [bounds, skipNextFit])
 
   // jumpTo keeps the slider in exact sync with the camera; easing per tick
@@ -1121,7 +1017,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
     if (!map || !target) return
     const camera = anchorCamera(map, target, 1.8, 78)
     setCameraView('ground')
-    map.easeTo({ ...camera, duration: 1400, essential: true })
+    map.easeTo({ ...camera, duration: 950 })
   }
 
   // Hover above the pinned point like a drone: ~170 m up, pitched down 66°.
@@ -1131,7 +1027,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
     if (!map || !target) return
     const camera = anchorCamera(map, target, 170, 66)
     setCameraView('drone')
-    map.easeTo({ ...camera, duration: 1400, essential: true })
+    map.easeTo({ ...camera, duration: 950 })
   }
 
   const exitView = () => {
@@ -1143,8 +1039,7 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
       ...(target ? { center: [target.lng, target.lat] as [number, number] } : {}),
       zoom: 17,
       pitch: 70,
-      duration: 1100,
-      essential: true,
+      duration: 800,
     })
   }
 
@@ -1157,35 +1052,35 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
   }
 
   return (
-    <div ref={containerRef} className="atlas-maplibre" data-ground-view={cameraView} data-data-viz={dataVizMode ? 'true' : undefined} aria-label={flat ? 'Interactive 2D map of Nepal' : 'Interactive 3D terrain map of Nepal'}>
+    <div ref={containerRef} className="atlas-maplibre" data-gesture-mode={gestureMode} data-inspecting={inspecting ? "true" : undefined} data-ground-view={cameraView} data-data-viz={dataVizMode ? 'true' : undefined} aria-label={flat ? 'Interactive 2D map of Nepal' : 'Interactive 3D terrain map of Nepal'}>
       {!flat && <div className="atlas-camera-controls">
-        <div className="atlas-camera-toolbar">
+        <div className="flex items-stretch gap-[6px]">
           <button className="atlas-camera-trigger" type="button" aria-expanded={cameraOpen} onClick={() => setCameraOpen(open => !open)}>
             <CompassDial size={17} bearing={camera.bearing} /><span>{cameraView === 'ground' ? 'Ground view' : cameraView === 'drone' ? 'Drone view' : 'Camera'}</span><small>{camera.pitch}° tilt · {normBearing(camera.bearing)}°</small><ChevronDown size={13} className={cameraOpen ? 'is-open' : ''} />
           </button>
-          <button className="atlas-compass-button" type="button" title="Face north" aria-label="Reset compass to north" onClick={resetNorth}>
+          <button className="atlas-compass-button" type="button" title={mapT("Face north")} aria-label={mapT("Reset compass to north")} onClick={resetNorth}>
             <CompassDial size={21} bearing={camera.bearing} /><span>N</span>
           </button>
         </div>
         {cameraOpen && <div className="atlas-camera-panel">
-          {anchor && <div className="atlas-view-modes" role="group" aria-label="Pin point camera views">
-            <button className={`atlas-ground-view-button${cameraView === 'ground' ? ' is-on' : ''}`} type="button" aria-pressed={cameraView === 'ground'} onClick={cameraView === 'ground' ? exitView : enterGroundView}>
+          {anchor && <div className="grid grid-cols-[1fr_1fr] gap-[6px]" role="group" aria-label={mapT("Pin point camera views")}>
+            <button className={`atlas-ground-view-button${cameraView === 'ground' ? ' is-on' : ''}`} type="button" aria-pressed={cameraView === 'ground'} title={mapT("Approximate terrain-level view, not street photography")} onClick={cameraView === 'ground' ? exitView : enterGroundView}>
               <PersonStanding size={15} />{cameraView === 'ground' ? 'Exit ground' : 'Ground view'}
             </button>
             <button className={`atlas-ground-view-button${cameraView === 'drone' ? ' is-on' : ''}`} type="button" aria-pressed={cameraView === 'drone'} onClick={cameraView === 'drone' ? exitView : enterDroneView}>
               <Send size={15} />{cameraView === 'drone' ? 'Exit drone' : 'Drone view'}
             </button>
           </div>}
-          <label><span>Tilt <b>{camera.pitch}°</b></span><input aria-label="Map tilt" type="range" min="0" max="85" step="1" value={camera.pitch} onChange={event => applyPitch(Number(event.currentTarget.value))} /></label>
-          <div className="atlas-camera-presets" aria-label="Tilt presets">
+          <label><span>{mapT("Tilt")} <b>{camera.pitch}°</b></span><input aria-label={mapT("Map tilt")} type="range" min="0" max="85" step="1" value={camera.pitch} onChange={event => applyPitch(Number(event.currentTarget.value))} /></label>
+          <div className="atlas-camera-presets" aria-label={mapT("Tilt presets")}>
             {[['Flat', 0], ['Low', 45], ['Ground', 70], ['Horizon', 85]].map(([label, pitch]) => <button key={label} type="button" aria-pressed={camera.pitch === pitch} onClick={() => applyPitch(Number(pitch))}>{label}</button>)}
           </div>
-          <label><span>360° rotation <b>{dialBearing(camera.bearing)}°</b></span><input aria-label="Map rotation" type="range" min="0" max="360" step="1" value={dialBearing(camera.bearing)} onChange={event => applyRotation(Number(event.currentTarget.value))} /></label>
+          <label><span>{mapT("360° rotation")} <b>{dialBearing(camera.bearing)}°</b></span><input aria-label={mapT("Map rotation")} type="range" min="0" max="360" step="1" value={dialBearing(camera.bearing)} onChange={event => applyRotation(Number(event.currentTarget.value))} /></label>
           <div className="atlas-camera-actions">
-            <button className="atlas-camera-reset" type="button" onClick={() => { bearingRef.current = 0; pitchRef.current = 70; setCameraView('free'); setCamera({ pitch: 70, bearing: 0 }); mapRef.current?.easeTo({ ...(anchor ? { center: [anchor.lng, anchor.lat] as [number, number], zoom: 17 } : {}), pitch: 70, bearing: 0, duration: 450 }) }}><RotateCcw size={13} /> Reset view</button>
-            {anchor && <button className="atlas-camera-reset" type="button" onClick={clearAnchor}>Clear anchor</button>}
+            <button className="atlas-camera-reset" type="button" onClick={() => { bearingRef.current = 0; pitchRef.current = 70; setCameraView('free'); setCamera({ pitch: 70, bearing: 0 }); mapRef.current?.easeTo({ ...(anchor ? { center: [anchor.lng, anchor.lat] as [number, number], zoom: 17 } : {}), pitch: 70, bearing: 0, duration: 450 }) }}><RotateCcw size={13} /> {mapT("Reset view")}</button>
+            {anchor && <button className="atlas-camera-reset" type="button" onClick={clearAnchor}>{mapT("Clear anchor")}</button>}
           </div>
-          {anchor ? <small>Orbit anchored at {anchor.lat.toFixed(4)}°, {anchor.lng.toFixed(4)}°. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts. Ground and Drone pin the camera next to / over the point; click elsewhere to move it.</small> : <small>Click a place to pin it. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts.</small>}
+          {anchor ? <small>{mapT("Orbit anchored at")} {anchor.lat.toFixed(4)}°, {anchor.lng.toFixed(4)}°. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts. Ground and Drone pin the camera next to / over the point; click elsewhere to move it.</small> : <small>{mapT("Click a place to pin it. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts.")}</small>}
         </div>}
       </div>
       }
@@ -1196,8 +1091,8 @@ export function NationalMap3D({ flat = false, measuring = false, onEmptyClick, b
         <strong>{initError === 'webgl2' ? 'The map needs WebGL2' : 'The map renderer failed to load'}</strong>
         <span>Same engine Google Earth uses. Your browser couldn't create a WebGL2 context. Usually that means hardware acceleration is off. In Chrome or Edge: Settings → System → turn on “Use hardware acceleration”, then reload. Still stuck? Update your graphics driver or try another browser.</span>
         <div className="atlas-3d-fallback-actions">
-          <button type="button" onClick={() => { setInitError(null); setLoading(true); setAttempt(a => a + 1) }}>Try again</button>
-          {!flat && <button type="button" className="is-ghost" onClick={onFallback}>Switch to 2D</button>}
+          <button type="button" onClick={() => { setInitError(null); setLoading(true); setAttempt(a => a + 1) }}>{mapT("Try again")}</button>
+          {!flat && <button type="button" className="is-ghost" onClick={onFallback}>{mapT("Switch to 2D")}</button>}
         </div>
       </div>}
     </div>

@@ -1,9 +1,89 @@
 {
   "agricultural-development-bank": {
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "23.53B",
-    "result": "3.63B",
-    "resultType": "up"
+    "year": "FY 2082/83 (2025/26; unaudited Q4)",
+    "revenue": "11.23B",
+    "result": "2.63B",
+    "resultType": "up",
+    "annualFinancials": [
+      {
+        "year": "FY 2081/82",
+        "revenue": "11.72B",
+        "result": "3.74B",
+        "source": "ADBL fourth-quarter interim financial statement · group comparative",
+        "sourceUrl": "https://adbl.gov.np/storage/reports/2026/09/2631-7418-qfs-fourth-qtr208282-all_1789113313.pdf",
+        "note": "Prior-year comparable consolidated total operating income and net profit, as reported in Q4 FY 2082/83. Ministry’s historical FY 2081/82 summary instead reported NPR 23.53B income and NPR 3.63B net result on its own basis: https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/."
+      }
+    ],
+    "financialFilings": [
+      {
+        "title": "Unaudited Interim Financial Statements · Fourth Quarter 2082/83",
+        "period": "Q4 · FY 2082/83",
+        "source": "Agricultural Development Bank Limited",
+        "sourceUrl": "https://adbl.gov.np/storage/reports/2026/09/2631-7418-qfs-fourth-qtr208282-all_1789113313.pdf",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total operating income · group full year",
+            "value": 11225702726,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Profit before income tax · group full year",
+            "value": 3949894026,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Net profit · group full year",
+            "value": 2633674053,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          }
+        ],
+        "note": "Unaudited 32 Ashad 2083 year-to-date (full year) group figures, not Q4 alone. Standalone operating income NPR 11,217,932,551 and after-tax profit NPR 2,630,641,835. Net banking income is not directly comparable to manufacturing sales."
+      },
+      {
+        "title": "Unaudited Financial Statements · First Quarter 2083/84",
+        "period": "Q1 · FY 2083/84",
+        "source": "Agricultural Development Bank Limited",
+        "sourceUrl": "https://adb1backend.adbl.gov.np/storage/reports/2026/11/8393-7543-1qfs-first-qtr208384press_1793593059.pdf",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total operating income · group",
+            "value": 2886723516,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          },
+          {
+            "label": "Profit before income tax · group",
+            "value": 153302395,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          },
+          {
+            "label": "Profit for the period · group",
+            "value": 107161233,
+            "format": "npr",
+            "role": "periodResult",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          }
+        ],
+        "note": "Quarter ended 31 Ashwin 2083. Group figures, not standalone; standalone operating income NPR 2,887,475,577 and profit NPR 109,235,421. These unaudited interim results do not replace annual figures."
+      }
+    ]
   },
   "butwal-spinning-mill": {
     "year": "Closed",
@@ -650,8 +730,22 @@
         "publishedAt": "2026-04-21",
         "status": "Financial statement",
         "metrics": [
-          { "label": "Operating income", "value": 9800000000, "format": "npr", "role": "operatingIncome", "scope": "annual", "year": "FY 2081/82" },
-          { "label": "Net profit", "value": 369000000, "format": "npr", "role": "netResult", "scope": "annual", "year": "FY 2081/82" }
+          {
+            "label": "Operating income",
+            "value": 9800000000,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Net profit",
+            "value": 369000000,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          }
         ]
       }
     ]
@@ -816,10 +910,107 @@
     "resultType": "up"
   },
   "nepal-bank-limited": {
-    "year": "FY 2081/82 (2024/25)",
-    "revenue": "23.65B",
-    "result": "3.07B",
-    "resultType": "up"
+    "year": "FY 2082/83 (2025/26; audited summary)",
+    "revenue": "12.00B",
+    "result": "3.25B",
+    "resultType": "up",
+    "annualFinancials": [
+      {
+        "year": "FY 2081/82",
+        "revenue": "12.00B",
+        "result": "3.08B",
+        "source": "Nepal Bank 67th AGM comparative audited summary",
+        "sourceUrl": "https://www.nepalbank.com.np/storage/agm-report/1798101352_67th%20AGM%20Notice.pdf",
+        "note": "The comparative figures are total operating income NPR 11,995,315,249 and net profit NPR 3,078,030,919. The Ministry of Finance's FY 2081/82 summary reported NPR 23.65B income and NPR 3.07B net result using its own reported basis; retain that historical source for its own context: https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/."
+      }
+    ],
+    "financialFilings": [
+      {
+        "title": "67th AGM notice · annual audited financial summary FY 2082/83",
+        "period": "FY 2082/83 · Annual",
+        "source": "Nepal Bank Limited",
+        "sourceUrl": "https://www.nepalbank.com.np/storage/agm-report/1798101352_67th%20AGM%20Notice.pdf",
+        "publishedAt": "2026-12-24",
+        "status": "Audited",
+        "metrics": [
+          {
+            "label": "Total operating income",
+            "value": 11999805835,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Profit before income tax",
+            "value": 5395035601,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Profit for the period",
+            "value": 3250993248,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Total assets",
+            "value": 483060594367,
+            "format": "npr",
+            "role": "totalAssets",
+            "scope": "balance",
+            "year": "FY 2082/83"
+          },
+          {
+            "label": "Basic earnings per share",
+            "value": 22.12,
+            "format": "number",
+            "role": "eps",
+            "scope": "annual",
+            "year": "FY 2082/83"
+          }
+        ],
+        "note": "AGM notice includes summary financial statements with auditor's opinion for the year ended Ashadh 2083. Total operating income is net of banking interest/commission expense and not industrial sales; this is the audited annual summary ahead of shareholder approval on 14 January 2027."
+      },
+      {
+        "title": "Interim Financial Report · First Quarter 2083/84",
+        "period": "Q1 · FY 2083/84",
+        "source": "Nepal Bank Limited",
+        "sourceUrl": "https://www.nepalbank.com.np/storage/financial-report/1793952456_Interim%20Financial%20Q1%202083_84.pdf",
+        "status": "Unaudited",
+        "metrics": [
+          {
+            "label": "Total operating income",
+            "value": 3136252943,
+            "format": "npr",
+            "role": "operatingIncome",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          },
+          {
+            "label": "Profit before income tax",
+            "value": 997020731,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          },
+          {
+            "label": "Profit for the period",
+            "value": 832187832,
+            "format": "npr",
+            "role": "periodResult",
+            "scope": "quarterly",
+            "year": "Q1 · FY 2083/84"
+          }
+        ],
+        "note": "Figures in NPR for the quarter ended 31 Ashoj 2083 (mid-October 2026). Unaudited quarter does not replace annual audited results."
+      }
+    ]
   },
   "nepal-electricity-authority": {
     "year": "FY 2082/83 (2025/26; provisional)",
@@ -1265,34 +1456,80 @@
     ]
   },
   "salt-trading-corporation": {
-    "year": "FY 2023/24",
-    "revenue": "3.31B",
-    "result": "Dividend 320M",
+    "year": "FY 2081/82 (2024/25; audited separate)",
+    "revenue": "9.38B",
+    "result": "63.25M",
     "resultType": "up",
-    "quarters": [
+    "annualFinancials": [
       {
-        "label": "Q1",
-        "revenue": "820M",
-        "result": "Dividend 80M",
-        "state": "Done"
+        "year": "FY 2080/81",
+        "revenue": "13.35B",
+        "result": "41.89M",
+        "source": "STC 59th Annual Report · historical comparative",
+        "sourceUrl": "https://stcnepal.com/wp-content/uploads/2026/06/AAgm-Salt-2083-Jestha-for-website.pdf",
+        "note": "Comparative separate financial statement: revenue from operations NPR 13,350,329,079 and profit for the year NPR 41,888,328. This replaces the older incomparable summary that used dividend as result."
+      }
+    ],
+    "financialFilings": [
+      {
+        "title": "59th Annual Report FY 2081/82",
+        "period": "FY 2081/82 · Annual",
+        "source": "Salt Trading Corporation Limited",
+        "sourceUrl": "https://stcnepal.com/wp-content/uploads/2026/06/AAgm-Salt-2083-Jestha-for-website.pdf",
+        "publishedAt": "2026-06-03",
+        "status": "Audited",
+        "metrics": [
+          {
+            "label": "Revenue from operations",
+            "value": 9381829169,
+            "format": "npr",
+            "role": "revenue",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Profit before tax",
+            "value": 93951747,
+            "format": "npr",
+            "role": "profitBeforeTax",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Profit for the year",
+            "value": 63248428,
+            "format": "npr",
+            "role": "netResult",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Basic earnings per share",
+            "value": 19.72,
+            "format": "number",
+            "role": "eps",
+            "scope": "annual",
+            "year": "FY 2081/82"
+          },
+          {
+            "label": "Paid-up share capital",
+            "value": 320716955,
+            "format": "npr",
+            "role": "other",
+            "scope": "balance",
+            "year": "FY 2081/82"
+          }
+        ],
+        "note": "Separate financial statements, with non-consolidation caveat (statement of compliance). The FY 2080/81 cash dividend approved by shareholders was NPR 32.02M but the notes say it had not yet been distributed pending government approval. Dividend is not net profit."
       },
       {
-        "label": "Q2",
-        "revenue": "830M",
-        "result": "Dividend 80M",
-        "state": "Done"
-      },
-      {
-        "label": "Q3",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
-      },
-      {
-        "label": "Q4",
-        "revenue": "Unavailable",
-        "result": "Not published",
-        "state": "Unknown"
+        "title": "Fourth-quarter provisional report FY 2082/83",
+        "period": "Q4 · FY 2082/83",
+        "source": "Salt Trading Corporation Limited",
+        "sourceUrl": "https://stcnepal.com/wp-content/uploads/2026/08/Quarterly-Report-of-STC.pdf",
+        "publishedAt": "2026-08-14",
+        "status": "Unaudited",
+        "note": "Official scanned pre-audit statement. The scan is not reliably legible enough for exact numeric transcription, so audited annual figures remain the headline until verified newer figures are available."
       }
     ]
   },

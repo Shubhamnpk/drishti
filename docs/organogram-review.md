@@ -1,6 +1,27 @@
 # Nepal State Organogram evidence review
 
-28 December 2026 · 18 federal portfolios and seven provinces
+29 December 2026 · 18 federal portfolios and seven provinces
+
+## Federal names reviewed 29 December 2026
+
+Compared the [26 November cabinet notice](https://president.gov.np/मौजुदा-मन्त्रिपरिषद्को-3/) with the [2083 allocation rules](https://opmcm.gov.np/content/524/opmcm-work-division-regulation/) and ministry pages. The 18 entries count the Prime Minister’s Office plus 17 ministries. [Education and Sports](https://moest.gov.np/pages/1007011788/) retains the former domain. [Science, Technology and Innovation](https://mosti.gov.np/pages/1/) is separate. See also [Health and Food Safety](https://mohp.gov.np/pages/introduction/), [Agriculture, Forest and Environment](https://www.moafe.gov.np/pages/introduction/) and [Information and Communication](https://moic.gov.np/pages/about-the-ministry/).
+
+The directory and chart share federal names and provincial schedules. Historical reports retain the names in use at publication. This review covers portfolio names and does not certify all contact details or appointments.
+
+## Department and division review, 29 December 2026
+
+Department directories, agency mastheads and merger notices supplement the ministry charts below. Several signed charts are headed “proposed”. The presence of a council or public enterprise in a portfolio does not establish direct ministerial control.
+
+| Portfolio | Evidence and treatment |
+|---|---|
+| Agriculture | [Forests](https://dof.gov.np/our-team-detail/1/) uses its shorter name. [Seed quality](https://sqcc.gov.np/) and [plant quarantine](https://www.npponepal.gov.np/contacts) both name the Department of Agriculture as parent. [Agricultural communication](https://aitc.gov.np/) names the ministry directly. |
+| Health | [Four departments](https://mohp.gov.np/pages/the-departments-under-the-ministry-14/) include food technology and quality control. The [emergency unit](https://mohp.gov.np/pages/health-emergency-and-devability-management-unit) sits within the ministry. |
+| Land | The [cooperatives merger notice](https://ctrc.gov.np/) and [registrar](https://ocor.gov.np/) supersede separate entries in the older ministry directory. The [land settlement committee](https://lirc.gov.np/) remains listed. |
+| Youth | The [occupational safety centre](https://www.oshc.gov.np/) names the labour department. The [employment programme](https://www.pmep.gov.np/nepp-introduction) is distinct from local service centres. |
+| Communication | The [agency directory](https://moic.gov.np/pages/1671004/) identifies the press council and film board. Radio Nepal and Nepal Television are shown inside public service broadcasting. |
+| Science | The [ministry diagram](https://mosti.gov.np/pages/organization-structure/) includes the academy and planetarium. Their appearance on that diagram alone does not establish a direct reporting relationship. |
+
+Six division links returned empty content and one Industry link described a different trade division. Use the relevant chart or directory instead. All 105 divisions have bilingual sections. Law uses [officer assignments](https://www.moljpa.gov.np/about/officer), which can span multiple sections. Proposed charts are flagged in the app. The department directories serve a separate purpose and do not establish which division supervises each agency.
 
 ## Federal divisions
 
@@ -8,22 +29,24 @@ The previous 80 policy labels were topic summaries. The new chart uses 105 divis
 
 ### Ministry of Agriculture, Forest and Environment
 
-[Organization chart](https://www.moafe.gov.np/pages/organization-structure-1105012998/) · [Directory](https://www.moafe.gov.np/) · 7 divisions
+[Organization chart](https://www.moafe.gov.np/pages/organization-structure-1105012998/) · [Directory](https://www.moafe.gov.np/our-team/) · 7 divisions
 
 | Previous topic | Closest listed function or agency |
 |---|---|
 | Agriculture Development | Agriculture Development and Food Security Division |
-| Livestock Development | Livestock and Fisheries Development Division / Animal Health Division |
+| Livestock Development | Animal Health and Livestock Services Division |
 | Forest and Wildlife | Forest Biodiversity and Watershed Management Division |
 | Environment and Climate Change | Climate Change Management Division |
-| Planning and Monitoring | Planning and Development Assistance Coordination Division |
+| Planning and Monitoring | Planning and Monitoring Division |
+
+Schedule 1.1 is explicitly proposed. Its seven divisions and 38 sections are shown on that basis. [Staff assignments](https://www.moafe.gov.np/our-team/) support Administration, Planning and Monitoring, and combined Animal Health and Livestock Services. Some staff rows and the navigation menu still use separate animal health and livestock titles. The chart puts Quarantine Coordination in business promotion. The [national quarantine centre](https://www.npponepal.gov.np/contacts) is a separate office under the Department of Agriculture.
 
 Published divisions
 
-- [Planning and Development Assistance Coordination Division](https://www.moafe.gov.np/pages/planning-and-development-association-1105012991/) · योजना तथा विकास सहायता समन्वय महाशाखा
+- Administration Division · प्रशासन महाशाखा
+- Planning and Monitoring Division · योजना तथा अनुगमन महाशाखा
+- Animal Health and Livestock Services Division · पशु स्वास्थ्य तथा पशु सेवा महाशाखा
 - [Agriculture and Livestock Business Promotion Division](https://www.moafe.gov.np/pages/agriculture-and-animal-promotion-forestera-1105012992) · कृषि तथा पशुपन्छी व्यवसाय प्रवर्धन महाशाखा
-- [Livestock and Fisheries Development Division](https://www.moafe.gov.np/pages/animal-seshings-of-animals-and-fish-development-1105012993/) · पशुपन्छी तथा मत्स्य विकास महाशाखा
-- [Animal Health Division](https://www.moafe.gov.np/pages/division-of-animal-health-1105012994) · पशु स्वास्थ्य महाशाखा
 - [Climate Change Management Division](https://www.moafe.gov.np/pages/climate-change-management-division/) · जलवायु परिवर्तन व्यवस्थापन महाशाखा
 - [Forest Biodiversity and Watershed Management Division](https://www.moafe.gov.np/pages/forest-biodiversity-and-watershed-management-division/) · वन जैविक विविधता तथा जलाधार व्यवस्थापन महाशाखा
 - [Agriculture Development and Food Security Division](https://www.moafe.gov.np/pages/agriculture-development-and-food-security-division/) · कृषि विकास तथा खाद्य सुरक्षा महाशाखा
@@ -131,7 +154,7 @@ Published divisions
 
 - [Administration, Planning, Monitoring and Evaluation Division](https://moics.gov.np/pages/administration--planning-and-monitoring-and-evaluation-division) · प्रशासन,योजना तथा अनुगमन मूल्याङ्कन महाशाखा
 - [Public Enterprises, Supply Management and Consumer Protection Division](https://moics.gov.np/pages/institute--division-of-supply-management-and-consumer) · संस्थान, आपूर्ति व्यवस्थापन तथा उपभोक्ता हित संरक्षण महाशाखा
-- [Bilateral and Multilateral Trade Division](https://moics.gov.np/pages/multilateral-trade-and-trade-cooperation-division) · द्विपक्षीय तथा बहुपक्षीय व्यापार महाशाखा
+- [Bilateral and Multilateral Trade Division](https://moics.gov.np/pages/9545234/) · द्विपक्षीय तथा बहुपक्षीय व्यापार महाशाखा
 - [Industrial Investment Promotion and Industrial Infrastructure Development Division](https://moics.gov.np/pages/industrial-and-investment-promotion-and-industrial-infrastructure-development) · औद्योगिक लगानी प्रवर्द्धन तथा औद्योगिक पूर्वाधार विकास महाशाखा
 
 ### Ministry of Infrastructure Development
@@ -151,13 +174,13 @@ Published divisions
 - [Planning, Infrastructure Policy and Monitoring Division](https://moid.gov.np/pages/planning--infrastructure-policy-and-monitoring-division/) · योजना, पूर्वाधार नीति तथा अनुगमन महाशाखा
 - [Development Assistance Coordination Division](https://moid.gov.np/pages/development-assistance-coordination-division/) · विकास सहायता समन्वय महाशाखा
 - [Highways and Alternative Transport Division](https://moid.gov.np/pages/division-of-highways-and-alternative-transportation/) · राजमार्ग तथा वैकल्पिक यातायात महाशाखा
-- [Buildings, Housing and Settlement Development Division](https://moid.gov.np/pages/building--housing-and-settlement-development-division/) · भवन, आवास तथा बस्ती विकास महाशाखा
+- [Buildings, Housing and Settlement Development Division](https://moid.gov.np/pages/organization-structure/) · भवन, आवास तथा बस्ती विकास महाशाखा
 - [Urban Development and Waste Management Division](https://moid.gov.np/pages/urban-development-and-waste-management-division-25/) · शहरी विकास तथा फोहोरमैला व्यवस्थापन महाशाखा
 - [Rural Infrastructure Division](https://moid.gov.np/pages/rural-infrastructure-division-27/) · ग्रामीण पूर्वाधार महाशाखा
 - [Water Supply and Sewerage Management Division](https://moid.gov.np/pages/water-and-sewerage-management-division-28/) · खानेपानी तथा ढल व्यवस्थापन महाशाखा
 - [Environment and Climate Change Adaptation Division](https://moid.gov.np/pages/division-of-environment-and-climate-change-adaptation-30/) · वातावरण तथा जलवायु परिवर्तन अनुकूलन महाशाखा
 - [Transport Management and Road Safety Division](https://moid.gov.np/pages/traffic-management-and-road-safety-division-31/) · यातायात व्यवस्था तथा सडक सुरक्षा महाशाखा
-- [Law Division](https://moid.gov.np/pages/law-division/) · कानून महाशाखा
+- [Law Division](https://moid.gov.np/pages/organization-structure/) · कानून महाशाखा
 
 ### Ministry of Land Management, Cooperatives, Federal Affairs and General Administration
 
@@ -175,8 +198,8 @@ Published divisions
 Published divisions
 
 - [Land Management Division](https://molcfaga.gov.np/pages/division-of-land-management) · भूमि व्यवस्थापन महाशाखा
-- [Personnel Administration Division](https://molcfaga.gov.np/pages/personnel-administration-division) · कर्मचारी प्रशासन महाशाखा
-- [Federal Affairs Division](https://molcfaga.gov.np/pages/division-of-federal-affairsर) · सङ्‍घीय मामिला महाशाखा
+- [Personnel Administration Division](https://molcfaga.gov.np/pages/organizational-structure/) · कर्मचारी प्रशासन महाशाखा
+- [Federal Affairs Division](https://molcfaga.gov.np/pages/organizational-structure/) · सङ्‍घीय मामिला महाशाखा
 - [Law Division](https://molcfaga.gov.np/pages/legal-division) · कानून महाशाखा
 - [Administrative Reform Division](https://molcfaga.gov.np/pages/administrative-reforms-division) · प्रशासन सुधार महाशाखा
 - [Planning and Development Assistance Coordination Division](https://molcfaga.gov.np/pages/planning-and-development-assistance-coordination-division/) · योजना तथा विकास सहायता समन्वय महाशाखा
@@ -214,8 +237,8 @@ Published divisions
 
 Published divisions
 
-- [Administration Division](https://www.mowcsc.gov.np/pages/administration-and-planning-division/) · प्रशासन महाशाखा
-- [Social Affairs Division](https://www.mowcsc.gov.np/pages/social-reordinating-bc-15/) · सामाजिक मामिला महाशाखा
+- [Administration Division](https://www.mowcsc.gov.np/pages/mowcgss-organizational-structure-32/) · प्रशासन महाशाखा
+- [Social Affairs Division](https://www.mowcsc.gov.np/pages/mowcgss-organizational-structure-32/) · सामाजिक मामिला महाशाखा
 - [Women’s Empowerment Division](https://www.mowcsc.gov.np/pages/women-s-powerful-extent-14/) · महिला सशक्तीकरण महाशाखा
 
 ### Ministry of Youth, Labour and Employment
@@ -304,19 +327,23 @@ Published divisions
 
 Published divisions
 
-- Economic Affairs and Policy Analysis Division · आर्थिक मामिला तथा नीति विश्लेषण महाशाखा
+The chart takes precedence over differing staff directory titles.
+
+- Economic and Social Development Division · आर्थिक तथा सामाजिक विकास महाशाखा
 - Law and Judgment Implementation Division · कानून तथा फैसला कार्यान्वयन महाशाखा
-- Human Resource Management Division · जनशक्ति व्यवस्थापन महाशाखा
-- Results Management Division · नतिजा व्यवस्थापन महाशाखा
+- Administration Division · प्रशासन महाशाखा
+- Planning, Monitoring and Results Management Division · योजना, अनुगमन तथा नतिजा व्यवस्थापन महाशाखा
 - Cabinet Meetings and Constitutional Bodies Division · मन्त्रिपरिषद् बैठक तथा संवैधानिक निकाय महाशाखा
 - Human Rights and International Treaties Division · मानव अधिकार तथा अन्तर्राष्ट्रिय सन्धि सम्झौता महाशाखा
-- Governance Reform Division · शासकीय सुधार महाशाखा
-- Social and Physical Infrastructure Development Division · सामाजिक तथा भौतिक पूर्वाधार विकास महाशाखा
-- Information Technology Division · सूचना प्रविधि महाशाखा
+- Governance and National Security Coordination Division · सुशासन तथा राष्ट्रिय सुरक्षा समन्वय महाशाखा
+- Infrastructure Development Division · पूर्वाधार विकास महाशाखा
+- Digital Governance and Information Technology Division · डिजिटल शासन तथा सूचना प्रविधि महाशाखा
 
 ### Ministry of Finance
 
-[Organization chart](https://www.mof.gov.np/pages/organization-structure-15/) · [Directory](https://mof.gov.np/our-team/) · 9 divisions
+[Organization chart](https://mof.gov.np/pages/organization-structure-15/) · [Schedule 1.1 PDF](https://giwmscdnone.gov.np/media/files/Organization_chart_we4biko.pdf) · [Directory](https://mof.gov.np/our-team/) · 9 divisions
+
+The chart and staff assignments agree on the nine division names, including [Planning, Monitoring and Evaluation](https://mof.gov.np/divisions/pmed/). The chart takes precedence over older detail pages that combine financial sector management and public enterprises or describe fiscal federalism. The app includes 40 of the 41 section boxes. One label ending in “मामिला र पर्यटन” under International Economic Relations remains unclear in the scan and is omitted pending confirmation.
 
 | Previous topic | Closest listed function or agency |
 |---|---|
@@ -334,7 +361,7 @@ Published divisions
 - Financial Sector Management Division · वित्तीय क्षेत्र व्यवस्थापन महाशाखा
 - Economic Policy Analysis and Research Division · आर्थिक नीति विश्लेषण तथा अनुसन्धान महाशाखा
 - Public Enterprise Coordination Division · सार्वजनिक संस्थान समन्वय महाशाखा
-- Monitoring and Evaluation Division · अनुगमन तथा मूल्यांकन महाशाखा
+- Planning, Monitoring and Evaluation Division · योजना, अनुगमन तथा मूल्यांकन महाशाखा
 - Administration Division · प्रशासन महाशाखा
 - Law and Judgment Implementation Division · कानून तथा फैसला कार्यान्वयन महाशाखा
 
@@ -395,14 +422,14 @@ Mahabir Pun heads the Ministry of Science, Technology and Innovation as Minister
 
 ### Department of Revenue Investigation
 
-Finance lists the department. A parliamentary committee approved a report on the abolition bill in December 2026. Final commencement and the receiving office for pending cases remain unconfirmed.
+On 29 December 2026 the [Finance directory](https://mof.gov.np/pages/office-department/) still listed the department. [Parliament’s tracker for Bill 13](https://digital.parliament.gov.np/bills/86170451-459b-47ea-b7f2-c31d7b3f0870) showed committee review, with no completed passage or authentication recorded. The [committee agenda](https://na.parliament.gov.np/index.php/np/event/5844) and reporting on the approved report support a proposed abolition. No separate effective closure order was located.
 
-- [Ministry directory](https://www.mof.gov.np/pages/office-department/)
+The bill proposes routing tax and non-tax cases to Inland Revenue, smuggling cases to Customs and foreign exchange cases to the designated investigating officer. The committee report describes a 60-day records transfer period from commencement. Keep the department under Finance until a final instrument establishes the effective date. Check the enacted text before assigning cases.
+
 - [December committee report](https://www.ratopati.com/story/613533/report-on-bill-to-abolish-revenue-investigation-department-passed-by-parliamentary-committee)
 - [Pending cases, November 2026](https://bizmandu.com/content/20261125163343.html)
 - [Finance Ministry reform report](https://risingnepaldaily.com/news/83033)
 - [Case transfer and proposed legislation](https://www.newbusinessage.com/news/50519/when-dri-goes--what-happens-to-its-cases-/)
-- [Ministry reference](https://www.mof.gov.np/pages/office-department/)
 - [dri.gov.np](https://dri.gov.np)
 
 ### One-Stop Crisis Management Centres
@@ -412,13 +439,9 @@ Hospital-based centres coordinate medical, psychosocial and referral support for
 - [Annual Health Report 2081/82](https://giwmscdnone.gov.np/media/pdf_upload/Annual%20Health%20Report-081-82_evub4er.pdf#page=188)
 - [Ministry reference](https://mohp.gov.np/pages/the-departments-under-the-ministry-14/)
 
-### Centre for Education and Human Resource Development
+### Department of Education
 
-Develops teacher training, curriculum delivery materials and education management training for schools and local governments.
-
-- [Education department merger](https://old.cehrd.gov.np/introduction?lang=2)
-- [Ministry reference](https://moest.gov.np/pages/introduction/)
-- [cehrd.gov.np](https://cehrd.gov.np)
+The [department introduction](https://www.cehrd.gov.np/pages/1091213418/) records the merger of the education and human resource centre and the Central Project Implementation Unit. District coordination units continue under the department.
 
 ### Public Service Broadcasting Nepal
 
@@ -449,4 +472,4 @@ Radio Nepal operates provincial broadcasting offices in all seven provinces with
 
 ## Reading the numbers
 
-The [protocol handbook, Annex V](https://giwmscdnone.gov.np/media/files/Protocol%20and%20Consular%20Handbook-2024%20%281%29_7fgiprz_inecjqi.pdf#page=84) assigns ceremonial precedence to officeholders. P1, P2 and P3 distinguish the President, Vice President and Prime Minister on one row. Government level numbers identify jurisdiction. Neither measure establishes who controls another institution’s staff or budget. See [Constitution Articles 56–57, 66–67, 75–76 and 232](https://giwmscdnone.gov.np/media/files/Constitution%20of%20Nepal%20%282nd%20amd.%20English%29_xf33zb3.pdf).
+The [protocol handbook, Annex V](https://giwmscdnone.gov.np/media/files/Protocol%20and%20Consular%20Handbook-2024%20%281%29_7fgiprz_inecjqi.pdf#page=84) assigns ceremonial precedence to officeholders. P1, P2 and P3 distinguish the President, Vice President and Prime Minister by protocol order. The Vice President appears below the President to illustrate acting duties. [Article 267](https://www.moljpa.gov.np/public/uploads/238f7219-492b-40af-a919-c94c35f9c269.pdf#page=202) distinguishes supreme command from the appointment of the Army chief on cabinet recommendation. Government level numbers identify jurisdiction. Neither measure establishes who controls another institution’s staff or budget. See [Constitution Articles 56–57, 66–67, 75–76 and 232](https://giwmscdnone.gov.np/media/files/Constitution%20of%20Nepal%20%282nd%20amd.%20English%29_xf33zb3.pdf).

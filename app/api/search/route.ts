@@ -7,11 +7,12 @@ import { searchGovernmentAgencies } from '@/lib/government-agencies'
 import { ALL_LEADERS, PARTY_GROUPS, type Leader } from '@/lib/leadership'
 import { BRANCH_LABEL, ORG_NODES, TIER_LABEL } from '@/lib/organogram'
 import { getAllPosts } from '@/lib/blog'
+import { localizeDigits } from '@/lib/i18n'
 import {
   expandQuerySynonyms,
   normalizeSearchText,
   prepareSearchFields,
-  rankPreparedFields,
+  createSearchRanker,
   type PreparedSearchField,
 } from '@/lib/search-ranking'
 
@@ -24,6 +25,8 @@ type SearchHit = {
   kind: 'stock' | 'dataset' | 'agency' | 'party' | 'leader' | 'blog'
   label: string
   sub: string
+  labelNe?: string
+  subNe?: string
   href: string
   terms?: string
   external?: boolean
@@ -86,12 +89,15 @@ function getPartyIndex(): IndexedHit[] {
         id: `party:${group.slug}`,
         kind: 'party',
         label: group.label,
+        labelNe: group.nameNe ?? undefined,
         sub,
+        subNe: `${localizeDigits(group.count, 'ne')} निर्वाचित सदस्य`,
         href: `/parties/${encodeURIComponent(group.slug)}`,
         terms,
       },
       fields: prepareSearchFields([
         { text: labelText, weight: 1.4 },
+        ...(group.nameNe ? [{ text: group.nameNe, weight: 1.4 }] : []),
         { text: terms, weight: 0.7 },
       ]),
       boost: Math.min(25, Math.round(Math.log10(group.count + 1) * 6)),
@@ -120,12 +126,14 @@ function getLeaderIndex(): IndexedHit[] {
         id: `leader:${leader.id}`,
         kind: 'leader',
         label: leader.nameEn ? `${leader.nameEn} (${leader.name})` : leader.name,
+        labelNe: leader.name,
         sub: subParts.join(' · '),
         href: `/leadership/${encodeURIComponent(leader.id)}`,
         terms,
       },
       fields: prepareSearchFields([
         { text: primary, weight: 1.3 },
+        { text: leader.name, weight: 1.3 },
         { text: meta, weight: 0.45 },
       ]),
       boost: LEADER_TIER_BOOST[leader.tier] ?? 0,
@@ -147,12 +155,15 @@ function getOrgNodeIndex(): IndexedHit[] {
         id: `org:${node.id}`,
         kind: 'agency',
         label: node.title,
+        labelNe: node.titleNe ?? undefined,
         sub: `${branch} · ${tier} · Organogram`,
+        subNe: `${branch} · ${tier} · सङ्गठन संरचना`,
         href: '/leadership/organogram',
         terms,
       },
       fields: prepareSearchFields([
         { text: node.title, weight: 1.25 },
+        ...(node.titleNe ? [{ text: node.titleNe, weight: 1.25 }] : []),
         { text: terms, weight: 0.42 },
       ]),
       boost: node.tier === 'national' ? 20 : 0,
@@ -190,11 +201,11 @@ function getBlogIndex(): IndexedHit[] {
   return cachedBlog
 }
 
-function queryIndexed(index: IndexedHit[], query: string, synonyms: string[], limit: number): SearchHit[] {
+function queryIndexed(index: IndexedHit[], rank: ReturnType<typeof createSearchRanker>, limit: number): SearchHit[] {
   const scored: { hit: SearchHit; score: number; tieBreak: string }[] = []
   for (let i = 0; i < index.length; i++) {
     const entry = index[i]!
-    const base = rankPreparedFields(query, entry.fields, synonyms)
+    const base = rank(entry.fields)
     if (base === 0) continue
     scored.push({ hit: entry.hit, score: base + entry.boost, tieBreak: entry.tieBreak })
   }
@@ -209,7 +220,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ hits: [], partial: false }, { headers: cdnCache(600) })
   }
 
-  const synonyms = expandQuerySynonyms(query)
+  const rank = createSearchRanker(query, expandQuerySynonyms(query))
 
   const [stocksRes, datasetsRes] = await Promise.all([
     withTimeout(fetchNepseStocks(), UPSTREAM_TIMEOUT_MS, []),
@@ -219,14 +230,12 @@ export async function GET(request: Request) {
   const stockHits: SearchHit[] = stocksRes.value
     .map(stock => ({
       stock,
-      score: rankPreparedFields(
-        query,
+      score: rank(
         prepareSearchFields([
           { text: stock.symbol, weight: 1.55 },
           { text: stock.companyName, weight: 1.2 },
           { text: `${stock.sector ?? ''} ${stock.asset_type ?? ''}`, weight: 0.35 },
         ]),
-        synonyms,
       ),
     }))
     .filter(row => row.score > 0)
@@ -252,6 +261,7 @@ export async function GET(request: Request) {
     kind: 'dataset',
     label: dataset.title,
     sub: `${dataset.organization?.title || 'Open Data Nepal'} · ${dataset.resources?.length ?? 0} resources`,
+    subNe: `${dataset.organization?.title || 'Open Data Nepal'} · ${localizeDigits(dataset.resources?.length ?? 0, 'ne')} स्रोत`,
     href: `https://opendatanepal.com/dataset/${encodeURIComponent(dataset.name)}`,
     terms: `${dataset.name} ${dataset.organization?.title ?? ''} dataset open data`,
     external: true,
@@ -261,15 +271,16 @@ export async function GET(request: Request) {
     id: `agency:${agency.id}`,
     kind: 'agency',
     label: `${agency.name}${agency.acronym ? ` (${agency.acronym})` : ''}`,
+    labelNe: agency.nameNe ? `${agency.nameNe}${agency.acronym ? ` (${agency.acronym})` : ''}` : undefined,
     sub: `${agency.categoryLabel} · ${agency.address}`,
     href: `/agencies?q=${encodeURIComponent(agency.acronym || agency.name)}`,
     terms: `${agency.nameNe} ${agency.acronym ?? ''} ${agency.services.join(' ')} government agency ministry`,
   }))
 
-  const orgHits = queryIndexed(getOrgNodeIndex(), query, synonyms, 6)
-  const partyHits = queryIndexed(getPartyIndex(), query, synonyms, 8)
-  const leaderHits = queryIndexed(getLeaderIndex(), query, synonyms, 12)
-  const blogHits = queryIndexed(getBlogIndex(), query, synonyms, 6)
+  const orgHits = queryIndexed(getOrgNodeIndex(), rank, 6)
+  const partyHits = queryIndexed(getPartyIndex(), rank, 8)
+  const leaderHits = queryIndexed(getLeaderIndex(), rank, 12)
+  const blogHits = queryIndexed(getBlogIndex(), rank, 6)
 
   const partial = !stocksRes.ok || !datasetsRes.ok
 

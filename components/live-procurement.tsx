@@ -1,64 +1,52 @@
 'use client'
+import { formatLocaleDate, localizeDigits, normalizeNepaliDigits, type Locale } from '@/lib/i18n'
+import { procurementMessages, procurementMessage, procurementNumberMessage, procurementDateMessage, procurementStatusMessage } from '@/lib/procurement-messages'
+import { useLanguage, LocalizedText } from '@/components/language-provider'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import Link from 'next/link'
-import { Building2, CalendarDays, Check, Download, ExternalLink, FileText, Filter, LoaderCircle, MapPin, RefreshCw, Search, X } from 'lucide-react'
+import { Building2, CalendarDays, Download, ExternalLink, FileText, LoaderCircle, MapPin, RefreshCw, Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import type { EgpAmendment, EgpDocument, EgpEvent, EgpNotice, EgpTender, EgpTenderDetail } from '@/lib/egp'
 import { egpAgencySlug, egpEventUrl, egpProjectUrl } from '@/lib/egp'
 import { slugify } from '@/lib/data'
+import { tenderDeadline } from '@/lib/tender-deadline'
+import { formatNepalDate } from '@/lib/time'
 
 const PAGE_SIZE = 20
 
-function formatNepalDate(value: string | null | undefined) {
-  if (!value) return 'Date not listed'
-  const date = new Date(value)
-  if (!Number.isFinite(date.getTime())) return 'Date not listed'
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Kathmandu', day: 'numeric', month: 'short', year: 'numeric',
-    hour: 'numeric', minute: '2-digit',
-  }).format(date)
-}
-
-function formatUpdatedAt(iso: string) {
+function formatUpdatedAt(iso: string, locale: Locale) {
   const date = new Date(iso)
   if (!Number.isFinite(date.getTime())) return iso
+  if (locale === 'ne') return formatLocaleDate(date, locale, { day:'numeric',month:'short',hour:'numeric',minute:'2-digit' })
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kathmandu', day: 'numeric', month: 'short',
     hour: 'numeric', minute: '2-digit',
   }).format(date)
 }
 
-function daysUntil(deadline: string | null | undefined): number | null {
-  if (!deadline) return null
-  const ms = new Date(deadline).getTime() - Date.now()
-  if (!Number.isFinite(ms)) return null
-  return Math.ceil(ms / (1000 * 60 * 60 * 24))
-}
-
-function DeadlinePill({ deadline }: { deadline: string | null | undefined }) {
-  const days = daysUntil(deadline)
-  if (days === null) {
+function DeadlinePill({ info }: { info: ReturnType<typeof tenderDeadline> }) {
+  const { t, locale } = useLanguage()
+  const { days, urgent, soon } = info
+  if (info.label) {
     return (
       <span style={{
         display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-        padding: '.18rem .5rem', borderRadius: 99, fontSize: '.6rem', fontWeight: 600,
+        padding: '.18rem .5rem', borderRadius: 99, fontSize: 'var(--type-caption)', fontWeight: 600,
         background: 'var(--bg-sunken)', color: 'var(--text-tertiary)',
       }}>
-        <CalendarDays size={9} /> No deadline
+        <CalendarDays size={9} /> {t(procurementMessage(info.label))}
       </span>
     )
   }
-  const urgent = days < 7
-  const soon = days < 30
   const bg = urgent ? 'rgba(220,38,38,.12)' : soon ? 'rgba(217,119,6,.12)' : 'rgba(22,163,74,.12)'
   const color = urgent ? '#dc2626' : soon ? '#d97706' : '#16a34a'
-  const label = urgent ? `${days}d - Urgent` : soon ? `${days}d` : `${days}d`
+  const label=t(procurementMessages[urgent ? '{count}d - Urgent' : '{count}d'],{count:localizeDigits(days??0,locale)})
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-      padding: '.18rem .5rem', borderRadius: 99, fontSize: '.6rem', fontWeight: 600,
+      padding: '.18rem .5rem', borderRadius: 99, fontSize: 'var(--type-caption)', fontWeight: 600,
       background: bg, color,
     }}>
       <CalendarDays size={9} /> {label}
@@ -67,6 +55,7 @@ function DeadlinePill({ deadline }: { deadline: string | null | undefined }) {
 }
 
 function CategoryBadge({ category }: { category: string | null | undefined }) {
+  const { t, locale } = useLanguage()
   if (!category) return null
   const c = category.toLowerCase()
   const isWorks = c.includes('work')
@@ -77,19 +66,19 @@ function CategoryBadge({ category }: { category: string | null | undefined }) {
   return (
     <span style={{
       display: 'inline-block', padding: '.15rem .45rem', borderRadius: 6,
-      fontSize: '.58rem', fontWeight: 650, background: bg, color, whiteSpace: 'nowrap',
+      fontSize: 'var(--type-caption)', fontWeight: 650, background: bg, color, whiteSpace: 'nowrap',
     }}>
-      {category}
+      {t(procurementMessage(category))}
     </span>
   )
 }
 
 // Stats computed from tenders
-function useStats(tenders: EgpTender[]) {
+function useStats(tenders: EgpTender[], now: number) {
   return useMemo(() => {
     const agencyMap = new Map<string, number>()
     let works = 0, goods = 0, consultancy = 0, others = 0
-    let urgent = 0, soon = 0
+    let urgent = 0, soon = 0, nextChange = Infinity
 
     for (const t of tenders) {
       const agency = t.office_name || 'Unknown'
@@ -101,9 +90,10 @@ function useStats(tenders: EgpTender[]) {
       else if (cat.includes('consult')) consultancy++
       else others++
 
-      const days = daysUntil(t.deadline)
-      if (days !== null && days < 7) urgent++
-      else if (days !== null && days < 30) soon++
+      const info = tenderDeadline(t, now)
+      nextChange = Math.min(nextChange, info.nextChange)
+      if (info.urgent) urgent++
+      else if (info.soon) soon++
     }
 
     const topAgencies = Array.from(agencyMap.entries())
@@ -111,8 +101,30 @@ function useStats(tenders: EgpTender[]) {
       .slice(0, 5)
       .map(([name, count]) => ({ name, count }))
 
-    return { topAgencies, works, goods, consultancy, others, urgent, soon }
-  }, [tenders])
+    return { topAgencies, works, goods, consultancy, others, urgent, soon, nextChange }
+  }, [tenders, now])
+}
+
+function ProcurementFilterSelect({ label, ariaLabel, value, onChange, children }: {
+  label: string
+  ariaLabel: string
+  value: string
+  onChange: (value: string) => void
+  children: ReactNode
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1">
+      <span className="text-type-caption font-semibold uppercase tracking-[.05em] text-tertiary">{label}</span>
+      <select
+        aria-label={ariaLabel}
+        value={value}
+        onChange={event => onChange(event.target.value)}
+        className="min-h-[40px] w-full min-w-0 cursor-pointer rounded-lg border border-line-light bg-elevated px-2 py-2 text-type-support font-semibold text-text hover:border-border focus:border-accent focus:outline-none"
+      >
+        {children}
+      </select>
+    </label>
+  )
 }
 
 export function LiveProcurementTable({
@@ -130,6 +142,7 @@ export function LiveProcurementTable({
   initialAgency?: string
   hideTopAgencies?: boolean
 }) {
+  const { t, locale } = useLanguage()
   const [query, setQuery] = useState('')
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -142,10 +155,21 @@ export function LiveProcurementTable({
   const router = useRouter()
   const statusOptions = useMemo(() => [...new Set(tenders.map(tender => tender.status.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [tenders])
 
-  const stats = useStats(tenders)
+  const [now, setNow] = useState(Date.now)
+  const stats = useStats(tenders, now)
+  useEffect(() => {
+    if (!Number.isFinite(stats.nextChange)) return
+    const update = () => setNow(Date.now())
+    const timer = window.setTimeout(update, Math.max(1, stats.nextChange - Date.now()))
+    window.addEventListener('focus', update)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', update)
+    }
+  }, [stats.nextChange, now])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeNepaliDigits(query.trim()).normalize('NFC').toLowerCase()
     return tenders.filter(t => {
       // Category filter
       if (categoryFilter !== 'all') {
@@ -157,12 +181,7 @@ export function LiveProcurementTable({
       }
 
       // Urgency filter
-      if (urgencyFilter !== 'all') {
-        const days = daysUntil(t.deadline)
-        if (days === null) return false
-        if (urgencyFilter === 'urgent' && days >= 7) return false
-        if (urgencyFilter === 'soon' && days >= 30) return false
-      }
+      if (urgencyFilter !== 'all' && !tenderDeadline(t, now)[urgencyFilter]) return false
 
       // Agency filter
       if (agencyFilter && t.office_name !== agencyFilter) {
@@ -173,25 +192,25 @@ export function LiveProcurementTable({
 
       // Text query
       if (q) {
-        const match = `${t.title} ${t.office_name} ${t.reference} ${t.location} ${t.category_name} ${t.method}`.toLowerCase().includes(q)
+        const match = normalizeNepaliDigits(`${t.title} ${t.office_name} ${t.reference} ${t.location} ${t.category_name} ${t.method} ${procurementMessage(t.category_name || t.category || '').ne} ${procurementStatusMessage(t.status).ne}`).normalize('NFC').toLowerCase().includes(q)
         if (!match) return false
       }
 
       return true
     })
-  }, [tenders, query, categoryFilter, urgencyFilter, agencyFilter, statusFilter])
+  }, [tenders, query, categoryFilter, urgencyFilter, agencyFilter, statusFilter, now])
 
   const sorted = useMemo(() => {
     const rows = [...filtered]
     if (sortBy === 'deadline') {
-      rows.sort((a, b) => (a.deadline ? Date.parse(a.deadline) : Number.MAX_SAFE_INTEGER) - (b.deadline ? Date.parse(b.deadline) : Number.MAX_SAFE_INTEGER))
+      rows.sort((a, b) => tenderDeadline(a, now).sortTime - tenderDeadline(b, now).sortTime)
     } else if (sortBy === 'title') {
       rows.sort((a, b) => a.title.localeCompare(b.title))
     } else {
       rows.sort((a, b) => Date.parse(b.publish_at ?? '') - Date.parse(a.publish_at ?? ''))
     }
     return rows
-  }, [filtered, sortBy])
+  }, [filtered, sortBy, now])
 
   const shown = sorted.slice(0, visible)
 
@@ -211,110 +230,28 @@ export function LiveProcurementTable({
     setVisible(PAGE_SIZE)
   }
 
-  const hasActiveFilters = categoryFilter !== 'all' || urgencyFilter !== 'all' || statusFilter !== 'all' || Boolean(agencyFilter) || Boolean(query)
+  const hasActiveFilters = categoryFilter !== 'all' || urgencyFilter !== 'all' || statusFilter !== 'all' || sortBy !== 'newest' || Boolean(agencyFilter) || Boolean(query)
   const maxCount = stats.topAgencies[0]?.count ?? 1
 
   return (
     <div>
-      {/* Stats and Filter Bar */}
-      <div style={{ marginTop: '.75rem', display: 'flex', flexDirection: 'column', gap: '.65rem' }}>
-        {/* Category + Urgency row */}
-        <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          {[
-            { id: 'works' as const, label: 'Works', value: stats.works, color: '#7c3aed', bg: 'rgba(124,58,237,.1)' },
-            { id: 'goods' as const, label: 'Goods', value: stats.goods, color: '#16a34a', bg: 'rgba(22,163,74,.1)' },
-            { id: 'consultancy' as const, label: 'Consultancy', value: stats.consultancy, color: '#d97706', bg: 'rgba(217,119,6,.1)' },
-            { id: 'others' as const, label: 'Others', value: stats.others, color: 'var(--text-secondary)', bg: 'var(--bg-sunken)' },
-          ].map(stat => {
-            const isActive = categoryFilter === stat.id
-            return (
-              <button
-                key={stat.id}
-                type="button"
-                onClick={() => {
-                  setCategoryFilter(cur => (cur === stat.id ? 'all' : stat.id))
-                  setVisible(PAGE_SIZE)
-                }}
-                title={`Filter by ${stat.label} (click to toggle)`}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '.35rem',
-                  background: isActive ? stat.color : stat.bg,
-                  color: isActive ? '#ffffff' : stat.color,
-                  border: isActive ? `2px solid ${stat.color}` : '2px solid transparent',
-                  borderRadius: 8, padding: '.3rem .65rem', cursor: 'pointer',
-                  transition: 'all .15s ease',
-                  boxShadow: isActive ? '0 2px 6px rgba(0,0,0,.15)' : 'none',
-                }}
-              >
-                <span style={{ fontSize: '.6rem', fontWeight: 700 }}>{stat.label}</span>
-                <strong style={{ fontSize: '.8rem', fontWeight: 750 }}>{stat.value.toLocaleString()}</strong>
-                {isActive && <Check size={11} strokeWidth={3} />}
-              </button>
-            )
-          })}
-
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: '.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            {stats.urgent > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setUrgencyFilter(cur => (cur === 'urgent' ? 'all' : 'urgent'))
-                  setVisible(PAGE_SIZE)
-                }}
-                title="Filter closing in <7 days (click to toggle)"
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-                  background: urgencyFilter === 'urgent' ? '#dc2626' : 'rgba(220,38,38,.12)',
-                  color: urgencyFilter === 'urgent' ? '#ffffff' : '#dc2626',
-                  border: urgencyFilter === 'urgent' ? '1px solid #dc2626' : '1px solid transparent',
-                  borderRadius: 8, padding: '.28rem .6rem', fontSize: '.6rem', fontWeight: 650,
-                  cursor: 'pointer', transition: 'all .15s ease',
-                }}
-              >
-                <CalendarDays size={10} /> {stats.urgent} closing in &lt;7 days
-                {urgencyFilter === 'urgent' && <Check size={10} strokeWidth={3} />}
-              </button>
-            )}
-            {stats.soon > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setUrgencyFilter(cur => (cur === 'soon' ? 'all' : 'soon'))
-                  setVisible(PAGE_SIZE)
-                }}
-                title="Filter closing in <30 days (click to toggle)"
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-                  background: urgencyFilter === 'soon' ? '#d97706' : 'rgba(217,119,6,.12)',
-                  color: urgencyFilter === 'soon' ? '#ffffff' : '#d97706',
-                  border: urgencyFilter === 'soon' ? '1px solid #d97706' : '1px solid transparent',
-                  borderRadius: 8, padding: '.28rem .6rem', fontSize: '.6rem', fontWeight: 650,
-                  cursor: 'pointer', transition: 'all .15s ease',
-                }}
-              >
-                <CalendarDays size={10} /> {stats.soon} closing in &lt;30 days
-                {urgencyFilter === 'soon' && <Check size={10} strokeWidth={3} />}
-              </button>
-            )}
-          </div>
-        </div>
-
+      {/* Top agencies stay separate from the search controls. */}
+      <div className="mt-3">
         {/* Top agencies leaderboard strip */}
         {!hideTopAgencies && stats.topAgencies.length > 0 && (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 0 .4rem' }}>
-              <p className="eyebrow" style={{ margin: 0, fontSize: '.58rem' }}>TOP PROCURING AGENCIES · CLICK TO FILTER OR VISIT PROFILE</p>
+              <p className="eyebrow" style={{ margin: 0, fontSize: 'var(--type-caption)' }}>{t(procurementMessages["TOP PROCURING AGENCIES · CLICK TO FILTER OR VISIT PROFILE"])}</p>
               {agencyFilter && (
                 <button
                   type="button"
-                  onClick={() => setAgencyFilter(null)}
+                  onClick={() => { setAgencyFilter(null); setVisible(PAGE_SIZE) }}
                   style={{
-                    fontSize: '.58rem', fontWeight: 700, color: 'var(--primary)',
+                    fontSize: 'var(--type-caption)', fontWeight: 700, color: 'var(--primary)',
                     background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                   }}
                 >
-                  Clear agency filter
-                </button>
+                  {t(procurementMessages["Clear agency filter"])}{' '}</button>
               )}
             </div>
             <div style={{ display: 'flex', gap: '.5rem', overflowX: 'auto', paddingBottom: '.4rem' }}>
@@ -337,7 +274,7 @@ export function LiveProcurementTable({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginBottom: '.35rem' }}>
                         <span style={{
                           width: 20, height: 20, borderRadius: '50%', display: 'grid', placeItems: 'center',
-                          fontSize: '.6rem', fontWeight: 700, flexShrink: 0,
+                          fontSize: 'var(--type-caption)', fontWeight: 700, flexShrink: 0,
                           background: isSelected || i === 0 ? 'rgba(13,124,95,.15)' : 'var(--bg-sunken)',
                           color: isSelected || i === 0 ? 'var(--primary)' : 'var(--text-tertiary)',
                         }}>
@@ -351,7 +288,7 @@ export function LiveProcurementTable({
                           }}
                           title={`Filter by ${agency.name}`}
                           style={{
-                            fontSize: '.63rem', fontWeight: isSelected ? 700 : 600, lineHeight: 1.3,
+                            fontSize: 'var(--type-caption)', fontWeight: isSelected ? 700 : 600, lineHeight: 1.3,
                             overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
                             color: isSelected ? 'var(--primary)' : 'var(--text)',
                             background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', flex: 1,
@@ -362,9 +299,9 @@ export function LiveProcurementTable({
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                        <strong style={{ fontSize: '1.1rem', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>
-                          {agency.count.toLocaleString()}
-                          <span className="text-tertiary" style={{ fontSize: '.6rem', fontWeight: 400, marginLeft: '.25rem' }}>notices</span>
+                        <strong style={{ fontSize: 'var(--type-lead)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>
+                          {t(procurementNumberMessage(agency.count))}
+                          <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', fontWeight: 400, marginLeft: '.25rem' }}>{t(procurementMessages["notices"])}</span>
                         </strong>
                         <Link
                           href={`/procurement/agencies/${agencySlug}`}
@@ -372,10 +309,10 @@ export function LiveProcurementTable({
                           className="text-primary"
                           style={{
                             display: 'inline-flex', alignItems: 'center', gap: '.15rem',
-                            fontSize: '.58rem', fontWeight: 700, textDecoration: 'none',
+                            fontSize: 'var(--type-caption)', fontWeight: 700, textDecoration: 'none',
                           }}
                         >
-                          Profile <ExternalLink size={9} />
+                          {t(procurementMessages["Profile"])}{' '}<ExternalLink size={9} />
                         </Link>
                       </div>
                     </div>
@@ -397,152 +334,103 @@ export function LiveProcurementTable({
         )}
       </div>
 
-      {/* Active filters pill bar */}
-      {hasActiveFilters && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap',
-          marginTop: '.75rem', padding: '.45rem .65rem', borderRadius: 8,
-          background: 'var(--bg-sunken)', border: '1px solid var(--border-light)',
-        }}>
-          <Filter size={12} className="text-primary" />
-          <span style={{ fontSize: '.62rem', fontWeight: 700, color: 'var(--text-secondary)' }}>Filtered by:</span>
-          {categoryFilter !== 'all' && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-              padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650,
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-            }}>
-              Category: {categoryFilter}
-              <button type="button" onClick={() => setCategoryFilter('all')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' }}><X size={10} /></button>
-            </span>
-          )}
-          {urgencyFilter !== 'all' && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-              padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650,
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-            }}>
-              Deadline: {urgencyFilter === 'urgent' ? '<7 days' : '<30 days'}
-              <button type="button" onClick={() => setUrgencyFilter('all')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' }}><X size={10} /></button>
-            </span>
-          )}
-          {statusFilter !== 'all' && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650, background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-              Status: {statusFilter.toLowerCase().replace(/\b\w/g, char => char.toUpperCase())}
-              <button type="button" onClick={() => setStatusFilter('all')} aria-label="Clear status filter" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' }}><X size={10} /></button>
-            </span>
-          )}
-          {agencyFilter && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-              padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650,
-              background: 'var(--bg-card)', border: '1px solid var(--border)', maxWidth: 260,
-            }}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Agency: {agencyFilter}</span>
-              <button type="button" onClick={() => setAgencyFilter(null)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', flexShrink: 0 }}><X size={10} /></button>
-            </span>
-          )}
-          {query && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.25rem',
-              padding: '.15rem .45rem', borderRadius: 6, fontSize: '.58rem', fontWeight: 650,
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-            }}>
-              Query: &quot;{query}&quot;
-              <button type="button" onClick={() => setQuery('')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex' }}><X size={10} /></button>
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            style={{
-              marginLeft: 'auto', background: 'none', border: 'none', padding: '0 .2rem',
-              fontSize: '.6rem', fontWeight: 700, color: 'var(--primary)', cursor: 'pointer',
-            }}
-          >
-            Clear all
-          </button>
-        </div>
-      )}
-
-      {/* Search, filters and refresh stay in a responsive toolbar. */}
-      <div className="live-procurement-toolbar">
-        <div className="live-procurement-search">
-          <Search size={16} aria-hidden="true" />
+      {/* Agency-directory pattern: one generous search row, compact filters below. */}
+      <section aria-label={t(procurementMessages["Search and filter live notices"])} className="mt-3 overflow-hidden rounded-[16px] border border-line-light bg-elevated shadow-sm">
+        <div className="flex min-h-[52px] items-center gap-3 px-4 text-text-tertiary focus-within:text-accent">
+          <Search size={20} className="shrink-0" aria-hidden="true" />
           <input
-            aria-label="Search live procurement notices"
-            placeholder="Search work, office, location, or reference..."
+            type="search"
+            aria-label={t(procurementMessages["Search live procurement notices"])}
+            placeholder={t(procurementMessages["Search work, office, location, or reference"])}
+            className="min-w-0 flex-1 border-0 bg-transparent py-3 text-base text-text outline-none placeholder:text-text-tertiary sm:text-type-copy [&::-webkit-search-cancel-button]:appearance-none"
             value={query}
             onChange={event => { setQuery(event.target.value); setVisible(PAGE_SIZE) }}
           />
           {query && (
             <button
               type="button"
-              className="search-clear"
-              aria-label="Clear search"
+              aria-label={t(procurementMessages["Clear search"])}
+              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-transparent text-tertiary hover:bg-sunken hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
               onClick={() => { setQuery(''); setVisible(PAGE_SIZE) }}
             >
-              <X size={16} />
+              <X size={17} />
             </button>
           )}
         </div>
-        <div className="live-procurement-selects">
-          <label><span>Status</span><select aria-label="Filter notices by status" value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setVisible(PAGE_SIZE) }}>
-            <option value="all">All statuses</option>
-            {statusOptions.map(status => <option key={status} value={status}>{status.toLowerCase().replace(/\b\w/g, char => char.toUpperCase())}</option>)}
-          </select></label>
-          <label><span>Sort</span><select aria-label="Sort live procurement notices" value={sortBy} onChange={event => { setSortBy(event.target.value as typeof sortBy); setVisible(PAGE_SIZE) }}>
-            <option value="newest">Newest first</option>
-            <option value="deadline">Deadline soonest</option>
-            <option value="title">Title A–Z</option>
-          </select></label>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-3 border-t border-line-light bg-[color-mix(in_srgb,var(--bg-sunken)_55%,var(--bg-elevated))] px-4 py-3 lg:grid-cols-4">
+          <ProcurementFilterSelect label={t(procurementMessages["Category"])} ariaLabel={t(procurementMessages["Filter notices by category"])} value={categoryFilter} onChange={value => { setCategoryFilter(value as typeof categoryFilter); setVisible(PAGE_SIZE) }}>
+            <option value="all">{t(procurementMessages["All categories"])}</option>
+            <option value="works">{t(procurementMessages["Works ("])}{t(procurementNumberMessage(stats.works))})</option>
+            <option value="goods">{t(procurementMessages["Goods ("])}{t(procurementNumberMessage(stats.goods))})</option>
+            <option value="consultancy">{t(procurementMessages["Consultancy ("])}{t(procurementNumberMessage(stats.consultancy))})</option>
+            <option value="others">{t(procurementMessages["Others ("])}{t(procurementNumberMessage(stats.others))})</option>
+          </ProcurementFilterSelect>
+          <ProcurementFilterSelect label={t(procurementMessages["Deadline"])} ariaLabel={t(procurementMessages["Filter notices by deadline"])} value={urgencyFilter} onChange={value => { setUrgencyFilter(value as typeof urgencyFilter); setVisible(PAGE_SIZE) }}>
+            <option value="all">{t(procurementMessages["Any deadline"])}</option>
+            <option value="urgent">{t(procurementMessages["Within 7 days ("])}{t(procurementNumberMessage(stats.urgent))})</option>
+            <option value="soon">{t(procurementMessages["Within 30 days ("])}{t(procurementNumberMessage(stats.urgent+stats.soon))})</option>
+          </ProcurementFilterSelect>
+          <ProcurementFilterSelect label={t(procurementMessages["Status"])} ariaLabel={t(procurementMessages["Filter notices by status"])} value={statusFilter} onChange={value => { setStatusFilter(value); setVisible(PAGE_SIZE) }}>
+            <option value="all">{t(procurementMessages["All statuses"])}</option>
+            {statusOptions.map(status => <option key={status} value={status}>{t(procurementStatusMessage(status))}</option>)}
+          </ProcurementFilterSelect>
+          <ProcurementFilterSelect label={t(procurementMessages["Sort"])} ariaLabel={t(procurementMessages["Sort live procurement notices"])} value={sortBy} onChange={value => { setSortBy(value as typeof sortBy); setVisible(PAGE_SIZE) }}>
+            <option value="newest">{t(procurementMessages["Newest first"])}</option>
+            <option value="deadline">{t(procurementMessages["Deadline soonest"])}</option>
+            <option value="title">{t(procurementMessages["Title A-Z"])}</option>
+          </ProcurementFilterSelect>
+          {hasActiveFilters && (
+            <div className="col-span-full flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line-light pt-2">
+              <span className="min-w-0 text-xs text-secondary">
+                {agencyFilter ? <>{t(procurementMessages["Publishing office:"])}{' '}<strong className="break-words font-semibold text-text">{agencyFilter}</strong></> : t(procurementMessages["Filters applied"])}
+              </span>
+              <button type="button" onClick={clearAllFilters} className="ml-auto inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-accent hover:bg-accent-light focus-visible:outline-2 focus-visible:outline-accent">
+                {t(procurementMessages["Clear filters"])}{' '}<X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
-        <div className="live-procurement-refresh">
-          <span className="text-tertiary" style={{ fontSize: '.63rem' }}>
-            Last refreshed: {formatUpdatedAt(updatedAt)}
-          </span>
+      </section>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 text-xs leading-relaxed text-secondary" role="status">
+          {t(procurementMessages["Showing"])}{' '}<strong className="font-semibold text-text">{t(procurementNumberMessage(shown.length))} {t(procurementMessages["of"])}{' '}{t(procurementNumberMessage(sorted.length))}</strong> {t(procurementMessages["matches ·"])}{' '}{complete ? t(procurementMessages['all {count} e-GP notices loaded'],{count:t(procurementNumberMessage(total))}) : t(procurementMessages['{shown} of {total} e-GP notices loaded'],{shown:t(procurementNumberMessage(tenders.length)),total:t(procurementNumberMessage(total))})}
+        </span>
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+          <span className="text-type-caption text-tertiary">{t(procurementMessages["Last refreshed:"])}{' '}{formatUpdatedAt(updatedAt,locale)}</span>
           <button
             type="button"
             onClick={handleRefresh}
-            aria-label="Refresh procurement data"
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: '.3rem',
-              padding: '.3rem .65rem', borderRadius: 8, fontSize: '.63rem', fontWeight: 600,
-              background: 'var(--bg-sunken)', border: '1px solid var(--border-light)',
-              color: 'var(--text-secondary)', cursor: 'pointer',
-            }}
+            disabled={refreshing}
+            aria-busy={refreshing}
+            aria-label={t(procurementMessages["Refresh procurement data"])}
+            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border border-line-light bg-card px-3 text-xs font-semibold text-secondary hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-70"
           >
-            <RefreshCw size={12} style={refreshing ? { animation: 'spin 1s linear infinite' } : undefined} />
-            Refresh
+            <RefreshCw size={14} aria-hidden="true" className={refreshing ? 'animate-spin' : ''} />
+            {refreshing ? t(procurementMessages["Refreshing"]) : t(procurementMessages["Refresh"])}
           </button>
         </div>
-        <span className="muted live-procurement-result-count">
-          Showing {shown.length.toLocaleString()} of {sorted.length.toLocaleString()} matches · {complete ? `all ${total.toLocaleString()} e-GP notices loaded` : `${tenders.length.toLocaleString()} of ${total.toLocaleString()} e-GP notices loaded`}
-        </span>
       </div>
 
       {/* Tender list */}
       {!shown.length ? (
         <div className="bg-sunken rounded-lg border border-dashed border-line" style={{ marginTop: '.9rem', padding: '2rem', textAlign: 'center' }}>
-          <p style={{ margin: 0, fontWeight: 600, fontSize: '.85rem' }}>No live notices match your current filters.</p>
-          <p className="muted" style={{ margin: '.3rem 0 0' }}>Try clearing filters or using a broader keyword.</p>
+          <p style={{ margin: 0, fontWeight: 600, fontSize: 'var(--type-support)' }}>{t(procurementMessages["No live notices match your current filters."])}</p>
+          <p className="muted" style={{ margin: '.3rem 0 0' }}>{t(procurementMessages["Try clearing filters or using a broader keyword."])}</p>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={clearAllFilters}
               className="outline-button"
-              style={{ marginTop: '.75rem', fontSize: '.68rem' }}
+              style={{ marginTop: '.75rem', fontSize: 'var(--type-caption)' }}
             >
-              Reset filters
-            </button>
+              {t(procurementMessages["Reset filters"])}{' '}</button>
           )}
         </div>
       ) : (
-        <div className="live-tender-list">
+        <div className="flex flex-col gap-[.55rem] mt-[.8rem]">
           {shown.map(tender => {
-            const days = daysUntil(tender.deadline)
-            const urgent = days !== null && days < 7
-            const soon = days !== null && days < 30
+            const info = tenderDeadline(tender, now)
+            const { urgent, soon } = info
             const borderColor = urgent ? 'rgba(220,38,38,.35)' : soon ? 'rgba(217,119,6,.3)' : 'var(--border-light)'
             const agencySlug = egpAgencySlug(tender.office_name, tender.office_code)
             return (
@@ -553,19 +441,19 @@ export function LiveProcurementTable({
                   border: `1px solid ${borderColor}`,
                 }}
               >
-                <div className="live-tender-card-main">
+                <div className="min-w-0">
                   <div className="live-tender-card-heading">
                     <button
                       type="button"
                       onClick={() => setSelectedId(tender.id)}
                       className="text-primary live-tender-title"
-                      aria-label={`Open tender details: ${tender.title}`}
+                      aria-label={t(procurementMessages['Open tender details: {title}'],{title:tender.title})}
                     >
                       {tender.title}
                     </button>
                     <div className="live-tender-deadline">
-                      <DeadlinePill deadline={tender.deadline} />
-                      {tender.deadline && <span className="text-tertiary">{formatNepalDate(tender.deadline)}</span>}
+                      <DeadlinePill info={info} />
+                      {tender.deadline && <span className="text-tertiary">{t(procurementDateMessage(tender.deadline))}</span>}
                     </div>
                   </div>
                   <div className="live-tender-office-line">
@@ -578,18 +466,18 @@ export function LiveProcurementTable({
                       <span>{tender.office_name}</span>
                     </Link>
                     {tender.location && (
-                      <span className="live-tender-location">
+                      <span className="inline-flex items-center gap-[.25rem] text-text-tertiary text-type-caption">
                         <MapPin size={12} /> {tender.location}
                       </span>
                     )}
                   </div>
-                  <div className="live-tender-tags">
+                  <div className="flex flex-wrap items-center gap-[.3rem] mt-[.55rem]">
                     <CategoryBadge category={tender.category_name || tender.category} />
-                    {tender.status && <span className="live-tender-status">{tender.status.toLowerCase().replace(/\b\w/g, char => char.toUpperCase())}</span>}
+                    {tender.status && <span className="live-tender-status">{t(procurementStatusMessage(tender.status))}</span>}
                     {tender.method && (
                       <span className="live-tender-method">{tender.method}</span>
                     )}
-                    {tender.reference && <span className="live-tender-reference">Ref {tender.reference}</span>}
+                    {tender.reference && <span className="live-tender-reference">{t(procurementMessages["Ref"])}{' '}{tender.reference}</span>}
                   </div>
                 </div>
               </article>
@@ -597,8 +485,7 @@ export function LiveProcurementTable({
           })}
           {visible < filtered.length && (
             <button onClick={() => setVisible(count => count + PAGE_SIZE)} className="outline-button" style={{ marginTop: '.5rem', width: '100%', justifyContent: 'center' }}>
-              Show more ({(filtered.length - visible).toLocaleString()} remaining)
-            </button>
+              {t(procurementMessages['Show more ({count} remaining)'],{count:t(procurementNumberMessage(filtered.length-visible))})}{' '}</button>
           )}
         </div>
       )}
@@ -608,6 +495,7 @@ export function LiveProcurementTable({
 }
 
 function TenderDetailsDialog({ id, onClose }: { id: string; onClose: () => void }) {
+  const { t, locale } = useLanguage()
   const [detail, setDetail] = useState<EgpTenderDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -635,9 +523,9 @@ function TenderDetailsDialog({ id, onClose }: { id: string; onClose: () => void 
   return (
     <div onMouseDown={event => { if (event.target === event.currentTarget) onClose() }} style={{ position: 'fixed', inset: 0, zIndex: 120, background: 'rgba(8, 15, 25, .58)', display: 'flex', justifyContent: 'flex-end', backdropFilter: 'blur(3px)' }}>
       <aside role="dialog" aria-modal="true" aria-labelledby="egp-detail-title" style={{ width: 'min(760px, 100%)', height: '100%', overflowY: 'auto', background: 'var(--bg-elevated)', color: 'var(--text-primary)', padding: 'clamp(1.1rem, 4vw, 2rem)', boxShadow: 'var(--shadow-lg)' }}>
-        <button type="button" onClick={onClose} aria-label="Close tender details" className="drawer-close" style={{ position: 'sticky', float: 'right', top: '.25rem', zIndex: 2 }}><X size={19} /></button>
-        {loading && <div style={{ minHeight: '55vh', display: 'grid', placeContent: 'center', textAlign: 'center', gap: '.75rem' }}><LoaderCircle size={25} className="text-primary" style={{ margin: 'auto', animation: 'spin 1s linear infinite' }} /><p className="muted" style={{ margin: 0 }}>Loading the full tender record...</p></div>}
-        {error && !loading && <div style={{ paddingTop: '3rem' }}><p className="eyebrow">E-GP RECORD</p><h2 id="egp-detail-title">Tender details unavailable</h2><p className="muted">The detail service did not return a record. You can still open the official e-GP page.</p><a className="text-primary" href={sourceUrl} target="_blank" rel="noreferrer">Open official record <ExternalLink size={13} /></a></div>}
+        <button type="button" onClick={onClose} aria-label={t(procurementMessages["Close tender details"])} className="drawer-close" style={{ position: 'sticky', float: 'right', top: '.25rem', zIndex: 2 }}><X size={19} /></button>
+        {loading && <div style={{ minHeight: '55vh', display: 'grid', placeContent: 'center', textAlign: 'center', gap: '.75rem' }}><LoaderCircle size={25} className="text-primary" style={{ margin: 'auto', animation: 'spin 1s linear infinite' }} /><p className="muted" style={{ margin: 0 }}>{t(procurementMessages["Loading the full tender record..."])}</p></div>}
+        {error && !loading && <div style={{ paddingTop: '3rem' }}><p className="eyebrow">{t(procurementMessages["E-GP RECORD"])}</p><h2 id="egp-detail-title">{t(procurementMessages["Tender details unavailable"])}</h2><p className="muted">{t(procurementMessages["The detail service did not return a record. You can still open the official e-GP page."])}</p><a className="text-primary" href={sourceUrl} target="_blank" rel="noreferrer">{t(procurementMessages["Open official record"])}{' '}<ExternalLink size={13} /></a></div>}
         {detail && !loading && <TenderDetailContent detail={detail} sourceUrl={sourceUrl} />}
       </aside>
     </div>
@@ -645,6 +533,7 @@ function TenderDetailsDialog({ id, onClose }: { id: string; onClose: () => void 
 }
 
 function TenderDetailContent({ detail, sourceUrl }: { detail: EgpTenderDetail; sourceUrl: string }) {
+  const {t,locale}=useLanguage()
   const fields = [
     ['Procuring entity', detail.office_name],
     ['Entity address', detail.office_address],
@@ -661,36 +550,36 @@ function TenderDetailContent({ detail, sourceUrl }: { detail: EgpTenderDetail; s
 
   return (
     <>
-      <p className="eyebrow" style={{ marginTop: '.5rem' }}>LIVE E-GP TENDER RECORD</p>
-      <h2 id="egp-detail-title" style={{ clear: 'both', fontFamily: 'var(--font-serif)', fontSize: '1.55rem', lineHeight: 1.2, fontWeight: 500, margin: '.35rem 0 .55rem' }}>{detail.title}</h2>
+      <p className="eyebrow" style={{ marginTop: '.5rem' }}><LocalizedText message={procurementMessages["LIVE E-GP TENDER RECORD"]}/></p>
+      <h2 id="egp-detail-title" style={{ clear: 'both', fontFamily: 'var(--font-serif)', fontSize: 'var(--type-title-md)', lineHeight: 1.2, fontWeight: 500, margin: '.35rem 0 .55rem' }}>{detail.title}</h2>
       {detail.location && <p className="drawer-subtitle" style={{ display: 'flex', alignItems: 'center', gap: '.3rem' }}><MapPin size={14} />{detail.location}</p>}
-      <a href={sourceUrl} target="_blank" rel="noreferrer" className="outline-button" style={{ textDecoration: 'none', fontSize: '.7rem', margin: '.2rem 0 1rem' }}>
-        Open official e-GP record <ExternalLink size={12} />
+      <a href={sourceUrl} target="_blank" rel="noreferrer" className="outline-button" style={{ textDecoration: 'none', fontSize: 'var(--type-label)', margin: '.2rem 0 1rem' }}>
+        <LocalizedText message={procurementMessages["Open official e-GP record"]}/>{' '}<ExternalLink size={12} />
       </a>
 
       <section style={{ marginTop: '.75rem' }}>
-        <h3 className="checklist-title">Tender information</h3>
+        <h3 className="checklist-title"><LocalizedText message={procurementMessages["Tender information"]}/></h3>
         <div className="grid-2" style={{ gap: '.3rem .9rem' }}>
           {fields.map(([label, value]) => <DetailValue key={label} label={label} value={value} />)}
-          <DetailValue label="Published" value={formatNepalDate(detail.publish_at)} />
-          <DetailValue label="Pre-bid meeting" value={detail.prebid_at ? formatNepalDate(detail.prebid_at) : null} />
-          <DetailValue label="Bid submission deadline" value={formatNepalDate(detail.deadline)} />
-          <DetailValue label="Bid opening" value={formatNepalDate(detail.opens_at)} />
-          <DetailValue label="Financial opening" value={detail.financial_opens_at ? formatNepalDate(detail.financial_opens_at) : null} />
+          <DetailValue label="Published" value={t(procurementDateMessage(detail.publish_at))} />
+          <DetailValue label="Pre-bid meeting" value={detail.prebid_at ? t(procurementDateMessage(detail.prebid_at)) : null} />
+          <DetailValue label="Bid submission deadline" value={t(procurementDateMessage(detail.deadline))} />
+          <DetailValue label="Bid opening" value={t(procurementDateMessage(detail.opens_at))} />
+          <DetailValue label="Financial opening" value={detail.financial_opens_at ? t(procurementDateMessage(detail.financial_opens_at)) : null} />
         </div>
       </section>
 
-      {detail.description && <section style={{ marginTop: '1.1rem' }}><h3 className="checklist-title">Description</h3><p className="muted" style={{ fontSize: '.76rem', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>{detail.description}</p></section>}
+      {detail.description && <section style={{ marginTop: '1.1rem' }}><h3 className="checklist-title"><LocalizedText message={procurementMessages["Description"]}/></h3><p className="muted" style={{ fontSize: 'var(--type-label)', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>{detail.description}</p></section>}
 
       {detail.price_schedule?.items?.length ? (
         <section style={{ marginTop: '1.1rem' }}>
-          <h3 className="checklist-title">Price schedule / bill of quantities</h3>
-          <p className="muted" style={{ fontSize: '.66rem', margin: '.2rem 0 .6rem' }}>
+          <h3 className="checklist-title"><LocalizedText message={procurementMessages["Price schedule / bill of quantities"]}/></h3>
+          <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.2rem 0 .6rem' }}>
             {detail.price_schedule.kind || 'Schedule'}{detail.price_schedule.currency ? ` · ${detail.price_schedule.currency}` : ''}{detail.price_schedule.vat_percent ? ` · VAT ${detail.price_schedule.vat_percent}%` : ''}
           </p>
           <div style={{ overflowX: 'auto', border: '1px solid var(--border-light)', borderRadius: 10 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.68rem', minWidth: 540 }}>
-              <thead><tr style={{ background: 'var(--bg-sunken)', textAlign: 'left' }}>{['Item', 'Description', 'Quantity', 'Unit', 'Rate'].map(label => <th key={label} style={{ padding: '.55rem', borderBottom: '1px solid var(--border-light)' }}>{label}</th>)}</tr></thead>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-caption)', minWidth: 540 }}>
+              <thead><tr style={{ background: 'var(--bg-sunken)', textAlign: 'left' }}>{['Item', 'Description', 'Quantity', 'Unit', 'Rate'].map(label => <th key={label} style={{ padding: '.55rem', borderBottom: '1px solid var(--border-light)' }}>{t(procurementMessage(label))}</th>)}</tr></thead>
               <tbody>{detail.price_schedule.items.map(item => <tr key={item.id}>
                 <td style={{ padding: '.55rem', verticalAlign: 'top', borderBottom: '1px solid var(--border-light)', whiteSpace: 'nowrap' }}>{item.number}</td>
                 <td style={{ padding: '.55rem', verticalAlign: 'top', borderBottom: '1px solid var(--border-light)', minWidth: 220 }}>{item.description}{item.section && <span className="text-tertiary" style={{ display: 'block', marginTop: '.15rem' }}>{item.section}</span>}</td>
@@ -703,27 +592,27 @@ function TenderDetailContent({ detail, sourceUrl }: { detail: EgpTenderDetail; s
         </section>
       ) : null}
 
-      {detail.amendments?.length ? <section style={{ marginTop: '1.1rem' }}><h3 className="checklist-title">Amendments ({detail.amendments.length})</h3><div style={{ display: 'grid', gap: '.5rem' }}>{detail.amendments.map((amendment, index) => <AmendmentCard key={amendment.id || index} amendment={amendment} index={index} />)}</div></section> : null}
+      {detail.amendments?.length ? <section style={{ marginTop: '1.1rem' }}><h3 className="checklist-title"><LocalizedText message={procurementMessages["Amendments ("]}/>{localizeDigits(detail.amendments.length,locale)})</h3><div style={{ display: 'grid', gap: '.5rem' }}>{detail.amendments.map((amendment, index) => <AmendmentCard key={amendment.id || index} amendment={amendment} index={index} />)}</div></section> : null}
 
-      {detail.cancellation_note && <section style={{ marginTop: '1rem' }}><h3 className="checklist-title">Cancellation notice</h3><p className="muted" style={{ fontSize: '.74rem', lineHeight: 1.6 }}>{detail.cancellation_note}</p></section>}
+      {detail.cancellation_note && <section style={{ marginTop: '1rem' }}><h3 className="checklist-title"><LocalizedText message={procurementMessages["Cancellation notice"]}/></h3><p className="muted" style={{ fontSize: 'var(--type-label)', lineHeight: 1.6 }}>{detail.cancellation_note}</p></section>}
 
       <section style={{ marginTop: '1.1rem' }}>
-        <h3 className="checklist-title">Documents ({detail.documents?.length || 0})</h3>
-        {detail.documents?.length ? <div style={{ display: 'grid', gap: '.45rem' }}>{detail.documents.map(document => <DocumentLink key={document.id} document={document} />)}</div> : <p className="muted" style={{ fontSize: '.7rem' }}>No public documents were listed in the detail record.</p>}
+        <h3 className="checklist-title"><LocalizedText message={procurementMessages["Documents ("]}/>{localizeDigits(detail.documents?.length||0,locale)})</h3>
+        {detail.documents?.length ? <div style={{ display: 'grid', gap: '.45rem' }}>{detail.documents.map(document => <DocumentLink key={document.id} document={document} />)}</div> : <p className="muted" style={{ fontSize: 'var(--type-label)' }}><LocalizedText message={procurementMessages["No public documents were listed in the detail record."]}/></p>}
       </section>
-      <p className="text-tertiary" style={{ marginTop: '1rem', fontSize: '.6rem' }}>Official e-GP data. Dates are displayed in Nepal time (NPT); the e-GP record is authoritative.</p>
+      <p className="text-tertiary" style={{ marginTop: '1rem', fontSize: 'var(--type-caption)' }}><LocalizedText message={procurementMessages["Official e-GP data. Dates are displayed in Nepal time (NPT); the e-GP record is authoritative."]}/></p>
     </>
   )
 }
 
 function DetailValue({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null
-  return <div className="drawer-stat" style={{ display: 'block', padding: '.55rem 0' }}><span style={{ display: 'block', fontSize: '.63rem' }}>{label}</span><strong style={{ display: 'block', fontSize: '.74rem', marginTop: '.16rem', overflowWrap: 'anywhere' }}>{value}</strong></div>
+  return <div className="drawer-stat" style={{ display: 'block', padding: '.55rem 0' }}><span style={{ display: 'block', fontSize: 'var(--type-caption)' }}><LocalizedText message={procurementMessage(label)}/></span><strong style={{ display: 'block', fontSize: 'var(--type-label)', marginTop: '.16rem', overflowWrap: 'anywhere' }}>{value}</strong></div>
 }
 
 function AmendmentCard({ amendment, index }: { amendment: EgpAmendment; index: number }) {
   const label = amendment.amendment_number ? `Amendment ${amendment.amendment_number}` : `Amendment ${index + 1}`
-  return <div className="bg-sunken rounded-lg" style={{ padding: '.7rem .8rem' }}><strong style={{ fontSize: '.72rem' }}>{amendment.title || label}</strong>{amendment.description && <p className="muted" style={{ fontSize: '.67rem', margin: '.25rem 0 0', lineHeight: 1.5 }}>{amendment.description}</p>}{amendment.reason && <p className="muted" style={{ fontSize: '.67rem', margin: '.25rem 0 0' }}>Reason: {amendment.reason}</p>}<p className="text-tertiary" style={{ fontSize: '.61rem', margin: '.25rem 0 0' }}>{formatNepalDate(amendment.publish_at || amendment.created_at)}</p></div>
+  return <div className="bg-sunken rounded-lg" style={{ padding: '.7rem .8rem' }}><strong style={{ fontSize: 'var(--type-label)' }}>{amendment.title || label}</strong>{amendment.description && <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.25rem 0 0', lineHeight: 1.5 }}>{amendment.description}</p>}{amendment.reason && <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.25rem 0 0' }}><LocalizedText message={procurementMessages["Reason:"]}/>{' '}{amendment.reason}</p>}<p className="text-tertiary" style={{ fontSize: 'var(--type-caption)', margin: '.25rem 0 0' }}><LocalizedText message={procurementDateMessage(amendment.publish_at || amendment.created_at)}/></p></div>
 }
 
 function DocumentLink({ document }: { document: EgpDocument }) {
@@ -737,8 +626,8 @@ function DocumentLink({ document }: { document: EgpDocument }) {
       <div className="bg-sunken rounded-lg" style={{ display: 'flex', alignItems: 'center', gap: '.55rem', padding: '.65rem .75rem', opacity: .75 }}>
         <FileText size={15} className="text-tertiary" />
         <span style={{ minWidth: 0, flex: 1 }}>
-          <strong className="text-secondary" style={{ display: 'block', fontSize: '.7rem' }}>{docTitle}</strong>
-          <small className="text-tertiary">File link not provided by the e-GP source</small>
+          <strong className="text-secondary" style={{ display: 'block', fontSize: 'var(--type-label)' }}>{docTitle}</strong>
+          <small className="text-tertiary"><LocalizedText message={procurementMessages["File link not provided by the e-GP source"]}/></small>
         </span>
       </div>
     )
@@ -755,7 +644,7 @@ function DocumentLink({ document }: { document: EgpDocument }) {
     >
       <FileText size={15} className="text-primary" />
       <span style={{ minWidth: 0, flex: 1 }}>
-        <strong className="text-primary" style={{ display: 'block', fontSize: '.7rem' }}>{document.title || document.kind}</strong>
+        <strong className="text-primary" style={{ display: 'block', fontSize: 'var(--type-label)' }}>{document.title || document.kind}</strong>
         <small className="text-tertiary">{document.kind}{document.size ? ` · ${(document.size / 1024 / 1024).toFixed(1)} MB` : ''}</small>
       </span>
       <ExternalLink size={12} className="text-tertiary" />
@@ -771,25 +660,26 @@ function EventList({ title, items, empty, notices = false }: { title: string; it
         <div style={{ display: 'flex', flexDirection: 'column', gap: '.65rem', marginTop: '.7rem' }}>
           {items.slice(0, 5).map(item => (
             <div key={item.id} style={{ borderTop: '1px solid var(--border)', paddingTop: '.55rem' }}>
-              <a href={egpEventUrl(item.href)} target="_blank" rel="noreferrer" className="text-primary" style={{ fontSize: '.72rem', fontWeight: 650, lineHeight: 1.45 }}>
+              <a href={egpEventUrl(item.href)} target="_blank" rel="noreferrer" className="text-primary" style={{ fontSize: 'var(--type-label)', fontWeight: 650, lineHeight: 1.45 }}>
                 {item.title} <ExternalLink size={10} style={{ display: 'inline', verticalAlign: 'middle' }} />
               </a>
-              <p className="text-secondary" style={{ fontSize: '.63rem', margin: '.2rem 0 0' }}>
-                {notices ? (item as EgpNotice).kind : (item as EgpEvent).kind} · {formatNepalDate(item.at)} · {item.office_name}
+              <p className="text-secondary" style={{ fontSize: 'var(--type-caption)', margin: '.2rem 0 0' }}>
+                {notices ? (item as EgpNotice).kind : (item as EgpEvent).kind} · <LocalizedText message={procurementDateMessage(item.at)}/> · {item.office_name}
               </p>
             </div>
           ))}
         </div>
-      ) : <p className="muted" style={{ fontSize: '.7rem', margin: '.7rem 0 0' }}>{empty}</p>}
+      ) : <p className="muted" style={{ fontSize: 'var(--type-label)', margin: '.7rem 0 0' }}>{empty}</p>}
     </section>
   )
 }
 
 export function ProcurementHighlights({ events, notices }: { events: EgpEvent[]; notices: EgpNotice[] }) {
+  const { t, locale } = useLanguage()
   return (
     <div className="grid-2" style={{ marginTop: '.75rem', marginBottom: '.75rem' }}>
-      <EventList title="UPCOMING DEADLINES AND OPENINGS" items={events} empty="No upcoming dates were returned by e-GP." />
-      <EventList title="RECENT ADDENDA AND NOTICES" items={notices} empty="No recent notices were returned by e-GP." notices />
+      <EventList title={t(procurementMessages["UPCOMING DEADLINES AND OPENINGS"])} items={events} empty={t(procurementMessages["No upcoming dates were returned by e-GP."])} />
+      <EventList title={t(procurementMessages["RECENT ADDENDA AND NOTICES"])} items={notices} empty={t(procurementMessages["No recent notices were returned by e-GP."])} notices />
     </div>
   )
 }

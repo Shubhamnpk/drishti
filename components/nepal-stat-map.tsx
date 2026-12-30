@@ -1,11 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { Building2, GraduationCap, HeartPulse, MapPin, Maximize2, Mountain, Users, X } from 'lucide-react'
+import { Building2, GraduationCap, HeartPulse, MapPin, Mountain, Users } from 'lucide-react'
 import { DISTRICTS, LOCAL_UNITS } from '@/lib/geo-constants'
 import { fetchDistrictPolygons, canonDistrictKey } from '@/lib/district-geo'
-import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
+import { StatMapDialog, StatMapLoading, StatMapLegend, StatMapExtremes, StatMapHistory, StatMapFooter, StatMapCardButton } from '@/components/ui/stat-map'
 import districtFactsJson from '@/lib/district-facts.json'
 import districtVitalJson from '@/lib/district-vital.json'
 
@@ -171,10 +170,9 @@ function useDistrictShapes() {
   return shapes
 }
 
-function StatMapDialog({ card, onClose }: { card: NepalStatCardData; onClose: () => void }) {
+function NepalStatDialog({ card, onClose }: { card: NepalStatCardData; onClose: () => void }) {
   const shapes = useDistrictShapes()
   const [hovered, setHovered] = useState<string | null>(null)
-  useEscapeScrollLock(true, onClose)
   const cfg = METRICS[card.metric]
   const model = useMemo(() => {
     const values = districtValues(card.metric)
@@ -199,28 +197,13 @@ function StatMapDialog({ card, onClose }: { card: NepalStatCardData; onClose: ()
   const hoverValue = hovered ? model.values.get(hovered) : null
 
   return (
-    <div
-      role="dialog" aria-modal="true" aria-labelledby="nepal-stat-map-title"
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, .48)', backdropFilter: 'blur(6px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(.75rem, 3vw, 1.5rem)' }}
+    <StatMapDialog
+      titleId="nepal-stat-map-title"
+      title={<> {card.label} across Nepal </>}
+      subtitle={<> Nepal: <strong style={{ color: 'var(--text)' }}>{card.value}</strong>{card.note ? ` · ${card.note}` : ''} </>}
+      icon={METRIC_ICON[card.metric]}
+      onClose={onClose}
     >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{ background: 'var(--bg)', border: '1px solid var(--border-light)', borderRadius: 20, width: '100%', maxWidth: 860, maxHeight: '92vh', overflowY: 'auto', padding: '1.1rem 1.15rem 1rem' }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '.75rem' }}>
-          <span className="place-stat-icon" style={{ marginTop: '.15rem' }}>{METRIC_ICON[card.metric]}</span>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <h3 id="nepal-stat-map-title" style={{ margin: 0, fontSize: '1.05rem' }}>{card.label} across Nepal</h3>
-            <p className="muted" style={{ margin: '.15rem 0 0', fontSize: '.78rem' }}>
-              Nepal: <strong style={{ color: 'var(--text)' }}>{card.value}</strong>{card.note ? ` · ${card.note}` : ''}
-            </p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ border: '1px solid var(--border-light)', background: 'var(--bg-elevated)', borderRadius: 999, width: 32, height: 32, display: 'grid', placeItems: 'center', cursor: 'pointer', flex: 'none', color: 'inherit' }}>
-            <X size={16} />
-          </button>
-        </div>
-
         {shapes?.length ? (
           <svg viewBox="0 0 640 340" className="h-auto w-full" role="img" aria-label={`Map of Nepal shaded by ${card.label.toLowerCase()} per district`} style={{ marginTop: '.6rem' }}>
             {shapes.map(s => {
@@ -252,62 +235,22 @@ function StatMapDialog({ card, onClose }: { card: NepalStatCardData; onClose: ()
             })}
           </svg>
         ) : (
-          <div className="grid place-items-center text-xs text-tertiary" style={{ aspectRatio: '640/340', marginTop: '.6rem' }}>
-            {shapes === null ? 'Loading map…' : 'Map unavailable right now.'}
-          </div>
+          <StatMapLoading loading={shapes === null} aspectRatio="640/340" />
         )}
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem 1rem', alignItems: 'center', justifyContent: 'space-between', marginTop: '.35rem', fontSize: '.72rem' }}>
-          <span className="muted" aria-live="polite">
-            {hovered && hoverValue != null
+        <StatMapLegend min={cfg.unit(model.min)} max={cfg.unit(model.max)} rampStart={rampColor(cfg.ramp, 0)} rampEnd={rampColor(cfg.ramp, 1)}>
+          {hovered && hoverValue != null
               ? <><strong style={{ color: 'var(--text)' }}>{model.nameFor(hovered)} district</strong> · {cfg.unit(hoverValue)}</>
               : 'Hover a district to read it, click through for its full profile.'}
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.45rem' }} className="muted">
-            <span>{cfg.unit(model.min)}</span>
-            <span style={{ width: 90, height: 8, borderRadius: 999, background: `linear-gradient(90deg, ${rampColor(cfg.ramp, 0)}, ${rampColor(cfg.ramp, 1)})`, display: 'inline-block' }} />
-            <span>{cfg.unit(model.max)}</span>
-          </span>
-        </div>
+        </StatMapLegend>
 
         {model.highest && model.lowest && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '.6rem', marginTop: '.8rem' }}>
-            <div className="bg-sunken" style={{ borderRadius: 10, padding: '.6rem .75rem' }}>
-              <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }}>Highest district</span>
-              <strong style={{ display: 'block', fontSize: '.9rem', marginTop: '.15rem' }}>{model.nameFor(model.highest[0])}</strong>
-              <span className="muted" style={{ fontSize: '.74rem' }}>{cfg.unit(model.highest[1])}</span>
-            </div>
-            <div className="bg-sunken" style={{ borderRadius: 10, padding: '.6rem .75rem' }}>
-              <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }}>Lowest district</span>
-              <strong style={{ display: 'block', fontSize: '.9rem', marginTop: '.15rem' }}>{model.nameFor(model.lowest[0])}</strong>
-              <span className="muted" style={{ fontSize: '.74rem' }}>{cfg.unit(model.lowest[1])}</span>
-            </div>
-          </div>
+          <StatMapExtremes unitLabel="district" highest={{ name: model.nameFor(model.highest[0]), value: cfg.unit(model.highest[1]) }} lowest={{ name: model.nameFor(model.lowest[0]), value: cfg.unit(model.lowest[1]) }} />
         )}
 
-        <div style={{ marginTop: '1rem' }}>
-          <h4 style={{ margin: '0 0 .4rem', fontSize: '.85rem' }}>{history.title}</h4>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.45rem .6rem', alignItems: 'center' }}>
-            {history.rows.map(([when, what], i) => (
-              <span key={when} style={{ display: 'inline-flex', alignItems: 'center', gap: '.45rem' }}>
-                {i > 0 && <span className="muted">→</span>}
-                <span className="bg-sunken" style={{ borderRadius: 999, padding: '.28rem .7rem', fontSize: '.76rem' }}>
-                  <span className="muted">{when}</span> · <strong>{what}</strong>
-                </span>
-              </span>
-            ))}
-          </div>
-          <p className="muted" style={{ margin: '.5rem 0 0', fontSize: '.74rem', lineHeight: 1.55 }}>{history.note}</p>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.6rem 1rem', alignItems: 'center', justifyContent: 'space-between', marginTop: '1rem', paddingTop: '.8rem', borderTop: '1px solid var(--border-light)' }}>
-          <span className="muted" style={{ fontSize: '.72rem' }}>Source: {cfg.source}. Shading is relative across the 77 districts{cfg.log ? ' (log scale, so Kathmandu does not wash everything else out)' : ''}.</span>
-          <Link href="/map" style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', fontSize: '.8rem', fontWeight: 600 }}>
-            <Maximize2 size={14} /> Open in the national map
-          </Link>
-        </div>
-      </div>
-    </div>
+        <StatMapHistory history={history} />
+        <StatMapFooter>Source: {cfg.source}. Shading is relative across the 77 districts{cfg.log ? ' (log scale, so Kathmandu does not wash everything else out)' : ''}.</StatMapFooter>
+    </StatMapDialog>
   )
 }
 
@@ -319,21 +262,12 @@ export function NepalStatCards({ stats }: { stats: NepalStatCardData[] }) {
     <>
       <section className="place-stats province-facts">
         {stats.map(card => (
-          <button
-            key={card.metric} type="button" className="place-stat"
-            onClick={() => setOpen(card)}
-            aria-label={`${card.label}: ${card.value}. View on a map of Nepal`}
-            title={`View ${card.label.toLowerCase()} on a map of Nepal`}
-            style={{ textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer', width: '100%' }}
-          >
-            <span className="place-stat-icon">{METRIC_ICON[card.metric]}</span>
-            <p>{card.label}</p>
-            <strong>{card.value}</strong>
-            {card.note && <small>{card.note}</small>}
-          </button>
+          <StatMapCardButton key={card.metric} label={card.label} value={card.value} note={card.note}
+            icon={METRIC_ICON[card.metric]} onClick={() => setOpen(card)}
+            ariaLabel={`${card.label}: ${card.value}. View on a map of Nepal`} title={`View ${card.label.toLowerCase()} on a map of Nepal`} />
         ))}
       </section>
-      {open && <StatMapDialog card={open} onClose={() => setOpen(null)} />}
+      {open && <NepalStatDialog card={open} onClose={() => setOpen(null)} />}
     </>
   )
 }

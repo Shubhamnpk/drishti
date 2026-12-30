@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language-provider'
+import { localizeDigits } from '@/lib/i18n'
 import { nextSort, type SortKind, type SortState } from '@/lib/table-sort'
 
 const STICKY_TOP = 64
@@ -86,7 +88,7 @@ export type DataTableColumn<T, K extends string> = {
 
 /** Shared sortable table: one place for headers, sort arrows, sticky shell and empty state. */
 export function DataTable<T, K extends string>({
-  rows, columns, sort, onSort, rowKey, minWidth = 760, empty = 'No rows to show.', showIndex = false, className, rowClassName,
+  rows, columns, sort, onSort, rowKey, minWidth = 760, empty, showIndex = false, className, rowClassName,
 }: {
   rows: readonly T[]
   columns: readonly DataTableColumn<T, K>[]
@@ -99,6 +101,7 @@ export function DataTable<T, K extends string>({
   className?: string
   rowClassName?: (row: T, index: number) => string | undefined
 }) {
+  const { t, locale } = useLanguage()
   return (
     <TableShell minWidth={minWidth} className={className}>
       <table className="data-table">
@@ -129,7 +132,7 @@ export function DataTable<T, K extends string>({
         <tbody>
           {rows.map((row, index) => (
             <tr key={rowKey(row, index)} className={rowClassName?.(row, index)}>
-              {showIndex && <td className="data-table-index">{index + 1}</td>}
+              {showIndex && <td className="data-table-index">{localizeDigits(index + 1, locale)}</td>}
               {columns.map(column => (
                 <td key={column.key} className={cn(column.align === 'left' ? 'is-left' : undefined, column.className)}>
                   {column.render(row, index)}
@@ -139,7 +142,7 @@ export function DataTable<T, K extends string>({
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={columns.length + (showIndex ? 1 : 0)} className="data-table-empty">{empty}</td>
+              <td colSpan={columns.length + (showIndex ? 1 : 0)} className="data-table-empty">{empty ?? t({ en: 'No rows to show.', ne: 'देखाउनका लागि कुनै विवरण छैन।' })}</td>
             </tr>
           )}
         </tbody>
@@ -156,12 +159,13 @@ export function SortableTh<K extends string>({ label, column, sort, onSort, alig
   align?: 'left' | 'right'
   className?: string
 }) {
+  const { t } = useLanguage()
   const active = sort.key === column && sort.dir !== 0
   const ariaSort = !active ? 'none' : sort.dir === 1 ? 'ascending' : 'descending'
 
   return (
     <th scope="col" aria-sort={ariaSort} className={cn('data-table-th', align === 'left' ? 'is-left' : 'is-right', active && 'is-active', className)}>
-      <button type="button" className="data-table-sort" onClick={() => onSort(column)} title={`Sort by ${label}`}>
+      <button type="button" className="data-table-sort" onClick={() => onSort(column)} title={t({ en: 'Sort by {label}', ne: '{label} अनुसार क्रमबद्ध गर्नुहोस्' }, { label })}>
         <span>{label}</span>
         {!active ? <ArrowUpDown size={11} aria-hidden /> : sort.dir === 1 ? <ArrowUp size={11} aria-hidden /> : <ArrowDown size={11} aria-hidden />}
       </button>

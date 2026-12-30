@@ -11,6 +11,8 @@
  * browser never talks to either origin directly (neither sends CORS headers).
  */
 
+import { kathmanduTodayIso as kathmanduToday } from './time'
+
 const FENE_BASE = 'https://api.fenegosida.org/api/website/v1/Dashboard'
 const NOC_FUEL = 'https://noc.org.np/api/fuel-prices?per_page=1000'
 
@@ -69,16 +71,6 @@ function emptyPrices(): CommodityPrices {
     metals: { updatedAt: null, gold: [], silver: [], acidGold: [], goldLatest: null, silverLatest: null, acidGoldLatest: null, goldPrevious: null, silverPrevious: null, acidGoldPrevious: null },
     fuel: { updatedAt: null, petrol: [], diesel: [], kerosene: [], lpg: [] },
   }
-}
-
-/** Today's date in Nepal, as YYYY-MM-DD. */
-function kathmanduToday(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kathmandu',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date())
 }
 
 /** The last `count` months, newest last, as YYYY-MM. */

@@ -1,5 +1,8 @@
 'use client'
 
+import { useLanguage } from '@/components/language-provider'
+import { placeMessages, placeMessage } from '@/lib/place-locale'
+
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import Link from 'next/link'
 import {
@@ -201,6 +204,7 @@ const SYMBOLS: Detail[] = [
 ]
 
 export function NepalOverviewDetails() {
+  const { locale, t } = useLanguage()
   const [selected, setSelected] = useState<Detail | null>(null)
   const [anthemScript, setAnthemScript] = useState<'nepali' | 'romanized'>('nepali')
   const titleId = useId()
@@ -256,8 +260,8 @@ export function NepalOverviewDetails() {
       <span className="flex min-w-0 items-center gap-2">
         {item.flag ? <NepalFlag size={18} /> : Icon ? <Icon size={15} className="shrink-0 text-accent" aria-hidden="true" /> : null}
         <span className="min-w-0">
-          <span className="block truncate text-[10px] font-semibold uppercase tracking-[0.07em] text-text-tertiary">{item.label}</span>
-          <span className="mt-0.5 block truncate text-xs font-semibold text-text">{item.value}</span>
+          <span className="block truncate text-type-caption font-semibold uppercase tracking-[0.07em] text-text-tertiary">{t(placeMessage(item.label))}</span>
+          <span className="mt-0.5 block truncate text-xs font-semibold text-text">{t(placeMessage(item.value))}</span>
         </span>
       </span>
       <ArrowUpRight size={14} className="shrink-0 text-text-tertiary transition group-hover:text-accent" aria-hidden="true" />
@@ -265,22 +269,22 @@ export function NepalOverviewDetails() {
   }
 
   return <>
-    <section aria-label="Nepal at a glance and national symbols" className="mb-3 rounded-xl border border-border-light bg-bg-elevated p-3 shadow-sm sm:p-4">
+    <section aria-label={t(placeMessages["Nepal at a glance and national symbols"])} className="mb-3 rounded-xl border border-border-light bg-bg-elevated p-3 shadow-sm sm:p-4">
       <div className="grid gap-4 lg:grid-cols-[1fr_1.5fr] lg:gap-0">
         <div className="lg:pr-5">
           <h2 className="mb-1 flex items-center gap-2 px-2 text-sm font-semibold tracking-tight text-text">
-            <Compass size={15} className="text-accent" aria-hidden="true" /> Nepal at a glance
+            <Compass size={15} className="text-accent" aria-hidden="true" /> {t(placeMessages["Nepal at a glance"])}
           </h2>
           <div className="grid gap-0.5 sm:grid-cols-2 lg:grid-cols-1">{BASICS.map(itemButton)}</div>
         </div>
         <div className="border-t border-border-light pt-3 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
           <h2 className="mb-1 flex items-center gap-2 px-2 text-sm font-semibold tracking-tight text-text">
-            <Flag size={15} className="text-accent" aria-hidden="true" /> National symbols
+            <Flag size={15} className="text-accent" aria-hidden="true" /> {t(placeMessages["National symbols"])}
           </h2>
           <div className="grid grid-cols-2 gap-x-1 gap-y-0.5">{SYMBOLS.map(itemButton)}</div>
         </div>
       </div>
-      <p className="mt-2 px-2 text-[10px] text-muted-foreground">Select any item for more detail and its reference source.</p>
+      <p className="mt-2 px-2 text-type-caption text-muted-foreground">{t(placeMessages["Select any item for more detail and its reference source."])}</p>
     </section>
 
     {selected && <div
@@ -291,10 +295,10 @@ export function NepalOverviewDetails() {
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-lg overflow-hidden rounded-2xl border border-border-light bg-bg-elevated shadow-2xl" onClick={event => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 border-b border-border-light px-4 py-3.5 sm:px-5">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-accent">Nepal · quick facts</p>
-            <h2 id={titleId} className="mt-1 text-lg font-semibold text-text">{selected.label}</h2>
+            <p className="text-type-caption font-semibold uppercase tracking-[0.1em] text-accent">{t(placeMessages["Nepal · quick facts"])}</p>
+            <h2 id={titleId} className="mt-1 text-lg font-semibold text-text">{t(placeMessage(selected.label))}</h2>
           </div>
-          <button ref={closeRef} type="button" onClick={close} aria-label="Close details" className="grid size-8 shrink-0 place-items-center rounded-lg border border-border-light text-text-secondary transition hover:bg-bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <button ref={closeRef} type="button" onClick={close} aria-label={t(placeMessages["Close details"])} className="grid size-8 shrink-0 place-items-center rounded-lg border border-border-light text-text-secondary transition hover:bg-bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <X size={16} />
           </button>
         </div>
@@ -303,24 +307,24 @@ export function NepalOverviewDetails() {
             {/* Official geometry is supplied as a public-domain SVG. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="https://upload.wikimedia.org/wikipedia/commons/9/9b/Flag_of_Nepal.svg" alt="Nepal’s national flag with two connected crimson pennons, a blue border, a white moon and a white sun" className="mx-auto h-48 w-auto max-w-full object-contain sm:h-56" />
-            <figcaption className="mt-2 text-center text-[10px] text-text-tertiary">National flag of Nepal · Wikimedia Commons, public-domain SVG</figcaption>
+            <figcaption className="mt-2 text-center text-type-caption text-text-tertiary">{t(placeMessages["National flag of Nepal · Wikimedia Commons, public-domain SVG"])}</figcaption>
           </figure>}
           {selected.image && <figure className="mb-4 overflow-hidden rounded-xl border border-border-light bg-bg-sunken">
             {/* Remote Commons files are credited and linked to their file pages below. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={selected.image.src} alt={selected.image.alt} className="mx-auto max-h-64 w-full object-contain p-3" loading="lazy" />
-            <figcaption className="border-t border-border-light px-3 py-2 text-center text-[10px] text-text-tertiary"><a href={selected.image.href} target="_blank" rel="noreferrer" className="hover:text-accent hover:underline">{selected.image.credit}</a></figcaption>
+            <figcaption className="border-t border-border-light px-3 py-2 text-center text-type-caption text-text-tertiary"><a href={selected.image.href} target="_blank" rel="noreferrer" className="hover:text-accent hover:underline">{selected.image.credit}</a></figcaption>
           </figure>}
           {selected.palette && <figure className="mb-4 overflow-hidden rounded-xl border border-border-light bg-bg-sunken p-3.5 sm:p-4">
             <figcaption className="mb-2.5 flex items-center justify-between gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-text-tertiary">Flag colour palette</span>
-              <span className="text-[10px] text-text-tertiary">screen approximations</span>
+              <span className="text-type-caption font-semibold uppercase tracking-[0.08em] text-text-tertiary">{t(placeMessages["Flag colour palette"])}</span>
+              <span className="text-type-caption text-text-tertiary">{t(placeMessages["screen approximations"])}</span>
             </figcaption>
-            <div className="h-14 rounded-lg border border-black/10 bg-[#DC143C] shadow-inner sm:h-16" aria-label="Crimson national colour" />
+            <div className="h-14 rounded-lg border border-black/10 bg-[#DC143C] shadow-inner sm:h-16" aria-label={t(placeMessages["Crimson national colour"])} />
             <div className="mt-2 grid grid-cols-3 gap-2">
               {selected.palette.map((colour, index) => <div key={colour.label} className="min-w-0">
                 <div aria-hidden="true" className={`h-7 rounded-md border border-black/10 ${colour.className}`} />
-                <p className={`mt-1 truncate text-[10px] ${index === 0 ? 'font-semibold text-text' : 'text-text-tertiary'}`}>{colour.label}</p>
+                <p className={`mt-1 truncate text-type-caption ${index === 0 ? 'font-semibold text-text' : 'text-text-tertiary'}`}>{colour.label}</p>
               </div>)}
             </div>
           </figure>}
@@ -329,45 +333,45 @@ export function NepalOverviewDetails() {
               {selected.flag ? <NepalFlag size={34} /> : selected.icon ? <selected.icon size={22} aria-hidden="true" /> : null}
             </span>
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-text-tertiary">{selected.label}</span>
-              <strong className="mt-0.5 block text-base leading-snug text-text">{selected.value}</strong>
+              <span className="block text-type-caption font-semibold uppercase tracking-wide text-text-tertiary">{selected.label}</span>
+              <strong className="mt-0.5 block text-base leading-snug text-text">{t(placeMessage(selected.value))}</strong>
             </div>
           </div>
           <p className="mt-4 text-sm leading-6 text-text-secondary">{selected.description}</p>
           {selected.interactiveHref && <Link href={selected.interactiveHref} className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-accent px-3.5 py-3 text-sm font-semibold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
-            <span className="flex items-center gap-2"><MapPin size={15} aria-hidden="true" /> Explore Nepal on the interactive map</span>
+            <span className="flex items-center gap-2"><MapPin size={15} aria-hidden="true" /> {t(placeMessages["Explore Nepal on the interactive map"])}</span>
             <ArrowUpRight size={15} aria-hidden="true" />
           </Link>}
-          {selected.lyrics && <section className="mt-4 overflow-hidden rounded-xl border border-border-light" aria-label="National anthem lyrics">
+          {selected.lyrics && <section className="mt-4 overflow-hidden rounded-xl border border-border-light" aria-label={t(placeMessages["National anthem lyrics"])}>
             <div className="flex items-center justify-between gap-3 border-b border-border-light bg-bg-sunken px-3.5 py-3">
               <div>
-                <h3 className="text-xs font-semibold text-text">National anthem</h3>
-                <p className="mt-0.5 text-[10px] text-text-tertiary">Full text · two verses</p>
+                <h3 className="text-xs font-semibold text-text">{t(placeMessages["National anthem"])}</h3>
+                <p className="mt-0.5 text-type-caption text-text-tertiary">{t(placeMessages["Full text · two verses"])}</p>
               </div>
-              <div role="group" aria-label="Anthem script" className="flex shrink-0 rounded-lg border border-border-light bg-bg-elevated p-0.5">
-                <button type="button" aria-pressed={anthemScript === 'nepali'} onClick={() => setAnthemScript('nepali')} className={`rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition ${anthemScript === 'nepali' ? 'bg-accent text-white shadow-sm' : 'text-text-secondary hover:text-text'}`}>नेपाली</button>
-                <button type="button" aria-pressed={anthemScript === 'romanized'} onClick={() => setAnthemScript('romanized')} className={`rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition ${anthemScript === 'romanized' ? 'bg-accent text-white shadow-sm' : 'text-text-secondary hover:text-text'}`}>Romanized</button>
+              <div role="group" aria-label={t(placeMessages["Anthem script"])} className="flex shrink-0 rounded-lg border border-border-light bg-bg-elevated p-0.5">
+                <button type="button" aria-pressed={anthemScript === 'nepali'} onClick={() => setAnthemScript('nepali')} className={`rounded-md px-2.5 py-1.5 text-type-caption font-semibold transition ${anthemScript === 'nepali' ? 'bg-accent text-white shadow-sm' : 'text-text-secondary hover:text-text'}`}>नेपाली</button>
+                <button type="button" aria-pressed={anthemScript === 'romanized'} onClick={() => setAnthemScript('romanized')} className={`rounded-md px-2.5 py-1.5 text-type-caption font-semibold transition ${anthemScript === 'romanized' ? 'bg-accent text-white shadow-sm' : 'text-text-secondary hover:text-text'}`}>{t(placeMessages["Romanized"])}</button>
               </div>
             </div>
             <div aria-live="polite" lang={anthemScript === 'nepali' ? 'ne' : 'ne-Latn'} className="space-y-3 p-3.5 sm:p-4">
               {selected.lyrics[anthemScript].map((verse, index) => <div key={verse.title} className={index ? 'border-t border-border-light pt-3' : ''}>
-                <h4 className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-accent">{verse.title}</h4>
-                <div className={`space-y-1 text-[13px] leading-6 text-text ${anthemScript === 'nepali' ? 'font-medium' : 'font-normal'}`}>
+                <h4 className="mb-1.5 text-type-caption font-semibold uppercase tracking-[0.08em] text-accent">{verse.title}</h4>
+                <div className={`space-y-1 text-type-support leading-6 text-text ${anthemScript === 'nepali' ? 'font-medium' : 'font-normal'}`}>
                   {verse.lines.map((line, lineIndex) => <p key={`${lineIndex}-${line}`}>{line}</p>)}
                 </div>
               </div>)}
             </div>
             <div className="border-t border-border-light px-3.5 py-2.5 sm:px-4">
-              <Link href={constitutionHref('schedule', 2)} className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline">Compare with Schedule 2 of the Constitution <ArrowUpRight size={12} aria-hidden="true" /></Link>
+              <Link href={constitutionHref('schedule', 2)} className="inline-flex items-center gap-1 text-type-caption font-semibold text-accent hover:underline">{t(placeMessages["Compare with Schedule 2 of the Constitution"])} <ArrowUpRight size={12} aria-hidden="true" /></Link>
             </div>
           </section>}
           {selected.sections?.map(section => <section key={section.heading} className="mt-3 rounded-xl border border-border-light p-3.5">
             <h3 className="text-xs font-semibold text-text">{section.heading}</h3>
             <p className="mt-1.5 text-xs leading-5 text-text-secondary">{section.body}</p>
-            {section.source && section.href && <a href={section.href} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-accent hover:underline">{section.source}<ArrowUpRight size={12} aria-hidden="true" /></a>}
+            {section.source && section.href && <a href={section.href} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-type-caption font-medium text-accent hover:underline">{section.source}<ArrowUpRight size={12} aria-hidden="true" /></a>}
           </section>)}
           <Link href={selected.href} target={selected.href.startsWith('/') ? undefined : '_blank'} rel="noreferrer" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border-light px-3 py-3 text-xs font-medium text-text-secondary transition hover:bg-bg-sunken hover:text-accent">
-            <span><span className="block text-[10px] uppercase tracking-wide text-text-tertiary">Reference source</span><span className="mt-0.5 block">{selected.source}</span></span>
+            <span><span className="block text-type-caption uppercase tracking-wide text-text-tertiary">{t(placeMessages["Reference source"])}</span><span className="mt-0.5 block">{selected.source}</span></span>
             <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
           </Link>
         </div>

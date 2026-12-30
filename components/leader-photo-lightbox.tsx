@@ -1,5 +1,9 @@
 'use client'
 
+import { useLanguage } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, politicalPlace } from '@/lib/political-locale'
+
+
 import { useState } from 'react'
 import { Expand, X } from 'lucide-react'
 import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
@@ -23,6 +27,7 @@ export function LeaderPhotoLightbox({
   area: string
   sourceLabel: string
 }) {
+  const { locale, t } = useLanguage()
   const [open, setOpen] = useState(false)
   useEscapeScrollLock(open, () => setOpen(false))
 
@@ -37,7 +42,7 @@ export function LeaderPhotoLightbox({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="leader-photo leader-photo-lg" src={photo} alt={name} width={140} height={170} />
         <span className="leader-photo-expand">
-          <Expand size={13} /> View
+          <Expand size={13} /> {t(politicalMessage("View"))}
         </span>
       </button>
 
@@ -46,11 +51,11 @@ export function LeaderPhotoLightbox({
           <div className="gallery-lightbox-shell leader-photo-shell" onClick={event => event.stopPropagation()}>
             <header className="gallery-lightbox-header">
               <div>
-                <span className="gallery-lightbox-kicker">OFFICIAL PORTRAIT</span>
+                <span className="gallery-lightbox-kicker">{t(politicalMessage("OFFICIAL PORTRAIT"))}</span>
                 <strong>{name}</strong>
               </div>
               <div className="gallery-lightbox-controls">
-                <button type="button" className="gallery-control" onClick={() => setOpen(false)} aria-label="Close portrait">
+                <button type="button" className="gallery-control" onClick={() => setOpen(false)} aria-label={t(politicalMessage("Close portrait"))}>
                   <X size={19} />
                 </button>
               </div>
@@ -66,7 +71,7 @@ export function LeaderPhotoLightbox({
               </span>
             </div>
             <footer className="gallery-lightbox-footer">
-              <span>Press Esc or click outside to close</span>
+              <span>{t(politicalMessage("Press Esc or click outside to close"))}</span>
             </footer>
           </div>
         </div>

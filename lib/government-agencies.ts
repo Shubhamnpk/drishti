@@ -1,7 +1,7 @@
 import { MINISTRY_BY_NAME, PORTFOLIO_CHANGES, PORTFOLIO_SOURCES } from './federal-ministries'
 import { PROVINCIAL_PORTFOLIOS } from './organogram-provinces'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES, type DistrictDef, type LocalUnitDef, type ProvinceDef } from './geo-constants'
-import { normalizeSearchText, rankSearchFields } from './search-ranking'
+import { createSearchRanker, expandQuerySynonyms, normalizeSearchText, prepareSearchFields } from './search-ranking'
 
 export type AgencyLevel = 'federal' | 'provincial' | 'district' | 'palika'
 
@@ -965,14 +965,15 @@ export function searchGovernmentAgencies(query: string, limit = 50): GovernmentA
   }
 
   const results: { agency: GovernmentAgency; score: number }[] = []
+  const rank = createSearchRanker(q, expandQuerySynonyms(q))
 
   function check(agency: GovernmentAgency) {
-    const score = rankSearchFields(q, [
+    const score = rank(prepareSearchFields([
       { text: agency.acronym ?? '', weight: 1.6 },
       { text: agency.name, weight: 1.25 },
       { text: agency.nameNe, weight: 1.1 },
       { text: `${agency.category} ${agency.categoryLabel} ${agency.province ?? ''} ${agency.district ?? ''} ${agency.palika ?? ''} ${agency.address} ${agency.services.join(' ')} ${agency.description}`, weight: 0.4 },
-    ])
+    ]))
 
     if (score > 0) {
       results.push({ agency, score })

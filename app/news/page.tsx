@@ -1,3 +1,4 @@
+import { ContentText } from '@/components/content-language'
 import type { Metadata } from 'next'
 import { Newspaper } from 'lucide-react'
 import { GovernmentUpdatesFeed } from '@/components/government-updates-feed'
@@ -23,9 +24,9 @@ export default async function NewsPage() {
     <main id="main-content" className="content-wrap gov-updates-page">
       <div className="gov-updates-hero">
         <div>
-          <div className="eyebrow"><Newspaper size={14} /> GOVERNMENT OF NEPAL PORTAL</div>
-          <h1>GOV News</h1>
-          <p>Official news, public information and notices from Nepal’s government portal, gathered in one searchable feed.</p>
+          <div className="eyebrow"><Newspaper size={14} /> <ContentText label="GOVERNMENT OF NEPAL PORTAL" /></div>
+          <h1><ContentText label="GOV News" /></h1>
+          <p><ContentText label="Official news, public information and notices from Nepal’s government portal, gathered in one searchable feed." /></p>
         </div>
       </div>
       <GovernmentUpdatesFeed initial={initial} initiallyUnavailable={unavailable} />

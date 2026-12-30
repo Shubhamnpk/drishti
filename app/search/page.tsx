@@ -12,11 +12,20 @@ import { companies, projects, companySlug, projectSlug, sources } from '@/lib/da
 import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
 import { FEDERAL_AGENCIES, generateProvincialAgencies } from '@/lib/government-agencies'
 import { SITE_PAGES } from '@/lib/site-pages'
+import { placeIntentHits, placeSearchAliases, unitLabelsNe } from '@/lib/place-search'
+import { provinceNameNe, districtNameNe, palikaNameNe } from '@/lib/place-names-ne'
+import { useLanguage, LocalizedText } from '@/components/language-provider'
+import { formatLocaleNumber, localizeDigits, type Message } from '@/lib/i18n'
+import { searchMessages as m } from '@/lib/search-i18n'
+import { highwayRegister, highwayMapHref } from '@/lib/highway-register'
+import { coordinateMapHref, isCoordinateQuery, parseCoordinateQuery } from '@/lib/coordinate-search'
+import styles from './search-mobile.module.css'
 import {
   expandQuerySynonyms,
   normalizeSearchText,
   prepareSearchFields,
-  rankPreparedFields,
+  createSearchRanker,
+  relatedSearchSuggestions,
   type PreparedSearchField,
 } from '@/lib/search-ranking'
 
@@ -42,9 +51,13 @@ type Hit = {
   kind: Kind
   label: string
   sub: string
+  labelNe?: string
+  subNe?: string
+  aliases?: readonly string[]
   href: string
   terms?: string
   external?: boolean
+  map?: boolean
   stock?: { price: string; change: string; turnover: string; positive: boolean }
 }
 
@@ -52,6 +65,10 @@ type PreparedHit = {
   hit: Hit
   fields: PreparedSearchField[]
 }
+
+// All local entries are bundled/static; reuse their prepared fields across
+// remounts instead of rebuilding and normalizing the same geography index.
+let cachedLocalIndex: PreparedHit[] | null = null
 
 const RECENT_KEY = 'drishti:recent-searches:v1'
 const MAX_RECENT = 6
@@ -72,36 +89,36 @@ const KIND_ICON: Record<Kind, React.ReactNode> = {
   source:   <FileText   size={13} />,
 }
 
-const KIND_LABEL: Record<Kind, string> = {
-  page:     'Page',
-  leader:   'Leader',
-  party:    'Party',
-  agency:   'Agency',
-  province: 'Province',
-  district: 'District',
-  palika:   'Local unit',
-  stock:    'NEPSE',
-  company:  'Company',
-  project:  'Project',
-  blog:     'Blog',
-  dataset:  'Dataset',
-  source:   'Source',
+const KIND_LABEL: Record<Kind, Message> = {
+  page: { en: 'Page', ne: 'पृष्ठ' },
+  leader: { en: 'Leader', ne: 'जनप्रतिनिधि' },
+  party: { en: 'Party', ne: 'दल' },
+  agency: { en: 'Agency', ne: 'निकाय' },
+  province: { en: 'Province', ne: 'प्रदेश' },
+  district: { en: 'District', ne: 'जिल्ला' },
+  palika: { en: 'Local unit', ne: 'स्थानीय तह' },
+  stock: { en: 'NEPSE', ne: 'नेप्से' },
+  company: { en: 'Company', ne: 'कम्पनी' },
+  project: { en: 'Project', ne: 'आयोजना' },
+  blog: { en: 'Blog', ne: 'ब्लग' },
+  dataset: { en: 'Dataset', ne: 'तथ्याङ्क सङ्ग्रह' },
+  source: { en: 'Source', ne: 'स्रोत' },
 }
 
-const KIND_PLURAL: Record<Kind, string> = {
-  page:     'Pages',
-  leader:   'Leaders',
-  party:    'Parties',
-  agency:   'Agencies',
-  province: 'Provinces',
-  district: 'Districts',
-  palika:   'Local units',
-  stock:    'Stocks',
-  company:  'Companies',
-  project:  'Projects',
-  blog:     'Blog guides',
-  dataset:  'Datasets',
-  source:   'Sources',
+const KIND_PLURAL: Record<Kind, Message> = {
+  page: { en: 'Pages', ne: 'पृष्ठहरू' },
+  leader: { en: 'Leaders', ne: 'जनप्रतिनिधिहरू' },
+  party: { en: 'Parties', ne: 'दलहरू' },
+  agency: { en: 'Agencies', ne: 'निकायहरू' },
+  province: { en: 'Provinces', ne: 'प्रदेशहरू' },
+  district: { en: 'Districts', ne: 'जिल्लाहरू' },
+  palika: { en: 'Local units', ne: 'स्थानीय तहहरू' },
+  stock: { en: 'Stocks', ne: 'सेयरहरू' },
+  company: { en: 'Companies', ne: 'कम्पनीहरू' },
+  project: { en: 'Projects', ne: 'आयोजनाहरू' },
+  blog: { en: 'Blog guides', ne: 'ब्लग लेखहरू' },
+  dataset: { en: 'Datasets', ne: 'तथ्याङ्क सङ्ग्रहहरू' },
+  source: { en: 'Sources', ne: 'स्रोतहरू' },
 }
 
 const BENTO_WIDE_KINDS = new Set<Kind>(['page', 'agency', 'leader', 'project', 'blog', 'dataset', 'source'])
@@ -122,58 +139,49 @@ const KIND_INTENT_TERMS: Partial<Record<Kind, string[]>> = {
   source:   ['source', 'sources', 'publisher', 'publishers', 'data source'],
 }
 
-const TABS: { key: FilterKind; label: string }[] = [
-  { key: 'all',      label: 'All' },
-  { key: 'page',     label: 'Pages' },
-  { key: 'leader',   label: 'Leaders' },
-  { key: 'party',    label: 'Parties' },
-  { key: 'agency',   label: 'Agencies' },
-  { key: 'province', label: 'Provinces' },
-  { key: 'district', label: 'Districts' },
-  { key: 'palika',   label: 'Local units' },
-  { key: 'stock',    label: 'Stocks' },
-  { key: 'company',  label: 'Companies' },
-  { key: 'project',  label: 'Projects' },
-  { key: 'blog',     label: 'Blog' },
-  { key: 'dataset',  label: 'Datasets' },
-  { key: 'source',   label: 'Sources' },
+const TABS: { key: FilterKind; label: Message }[] = [
+  { key: 'all', label: { en: 'All', ne: 'सबै' } },
+  ...(Object.keys(KIND_PLURAL) as Kind[]).map(key => ({ key, label: key === 'blog' ? KIND_LABEL.blog : KIND_PLURAL[key] })),
 ]
 
-const SUGGESTIONS: { label: string; kind: Kind | 'query' }[] = [
-  { label: 'organogram', kind: 'page'     },
-  { label: 'hierarchy',  kind: 'page'     },
-  { label: 'map',        kind: 'page'     },
-  { label: 'economy',    kind: 'page'     },
-  { label: 'Kathmandu',  kind: 'district' },
-  { label: 'NABIL',      kind: 'stock'    },
-  { label: 'RSP',        kind: 'party'    },
-  { label: 'DAO',        kind: 'agency'   },
-  { label: 'NEA',        kind: 'company'  },
-  { label: 'bills',      kind: 'page'     },
+const SUGGESTIONS: { label: Message; kind: Kind | 'query' }[] = [
+  { label: { en: 'organogram', ne: 'सङ्गठन संरचना' }, kind: 'page' },
+  { label: { en: 'hierarchy', ne: 'संरचना' }, kind: 'page' },
+  { label: { en: 'map', ne: 'नक्सा' }, kind: 'page' },
+  { label: { en: 'economy', ne: 'अर्थतन्त्र' }, kind: 'page' },
+  { label: { en: 'Kathmandu', ne: districtNameNe('Kathmandu') ?? 'Kathmandu' }, kind: 'district' },
+  { label: { en: 'NABIL', ne: 'NABIL' }, kind: 'stock' },
+  { label: { en: 'RSP', ne: 'RSP' }, kind: 'party' },
+  { label: { en: 'DAO', ne: 'जिल्ला प्रशासन कार्यालय' }, kind: 'agency' },
+  { label: { en: 'NEA', ne: 'NEA' }, kind: 'company' },
+  { label: { en: 'bills', ne: 'विधेयक' }, kind: 'page' },
 ]
 
 const QUICK_PAGES = [
-  { title: 'National map',  desc: '2D & 3D atlas, wards and layers', href: '/map' },
-  { title: 'Economy',       desc: 'GDP, inflation & IMF forecasts',  href: '/economy' },
-  { title: 'NEPSE Market',  desc: 'Stocks, sectors and brokers',     href: '/market' },
-  { title: 'Leadership',    desc: 'Elected federal to local reps',   href: '/leadership' },
-  { title: 'Bills',         desc: 'Parliament legislative tracker',  href: '/bills' },
-  { title: 'Procurement',   desc: 'Government tenders & e-GP',       href: '/procurement' },
-  { title: 'Environment',   desc: 'Weather, air, rivers & quakes',   href: '/environment' },
-  { title: 'Calendar',      desc: 'Holidays, fiscal dates & IPOs',   href: '/calendar' },
-]
+  { title: 'National map', desc: '2D & 3D atlas, wards and layers', href: '/map' },
+  { title: 'Economy', desc: 'GDP, inflation & IMF forecasts', href: '/economy' },
+  { title: 'NEPSE Market', desc: 'Stocks, sectors and brokers', href: '/market' },
+  { title: 'Leadership', desc: 'Elected federal to local reps', href: '/leadership' },
+  { title: 'Bills', desc: 'Parliament legislative tracker', href: '/bills' },
+  { title: 'Procurement', desc: 'Government tenders & e-GP', href: '/procurement' },
+  { title: 'Environment', desc: 'Weather, air, rivers & quakes', href: '/environment' },
+  { title: 'Calendar', desc: 'Holidays, fiscal dates & IPOs', href: '/calendar' },
+].map(item => {
+  const page = SITE_PAGES.find(p => p.href === item.href)
+  return { ...item, titleNe: page?.titleNe ?? item.title, descNe: page?.descNe ?? item.desc }
+})
 
-const CAT_CARDS: [Kind, string, string, string][] = [
-  ['page',     'All pages',           '/about',      `${SITE_PAGES.length} sections on Drishti`],
-  ['leader',   'Elected leaders',     '/leadership', 'Federal, provincial & local'],
-  ['party',    'Political parties',   '/parties',    'Seats & district strength'],
-  ['agency',   'Government agencies', '/agencies',   'Ministries & statutory offices'],
-  ['province', 'Provinces',           '/provinces',  `${PROVINCES.length} federal provinces`],
-  ['district', 'Districts',           '/districts',  `${DISTRICTS.length} districts`],
-  ['palika',   'Local units',         '/districts',  `${LOCAL_UNITS.length.toLocaleString()} units`],
-  ['stock',    'NEPSE market',        '/market',     'Listed securities & brokers'],
-  ['company',  'Companies',           '/companies',  'State-owned & major firms'],
-  ['project',  'Projects',            '/projects',   'Infrastructure tracker'],
+const CAT_CARDS: [Kind, Message, string, Message][] = [
+  ['page', { en: 'All pages', ne: 'सबै पृष्ठ' }, '/about', { en: `${SITE_PAGES.length} sections on Drishti`, ne: `दृष्टिका ${localizeDigits(SITE_PAGES.length, 'ne')} पृष्ठ` }],
+  ['leader', { en: 'Elected leaders', ne: 'निर्वाचित जनप्रतिनिधि' }, '/leadership', { en: 'Federal, provincial & local', ne: 'सङ्घीय, प्रादेशिक र स्थानीय' }],
+  ['party', { en: 'Political parties', ne: 'राजनीतिक दल' }, '/parties', { en: 'Seats & district strength', ne: 'सिट सङ्ख्या र जिल्लागत प्रतिनिधित्व' }],
+  ['agency', { en: 'Government agencies', ne: 'सरकारी निकाय' }, '/agencies', { en: 'Ministries & statutory offices', ne: 'मन्त्रालय र कानुनी निकाय' }],
+  ['province', KIND_PLURAL.province, '/provinces', { en: `${PROVINCES.length} federal provinces`, ne: `${localizeDigits(PROVINCES.length, 'ne')} प्रदेश` }],
+  ['district', KIND_PLURAL.district, '/districts', { en: `${DISTRICTS.length} districts`, ne: `${localizeDigits(DISTRICTS.length, 'ne')} जिल्ला` }],
+  ['palika', KIND_PLURAL.palika, '/districts', { en: `${LOCAL_UNITS.length.toLocaleString()} units`, ne: `${localizeDigits(LOCAL_UNITS.length, 'ne')} स्थानीय तह` }],
+  ['stock', { en: 'NEPSE market', ne: 'नेप्से बजार' }, '/market', { en: 'Listed securities & brokers', ne: 'सूचीकृत धितोपत्र र दलाल' }],
+  ['company', KIND_PLURAL.company, '/companies', { en: 'State-owned & major firms', ne: 'सरकारी र प्रमुख कम्पनीहरू' }],
+  ['project', KIND_PLURAL.project, '/projects', { en: 'Infrastructure tracker', ne: 'पूर्वाधार आयोजनाको विवरण' }],
 ]
 
 function normalize(value: string): string {
@@ -185,27 +193,22 @@ function prepareHit(hit: Hit): PreparedHit {
     hit,
     fields: prepareSearchFields([
       { text: hit.label, weight: hit.kind === 'page' ? 1.25 : 1 },
-      { text: `${hit.terms ?? ''} ${hit.sub}`, weight: hit.kind === 'page' ? 0.56 : 0.42 },
+      ...(hit.labelNe ? [{ text: hit.labelNe, weight: hit.kind === 'page' ? 1.25 : 1 }] : []),
+      ...(hit.aliases ?? []).filter(name => name !== hit.label).map(text => ({ text, weight: 1 })),
+      { text: `${hit.terms ?? ''} ${hit.sub} ${hit.subNe ?? ''}`, weight: hit.kind === 'page' ? 0.56 : 0.42 },
     ]),
   }
 }
 
 function scorePreparedHit(
   entry: PreparedHit,
-  normalizedQuery: string,
-  queryTokens: Set<string>,
-  synonyms: string[],
+  rank: ReturnType<typeof createSearchRanker>,
+  expressedKinds: ReadonlySet<Kind>,
 ): number {
-  const relevance = rankPreparedFields(normalizedQuery, entry.fields, synonyms)
+  const relevance = rank(entry.fields)
   if (relevance === 0) return 0
-  const expressesKind = (KIND_INTENT_TERMS[entry.hit.kind] ?? []).some(term => {
-    const normalizedTerm = normalize(term)
-    return normalizedTerm.includes(' ')
-      ? normalizedQuery.includes(normalizedTerm)
-      : queryTokens.has(normalizedTerm)
-  })
   const pageBonus = entry.hit.kind === 'page' ? 95 : 0
-  return relevance + (expressesKind ? 180 : 0) + pageBonus
+  return relevance + (expressedKinds.has(entry.hit.kind) ? 180 : 0) + pageBonus
 }
 
 function escapeRegex(value: string): string {
@@ -254,13 +257,15 @@ function writeRecent(items: string[]): void {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<main className="content-wrap"><p className="muted">Loading...</p></main>}>
+    <Suspense fallback={<main className="content-wrap"><p className="muted"><LocalizedText message={m.loading} /></p></main>}>
       <SearchInner />
     </Suspense>
   )
 }
 
 function SearchInner() {
+  const { locale, t } = useLanguage()
+  const countLabel = (count: number) => formatLocaleNumber(count, locale)
   const sp = useSearchParams()
   const router = useRouter()
   const urlQuery = sp.get('q') ?? ''
@@ -268,6 +273,7 @@ function SearchInner() {
   const [q, setQ] = useState(urlQuery)
   const [tab, setTab] = useState<FilterKind>('all')
   const [remoteHits, setRemoteHits] = useState<Hit[]>([])
+  const [remoteQuery, setRemoteQuery] = useState('')
   const [remotePartial, setRemotePartial] = useState(false)
   const [searching, setSearching] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -284,6 +290,7 @@ function SearchInner() {
   useEffect(() => {
     if (urlQuery !== q) {
       setQ(urlQuery)
+      setTab('all')
       setActiveIndex(-1)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -351,6 +358,7 @@ function SearchInner() {
 
   /* in-memory index (instant) */
   const index = useMemo(() => {
+    if (cachedLocalIndex) return cachedLocalIndex
     const districtByName = new Map(DISTRICTS.map(d => [d.name, d]))
     const out: Hit[] = []
 
@@ -359,8 +367,10 @@ function SearchInner() {
         id: `page:${page.id}`,
         kind: 'page',
         label: page.title,
+        labelNe: page.titleNe,
         sub: `${page.section} · ${page.desc}`,
-        terms: `${page.keywords} ${page.href.replace(/\//g, ' ')} page section`,
+        subNe: `${page.sectionNe} · ${localizeDigits(page.descNe, 'ne')}`,
+        terms: `${page.keywords} ${page.keywordsNe} ${page.href.replace(/\//g, ' ')} page section`,
         href: page.href,
       })
     }
@@ -370,7 +380,9 @@ function SearchInner() {
         id: `province:${p.slug}`,
         kind: 'province',
         label: p.name,
+        labelNe: provinceNameNe(p.name),
         sub: 'Federal province of Nepal',
+        subNe: 'नेपालको सङ्घीय प्रदेश',
         href: `/provinces/${p.slug}`,
       })
     }
@@ -380,7 +392,10 @@ function SearchInner() {
         id: `district:${d.slug}`,
         kind: 'district',
         label: d.name,
+        labelNe: districtNameNe(d.name),
+        aliases: placeSearchAliases(`district:${d.slug}`),
         sub: `${d.province} Province · District`,
+        subNe: `${provinceNameNe(d.province) ?? d.province} प्रदेश · जिल्ला`,
         href: `/districts/${d.slug}`,
       })
     }
@@ -392,7 +407,10 @@ function SearchInner() {
         id: `palika:${district.slug}:${u.slug}`,
         kind: 'palika',
         label: u.name,
+        labelNe: palikaNameNe(u.district, u.slug),
+        aliases: placeSearchAliases(`palika:${district.slug}:${u.slug}`),
         sub: `${u.district} · ${u.province} · ${u.kind.replace(/_/g, ' ')}`,
+        subNe: `${districtNameNe(u.district) ?? u.district} · ${provinceNameNe(u.province) ?? u.province} · ${unitLabelsNe[u.kind]}`,
         terms: `${u.slug.replace(/-/g, ' ')} local unit municipality rural palika`,
         href: `/districts/${district.slug}/${u.slug}`,
       })
@@ -409,6 +427,24 @@ function SearchInner() {
       })
     }
 
+    for (const highway of highwayRegister) {
+      const href = highwayMapHref(highway.ref)
+      if (!href) continue
+      // Only localize a registered proper name using an existing Nepali alias,
+      // not a section-specific alias of an otherwise unnamed route.
+      const nameNe = highway.name ? highway.aliases.find(alias => /\p{Script=Devanagari}/u.test(alias)) : undefined
+      out.push({
+        id: 'highway:' + highway.ref,
+        kind: 'page',
+        label: (highway.name ?? highway.route ?? 'Highway') + ' (' + highway.ref + ')',
+        labelNe: nameNe ? `${nameNe} (${highway.ref})` : undefined,
+        sub: highway.name && highway.route ? highway.route : 'National highway · Department of Roads',
+        subNe: highway.name && highway.route ? highway.route : 'राष्ट्रिय राजमार्ग · सडक विभाग',
+        href,
+        map: true,
+        terms: [highway.ref, highway.ref.replace(/^NH0*/, 'NH'), highway.route, ...highway.aliases, 'highway', 'rajmarg'].filter(Boolean).join(' '),
+      })
+    }
     for (const p of projects) {
       out.push({
         id: `project:${projectSlug(p)}`,
@@ -437,6 +473,7 @@ function SearchInner() {
         id: `agency:${ag.id}`,
         kind: 'agency',
         label: `${ag.name}${ag.acronym ? ` (${ag.acronym})` : ''}`,
+        labelNe: ag.nameNe ? `${ag.nameNe}${ag.acronym ? ` (${ag.acronym})` : ''}` : undefined,
         sub: `${ag.categoryLabel} · ${ag.level} · ${ag.address}`,
         terms: `${ag.nameNe} ${ag.acronym ?? ''} ${ag.services.join(' ')} ${ag.description} government agency ministry`,
         href: `/agencies?q=${encodeURIComponent(ag.acronym || ag.name)}`,
@@ -449,6 +486,7 @@ function SearchInner() {
           id: `agency:${ag.id}`,
           kind: 'agency',
           label: ag.name,
+          labelNe: ag.nameNe,
           sub: `${ag.categoryLabel} · ${ag.province} Province`,
           terms: `${ag.nameNe} ${ag.services.join(' ')} government office ministry provincial`,
           href: `/agencies?q=${encodeURIComponent(ag.name)}`,
@@ -461,7 +499,9 @@ function SearchInner() {
         id: `agency:${d.slug}-dao`,
         kind: 'agency',
         label: `District Administration Office (DAO), ${d.name}`,
+        labelNe: `जिल्ला प्रशासन कार्यालय, ${districtNameNe(d.name) ?? d.name} (DAO)`,
         sub: `Civil administration & passport/citizenship · ${d.province}`,
+        subNe: `नागरिक प्रशासन, राहदानी र नागरिकता · ${provinceNameNe(d.province) ?? d.province}`,
         terms: `DAO CDO जिल्ला प्रशासन कार्यालय citizenship passport ${d.name}`,
         href: `/districts/${d.slug}`,
       })
@@ -469,33 +509,44 @@ function SearchInner() {
         id: `agency:${d.slug}-dpo`,
         kind: 'agency',
         label: `District Police Office (DPO), ${d.name}`,
+        labelNe: `जिल्ला प्रहरी कार्यालय, ${districtNameNe(d.name) ?? d.name} (DPO)`,
         sub: `Law enforcement & emergency 100 · ${d.province}`,
+        subNe: `कानुन कार्यान्वयन र आपत्कालीन सेवा १०० · ${provinceNameNe(d.province) ?? d.province}`,
         terms: `DPO police प्रहरी 100 crime safety ${d.name}`,
         href: `/districts/${d.slug}`,
       })
     }
 
-    return out.map(prepareHit)
+    cachedLocalIndex = out.map(prepareHit)
+    return cachedLocalIndex
   }, [])
 
-  const preparedRemote = useMemo(() => remoteHits.map(prepareHit), [remoteHits])
+  const preparedRemote = useMemo(() => remoteQuery === q.trim() ? remoteHits.map(prepareHit) : [], [remoteHits, remoteQuery, q])
+  const coordinateIntent = useMemo(() => ({
+    point: parseCoordinateQuery(q),
+    requested: isCoordinateQuery(q),
+  }), [q])
 
   /* debounced remote fetch (stocks, datasets, agencies, organogram, leaders, parties, blog) */
   useEffect(() => {
     const query = q.trim()
-    if (normalize(query).length < 2) {
+    if (normalize(query).length < 2 || coordinateIntent.requested) {
       setRemoteHits([])
       setRemotePartial(false)
       setSearching(false)
       return
     }
     const ctrl = new AbortController()
+    setRemoteHits([])
+    setRemotePartial(false)
     setSearching(true)
     const timer = window.setTimeout(async () => {
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: ctrl.signal })
         if (!res.ok) throw new Error('unavailable')
         const data = await res.json() as { hits?: Hit[]; partial?: boolean }
+        if (ctrl.signal.aborted) return
+        setRemoteQuery(query)
         setRemoteHits(data.hits ?? [])
         setRemotePartial(Boolean(data.partial))
       } catch {
@@ -508,27 +559,70 @@ function SearchInner() {
       }
     }, 180)
     return () => { window.clearTimeout(timer); ctrl.abort() }
+  }, [q, coordinateIntent.requested])
+
+  // Query setup is shared between local and live result passes. Only local
+  // input changes rescore the large static index; arrival of a small remote
+  // response never repeats that work.
+  const ranking = useMemo(() => {
+    const query = normalize(q)
+    const queryTokens = new Set(query.split(' ').filter(Boolean))
+    const expressedKinds = new Set<Kind>()
+    for (const [kind, terms] of Object.entries(KIND_INTENT_TERMS)) {
+      const kindTerms = [...(terms ?? []), KIND_LABEL[kind as Kind].ne, KIND_PLURAL[kind as Kind].ne]
+      if (kindTerms.some(term => {
+        const normalizedTerm = normalize(term)
+        return normalizedTerm.includes(' ') ? query.includes(normalizedTerm) : queryTokens.has(normalizedTerm)
+      })) expressedKinds.add(kind as Kind)
+    }
+    return { query, expressedKinds, rank: createSearchRanker(query, expandQuerySynonyms(query)) }
   }, [q])
 
-  /* single-pass scoring: every hit is scored exactly once per query change */
-  const scoredAll = useMemo(() => {
-    const query = normalize(q)
-    if (!query) return [] as { hit: Hit; score: number }[]
-    const queryTokens = new Set(query.split(' ').filter(Boolean))
-    const synonyms = expandQuerySynonyms(query)
-    const byId = new Map<string, { hit: Hit; score: number }>()
-    for (const entry of [...index, ...preparedRemote]) {
-      const score = scorePreparedHit(entry, query, queryTokens, synonyms)
-      if (score <= 0) continue
-      const existing = byId.get(entry.hit.id)
-      if (!existing || score > existing.score) {
-        byId.set(entry.hit.id, { hit: entry.hit, score })
+  const localScored = useMemo(() => {
+    if (coordinateIntent.requested) {
+      const point = coordinateIntent.point
+      if (!point) return [] as { hit: Hit; score: number }[]
+      const hit: Hit = {
+        id: 'map:coordinate', kind: 'page', map: true,
+        label: `Coordinates: ${point.lat}, ${point.lng}`,
+        labelNe: `निर्देशाङ्क: ${localizeDigits(point.lat, 'ne')}, ${localizeDigits(point.lng, 'ne')}`,
+        sub: 'Open this exact latitude and longitude in the atlas',
+        subNe: 'नक्सामा यही अक्षांश र देशान्तर खोल्नुहोस्',
+        href: coordinateMapHref(point),
       }
+      return [{ hit, score: 100_000 }]
     }
-    return [...byId.values()].sort(
-      (a, b) => b.score - a.score || a.hit.label.localeCompare(b.hit.label),
-    )
-  }, [index, preparedRemote, q])
+    if (!ranking.query) return []
+    const byId = new Map<string, { hit: Hit; score: number }>()
+    for (const entry of index) {
+      const score = scorePreparedHit(entry, ranking.rank, ranking.expressedKinds)
+      const existing = byId.get(entry.hit.id)
+      if (score > 0 && (!existing || score > existing.score)) byId.set(entry.hit.id, { hit: entry.hit, score })
+    }
+    // Explicit place requests outrank generic map/page or remote matches.
+    // The corresponding profile immediately follows its map.
+    placeIntentHits(ranking.query).forEach((hit, index) => {
+      byId.set(hit.id, { hit, score: 100_000 - index })
+    })
+    return [...byId.values()]
+  }, [index, ranking, coordinateIntent])
+
+  const remoteScored = useMemo(() => {
+    if (!ranking.query || coordinateIntent.requested) return []
+    return preparedRemote.flatMap(entry => {
+      const score = scorePreparedHit(entry, ranking.rank, ranking.expressedKinds)
+      return score > 0 ? [{ hit: entry.hit, score }] : []
+    })
+  }, [preparedRemote, ranking, coordinateIntent.requested])
+
+  const scoredAll = useMemo(() => {
+    const byId = new Map(localScored.map(row => [row.hit.id, row]))
+    for (const row of remoteScored) {
+      const existing = byId.get(row.hit.id)
+      if (!existing || row.score > existing.score) byId.set(row.hit.id, row)
+    }
+    return [...byId.values()].sort((a, b) => b.score - a.score || a.hit.label.localeCompare(b.hit.label))
+  }, [localScored, remoteScored])
 
   /* per-kind counts derived in O(n) with zero re-scoring */
   const counts = useMemo(() => {
@@ -572,6 +666,15 @@ function SearchInner() {
     })
   }, [filteredScored, tab])
 
+  // Keyboard navigation follows the actually visible bento rows, not
+  // off-screen results hidden behind each group's "See all" link.
+  const keyboardResults = useMemo(() => tab === 'all' && grouped && results.length
+    ? [results[0]!, ...grouped.flatMap(([, group]) => group.hits.slice(0, 4))]
+    : results, [tab, grouped, results])
+  const recoveryQueries = useMemo(() => !searching && !coordinateIntent.requested && !results.length && !scoredAll.length
+    ? relatedSearchSuggestions(q, index.flatMap(entry => [entry.hit.label, ...(entry.hit.labelNe ? [entry.hit.labelNe] : [])]))
+    : [], [searching, coordinateIntent.requested, results.length, scoredAll.length, q, index])
+
   const query = q.trim()
   const displayQuery = normalize(q)
   const handleClear = useCallback(() => {
@@ -591,16 +694,21 @@ function SearchInner() {
 
   /* keyboard navigation inside input */
   const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!results.length) return
+    if (e.key === 'Enter' && activeIndex < 0) {
+      recordRecent(query)
+      inputRef.current?.blur()
+      return
+    }
+    if (!keyboardResults.length) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setActiveIndex(prev => (prev + 1) % results.length)
+      setActiveIndex(prev => (prev + 1) % keyboardResults.length)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActiveIndex(prev => (prev <= 0 ? results.length - 1 : prev - 1))
-    } else if (e.key === 'Enter' && activeIndex >= 0 && results[activeIndex]) {
+      setActiveIndex(prev => (prev <= 0 ? keyboardResults.length - 1 : prev - 1))
+    } else if (e.key === 'Enter' && activeIndex >= 0 && keyboardResults[activeIndex]) {
       e.preventDefault()
-      const hit = results[activeIndex]!
+      const hit = keyboardResults[activeIndex]!
       recordRecent(query)
       if (hit.external) {
         window.open(hit.href, '_blank', 'noreferrer')
@@ -611,16 +719,14 @@ function SearchInner() {
   }
 
   return (
-    <main className="sp-root">
+    <main className={`sp-root ${styles.mobileSearch}`}>
 
       {/* ── hero (desktop only) ── */}
       <div className="sp-hero content-wrap">
-        <p className="eyebrow">Global search</p>
-        <h1 className="sp-hero-title">Find anything on Drishti</h1>
-        <p className="sp-hero-sub">
-          Jump straight to {SITE_PAGES.length} pages, {PROVINCES.length} provinces, {DISTRICTS.length} districts,{' '}
-          {LOCAL_UNITS.length.toLocaleString()} local units, elected leaders, political parties, agencies,
-          NEPSE stocks, companies, projects, blog guides and open datasets.
+        <p className="eyebrow">{t(m.global)}</p>
+        <h1 className="sp-hero-title [font-family:var(--font-serif)] font-medium text-[clamp(2rem,_3.8vw,_3rem)] leading-[1.05] tracking-[-0.04em] [margin:0.2rem_0_0.55rem] text-text min-[701px]:[margin:0_0_.72rem] min-[701px]:text-[clamp(2.8rem,_5vw,_4.4rem)] min-[701px]:tracking-[-.055em]">{t(m.hero)}</h1>
+        <p className="sp-hero-sub text-text-secondary text-type-support leading-[1.65] max-w-[680px] m-0 min-[701px]:max-w-[720px] min-[701px]:text-type-copy">
+          {t(m.heroSub, { pages: countLabel(SITE_PAGES.length), provinces: countLabel(PROVINCES.length), districts: countLabel(DISTRICTS.length), locals: countLabel(LOCAL_UNITS.length) })}
         </p>
       </div>
 
@@ -630,7 +736,7 @@ function SearchInner() {
 
           <div className="sp-input-row">
             <label className="sp-input-wrap">
-              <span className="sp-input-icon">
+              <span className="sp-input-icon flex items-center justify-center text-text-tertiary shrink-0 [transition:color_0.15s_ease]">
                 {searching
                   ? <span className="sp-spinner" aria-hidden="true" />
                   : <Search size={18} />}
@@ -641,30 +747,31 @@ function SearchInner() {
                 autoFocus
                 autoComplete="off"
                 spellCheck={false}
-                aria-label="Search Drishti"
-                placeholder="Search pages, places, leaders, stocks, agencies..."
+                enterKeyHint="search"
+                aria-label={t(m.search)}
+                placeholder={t(m.placeholder)}
                 value={q}
-                onChange={e => { setQ(e.target.value); setActiveIndex(-1) }}
+                onChange={e => { setQ(e.target.value); setActiveIndex(-1); if (isCoordinateQuery(e.target.value)) setTab('all') }}
                 onKeyDown={onInputKeyDown}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
               />
               {q ? (
-                <button type="button" className="sp-clear" onClick={handleClear} aria-label="Clear search">
+                <button type="button" className="sp-clear" onClick={handleClear} aria-label={t(m.clearSearch)}>
                   <X size={14} />
                 </button>
               ) : (
-                <kbd className="sp-kbd" aria-hidden="true">/</kbd>
+                <kbd className="inline-flex items-center justify-center min-w-[20px] h-[20px] [padding:0_0.35rem] [border:1px_solid_var(--border)] rounded-[5px] bg-sunken text-text-tertiary [font-family:inherit] text-type-caption font-semibold tracking-[0.02em] [box-shadow:0_1px_0_var(--border)] shrink-0" aria-hidden="true">/</kbd>
               )}
             </label>
             <div className="sp-shortcuts" aria-hidden="true">
-              <span><kbd>↑↓</kbd> move</span>
-              <span><kbd>↵</kbd> open</span>
-              <span><kbd>esc</kbd> clear</span>
+              <span><kbd>↑↓</kbd> {t(m.move)}</span>
+              <span><kbd>↵</kbd> {t(m.open)}</span>
+              <span><kbd>esc</kbd> {t(m.clear)}</span>
             </div>
           </div>
 
-          <div className="sp-tabs" role="tablist" aria-label="Filter results">
+          <div className="sp-tabs" role="tablist" aria-label={t(m.filter)}>
             {visibleTabs.map(item => {
               const count = counts[item.key]
               return (
@@ -676,9 +783,9 @@ function SearchInner() {
                   className={`sp-tab${tab === item.key ? ' is-active' : ''}`}
                   onClick={() => { setTab(item.key); setActiveIndex(-1) }}
                 >
-                  {item.label}
+                  {t(item.label)}
                   {query && count != null && count > 0 && (
-                    <span className="sp-tab-badge">{count > 99 ? '99+' : count}</span>
+                    <span className="sp-tab-badge inline-flex items-center justify-center min-w-[17px] h-[16px] [padding:0_0.28rem] rounded-[999px] bg-sunken text-text-secondary text-type-caption font-bold tabular-nums [transition:background_0.12s_ease,_color_0.12s_ease]">{count > 99 ? `${countLabel(99)}+` : countLabel(count)}</span>
                   )}
                 </button>
               )
@@ -693,17 +800,17 @@ function SearchInner() {
         {!query ? (
 
           /* landing */
-          <div className="sp-landing">
+          <div className="sp-landing max-w-[780px] min-[701px]:max-w-[none]">
 
             {recent.length > 0 && (
               <section className="sp-block">
-                <div className="sp-section-head">
-                  <p className="sp-section-label"><Clock size={11} /> Recent searches</p>
-                  <button type="button" className="sp-text-btn" onClick={clearAllRecent}>Clear</button>
+                <div className="sp-section-head flex items-center justify-between gap-[0.75rem] mb-[0.65rem]">
+                  <p className="sp-section-label [margin:0_0_0.65rem] text-text-tertiary text-type-caption font-bold tracking-[0.08em] uppercase min-[701px]:mb-[.8rem] min-[701px]:text-type-label"><Clock size={11} /> {t(m.recent)}</p>
+                  <button type="button" className="sp-text-btn" onClick={clearAllRecent}>{t(m.clear)}</button>
                 </div>
-                <div className="sp-chips">
+                <div className="sp-chips flex flex-wrap gap-[0.45rem] min-[701px]:gap-[.55rem]">
                   {recent.map(item => (
-                    <span key={item} className="sp-recent-chip">
+                    <span key={item} className="sp-recent-chip inline-flex items-center [border:1px_solid_var(--border)] rounded-[999px] bg-elevated overflow-hidden [transition:border-color_0.14s_ease,_background_0.14s_ease]">
                       <button type="button" className="sp-recent-btn" onClick={() => applyQuery(item)}>
                         <Clock size={12} />
                         {item}
@@ -712,7 +819,7 @@ function SearchInner() {
                         type="button"
                         className="sp-recent-del"
                         onClick={() => removeRecent(item)}
-                        aria-label={`Remove ${item} from recent searches`}
+                        aria-label={t(m.removeRecent, { item })}
                       >
                         <X size={11} />
                       </button>
@@ -723,49 +830,49 @@ function SearchInner() {
             )}
 
             <section className="sp-block">
-              <p className="sp-section-label">Try searching</p>
-              <div className="sp-chips">
+              <p className="sp-section-label [margin:0_0_0.65rem] text-text-tertiary text-type-caption font-bold tracking-[0.08em] uppercase min-[701px]:mb-[.8rem] min-[701px]:text-type-label">{t(m.trySearching)}</p>
+              <div className="sp-chips flex flex-wrap gap-[0.45rem] min-[701px]:gap-[.55rem]">
                 {SUGGESTIONS.map(s => (
                   <button
-                    key={s.label}
+                    key={s.label.en}
                     type="button"
                     className={`sp-chip sp-chip-${s.kind}`}
-                    onClick={() => applyQuery(s.label)}
+                    onClick={() => applyQuery(t(s.label))}
                   >
-                    <span className="sp-chip-icon">{KIND_ICON[s.kind as Kind] ?? <Search size={12} />}</span>
-                    {s.label}
+                    <span className="sp-chip-icon flex items-center opacity-[0.75]">{KIND_ICON[s.kind as Kind] ?? <Search size={12} />}</span>
+                    {t(s.label)}
                   </button>
                 ))}
               </div>
             </section>
 
             <section className="sp-block">
-              <p className="sp-section-label">Jump to a page</p>
+              <p className="sp-section-label [margin:0_0_0.65rem] text-text-tertiary text-type-caption font-bold tracking-[0.08em] uppercase min-[701px]:mb-[.8rem] min-[701px]:text-type-label">{t(m.jump)}</p>
               <div className="sp-quick-pages">
                 {QUICK_PAGES.map(page => (
                   <Link key={page.href} href={page.href} className="sp-quick-card">
-                    <span className="sp-quick-icon"><Layers size={14} /></span>
+                    <span className="flex items-center justify-center w-[28px] h-[28px] rounded-[7px] [background:color-mix(in_srgb,_#0f766e_12%,_var(--bg-sunken))] text-[#0f766e] shrink-0"><Layers size={14} /></span>
                     <span className="sp-quick-body">
-                      <strong>{page.title}</strong>
-                      <small>{page.desc}</small>
+                      <strong>{locale === 'ne' ? page.titleNe : page.title}</strong>
+                      <small>{locale === 'ne' ? page.descNe : page.desc}</small>
                     </span>
-                    <ChevronRight size={13} className="sp-cat-arrow" />
+                    <ChevronRight size={13} className="sp-cat-arrow text-text-tertiary shrink-0 opacity-[0.5] [transition:opacity_0.14s_ease,_transform_0.14s_ease]" />
                   </Link>
                 ))}
               </div>
             </section>
 
             <section className="sp-block">
-              <p className="sp-section-label">Browse by category</p>
-              <div className="sp-cats">
+              <p className="sp-section-label [margin:0_0_0.65rem] text-text-tertiary text-type-caption font-bold tracking-[0.08em] uppercase min-[701px]:mb-[.8rem] min-[701px]:text-type-label">{t(m.browseCategory)}</p>
+              <div className="sp-cats grid [grid-template-columns:repeat(auto-fill,_minmax(220px,_1fr))] gap-[0.65rem] max-[700.01px]:[grid-template-columns:1fr_1fr] max-[700.01px]:gap-[0.5rem] max-[420.01px]:grid-cols-[1fr] min-[701px]:grid-cols-3 min-[701px]:gap-[.8rem]">
                 {CAT_CARDS.map(([kind, label, href, note]) => (
                   <Link key={kind} href={href} className={`sp-cat sp-cat-${kind}`}>
-                    <span className="sp-cat-icon">{KIND_ICON[kind]}</span>
+                    <span className="sp-cat-icon flex items-center justify-center w-[32px] h-[32px] rounded-[8px] bg-sunken text-text-secondary shrink-0 [transition:background_0.15s_ease,_color_0.15s_ease] min-[701px]:w-[38px] min-[701px]:h-[38px] min-[701px]:rounded-[11px]">{KIND_ICON[kind]}</span>
                     <span className="sp-cat-body">
-                      <strong>{label}</strong>
-                      <small>{note}</small>
+                      <strong>{t(label)}</strong>
+                      <small>{t(note)}</small>
                     </span>
-                    <ChevronRight size={14} className="sp-cat-arrow" />
+                    <ChevronRight size={14} className="sp-cat-arrow text-text-tertiary shrink-0 opacity-[0.5] [transition:opacity_0.14s_ease,_transform_0.14s_ease]" />
                   </Link>
                 ))}
               </div>
@@ -782,57 +889,74 @@ function SearchInner() {
               <span className="sp-meta-text">
                 {searching ? (
                   <span className="sp-meta-searching">
-                    Searching live indexes{results.length > 0 ? ` (${results.length} local matches)` : '...'}
+                    {results.length > 0
+                      ? t(results.length === 1 ? m.instantOne : m.instantMany, { count: countLabel(results.length) })
+                      : t(m.searchingLive)}
                   </span>
                 ) : (
                   <>
-                    <strong>{results.length}</strong>
-                    {' '}result{results.length !== 1 ? 's' : ''} for{' '}
-                    <span className="sp-meta-query">&ldquo;{query}&rdquo;</span>
-                    {tab !== 'all' && <span> in {KIND_PLURAL[tab]}</span>}
+                    <strong>{countLabel(results.length)}</strong>
+                    {' '}{t(results.length === 1 ? m.resultOne : m.resultMany)}{' '}
+                    <span className="text-accent font-semibold">&ldquo;{query}&rdquo;</span>
+                    {tab !== 'all' && <span>{t(m.inKind, { kind: t(KIND_PLURAL[tab]) })}</span>}
                     {remotePartial && (
-                      <span className="sp-meta-partial"> · Live feeds delayed, showing instant results</span>
+                      <span className="text-text-tertiary text-type-label">{t(m.partial)}</span>
                     )}
                   </>
                 )}
               </span>
               {tab !== 'all' && (
                 <button type="button" className="sp-filter-clear" onClick={() => setTab('all')}>
-                  × Show all
+                  × {t(m.showAll)}
                 </button>
               )}
             </div>
 
             {/* zero state */}
             {results.length === 0 ? (
-              <div className="sp-empty">
-                <div className="sp-empty-glyph" aria-hidden="true"><Search size={26} /></div>
-                <p className="sp-empty-title">
-                  {searching ? 'Searching...' : `No results for \u201c${query}\u201d`}
+              <div className="flex flex-col items-center [padding:3.5rem_1rem_4.5rem] text-center gap-[0.65rem]">
+                <div className="flex items-center justify-center w-[58px] h-[58px] rounded-[50%] bg-sunken text-text-tertiary mb-[0.35rem]" aria-hidden="true"><Search size={26} /></div>
+                <p className="text-type-copy font-semibold text-text m-0">
+                  {searching ? t(m.searching) : coordinateIntent.requested ? t(m.checkCoord) : t(m.noResults, { query })}
                 </p>
                 {!searching && (
                   <>
-                    <p className="sp-empty-hint">
-                      Try a page name (map, economy, bills), district, leader, political party, NEPSE symbol or agency.
+                    <p className="text-text-secondary text-type-support m-0 max-w-[420px] leading-[1.6]">
+                      {coordinateIntent.requested
+                        ? t(m.coordHelp)
+                        : tab !== 'all' && scoredAll.length > 0
+                          ? t(m.otherMatches, { count: countLabel(scoredAll.length) })
+                          : t(m.retry)}
                     </p>
-                    <div className="sp-chips sp-chips-sm">
-                      {SUGGESTIONS.slice(0, 6).map(s => (
-                        <button key={s.label} type="button" className="sp-chip sp-chip-query" onClick={() => applyQuery(s.label)}>
-                          {s.label}
-                        </button>
-                      ))}
+                    {coordinateIntent.requested ? (
+                      <button type="button" className="sp-chip sp-chip-query" onClick={() => applyQuery(localizeDigits('27.7172, 85.3240', locale))}>{t(m.tryCoord)}</button>
+                    ) : tab !== 'all' && scoredAll.length > 0 ? (
+                      <button type="button" className="sp-chip sp-chip-query" onClick={() => { setTab('all'); setActiveIndex(-1) }}>{t(m.allMatches)}</button>
+                    ) : (
+                      <>
+                        {recoveryQueries.length > 0 && <p className="text-text-secondary font-semibold text-type-label m-0">{t(m.related)}</p>}
+                        <div className="sp-chips flex flex-wrap gap-[0.45rem] min-[701px]:gap-[.55rem] sp-chips-sm">
+                          {(recoveryQueries.length ? recoveryQueries : SUGGESTIONS.slice(0, 6).map(s => t(s.label))).map(label => (
+                            <button key={label} type="button" className="sp-chip sp-chip-query" onClick={() => applyQuery(label)}>{label}</button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    <div className="sp-chips flex flex-wrap gap-[0.45rem] min-[701px]:gap-[.55rem] sp-chips-sm justify-center mt-2">
+                      <Link href="/places" className="sp-chip sp-chip-query"><MapPin size={14} aria-hidden="true" /> {t(m.browsePlaces)}</Link>
+                      <Link href="/map" className="sp-chip sp-chip-query"><Layers size={14} aria-hidden="true" /> {t(m.openAtlas)}</Link>
                     </div>
                   </>
                 )}
               </div>
             ) : tab === 'all' && grouped ? (
-              <div className="sp-bento-results">
+              <div className="sp-bento-results grid [grid-template-columns:minmax(0,_1fr)] [grid-auto-flow:dense] gap-[.75rem] min-[701px]:grid-cols-2 min-[701px]:gap-[.8rem] min-[701px]:items-stretch min-[1100px]:grid-cols-4">
                 <section className="sp-bento-best">
-                  <header className="sp-all-section-head">
-                    <span className="sp-best-mark"><Search size={12} /> Best match</span>
-                    <span>Closest result to your search</span>
+                  <header className="flex items-center justify-between gap-[.5rem] [margin:0_0_.55rem] text-text-tertiary text-type-caption">
+                    <span className="inline-flex items-center gap-[.3rem] text-accent text-type-label font-[750]"><Search size={12} /> {t(m.best)}</span>
+                    <span>{t(m.closest)}</span>
                   </header>
-                  <ul className="sp-list">
+                  <ul className="sp-list flex flex-col gap-[0.38rem] m-0 p-0 list-none min-[701px]:gap-[.45rem]">
                     <HitRow
                       hit={results[0]!}
                       query={displayQuery}
@@ -844,25 +968,25 @@ function SearchInner() {
                 </section>
                 {grouped.map(([kind, { hits }]) => (
                   <section key={kind} className={`sp-bento-card sp-bento-${kind}`}>
-                    <header className="sp-group-head">
+                    <header className="sp-group-head flex items-center gap-[0.5rem] [margin:0_0_0.65rem]">
                       <span className={`sp-group-dot sp-dot-${kind}`} aria-hidden="true" />
-                      <span className="sp-group-label">{KIND_PLURAL[kind]}</span>
-                      <span className="sp-group-count">{hits.length}</span>
+                      <span className="text-text text-type-label font-bold tracking-[0.05em] uppercase">{t(KIND_PLURAL[kind])}</span>
+                      <span className="[padding:0.08rem_0.42rem] rounded-full bg-sunken text-text-tertiary text-type-caption font-bold tabular-nums">{countLabel(hits.length)}</span>
                     </header>
-                    <ul className="sp-list">
+                    <ul className="sp-list flex flex-col gap-[0.38rem] m-0 p-0 list-none min-[701px]:gap-[.45rem]">
                       {hits.slice(0, 4).map(hit => (
                         <HitRow
                           key={hit.id}
                           hit={hit}
                           query={displayQuery}
-                          active={activeIndex >= 0 && results[activeIndex]?.id === hit.id}
+                          active={activeIndex >= 0 && keyboardResults[activeIndex]?.id === hit.id}
                           onSelect={() => recordRecent(query)}
                         />
                       ))}
                     </ul>
                     {hits.length > 4 && (
                       <button type="button" className="sp-bento-more" onClick={() => setTab(kind)}>
-                        See all {KIND_PLURAL[kind].toLowerCase()} <span>({hits.length})</span><ChevronRight size={13} />
+                        {t(m.seeAll, { kind: locale === 'ne' ? t(KIND_PLURAL[kind]) : t(KIND_PLURAL[kind]).toLowerCase() })} <span>({countLabel(hits.length)})</span><ChevronRight size={13} />
                       </button>
                     )}
                   </section>
@@ -870,7 +994,7 @@ function SearchInner() {
               </div>
             ) : (
               /* flat */
-              <ul className="sp-list">
+              <ul className="sp-list flex flex-col gap-[0.38rem] m-0 p-0 list-none min-[701px]:gap-[.45rem]">
                 {results.map((hit, idx) => (
                   <HitRow
                     key={hit.id}
@@ -903,23 +1027,26 @@ function HitRow({
   active?: boolean
   onSelect: () => void
 }) {
+  const { locale, t } = useLanguage()
+  const label = locale === 'ne' ? hit.labelNe ?? hit.label : hit.label
+  const sub = locale === 'ne' ? hit.subNe ?? hit.sub : hit.sub
   const cls = `sp-hit sp-hit-${hit.kind}${hit.stock ? ' has-stock' : ''}${hit.external ? ' is-ext' : ''}${featured ? ' is-featured' : ''}${active ? ' is-kb-active' : ''}`
 
   const inner = (
     <>
       <span className={`sp-kind kind-${hit.kind}`}>
-        {KIND_ICON[hit.kind]}
-        <span>{KIND_LABEL[hit.kind]}</span>
+        {hit.map ? <MapPin size={13} /> : KIND_ICON[hit.kind]}
+        <span>{hit.map ? t(m.map) : t(KIND_LABEL[hit.kind])}</span>
       </span>
-      <span className="sp-hit-body">
-        <strong className="sp-hit-label"><Highlight text={hit.label} query={query} /></strong>
-        <small className="sp-hit-sub">{hit.sub}</small>
+      <span className="sp-hit-body flex flex-col min-w-0 gap-[0.08rem] max-[700.01px]:[grid-column:1] max-[700.01px]:[grid-row:2]">
+        <strong className="sp-hit-label"><Highlight text={label} query={query} /></strong>
+        <small className="sp-hit-sub">{sub}</small>
       </span>
       {hit.stock ? (
-        <span className="sp-stock" aria-label={`Price ${hit.stock.price}, change ${hit.stock.change}`}>
-          <strong className="sp-stock-price">{hit.stock.price}</strong>
-          <span className={hit.stock.positive ? 'sp-pos' : 'sp-neg'}>{hit.stock.change}</span>
-          <small className="sp-stock-vol">{hit.stock.turnover}</small>
+        <span className="sp-stock flex flex-col items-end gap-[0.08rem] min-w-[104px] tabular-nums text-right max-[700.01px]:[grid-column:2] max-[700.01px]:[grid-row:1_/_span_2] max-[700.01px]:min-w-[80px]" aria-label={t(m.stockPrice, { price: localizeDigits(hit.stock.price, locale), change: localizeDigits(hit.stock.change, locale) })}>
+          <strong className="sp-stock-price text-type-support font-bold text-text max-[700.01px]:text-type-support">{localizeDigits(hit.stock.price, locale)}</strong>
+          <span className={hit.stock.positive ? 'sp-pos' : 'sp-neg'}>{localizeDigits(hit.stock.change, locale)}</span>
+          <small className="sp-stock-vol text-text-tertiary text-type-caption max-[700.01px]:text-type-micro">{localizeDigits(hit.stock.turnover, locale)}</small>
         </span>
       ) : (
         <span className="sp-hit-caret" aria-hidden="true">

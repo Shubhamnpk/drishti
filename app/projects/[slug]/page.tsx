@@ -3,6 +3,10 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ExternalLink, FileText, Check, Clock, AlertTriangle, HelpCircle, MapPin, Megaphone, Bell } from 'lucide-react'
 import { projects, slugify, findProjectBySlug, parseBudgetCr, utilizationPct, projectProgressLabel, PROJECT_FX_NOTE, PROJECT_FX_SOURCE } from '@/lib/data'
 import { StatusBadge } from '@/components/shared'
+import { LocalizedText } from '@/components/language-provider'
+import { categoryMessage, statusMessage } from '@/lib/i18n-projects'
+import type { Message } from '@/lib/i18n'
+const statsLabels: Record<string, Message> = { Budget:{en:'Budget',ne:'बजेट'}, Spent:{en:'Spent',ne:'खर्च'}, Target:{en:'Target',ne:'लक्ष्य'}, 'Last updated':{en:'Last updated',ne:'अन्तिम अद्यावधिक'}, Progress:{en:'Progress',ne:'प्रगति'} }
 import { RelatedDatasets } from '@/components/related-datasets'
 import { ProjectGallery } from '@/components/project-gallery'
 import { PROJECT_PHOTOS } from '@/lib/project-photos'
@@ -118,9 +122,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <Link
           href="/projects"
           className="text-secondary"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: '.78rem', fontWeight: 600 }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: 'var(--type-support)', fontWeight: 600 }}
         >
-          <ArrowLeft size={16} /> Back to projects
+          <ArrowLeft size={16} /> <LocalizedText message={{en:"Back to projects",ne:"आयोजनाहरूमा फर्कनुहोस्"}} />
         </Link>
         <div className="project-detail-pagination" style={{ display: 'flex', gap: '.5rem' }}>
           {prev ? (
@@ -131,7 +135,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '.3rem',
-                fontSize: '.72rem',
+                fontSize: 'var(--type-label)',
                 fontWeight: 600,
                 padding: '.4rem .65rem',
               }}
@@ -139,8 +143,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               <ArrowLeft size={13} /> {prev.name.length > 20 ? prev.name.slice(0, 20) + '…' : prev.name}
             </Link>
           ) : (
-            <span className="project-step-empty border border-line-light text-tertiary bg-sunken rounded-[6px]" style={{ fontSize: '.72rem', padding: '.4rem .65rem' }}>
-              No previous
+            <span className="project-step-empty border border-line-light text-tertiary bg-sunken rounded-[6px]" style={{ fontSize: 'var(--type-label)', padding: '.4rem .65rem' }}>
+              <LocalizedText message={{en:"No previous",ne:"अघिल्लो छैन"}} />
             </span>
           )}
           {next ? (
@@ -151,7 +155,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '.3rem',
-                fontSize: '.72rem',
+                fontSize: 'var(--type-label)',
                 fontWeight: 600,
                 padding: '.4rem .65rem',
               }}
@@ -159,8 +163,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               {next.name.length > 20 ? next.name.slice(0, 20) + '…' : next.name} <ArrowRight size={13} />
             </Link>
           ) : (
-            <span className="project-step-empty border border-line-light text-tertiary bg-sunken rounded-[6px]" style={{ fontSize: '.72rem', padding: '.4rem .65rem' }}>
-              No next
+            <span className="project-step-empty border border-line-light text-tertiary bg-sunken rounded-[6px]" style={{ fontSize: 'var(--type-label)', padding: '.4rem .65rem' }}>
+              <LocalizedText message={{en:"No next",ne:"अर्को छैन"}} />
             </span>
           )}
         </div>
@@ -198,7 +202,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '.3rem',
-                  fontSize: '.62rem',
+                  fontSize: 'var(--type-caption)',
                   fontWeight: 700,
                   letterSpacing: '.08em',
                   textTransform: 'uppercase',
@@ -206,7 +210,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                   padding: '.25rem .5rem',
                 }}
               >
-                {project.category}
+                <LocalizedText message={categoryMessage(project.category)} />
               </span>
               <span
                 className="text-white rounded-[20px]"
@@ -214,14 +218,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '.3rem',
-                  fontSize: '.62rem',
+                  fontSize: 'var(--type-caption)',
                   fontWeight: 700,
                   padding: '.25rem .55rem',
                   background: statusColor(project.status),
                 }}
               >
                 <span className="rounded-full bg-white" style={{ width: 6, height: 6, display: 'inline-block' }} />
-                {project.status} · {projectProgressLabel(project)}
+                <LocalizedText message={statusMessage(project.status)} /> · {projectProgressLabel(project)}
               </span>
             </div>
             <h1
@@ -237,7 +241,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             >
               {project.name}
             </h1>
-            <p className="project-detail-byline" style={{ margin: '.35rem 0 0', fontSize: '.78rem', opacity: .88, display: 'flex', alignItems: 'center', gap: '.35rem', flexWrap: 'wrap' }}>
+            <p className="project-detail-byline" style={{ margin: '.35rem 0 0', fontSize: 'var(--type-support)', opacity: .88, display: 'flex', alignItems: 'center', gap: '.35rem', flexWrap: 'wrap' }}>
               <MapPin size={13} /> {project.ministry} · {project.location}
             </p>
           </div>
@@ -254,21 +258,21 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               { label: 'Progress', value: projectProgressLabel(project), extra: null },
             ].map(s => (
               <div key={s.label} className="bg-sunken rounded-[10px]" style={{ padding: '.75rem .85rem' }}>
-                <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>{s.label}</span>
-                <strong style={{ display: 'block', fontSize: '.92rem', marginTop: '.15rem', letterSpacing: '-.01em' }}>{s.value}</strong>
-                {s.extra && <span className="text-tertiary bg-card border border-line-light rounded-[20px]" style={{ fontSize: '.64rem', padding: '.1rem .35rem', display: 'inline-block', marginTop: '.25rem' }}>{s.extra}</span>}
-                {s.note && <span className="text-tertiary" style={{ display: 'block', fontSize: '.64rem', lineHeight: 1.4, marginTop: '.25rem' }}>{s.note}</span>}
+                <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}><LocalizedText message={statsLabels[s.label] ?? {en:s.label,ne:s.label}} /></span>
+                <strong style={{ display: 'block', fontSize: 'var(--type-copy)', marginTop: '.15rem', letterSpacing: '-.01em' }}>{s.value}</strong>
+                {s.extra && <span className="text-tertiary bg-card border border-line-light rounded-[20px]" style={{ fontSize: 'var(--type-caption)', padding: '.1rem .35rem', display: 'inline-block', marginTop: '.25rem' }}>{s.extra}</span>}
+                {s.note && <span className="text-tertiary" style={{ display: 'block', fontSize: 'var(--type-caption)', lineHeight: 1.4, marginTop: '.25rem' }}>{s.note}</span>}
               </div>
             ))}
           </div>
           <div className="project-detail-status-row">
-            <div className="text-tertiary" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '.66rem', marginBottom: '.3rem' }}>
-              <span>Physical progress</span>
-              <strong className="text-ink" style={{ fontSize: '.78rem' }}>{projectProgressLabel(project)}</strong>
+            <div className="text-tertiary" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 'var(--type-caption)', marginBottom: '.3rem' }}>
+              <span><LocalizedText message={{en:"Physical progress",ne:"भौतिक प्रगति"}} /></span>
+              <strong className="text-ink" style={{ fontSize: 'var(--type-support)' }}>{projectProgressLabel(project)}</strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '.45rem' }}>
               <StatusBadge status={project.status} />
-              <span className="text-tertiary" style={{ fontSize: '.64rem' }}>{project.category} · {project.ministry}</span>
+              <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)' }}>{project.category} · {project.ministry}</span>
             </div>
           </div>
         </div>
@@ -281,16 +285,16 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             <p className="eyebrow" style={{ margin: 0 }}>
               OVERVIEW
             </p>
-            <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.15rem', margin: '.2rem 0 0' }}>About this project</h2>
-            <p className="text-secondary" style={{ marginTop: '.6rem', fontSize: '.84rem', lineHeight: 1.7 }}>
+            <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}><LocalizedText message={{en:"About this project",ne:"यस आयोजनाबारे"}} /></h2>
+            <p className="text-secondary" style={{ marginTop: '.6rem', fontSize: 'var(--type-support)', lineHeight: 1.7 }}>
               {project.description || 'No description available for this project.'}
             </p>
           </section>
 
           {projectImages.length > 0 && (
             <section className="panel">
-              <p className="eyebrow" style={{ margin: 0 }}>GALLERY</p>
-              <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.1rem', margin: '.2rem 0 0' }}>Project gallery</h2>
+              <p className="eyebrow" style={{ margin: 0 }}><LocalizedText message={{en:"GALLERY",ne:"तस्बिरहरू"}} /></p>
+              <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}><LocalizedText message={{en:"Project gallery",ne:"आयोजनाका तस्बिर"}} /></h2>
                 <p className="muted" style={{ marginTop: '.25rem' }}>Browse {projectImages.length} project {projectImages.length === 1 ? 'photo' : 'photos'}, sorted by photo date where known and source date otherwise.</p>
               <ProjectGallery images={projectImages} projectName={project.name} />
             </section>
@@ -300,11 +304,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <section className="panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
               <div>
-                <p className="eyebrow" style={{ margin: 0 }}>UPDATES & TIMELINE</p>
-                <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.1rem', margin: '.2rem 0 0' }}>Updates & timeline</h2>
-                <p className="muted" style={{ marginTop: '.25rem' }}>Milestones, alerts, and news from the project timeline.</p>
+                <p className="eyebrow" style={{ margin: 0 }}><LocalizedText message={{en:"UPDATES & TIMELINE",ne:"अद्यावधिक र समयरेखा"}} /></p>
+                <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}><LocalizedText message={{en:"Updates & timeline",ne:"अद्यावधिक र समयरेखा"}} /></h2>
+                <p className="muted" style={{ marginTop: '.25rem' }}><LocalizedText message={{en:"Milestones, alerts, and news from the project timeline.",ne:"आयोजनाका प्रमुख उपलब्धि, सूचना र समाचार।"}} /></p>
               </div>
-              <span className="bg-sunken border border-line-light rounded-[20px] text-tertiary" style={{ fontSize: '.62rem', fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.25rem .5rem', whiteSpace: 'nowrap' }}>
+              <span className="bg-sunken border border-line-light rounded-[20px] text-tertiary" style={{ fontSize: 'var(--type-caption)', fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.25rem .5rem', whiteSpace: 'nowrap' }}>
                 {getTimeline(project).length} updates
               </span>
             </div>
@@ -333,16 +337,16 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                     </span>
                     <div className="bg-sunken border border-line-light rounded-[10px]" style={{ flex: 1, padding: '.65rem .75rem' }}>
                       <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                        <span className="rounded-[20px]" style={{ fontSize: '.6rem', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', padding: '.15rem .4rem', background: meta.bg, color: meta.color, border: `1px solid ${meta.color}14` }}>
+                        <span className="rounded-[20px]" style={{ fontSize: 'var(--type-caption)', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', padding: '.15rem .4rem', background: meta.bg, color: meta.color, border: `1px solid ${meta.color}14` }}>
                           {u.type}
                         </span>
-                        <span className="text-tertiary" style={{ fontSize: '.64rem' }}>{u.date}</span>
-                        <span className="text-tertiary" style={{ marginLeft: 'auto', fontSize: '.6rem', display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
+                        <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)' }}>{u.date}</span>
+                        <span className="text-tertiary" style={{ marginLeft: 'auto', fontSize: 'var(--type-caption)', display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
                           {project.source} <ExternalLink size={10} />
                         </span>
                       </div>
-                      <strong style={{ display: 'block', fontSize: '.8rem', marginTop: '.3rem', lineHeight: 1.3 }}>{u.title}</strong>
-                      <p className="text-secondary" style={{ margin: '.25rem 0 0', fontSize: '.72rem', lineHeight: 1.55 }}>{u.text}</p>
+                      <strong style={{ display: 'block', fontSize: 'var(--type-support)', marginTop: '.3rem', lineHeight: 1.3 }}>{u.title}</strong>
+                      <p className="text-secondary" style={{ margin: '.25rem 0 0', fontSize: 'var(--type-label)', lineHeight: 1.55 }}>{u.text}</p>
                     </div>
                   </div>
                 )
@@ -366,8 +370,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 <Check size={16} />
               </div>
               <div>
-                <strong className="text-primary" style={{ display: 'block', fontSize: '.82rem' }}>How it got done</strong>
-                <p className="text-secondary" style={{ margin: '.3rem 0 0', fontSize: '.78rem', lineHeight: 1.6 }}>{project.completionNote}</p>
+                <strong className="text-primary" style={{ display: 'block', fontSize: 'var(--type-support)' }}><LocalizedText message={{en:"How it got done",ne:"कसरी सम्पन्न भयो"}} /></strong>
+                <p className="text-secondary" style={{ margin: '.3rem 0 0', fontSize: 'var(--type-support)', lineHeight: 1.6 }}>{project.completionNote}</p>
               </div>
             </section>
           )}
@@ -375,25 +379,25 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           {/* Management & contractors roster if present */}
           {(project.management || (project.contractors && project.contractors.length > 0)) && (
             <section className="panel">
-              <p className="eyebrow" style={{ margin: 0 }}>ACCOUNTABILITY</p>
-              <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.15rem', margin: '.2rem 0 0' }}>Management &amp; contractors</h2>
-              <p className="muted" style={{ marginTop: '.25rem' }}>Who runs this project and who holds the contracts, with official websites listed only where they could be verified.</p>
+              <p className="eyebrow" style={{ margin: 0 }}><LocalizedText message={{en:"ACCOUNTABILITY",ne:"जवाफदेहिता"}} /></p>
+              <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}><LocalizedText message={{en:"Management & contractors",ne:"व्यवस्थापन र ठेकेदार"}} /></h2>
+              <p className="muted" style={{ marginTop: '.25rem' }}><LocalizedText message={{en:"Who runs this project and who holds the contracts, with official websites listed only where they could be verified.",ne:"आयोजना सञ्चालन गर्ने निकाय र ठेकेदारहरू, पुष्टि भएका आधिकारिक वेबसाइटसहित।"}} /></p>
               {project.management && (
                 <div className="bg-sunken border border-line-light rounded-[10px]" style={{ marginTop: '.75rem', padding: '.7rem .8rem', display: 'flex', flexDirection: 'column', gap: '.3rem', borderColor: 'rgba(13,124,95,.25)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', flexWrap: 'wrap' }}>
-                    <small className="text-tertiary" style={{ fontSize: '.64rem', letterSpacing: '.04em' }}>MANAGED BY</small>
+                    <small className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.04em' }}><LocalizedText message={{en:"MANAGED BY",ne:"व्यवस्थापन गर्ने निकाय"}} /></small>
                     {project.management.website && (
-                      <a href={project.management.website} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: '.68rem' }}>
+                      <a href={project.management.website} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: 'var(--type-caption)' }}>
                         Official website <ExternalLink size={11} />
                       </a>
                     )}
                   </div>
-                  <strong style={{ fontSize: '.82rem' }}>{project.management.agency}</strong>
+                  <strong style={{ fontSize: 'var(--type-support)' }}>{project.management.agency}</strong>
                   {project.management.person && (
-                    <span className="text-secondary" style={{ fontSize: '.72rem' }}>{project.management.person}</span>
+                    <span className="text-secondary" style={{ fontSize: 'var(--type-label)' }}>{project.management.person}</span>
                   )}
                   {project.management.note && (
-                    <p className="muted" style={{ margin: 0, fontSize: '.67rem', lineHeight: 1.5 }}>{project.management.note}</p>
+                    <p className="muted" style={{ margin: 0, fontSize: 'var(--type-caption)', lineHeight: 1.5 }}>{project.management.note}</p>
                   )}
                 </div>
               )}
@@ -402,16 +406,16 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                   {project.contractors.map((c, i) => (
                     <div key={`${c.name}-${i}`} className="bg-sunken border border-line-light rounded-[10px]" style={{ padding: '.7rem .8rem', display: 'flex', flexDirection: 'column', gap: '.3rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', flexWrap: 'wrap' }}>
-                        <strong style={{ fontSize: '.78rem' }}>{c.name}</strong>
-                        <span className="text-tertiary bg-card border border-line-light rounded-[4px]" style={{ fontSize: '.64rem', padding: '.1rem .4rem' }}>{c.origin}</span>
+                        <strong style={{ fontSize: 'var(--type-support)' }}>{c.name}</strong>
+                        <span className="text-tertiary bg-card border border-line-light rounded-[4px]" style={{ fontSize: 'var(--type-caption)', padding: '.1rem .4rem' }}>{c.origin}</span>
                       </div>
-                      <span className="text-secondary" style={{ fontSize: '.72rem' }}>{c.packages}</span>
+                      <span className="text-secondary" style={{ fontSize: 'var(--type-label)' }}>{c.packages}</span>
                       {c.website && (
-                        <a href={c.website} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: '.68rem' }}>
+                        <a href={c.website} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: 'var(--type-caption)' }}>
                           Official website <ExternalLink size={11} />
                         </a>
                       )}
-                      {c.note && <p className="muted" style={{ margin: 0, fontSize: '.67rem', lineHeight: 1.5 }}>{c.note}</p>}
+                      {c.note && <p className="muted" style={{ margin: 0, fontSize: 'var(--type-caption)', lineHeight: 1.5 }}>{c.note}</p>}
                     </div>
                   ))}
                 </div>
@@ -424,16 +428,16 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             <p className="eyebrow" style={{ margin: 0 }}>
               IMPLEMENTATION
             </p>
-            <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.15rem', margin: '.2rem 0 0' }}>Implementation checklist</h2>
-            <p className="muted" style={{ marginTop: '.25rem' }}>Milestones mapped from the latest published progress record.</p>
+            <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}><LocalizedText message={{en:"Implementation checklist",ne:"कार्यान्वयन सूची"}} /></h2>
+            <p className="muted" style={{ marginTop: '.25rem' }}><LocalizedText message={{en:"Milestones mapped from the latest published progress record.",ne:"पछिल्लो प्रकाशित प्रगति विवरणका प्रमुख चरणहरू।"}} /></p>
             <div className="checklist" style={{ marginTop: '.75rem' }}>
               {project.checklist.map(item => (
                 <div className="check-row" key={item.label}>
                   <ChecklistIcon state={item.state} />
                   <div style={{ minWidth: 0 }}>
-                    <strong style={{ fontSize: '.8rem' }}>{item.label}</strong>
-                    <p className="text-secondary" style={{ margin: '.15rem 0', fontSize: '.7rem', lineHeight: 1.5 }}>{item.note}</p>
-                    <small className="text-tertiary bg-sunken rounded-[4px]" style={{ fontSize: '.64rem', padding: '.12rem .4rem' }}>{item.date}</small>
+                    <strong style={{ fontSize: 'var(--type-support)' }}>{item.label}</strong>
+                    <p className="text-secondary" style={{ margin: '.15rem 0', fontSize: 'var(--type-label)', lineHeight: 1.5 }}>{item.note}</p>
+                    <small className="text-tertiary bg-sunken rounded-[4px]" style={{ fontSize: 'var(--type-caption)', padding: '.12rem .4rem' }}>{item.date}</small>
                   </div>
                   <StatusBadge status={item.state} />
                 </div>
@@ -441,27 +445,27 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </div>
           </section>
           <section className="panel">
-            <p className="eyebrow" style={{ margin: 0 }}>RECORD HISTORY</p>
-            <h2 className="font-serif" style={{ fontWeight: 500, fontSize: '1.1rem', margin: '.2rem 0 0' }}>Project change log</h2>
-            <p className="muted" style={{ marginTop: '.25rem' }}>Recorded changes to published project data, with the previous and updated values.</p>
+            <p className="eyebrow" style={{ margin: 0 }}><LocalizedText message={{en:"RECORD HISTORY",ne:"अभिलेख इतिहास"}} /></p>
+            <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}><LocalizedText message={{en:"Project change log",ne:"आयोजना परिवर्तन अभिलेख"}} /></h2>
+            <p className="muted" style={{ marginTop: '.25rem' }}><LocalizedText message={{en:"Recorded changes to published project data, with the previous and updated values.",ne:"प्रकाशित आयोजना तथ्याङ्कमा भएका परिवर्तन, अघिल्लो र नयाँ मानसहित।"}} /></p>
             {project.changeLog?.length ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '.6rem', marginTop: '.75rem' }}>
                 {project.changeLog.map((change, i) => (
                   <div key={`${change.date}-${change.field}-${i}`} className="bg-sunken border border-line-light rounded-[10px]" style={{ padding: '.7rem .8rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', flexWrap: 'wrap' }}>
-                      <strong style={{ fontSize: '.78rem' }}>{change.field}</strong>
-                      <span className="text-tertiary" style={{ fontSize: '.66rem' }}>{change.date}</span>
+                      <strong style={{ fontSize: 'var(--type-support)' }}>{change.field}</strong>
+                      <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)' }}>{change.date}</span>
                     </div>
-                    <p className="text-secondary" style={{ margin: '.4rem 0', fontSize: '.75rem', lineHeight: 1.5 }}>
+                    <p className="text-secondary" style={{ margin: '.4rem 0', fontSize: 'var(--type-label)', lineHeight: 1.5 }}>
                       <span className="text-tertiary">{change.from}</span> <ArrowRight size={12} style={{ display: 'inline', verticalAlign: 'middle' }} /> <strong className="text-ink">{change.to}</strong>
                     </p>
-                    <span className="text-tertiary" style={{ fontSize: '.66rem' }}>{change.source}</span>
-                    <a href={change.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: '.68rem', marginLeft: '.5rem' }}>Source <ExternalLink size={11} /></a>
-                    {change.note && <p className="muted" style={{ margin: '.35rem 0 0', fontSize: '.67rem' }}>{change.note}</p>}
+                    <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)' }}>{change.source}</span>
+                    <a href={change.sourceUrl} target="_blank" rel="noreferrer" className="text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', fontSize: 'var(--type-caption)', marginLeft: '.5rem' }}><LocalizedText message={{en:"Source",ne:"स्रोत"}} /> <ExternalLink size={11} /></a>
+                    {change.note && <p className="muted" style={{ margin: '.35rem 0 0', fontSize: 'var(--type-caption)' }}>{change.note}</p>}
                   </div>
                 ))}
               </div>
-            ) : <p className="text-tertiary" style={{ margin: '.65rem 0 0', fontSize: '.74rem' }}>No value changes have been recorded for this project yet.</p>}
+            ) : <p className="text-tertiary" style={{ margin: '.65rem 0 0', fontSize: 'var(--type-label)' }}><LocalizedText message={{en:"No value changes have been recorded for this project yet.",ne:"यस आयोजनामा तथ्याङ्क परिवर्तनको अभिलेख हालसम्म छैन।"}} /></p>}
           </section>
         </div>
 
@@ -473,12 +477,12 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 <FileText size={16} />
               </div>
               <div>
-                <strong style={{ display: 'block', fontSize: '.82rem' }}>Source evidence</strong>
-                <p className="text-secondary" style={{ margin: '.25rem 0 0', fontSize: '.72rem', lineHeight: 1.55 }}>
-                  Progress reported by {project.source}. Spending and budget figures are shown only where the published record provides a usable figure. {PROJECT_FX_NOTE} <a href={PROJECT_FX_SOURCE} target="_blank" rel="noreferrer" className="text-primary">NRB rate source</a>
+                <strong style={{ display: 'block', fontSize: 'var(--type-support)' }}><LocalizedText message={{en:"Source evidence",ne:"स्रोत प्रमाण"}} /></strong>
+                <p className="text-secondary" style={{ margin: '.25rem 0 0', fontSize: 'var(--type-label)', lineHeight: 1.55 }}>
+                  <LocalizedText message={{en:'Progress reported by {source}. Spending and budget figures are shown only where the published record provides a usable figure.',ne:'प्रगतिको स्रोत {source} हो। प्रकाशित अभिलेखमा उपयोग गर्न मिल्ने तथ्याङ्क भएमा मात्र खर्च र बजेट देखाइन्छ।'}} values={{source:project.source}} /> {PROJECT_FX_NOTE} <a href={PROJECT_FX_SOURCE} target="_blank" rel="noreferrer" className="text-primary"><LocalizedText message={{en:"NRB rate source",ne:"नेपाल राष्ट्र बैंकको दरको स्रोत"}} /></a>
                 </p>
-                <p style={{ margin: '.6rem 0 0', fontSize: '.7rem' }}>
-                  <span className="text-tertiary">Source:</span> <strong className="text-ink">{project.source}</strong>
+                <p style={{ margin: '.6rem 0 0', fontSize: 'var(--type-label)' }}>
+                  <span className="text-tertiary"><LocalizedText message={{en:"Source:",ne:"स्रोत:"}} /></span> <strong className="text-ink">{project.source}</strong>
                 </p>
                 <a
                   href={project.sourceUrl}
@@ -490,24 +494,24 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                     alignItems: 'center',
                     gap: '.3rem',
                     marginTop: '.55rem',
-                    fontSize: '.74rem',
+                    fontSize: 'var(--type-label)',
                     fontWeight: 600,
                     padding: '.45rem .65rem',
                   }}
                 >
                   View official source <ExternalLink size={13} />
                 </a>
-                <div style={{ marginTop: '.75rem', display: 'flex', flexDirection: 'column', gap: '.4rem', fontSize: '.72rem' }}>
+                <div style={{ marginTop: '.75rem', display: 'flex', flexDirection: 'column', gap: '.4rem', fontSize: 'var(--type-label)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-tertiary">Budget</span>
+                    <span className="text-tertiary"><LocalizedText message={{en:"Budget",ne:"बजेट"}} /></span>
                     <strong>{formatNprText(project.budget)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-tertiary">Spent</span>
+                    <span className="text-tertiary"><LocalizedText message={{en:"Spent",ne:"खर्च"}} /></span>
                     <strong>{formatNprText(project.spent)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-tertiary">Status</span>
+                    <span className="text-tertiary"><LocalizedText message={{en:"Status",ne:"स्थिति"}} /></span>
                     <StatusBadge status={project.status} />
                   </div>
                 </div>
@@ -516,8 +520,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </div>
 
            <div className="bg-sunken rounded-lg border border-line-light" style={{ padding: '1rem' }}>
-            <strong style={{ display: 'block', fontSize: '.78rem' }}>Provenance</strong>
-            <p className="text-secondary" style={{ margin: '.35rem 0 0', fontSize: '.68rem', lineHeight: 1.5 }}>
+            <strong style={{ display: 'block', fontSize: 'var(--type-support)' }}><LocalizedText message={{en:"Provenance",ne:"तथ्याङ्कको मूल स्रोत"}} /></strong>
+            <p className="text-secondary" style={{ margin: '.35rem 0 0', fontSize: 'var(--type-caption)', lineHeight: 1.5 }}>
               Physical progress is based on the latest published progress report ({project.updated}). Dates in the checklist reflect the most recent indexed update; earlier milestones should be verified against primary documents.
             </p>
           </div>
@@ -527,14 +531,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
       <div className="project-detail-footer-nav border-t border-line-light" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.5rem', paddingTop: '1rem' }}>
         {prev ? (
-          <Link href={`/projects/${slugify(prev.name)}`} className="text-secondary" style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.78rem', fontWeight: 600 }}>
+          <Link href={`/projects/${slugify(prev.name)}`} className="text-secondary" style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: 'var(--type-support)', fontWeight: 600 }}>
             <ArrowLeft size={14} /> {prev.name}
           </Link>
         ) : (
           <span />
         )}
         {next ? (
-          <Link href={`/projects/${slugify(next.name)}`} className="text-secondary" style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.78rem', fontWeight: 600 }}>
+          <Link href={`/projects/${slugify(next.name)}`} className="text-secondary" style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: 'var(--type-support)', fontWeight: 600 }}>
             {next.name} <ArrowRight size={14} />
           </Link>
         ) : (

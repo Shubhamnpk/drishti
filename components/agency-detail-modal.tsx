@@ -1,5 +1,8 @@
 'use client'
 
+import { useLanguage } from '@/components/language-provider'
+import { agencyLevelMessage, agencyCategoryMessage } from '@/lib/i18n-agencies'
+
 import { useEffect, useState } from 'react'
 import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
 import Link from 'next/link'
@@ -63,6 +66,7 @@ export function getCategoryAccent(_category: AgencyCategory | string) {
 }
 
 export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
+  const {t,locale}=useLanguage()
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   useEffect(() => {
@@ -98,7 +102,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
     const lines = [
       agency.name,
       agency.nameNe && agency.nameNe !== agency.name ? agency.nameNe : null,
-      `Level: ${LEVEL_LABELS[agency.level] ?? agency.level} · ${agency.categoryLabel}`,
+      `Level: ${t(agencyLevelMessage(agency.level))} · ${agency.categoryLabel}`,
       `Address: ${agency.address}`,
       agency.phone ? `Phone: ${agency.phone}` : null,
       agency.email ? `Email: ${agency.email}` : null,
@@ -125,8 +129,8 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
         onClick={e => e.stopPropagation()}
       >
         {/* Sticky Top Bar */}
-        <div className="agency-drawer-topbar">
-          <div className="agency-drawer-crumbs" aria-label="Jurisdiction">
+        <div className="sticky top-0 z-[5] flex items-center justify-between gap-[.75rem] [padding:.9rem_1.4rem] [background:color-mix(in_srgb,_var(--bg-elevated)_92%,_transparent)] [backdrop-filter:blur(10px)] [border-bottom:1px_solid_var(--border-light)]">
+          <div className="flex items-center flex-wrap gap-[.25rem] min-w-0 text-type-caption text-text-tertiary font-[550]" aria-label="Jurisdiction">
             {crumbs.map((part, idx) => (
               <span key={`${part}-${idx}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
                 {idx > 0 && <span style={{ opacity: 0.45 }}>/</span>}
@@ -137,21 +141,21 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
             ))}
           </div>
 
-          <div className="agency-drawer-top-actions">
+          <div className="flex items-center gap-[.4rem] shrink-0">
             <button
               type="button"
               className="agency-drawer-iconbtn"
               onClick={handleCopySummary}
-              title="Copy office details"
+              title={t({en:'Copy office details',ne:'कार्यालयको विवरण प्रतिलिपि गर्नुहोस्'})}
             >
               {copiedKey === 'summary' ? <Check size={12} /> : <Copy size={12} />}
-              <span>{copiedKey === 'summary' ? 'Copied' : 'Copy'}</span>
+              <span>{copiedKey === 'summary' ? t({en:'Copied',ne:'प्रतिलिपि गरियो'}) : t({en:'Copy',ne:'प्रतिलिपि गर्नुहोस्'})}</span>
             </button>
             <button
               type="button"
               className="agency-drawer-iconbtn"
               onClick={onClose}
-              aria-label="Close details"
+              aria-label={t({en:'Close details',ne:'विवरण बन्द गर्नुहोस्'})}
               style={{ width: 30, padding: 0 }}
             >
               <X size={15} />
@@ -160,7 +164,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
         </div>
 
         {/* Scrollable Content */}
-        <div className="agency-drawer-body">
+        <div className="[padding:1.5rem_1.4rem_2.2rem] flex flex-col gap-[1.25rem]">
           {/* Identity Block */}
           <div style={{ display: 'flex', gap: '.9rem', alignItems: 'flex-start' }}>
             <div
@@ -173,18 +177,18 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
             <div style={{ minWidth: 0, flex: 1 }}>
               <div className="agency-card-kicker" style={{ marginBottom: '.35rem' }}>
                 <span>
-                  {LEVEL_LABELS[agency.level] ?? agency.level}
+                  {t(agencyLevelMessage(agency.level))}
                   {agency.acronym ? ` · ${agency.acronym}` : ''}
-                  {` · ${agency.categoryLabel}`}
+                  {` · ${t(agencyCategoryMessage(agency.category))}`}
                 </span>
               </div>
 
               <h2 id="agency-drawer-title" className="agency-drawer-title">
-                {agency.name}
+                {locale==='ne' ? agency.nameNe||agency.name : agency.name}
               </h2>
               {agency.nameNe && agency.nameNe !== agency.name && (
-                <p style={{ margin: '.28rem 0 0', fontSize: '.85rem', color: 'var(--text-secondary)' }}>
-                  {agency.nameNe}
+                <p style={{ margin: '.28rem 0 0', fontSize: 'var(--type-support)', color: 'var(--text-secondary)' }}>
+                  {locale==='ne' ? agency.name : agency.nameNe}
                 </p>
               )}
             </div>
@@ -192,7 +196,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
 
           {/* Primary Actions */}
           {(agency.phone || isValidUrl || agency.email || agency.mapUrl) && (
-            <div className="agency-drawer-actions">
+            <div className="flex flex-wrap gap-[.45rem]">
               {agency.phone && (
                 <a href={`tel:${agency.phone}`} className="agency-drawer-action is-primary">
                   <Phone size={13} />
@@ -201,7 +205,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
               )}
               {isValidUrl && (
                 <a href={agency.website} target="_blank" rel="noreferrer" className="agency-drawer-action">
-                  <Globe size={13} /> Official website <ExternalLink size={11} />
+                  <Globe size={13} /> {t({en:"Official website",ne:"आधिकारिक वेबसाइट"})} <ExternalLink size={11} />
                 </a>
               )}
               {agency.email && (
@@ -211,7 +215,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
               )}
               {agency.mapUrl && (
                 <a href={agency.mapUrl} target="_blank" rel="noreferrer" className="agency-drawer-action">
-                  <MapPin size={13} /> Open map <ExternalLink size={11} />
+                  <MapPin size={13} /> {t({en:"Open map",ne:"नक्सा खोल्नुहोस्"})} <ExternalLink size={11} />
                 </a>
               )}
             </div>
@@ -219,14 +223,14 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
 
           {/* Citizen Services */}
           {agency.services && agency.services.length > 0 && (
-            <div className="agency-drawer-card">
+            <div className="[padding:1rem_1.05rem] rounded-[13px] bg-sunken [border:1px_solid_var(--border-light)]">
               <h4 className="agency-drawer-section-label">
                 <CheckCircle2 size={13} style={{ color: 'var(--ag-c, var(--accent))' }} /> Services for citizens
               </h4>
-              <div className="agency-drawer-services">
+              <div className="grid grid-cols-[repeat(auto-fit,_minmax(190px,_1fr))] gap-[.45rem]">
                 {agency.services.map(svc => (
-                  <div key={svc} className="agency-drawer-service">
-                    <span className="agency-drawer-service-dot" />
+                  <div key={svc} className="flex items-start gap-[.45rem] text-type-label leading-[1.4] text-text">
+                    <span className="w-[5px] h-[5px] rounded-[50%] mt-[6px] shrink-0 [background:var(--ag-c,_var(--accent))]" />
                     <span>{svc}</span>
                   </div>
                 ))}
@@ -236,15 +240,15 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
 
           {/* Description */}
           <div>
-            <h4 className="agency-drawer-section-label">About &amp; mandate</h4>
-            <p style={{ margin: 0, fontSize: '.8rem', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+            <h4 className="agency-drawer-section-label">{t({en:"About & mandate",ne:"परिचय र कार्यादेश"})}</h4>
+            <p style={{ margin: 0, fontSize: 'var(--type-support)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
               {agency.description}
             </p>
           </div>
 
           {/* Contact & Location Details */}
           <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '.95rem' }}>
-            <h4 className="agency-drawer-section-label">Location &amp; contact</h4>
+            <h4 className="agency-drawer-section-label">{t({en:"Location & contact",ne:"स्थान र सम्पर्क"})}</h4>
 
             <div>
               <div className="agency-drawer-kv">
@@ -298,7 +302,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
             </div>
 
             {(distSlug || provSlug || (agency.palika && distSlug && palikaSlug) || agency.level === 'federal' || agency.level === 'provincial') && (
-              <div className="agency-drawer-links">
+              <div className="flex flex-wrap gap-[.45rem] mt-[.65rem]">
                 {distSlug && (
                   <Link href={`/districts/${distSlug}`} onClick={onClose} className="agency-drawer-link-pill">
                     {agency.district} District <ArrowRight size={11} />
@@ -320,7 +324,7 @@ export function AgencyDetailModal({ agency, onClose }: AgencyDetailModalProps) {
                 )}
                 {(agency.level === 'federal' || agency.level === 'provincial') && (
                   <Link href="/leadership/organogram" onClick={onClose} className="agency-drawer-link-pill">
-                    <Network size={11} /> State Organogram <ArrowRight size={11} />
+                    <Network size={11} /> {t({en:"State Organogram",ne:"राज्यको संगठन संरचना"})} <ArrowRight size={11} />
                   </Link>
                 )}
               </div>
