@@ -1,4 +1,6 @@
 'use client'
+import { LocalizedText, useLanguage } from '@/components/language-provider'
+import { marketMessages, marketLabel, marketNumber, marketDate } from '@/lib/market-messages'
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -80,10 +82,10 @@ const SORT_ACCESSORS: Record<SortKey, (row: Row) => string | number | null | und
   trades: row => row.trades,
 }
 
-function marketSessionLabel(isOpen: boolean | null, now: Date | null): string {
-  if (isOpen === null) return 'Market status unavailable'
-  if (isOpen) return 'Market open · Closes 3 PM NPT'
-  if (!now) return 'Market closed · Opening time unavailable'
+function marketSessionLabel(isOpen: boolean | null, now: Date | null, locale: import('@/lib/i18n').Locale): string {
+  if (isOpen === null) return marketLabel("Market status unavailable", locale)
+  if (isOpen) return marketLabel("Market open · Closes 3 PM NPT", locale)
+  if (!now) return marketLabel("Market closed · Opening time unavailable", locale)
 
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Kathmandu',
@@ -111,6 +113,10 @@ function marketSessionLabel(isOpen: boolean | null, now: Date | null): string {
     : remainingHours < 24
       ? `in ${roundedHours} ${roundedHours === 1 ? 'hour' : 'hours'}`
       : `in ${roundedDays} ${roundedDays === 1 ? 'day' : 'days'}`
+  if (locale === 'ne') {
+    const duration = remainingHours < 1 ? marketLabel('{value} min', locale, { value: marketNumber(Math.max(1, Math.ceil(remainingMs / 60_000)), locale) }) : remainingHours < 24 ? marketLabel('{value} hours', locale, { value: marketNumber(roundedHours, locale) }) : marketLabel('{value} days', locale, { value: marketNumber(roundedDays, locale) })
+    return marketLabel('Market closed · Opens {countdown}', locale, { countdown: duration })
+  }
   return `Market closed · Opens ${countdown}`
 }
 const SECTOR_LABELS: Record<string, string> = {
@@ -176,6 +182,7 @@ function HeatTile({ tile, area, rectStyle, onHover, onLeave }: {
   onHover: (tile: Tile) => void
   onLeave: (symbol: string) => void
 }) {
+  const { locale: uiLocale } = useLanguage()
   const pct = tile.percentChange ?? 0
   return (
     <Link
@@ -185,8 +192,8 @@ function HeatTile({ tile, area, rectStyle, onHover, onLeave }: {
       onMouseLeave={() => onLeave(tile.symbol)}
       onFocus={() => onHover(tile)}
       onBlur={() => onLeave(tile.symbol)}
-      title={`${tile.symbol} · ${tile.companyName} · ${signed(pct)}% · ${formatNpr(tile.turnover)}`}
-      aria-label={`${tile.symbol} ${tile.companyName}, ${signed(pct)}%, turnover ${formatNpr(tile.turnover)}`}
+      title={`${tile.symbol} · ${tile.companyName} · ${signed(pct)}% · ${marketNumber(formatNpr(tile.turnover), uiLocale)}`}
+      aria-label={`${tile.symbol} ${tile.companyName}, ${signed(pct)}%, turnover ${marketNumber(formatNpr(tile.turnover), uiLocale)}`}
       style={{ position: 'absolute', padding: 1.5, background: 'transparent', textAlign: 'left', textDecoration: 'none', ...rectStyle }}
     >
       <span style={{
@@ -204,7 +211,7 @@ function HeatTile({ tile, area, rectStyle, onHover, onLeave }: {
           <span style={{ fontSize: area > 0.012 ? '.7rem' : '.58rem', fontWeight: 800, letterSpacing: '-.01em', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{tile.symbol}</span>
         )}
         {area > 0.004 && (
-          <span style={{ fontSize: area > 0.014 ? '.62rem' : '.52rem', fontWeight: 700, opacity: .78, lineHeight: 1.1 }}>{signed(pct)}%</span>
+          <span style={{ fontSize: area > 0.014 ? '.62rem' : '.52rem', fontWeight: 700, opacity: .78, lineHeight: 1.1 }}>{marketNumber(signed(pct), uiLocale)}%</span>
         )}
       </span>
     </Link>
@@ -237,9 +244,9 @@ function MoodGauge({ score }: { score: number }) {
       <circle cx={cx} cy={cy} r={5} fill="var(--text)" />
       <circle cx={cx} cy={cy} r={2.2} fill="var(--bg-elevated)" />
       <text x={cx} y={139} textAnchor="middle" fill="var(--text)" fontSize={17} fontWeight={800}>{value > 0 ? '+' : ''}{value}</text>
-      <text x={20} y={157} fill="var(--text-tertiary)" fontSize={7.5} fontWeight={700}>BEARISH</text>
-      <text x={100} y={157} textAnchor="middle" fill="var(--text-tertiary)" fontSize={7.5} fontWeight={700}>NEUTRAL</text>
-      <text x={180} y={157} textAnchor="end" fill="var(--text-tertiary)" fontSize={7.5} fontWeight={700}>BULLISH</text>
+      <text x={20} y={157} fill="var(--text-tertiary)" fontSize={7.5} fontWeight={700}><LocalizedText message={marketMessages["BEARISH"]} /></text>
+      <text x={100} y={157} textAnchor="middle" fill="var(--text-tertiary)" fontSize={7.5} fontWeight={700}><LocalizedText message={marketMessages["NEUTRAL"]} /></text>
+      <text x={180} y={157} textAnchor="end" fill="var(--text-tertiary)" fontSize={7.5} fontWeight={700}><LocalizedText message={marketMessages["BULLISH"]} /></text>
     </svg>
   )
 }
@@ -262,6 +269,7 @@ export function MarketBoard({
   brokers,
   refreshToken,
 }: Props) {
+  const { locale: uiLocale } = useLanguage()
   const router = useRouter()
   const [refreshing, setRefreshing] = useState(false)
   const [heatSector, setHeatSector] = useState('All')
@@ -447,7 +455,7 @@ export function MarketBoard({
       render: stock => (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', flexWrap: 'wrap' }}>
           <Link href={stockHref(stock)} className="market-symbol-link" style={{ fontWeight: 700 }}>{stock.symbol}</Link>
-          {stock.fund && <span title="Open-end fund: priced at NAV, not traded" style={{ fontSize: '.5rem', fontWeight: 700, letterSpacing: '.05em', padding: '.1rem .3rem', borderRadius: 4, background: 'var(--accent-light)', color: 'var(--accent)' }}>NAV</span>}
+          {stock.fund && <span title={marketLabel("Open-end fund: priced at NAV, not traded", uiLocale)} style={{ fontSize: 'var(--type-micro)', fontWeight: 700, letterSpacing: '.05em', padding: '.1rem .3rem', borderRadius: 4, background: 'var(--accent-light)', color: 'var(--accent)' }}><LocalizedText message={marketMessages["NAV"]} /></span>}
         </span>
       ),
     },
@@ -457,9 +465,9 @@ export function MarketBoard({
     },
     {
       key: 'sector', label: 'Sector', align: 'left',
-      render: stock => <Link href={sectorHref(stock.sector)} className="market-sector-link">{sectorLabel(stock.sector)}</Link>,
+      render: stock => <Link href={sectorHref(stock.sector)} className="market-sector-link">{marketLabel(sectorLabel(stock.sector), uiLocale)}</Link>,
     },
-    { key: 'ltp', label: 'LTP / NAV', render: stock => <span style={{ fontWeight: 600 }}>{formatNpr(stock.ltp)}</span> },
+    { key: 'ltp', label: 'LTP / NAV', render: stock => <span style={{ fontWeight: 600 }}>{marketNumber(formatNpr(stock.ltp), uiLocale)}</span> },
     {
       key: 'change', label: 'Change',
       render: stock => {
@@ -467,16 +475,16 @@ export function MarketBoard({
         const point = stock.open > 0 ? stock.ltp - stock.open : 0
         return (
           <>
-            <strong className={pct >= 0 ? 'positive' : 'negative'}>{signed(pct)}%</strong>
-            <span className="data-table-sub">{signed(point)}</span>
+            <strong className={pct >= 0 ? 'positive' : 'negative'}>{marketNumber(signed(pct), uiLocale)}%</strong>
+            <span className="data-table-sub">{marketNumber(signed(point), uiLocale)}</span>
           </>
         )
       },
     },
-    { key: 'volume', label: 'Volume', render: stock => stock.fund ? <span className="muted">Not traded</span> : stock.volume ? formatNum(stock.volume) : 'N/A' },
-    { key: 'turnover', label: 'Turnover', render: stock => stock.fund ? <span className="muted">Not traded</span> : stock.turnover ? formatNpr(stock.turnover) : 'N/A' },
-    { key: 'cap', label: 'Market cap', render: stock => stock.marketCap ? formatNpr(stock.marketCap) : 'N/A' },
-    { key: 'trades', label: 'Trades', render: stock => stock.fund ? <span className="muted">N/A</span> : stock.trades ? formatNum(stock.trades) : 'N/A' },
+    { key: 'volume', label: 'Volume', render: stock => stock.fund ? <span className="muted"><LocalizedText message={marketMessages["Not traded"]} /></span> : stock.volume ? marketNumber(formatNum(stock.volume), uiLocale) : marketLabel('N/A', uiLocale) },
+    { key: 'turnover', label: 'Turnover', render: stock => stock.fund ? <span className="muted"><LocalizedText message={marketMessages["Not traded"]} /></span> : stock.turnover ? marketNumber(formatNpr(stock.turnover), uiLocale) : marketLabel('N/A', uiLocale) },
+    { key: 'cap', label: 'Market cap', render: stock => stock.marketCap ? marketNumber(formatNpr(stock.marketCap), uiLocale) : marketLabel('N/A', uiLocale) },
+    { key: 'trades', label: 'Trades', render: stock => stock.fund ? <span className="muted"><LocalizedText message={marketMessages["N/A"]} /></span> : stock.trades ? marketNumber(formatNum(stock.trades), uiLocale) : marketLabel('N/A', uiLocale) },
   ]
 
   const maxMove = Math.max(1, ...topGainers.slice(0, 6).map(stock => Math.abs(stock.percentChange ?? 0)), ...topLosers.slice(0, 6).map(stock => Math.abs(stock.percentChange ?? 0)))
@@ -618,7 +626,7 @@ export function MarketBoard({
     border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
     background: active ? 'var(--accent-light)' : 'transparent',
     color: active ? 'var(--accent)' : 'var(--text-secondary)',
-    fontSize: '.66rem',
+    fontSize: 'var(--type-caption)',
     fontWeight: 600,
     whiteSpace: 'nowrap',
   })
@@ -627,13 +635,13 @@ export function MarketBoard({
     <div className="content-wrap">
       <div className="welcome-row market-page-heading">
         <div>
-          <p className="eyebrow">NEPSE &middot; Nepal Stock Exchange</p>
-          <h1>Market pulse</h1>
+          <p className="eyebrow"><LocalizedText message={marketMessages["NEPSE &middot; Nepal Stock Exchange"]} /></p>
+          <h1><LocalizedText message={marketMessages["Market pulse"]} /></h1>
         </div>
         <div className="market-heading-actions">
-          <button type="button" className="market-refresh-btn" onClick={refreshMarket} disabled={refreshing} aria-label="Refresh all market data">
+          <button type="button" className="market-refresh-btn" onClick={refreshMarket} disabled={refreshing} aria-label={marketLabel("Refresh all market data", uiLocale)}>
             <RefreshCw size={14} className={refreshing ? 'is-spinning' : ''} />
-            <span>Refresh</span>
+            <span><LocalizedText message={marketMessages["Refresh"]} /></span>
           </button>
         </div>
       </div>
@@ -652,17 +660,16 @@ export function MarketBoard({
             } : undefined}
             style={{ cursor: headline ? 'pointer' : undefined }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', color: 'var(--text-tertiary)', fontSize: '.66rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', color: 'var(--text-tertiary)', fontSize: 'var(--type-caption)' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
-                <BarChart3 size={13} /> NEPSE Index
-              </span>
+                <BarChart3 size={13} />{' '}<LocalizedText message={marketMessages["NEPSE Index"]} /></span>
               <span>&middot;</span>
-              <span>{asOf ? `Session ${fmtDate(asOf)}` : 'Latest session'}</span>
+              <span>{asOf ? marketLabel('Session {date}', uiLocale, { date: marketDate(fmtDate(asOf), uiLocale) }) : marketLabel("Latest session", uiLocale)}</span>
               {lastChecked && (
                 <>
                   <span>&middot;</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
-                    <Clock size={11} /> status checked {fmtStamp(lastChecked)}
+                    <Clock size={11} />{' '}<LocalizedText message={marketMessages["status checked"]} />{' '}{marketDate(fmtStamp(lastChecked), uiLocale)}
                   </span>
                 </>
               )}
@@ -670,25 +677,25 @@ export function MarketBoard({
 
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '.65rem', flexWrap: 'wrap', marginTop: '.55rem' }}>
               <strong style={{ fontSize: 'clamp(2rem, 4vw, 2.9rem)', lineHeight: 1.02, letterSpacing: '-.045em', fontVariantNumeric: 'tabular-nums' }}>
-                {headline ? grouped(headline.close) : 'N/A'}
+                {headline ? marketNumber(grouped(headline.close), uiLocale) : marketLabel("N/A", uiLocale)}
               </strong>
               {headline && (
-                <span className={dayUp ? 'positive' : 'negative'} style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', fontSize: '.82rem', fontWeight: 700 }}>
+                <span className={dayUp ? 'positive' : 'negative'} style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', fontSize: 'var(--type-support)', fontWeight: 700 }}>
                   {dayUp ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
-                  {signed(move.change)} ({signed(move.pct)}%)
+                  {marketNumber(signed(move.change), uiLocale)} ({marketNumber(signed(move.pct), uiLocale)}%)
                 </span>
               )}
             </div>
           </div>
           <p className="muted" style={{ marginTop: '.15rem' }}>
-            {headline ? `Previous close ${headline.previousClose.toFixed(2)} · day ${headline.low.toFixed(2)}–${headline.high.toFixed(2)}` : 'Index data unavailable'}
+            {headline ? `Previous close ${marketNumber(headline.previousClose.toFixed(2), uiLocale)} · day ${marketNumber(headline.low.toFixed(2), uiLocale)}–${marketNumber(headline.high.toFixed(2), uiLocale)}` : marketLabel("Index data unavailable", uiLocale)}
           </p>
 
           {rangePos != null && headline && (
             <div style={{ marginTop: '.85rem', maxWidth: 430 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.28rem' }}>
-                <span>52W low {headline.low52.toFixed(0)}</span>
-                <span>52W high {headline.high52.toFixed(0)}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', marginBottom: '.28rem' }}>
+                <span><LocalizedText message={marketMessages["52W low"]} />{' '}{marketNumber(headline.low52.toFixed(0), uiLocale)}</span>
+                <span><LocalizedText message={marketMessages["52W high"]} />{' '}{marketNumber(headline.high52.toFixed(0), uiLocale)}</span>
               </div>
               <div style={{ position: 'relative', height: 8, borderRadius: 99, background: 'var(--border-light)' }}>
                 <span style={{ position: 'absolute', inset: 0, width: `${rangePos}%`, borderRadius: 99, background: 'linear-gradient(90deg, var(--accent-light), var(--accent))' }} />
@@ -710,10 +717,10 @@ export function MarketBoard({
                     title={`Open ${index.name} history. Day change: ${signed(info.change)} points (${signed(info.pct)}%).`}
                     className="min-h-12 min-w-0 w-full cursor-pointer rounded-lg border-0 bg-[var(--bg-sunken)] px-1.5 py-1 text-left font-[inherit] text-[var(--text)] sm:px-2"
                   >
-                    <span className="block truncate text-[.52rem] uppercase tracking-wide text-[var(--text-tertiary)]">{index.name.replace(' Index', '').replace('Sensitive Float', 'Sens. Float')}</span>
-                    <strong className="block text-[.68rem] tabular-nums">{index.close.toFixed(2)}</strong>
-                    <span className={`${up ? 'positive' : 'negative'} block truncate text-[.52rem] font-bold tabular-nums`}>
-                      {signed(info.change)} ({signed(info.pct)}%)
+                    <span className="block truncate text-type-micro uppercase tracking-wide text-[var(--text-tertiary)]">{index.name.replace(' Index', '').replace('Sensitive Float', 'Sens. Float')}</span>
+                    <strong className="block text-type-caption tabular-nums">{marketNumber(index.close.toFixed(2), uiLocale)}</strong>
+                    <span className={`${up ? 'positive' : 'negative'} block truncate text-type-micro font-bold tabular-nums`}>
+                      {marketNumber(signed(info.change), uiLocale)} ({marketNumber(signed(info.pct), uiLocale)}%)
                     </span>
                   </button>
                 )
@@ -721,10 +728,10 @@ export function MarketBoard({
               <button
                 type="button"
                 onClick={() => headline && openIndexHistory(headline)}
-                aria-label="More index options"
+                aria-label={marketLabel("More index options", uiLocale)}
                 className="flex min-h-12 min-w-0 cursor-pointer items-center justify-center gap-0.5 rounded-lg border border-[var(--border)] bg-transparent px-1 text-[var(--text-secondary)] sm:gap-1 sm:px-2 sm:text-xs"
               >
-                <MoreHorizontal size={15} /> <span className="hidden sm:inline">More</span>
+                <MoreHorizontal size={15} /> <span className="hidden sm:inline"><LocalizedText message={marketMessages["More"]} /></span>
               </button>
             </div>
           )}
@@ -735,9 +742,9 @@ export function MarketBoard({
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem', marginBottom: '.3rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '.58rem', fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{indexRange} index</span>
-                  <span className={`status-badge ${isOpen === false ? 'status-warn' : isOpen ? 'status-good' : 'status-warn'}`} style={{ padding: '.15rem .32rem', fontSize: '.52rem', whiteSpace: 'nowrap' }}>
-                    <span className="status-dot" /> {marketSessionLabel(isOpen, marketNow)}
+                  <span style={{ fontSize: 'var(--type-caption)', fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{indexRange}{' '}<LocalizedText message={marketMessages["index"]} /></span>
+                  <span className={`status-badge ${isOpen === false ? 'status-warn' : isOpen ? 'status-good' : 'status-warn'}`} style={{ padding: '.15rem .32rem', fontSize: 'var(--type-micro)', whiteSpace: 'nowrap' }}>
+                    <span className="status-dot" /> {marketSessionLabel(isOpen, marketNow, uiLocale)}
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '.35rem', flexWrap: 'wrap' }}>
@@ -752,12 +759,12 @@ export function MarketBoard({
                     onOpenCustom={loadFullIndexHistory}
                     onCustomRange={(start, end) => { setIndexCustomStart(start); setIndexCustomEnd(end) }}
                   />
-                  {indexHistoryLoading && <span className="muted" style={{ fontSize: '.55rem' }}>Loading full history…</span>}
+                  {indexHistoryLoading && <span className="muted" style={{ fontSize: 'var(--type-micro)' }}><LocalizedText message={marketMessages["Loading full history…"]} /></span>}
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '.5rem', marginBottom: '.1rem' }}>
-                <strong className={rangeUp ? 'positive' : 'negative'} style={{ fontSize: '.7rem' }}>{signed(rangePct)}% over {indexRange}</strong>
-                <span style={{ fontSize: '.56rem', color: 'var(--text-tertiary)' }}>{visibleIndex.length} sessions</span>
+                <strong className={rangeUp ? 'positive' : 'negative'} style={{ fontSize: 'var(--type-label)' }}>{marketNumber(signed(rangePct), uiLocale)}% over {indexRange}</strong>
+                <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)' }}>{visibleIndex.length}{' '}<LocalizedText message={marketMessages["sessions"]} /></span>
               </div>
               <MarketChart
                 data={indexChartData}
@@ -765,15 +772,13 @@ export function MarketBoard({
                 height={185}
                 formatValue={value => value.toFixed(0)}
               />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.56rem', color: 'var(--text-tertiary)', marginTop: '.15rem' }}>
-                <span>{fmtDate(visibleIndex[0]?.date)}</span>
-                <span>{fmtDate(visibleIndex[visibleIndex.length - 1]?.date)}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.15rem' }}>
+                <span>{marketDate(fmtDate(visibleIndex[0]?.date), uiLocale)}</span>
+                <span>{marketDate(fmtDate(visibleIndex[visibleIndex.length - 1]?.date), uiLocale)}</span>
               </div>
             </>
           ) : (
-            <div style={{ height: '100%', display: 'grid', placeItems: 'center', color: 'var(--text-tertiary)', fontSize: '.72rem' }}>
-              Index history is unavailable right now.
-            </div>
+            <div style={{ height: '100%', display: 'grid', placeItems: 'center', color: 'var(--text-tertiary)', fontSize: 'var(--type-label)' }}><LocalizedText message={marketMessages["Index history is unavailable right now."]} /></div>
           )}
         </div>
       </div>
@@ -781,27 +786,27 @@ export function MarketBoard({
       <div className="metric-grid" style={{ padding: '0 0 1rem' }}>
         <div className="metric-card accent">
           <Landmark size={16} />
-          <p>Total turnover</p>
-          <strong>{summary?.totalTurnover ? formatNpr(summary.totalTurnover) : 'N/A'}</strong>
-          <span>{summary?.scripsTraded ? `${formatNum(summary.scripsTraded)} scrips traded` : "Today's traded value"}</span>
+          <p><LocalizedText message={marketMessages["Total turnover"]} /></p>
+          <strong>{summary?.totalTurnover ? marketNumber(formatNpr(summary.totalTurnover), uiLocale) : marketLabel("N/A", uiLocale)}</strong>
+          <span>{summary?.scripsTraded ? `${marketNumber(formatNum(summary.scripsTraded), uiLocale)} scrips traded` : marketLabel("Today's traded value", uiLocale)}</span>
         </div>
         <div className="metric-card">
           <Activity size={16} />
-          <p>Shares traded</p>
-          <strong>{summary?.totalVolume ? formatNum(summary.totalVolume) : 'N/A'}</strong>
-          <span>{traded.length} securities with volume</span>
+          <p><LocalizedText message={marketMessages["Shares traded"]} /></p>
+          <strong>{summary?.totalVolume ? marketNumber(formatNum(summary.totalVolume), uiLocale) : marketLabel("N/A", uiLocale)}</strong>
+          <span>{traded.length}{' '}<LocalizedText message={marketMessages["securities with volume"]} /></span>
         </div>
         <div className="metric-card">
           <Layers size={16} />
-          <p>Transactions</p>
-          <strong>{summary?.totalTrades ? formatNum(summary.totalTrades) : 'N/A'}</strong>
-          <span>{summary?.totalTrades && summary.totalTurnover ? `${formatNpr(summary.totalTurnover / summary.totalTrades)} avg ticket` : 'Contracts matched'}</span>
+          <p><LocalizedText message={marketMessages["Transactions"]} /></p>
+          <strong>{summary?.totalTrades ? marketNumber(formatNum(summary.totalTrades), uiLocale) : marketLabel("N/A", uiLocale)}</strong>
+          <span>{summary?.totalTrades && summary.totalTurnover ? `${marketNumber(formatNpr(summary.totalTurnover / summary.totalTrades), uiLocale)} avg ticket` : marketLabel("Contracts matched", uiLocale)}</span>
         </div>
         <div className="metric-card">
           <Flame size={16} />
-          <p>Market capitalisation</p>
-          <strong>{summary?.marketCap ? formatNpr(summary.marketCap) : 'N/A'}</strong>
-          <span>{advance} up / {decline} down</span>
+          <p><LocalizedText message={marketMessages["Market capitalisation"]} /></p>
+          <strong>{summary?.marketCap ? marketNumber(formatNpr(summary.marketCap), uiLocale) : marketLabel("N/A", uiLocale)}</strong>
+          <span>{advance}{' '}<LocalizedText message={marketMessages["up /"]} />{' '}{decline}{' '}<LocalizedText message={marketMessages["down"]} /></span>
         </div>
       </div>
 
@@ -809,61 +814,60 @@ export function MarketBoard({
         <div className="panel">
         <div className="panel-head" style={{ flexWrap: 'wrap', gap: '.65rem' }}>
           <div>
-            <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Turnover heatmap</p>
-            <h3>Where the money moved</h3>
-            <p className="muted">Tile area is {sizeBy === 'turnover' ? 'traded value' : 'market capitalisation'}; colour is the session move.</p>
+            <p className="eyebrow" style={{ marginBottom: '.2rem' }}><LocalizedText message={marketMessages["Turnover heatmap"]} /></p>
+            <h3><LocalizedText message={marketMessages["Where the money moved"]} /></h3>
+            <p className="muted"><LocalizedText message={marketMessages["Tile area is"]} />{' '}{sizeBy === 'turnover' ? marketLabel("traded value", uiLocale) : marketLabel("market capitalisation", uiLocale)}<LocalizedText message={marketMessages["; colour is the session move."]} /></p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '.4rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', gap: '.25rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              <button type="button" onClick={() => setHeatMode('sector')} style={pillStyle(heatMode === 'sector')}>By sector</button>
-              <button type="button" onClick={() => setHeatMode('mixed')} style={pillStyle(heatMode === 'mixed')}>Mixed map</button>
+              <button type="button" onClick={() => setHeatMode('sector')} style={pillStyle(heatMode === 'sector')}><LocalizedText message={marketMessages["By sector"]} /></button>
+              <button type="button" onClick={() => setHeatMode('mixed')} style={pillStyle(heatMode === 'mixed')}><LocalizedText message={marketMessages["Mixed map"]} /></button>
               <span style={{ width: 1, background: 'var(--border)', margin: '0 .1rem' }} />
               {(['turnover', 'marketCap'] as SizeKey[]).map(key => (
                 <button key={key} type="button" onClick={() => setSizeBy(key)} style={pillStyle(sizeBy === key)}>
-                  {key === 'turnover' ? 'By turnover' : 'By market cap'}
+                  {key === 'turnover' ? marketLabel("By turnover", uiLocale) : marketLabel("By market cap", uiLocale)}
                 </button>
               ))}
             </div>
-            <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)', minHeight: '1em', textAlign: 'right' }}>
+            <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', minHeight: '1em', textAlign: 'right' }}>
               {hover
-                ? `${hover.symbol} · ${sectorLabel(hover.sector)} · ${formatNpr(hover.ltp)} · ${signed(hover.percentChange ?? 0)}% · ${formatNpr(hover.turnover)}`
+                ? `${hover.symbol} · ${sectorLabel(hover.sector)} · ${marketNumber(formatNpr(hover.ltp), uiLocale)} · ${marketNumber(signed(hover.percentChange ?? 0), uiLocale)}% · ${marketNumber(formatNpr(hover.turnover), uiLocale)}`
                 : heatMode === 'sector'
-                  ? 'Each sector gets its own map · click a tile for full detail'
-                  : 'Hover a tile for detail · click for full stock detail'}
+                  ? marketLabel("Each sector gets its own map · click a tile for full detail", uiLocale)
+                  : marketLabel("Hover a tile for detail · click for full stock detail", uiLocale)}
             </span>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap', margin: '.8rem 0 .6rem' }}>
-          <button type="button" onClick={() => setHeatSector('All')} style={pillStyle(heatSector === 'All')}>All sectors</button>
+          <button type="button" onClick={() => setHeatSector('All')} style={pillStyle(heatSector === 'All')}><LocalizedText message={marketMessages["All sectors"]} /></button>
           {sectorNames.map(name => (
             // Funds have no session to map, so this badge is a link to their NAV board.
             name === OPEN_END_SECTOR ? (
               <Link key={name} href="/market/open-end-funds" style={{ ...pillStyle(false), textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '.25rem' }}>
-                {sectorLabel(name)} <ArrowUpRight size={10} />
+                {marketLabel(sectorLabel(name), uiLocale)} <ArrowUpRight size={10} />
               </Link>
             ) : (
-              <button key={name} type="button" onClick={() => setHeatSector(name)} style={pillStyle(heatSector === name)}>{sectorLabel(name)}</button>
+              <button key={name} type="button" onClick={() => setHeatSector(name)} style={pillStyle(heatSector === name)}>{marketLabel(sectorLabel(name), uiLocale)}</button>
             )
           ))}
         </div>
 
         {fundCount > 0 && (
-          <p className="muted" style={{ margin: '0 0 .6rem', fontSize: '.6rem' }}>
-            The {fundCount} open-end schemes are priced at NAV and are not traded on the exchange, so they have no session tiles. Use the open-end badge above for their NAV board.
-          </p>
+          <p className="muted" style={{ margin: '0 0 .6rem', fontSize: 'var(--type-caption)' }}>
+            The {fundCount}{' '}<LocalizedText message={marketMessages["open-end schemes are priced at NAV and are not traded on the exchange, so they have no session tiles. Use the open-end badge above for their NAV board."]} /></p>
         )}
 
         {heatMode === 'mixed' ? (
           <div ref={heatRef} style={{ position: 'relative', width: '100%', height: 'clamp(330px, 46vw, 510px)', background: 'var(--heat-flat)', borderRadius: 10, overflow: 'hidden' }}>
             {heatItems.length === 0 && (
-              <div style={{ display: 'grid', placeItems: 'center', gap: '.5rem', height: '100%', color: 'var(--text-tertiary)', fontSize: '.72rem' }}>
+              <div style={{ display: 'grid', placeItems: 'center', gap: '.5rem', height: '100%', color: 'var(--text-tertiary)', fontSize: 'var(--type-label)' }}>
                 {heatSector === OPEN_END_SECTOR ? (
                   <>
-                    <span>Open-end funds have no trading session to map.</span>
-                    <Link href="/market/open-end-funds" style={{ color: 'var(--accent)', fontWeight: 700 }}>Open the NAV board</Link>
+                    <span><LocalizedText message={marketMessages["Open-end funds have no trading session to map."]} /></span>
+                    <Link href="/market/open-end-funds" style={{ color: 'var(--accent)', fontWeight: 700 }}><LocalizedText message={marketMessages["Open the NAV board"]} /></Link>
                   </>
-                ) : 'No traded securities in this slice.'}
+                ) : marketLabel("No traded securities in this slice.", uiLocale)}
               </div>
             )}
             {tiles.map(tile => {
@@ -883,23 +887,23 @@ export function MarketBoard({
         ) : (
           <div className="sector-heat-grid" style={{ maxWidth: heatSector === 'All' ? undefined : 680 }}>
             {groupLayouts.length === 0 && (
-              <div style={{ display: 'grid', placeItems: 'center', gap: '.5rem', minHeight: 160, color: 'var(--text-tertiary)', fontSize: '.72rem' }}>
+              <div style={{ display: 'grid', placeItems: 'center', gap: '.5rem', minHeight: 160, color: 'var(--text-tertiary)', fontSize: 'var(--type-label)' }}>
                 {heatSector === OPEN_END_SECTOR ? (
                   <>
-                    <span>Open-end funds have no trading session to map.</span>
-                    <Link href="/market/open-end-funds" style={{ color: 'var(--accent)', fontWeight: 700 }}>Open the NAV board</Link>
+                    <span><LocalizedText message={marketMessages["Open-end funds have no trading session to map."]} /></span>
+                    <Link href="/market/open-end-funds" style={{ color: 'var(--accent)', fontWeight: 700 }}><LocalizedText message={marketMessages["Open the NAV board"]} /></Link>
                   </>
-                ) : 'No traded securities in this slice.'}
+                ) : marketLabel("No traded securities in this slice.", uiLocale)}
               </div>
             )}
             {groupLayouts.map(group => (
               <div key={group.sector} className="min-w-0 overflow-hidden [border:1px_solid_var(--border-light)] rounded-[10px] bg-sunken">
                 <Link href={sectorHref(group.sector)} className="sector-heat-head" aria-label={`Open ${sectorLabel(group.sector)} detail`}>
                   <div style={{ minWidth: 0 }}>
-                    <strong>{sectorLabel(group.sector)}</strong>
+                    <strong>{marketLabel(sectorLabel(group.sector), uiLocale)}</strong>
                     <span>{group.count}{group.sector === OPEN_END_SECTOR ? ' schemes' : ' listed'}{group.items.length < group.count ? ` · top ${group.items.length} shown` : ''}</span>
                   </div>
-                  <span className={`sector-heat-move ${group.avg >= 0 ? 'positive' : 'negative'}`}>{signed(group.avg)}%</span>
+                  <span className={`sector-heat-move ${group.avg >= 0 ? 'positive' : 'negative'}`}>{marketNumber(signed(group.avg), uiLocale)}%</span>
                   <ArrowUpRight size={11} className="sector-heat-open" aria-hidden />
                 </Link>
                 <div className="relative [aspect-ratio:5_/_2] min-h-[92px] [background:var(--heat-flat)]">
@@ -919,8 +923,8 @@ export function MarketBoard({
                     />
                   ))}
                 </div>
-                <div className="flex justify-between gap-[.4rem] [padding:.28rem_.55rem_.38rem] text-text-tertiary text-[.53rem]">
-                  <span>{formatNpr(group.turnover)} traded</span>
+                <div className="flex justify-between gap-[.4rem] [padding:.28rem_.55rem_.38rem] text-text-tertiary text-type-micro">
+                  <span>{marketNumber(formatNpr(group.turnover), uiLocale)}{' '}<LocalizedText message={marketMessages["traded"]} /></span>
                   <span><span className="positive">{group.advance}▲</span> <span className="negative">{group.decline}▼</span></span>
                 </div>
               </div>
@@ -928,7 +932,7 @@ export function MarketBoard({
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', marginTop: '.55rem', fontSize: '.58rem', color: 'var(--text-tertiary)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', marginTop: '.55rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
           <span>
             {heatMode === 'mixed'
               ? tileCount < traded.length ? `Top ${tileCount} of ${traded.length} traded securities by ${sizeBy === 'turnover' ? 'turnover' : 'market cap'}` : `${tileCount} traded securities`
@@ -947,28 +951,28 @@ export function MarketBoard({
       </div>
 
       <div className="grid-2" style={{ marginBottom: '.75rem' }}>
-        <MoverPanel title="Top gainers" eyebrow="Session leaders" tone="up" stocks={topGainers.slice(0, 6)} max={maxMove} />
-        <MoverPanel title="Top losers" eyebrow="Session laggards" tone="down" stocks={topLosers.slice(0, 6)} max={maxMove} />
+        <MoverPanel title={marketLabel("Top gainers", uiLocale)} eyebrow={marketLabel("Session leaders", uiLocale)} tone="up" stocks={topGainers.slice(0, 6)} max={maxMove} />
+        <MoverPanel title={marketLabel("Top losers", uiLocale)} eyebrow={marketLabel("Session laggards", uiLocale)} tone="down" stocks={topLosers.slice(0, 6)} max={maxMove} />
       </div>
 
       <div className="lower-grid-3" style={{ marginBottom: '.75rem' }}>
         <div className="panel">
           <div className="panel-head">
             <div>
-              <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Last {activityHistory.length || 30} sessions</p>
-              <h3>Market activity</h3>
-              <p className="muted">Daily turnover, {fmtDate(activityHistory[0]?.date)} &ndash; {fmtDate(asOf)}.</p>
+              <p className="eyebrow" style={{ marginBottom: '.2rem' }}><LocalizedText message={marketMessages["Last"]} />{' '}{activityHistory.length || 30}{' '}<LocalizedText message={marketMessages["sessions"]} /></p>
+              <h3><LocalizedText message={marketMessages["Market activity"]} /></h3>
+              <p className="muted"><LocalizedText message={marketMessages["Daily turnover,"]} />{' '}{marketDate(fmtDate(activityHistory[0]?.date), uiLocale)} &ndash; {marketDate(fmtDate(asOf), uiLocale)}.</p>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <span style={{ display: 'block', fontSize: '.56rem', textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--text-tertiary)' }}>Average</span>
-              <strong style={{ fontSize: '.82rem', fontVariantNumeric: 'tabular-nums' }}>{historyAverage ? formatNpr(historyAverage) : 'N/A'}</strong>
+              <span style={{ display: 'block', fontSize: 'var(--type-micro)', textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--text-tertiary)' }}><LocalizedText message={marketMessages["Average"]} /></span>
+              <strong style={{ fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums' }}>{historyAverage ? marketNumber(formatNpr(historyAverage), uiLocale) : marketLabel("N/A", uiLocale)}</strong>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 150, marginTop: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: 1 }}>
             {activityHistory.map(day => (
               <div
                 key={day.date}
-                title={`${fmtDate(day.date)} · ${formatNpr(day.turnover)} · ${formatNum(day.volume)} shares · ${formatNum(day.trades)} trades`}
+                title={`${fmtDate(day.date)} · ${marketNumber(formatNpr(day.turnover), uiLocale)} · ${marketNumber(formatNum(day.volume), uiLocale)} shares · ${marketNumber(formatNum(day.trades), uiLocale)} trades`}
                 style={{
                   flex: 1,
                   minWidth: 2,
@@ -979,29 +983,29 @@ export function MarketBoard({
               />
             ))}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '.35rem', fontSize: '.56rem', color: 'var(--text-tertiary)' }}>
-            <span>{fmtDate(activityHistory[0]?.date)}</span>
-            <span>{asOf ? `Latest ${fmtDate(asOf)}` : ''}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '.35rem', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)' }}>
+            <span>{marketDate(fmtDate(activityHistory[0]?.date), uiLocale)}</span>
+            <span>{asOf ? `Latest ${marketDate(fmtDate(asOf), uiLocale)}` : ''}</span>
           </div>
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="panel-head">
             <div>
-              <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Sentiment</p>
-              <h3>Market mood</h3>
+              <p className="eyebrow" style={{ marginBottom: '.2rem' }}><LocalizedText message={marketMessages["Sentiment"]} /></p>
+              <h3><LocalizedText message={marketMessages["Market mood"]} /></h3>
             </div>
             <Activity size={16} style={{ color: 'var(--text-tertiary)' }} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: '.3rem', flex: 1 }}>
             <MoodGauge score={moodScore} />
-            <strong className={moodTone} style={{ fontSize: '1.05rem', letterSpacing: '-.02em', marginTop: '-.2rem' }}>{moodLabel}</strong>
-            <p style={{ margin: '.25rem 0 0', fontSize: '.62rem', lineHeight: 1.55, color: 'var(--text-secondary)', textAlign: 'center' }}>{moodBlurb}</p>
+            <strong className={moodTone} style={{ fontSize: 'var(--type-body)', letterSpacing: '-.02em', marginTop: '-.2rem' }}>{marketLabel(moodLabel, uiLocale)}</strong>
+            <p style={{ margin: '.25rem 0 0', fontSize: 'var(--type-caption)', lineHeight: 1.55, color: 'var(--text-secondary)', textAlign: 'center' }}>{uiLocale === 'ne' ? advance > decline ? 'घटेका ' + marketNumber(decline, uiLocale) + ' भन्दा बढेका ' + marketNumber(advance, uiLocale) + ' धितोपत्र बढी छन्।' : decline > advance ? 'बढेका ' + marketNumber(advance, uiLocale) + ' भन्दा घटेका ' + marketNumber(decline, uiLocale) + ' धितोपत्र बढी छन्।' : marketLabel(moodBlurb, uiLocale) : moodBlurb}</p>
           </div>
           <div className="mood-factors">
             <div>
-              <span>5-session move</span>
-              <strong className={momentumPct >= 0 ? 'positive' : 'negative'}>{signed(momentumPct)}%</strong>
+              <span><LocalizedText message={marketMessages["5-session move"]} /></span>
+              <strong className={momentumPct >= 0 ? 'positive' : 'negative'}>{marketNumber(signed(momentumPct), uiLocale)}%</strong>
             </div>
           </div>
         </div>
@@ -1009,9 +1013,9 @@ export function MarketBoard({
         <div className="panel">
           <div className="panel-head">
             <div>
-              <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Breadth</p>
-              <h3>Advance / decline</h3>
-              <p className="muted">{rows.length} listed securities tracked.</p>
+              <p className="eyebrow" style={{ marginBottom: '.2rem' }}><LocalizedText message={marketMessages["Breadth"]} /></p>
+              <h3><LocalizedText message={marketMessages["Advance / decline"]} /></h3>
+              <p className="muted">{rows.length}{' '}<LocalizedText message={marketMessages["listed securities tracked."]} /></p>
             </div>
             <TrendingUp size={16} style={{ color: 'var(--text-tertiary)' }} />
           </div>
@@ -1022,8 +1026,8 @@ export function MarketBoard({
               { label: 'Unchanged', value: flat, tone: '' },
             ].map(item => (
               <div key={item.label} style={{ padding: '.5rem .55rem', borderRadius: 8, background: 'var(--bg-sunken)' }}>
-                <span style={{ display: 'block', fontSize: '.56rem', textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--text-tertiary)' }}>{item.label}</span>
-                <strong className={item.tone} style={{ fontSize: '1.05rem', letterSpacing: '-.03em' }}>{item.value}</strong>
+                <span style={{ display: 'block', fontSize: 'var(--type-micro)', textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--text-tertiary)' }}>{marketLabel(item.label, uiLocale)}</span>
+                <strong className={item.tone} style={{ fontSize: 'var(--type-body)', letterSpacing: '-.03em' }}>{marketNumber(item.value, uiLocale)}</strong>
               </div>
             ))}
           </div>
@@ -1032,14 +1036,14 @@ export function MarketBoard({
             <span style={{ width: `${(flat / Math.max(1, rows.length)) * 100}%`, background: 'var(--border)' }} />
             <span style={{ width: `${(decline / Math.max(1, rows.length)) * 100}%`, background: 'var(--danger)' }} />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.5rem', marginTop: '.8rem', fontSize: '.64rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.5rem', marginTop: '.8rem', fontSize: 'var(--type-caption)' }}>
             <div>
-              <span style={{ display: 'block', color: 'var(--text-tertiary)', fontSize: '.56rem', textTransform: 'uppercase', letterSpacing: '.05em' }}>A/D ratio</span>
-              <strong>{decline ? (advance / decline).toFixed(2) : 'N/A'}</strong>
+              <span style={{ display: 'block', color: 'var(--text-tertiary)', fontSize: 'var(--type-micro)', textTransform: 'uppercase', letterSpacing: '.05em' }}><LocalizedText message={marketMessages["A/D ratio"]} /></span>
+              <strong>{decline ? marketNumber((advance / decline).toFixed(2), uiLocale) : marketLabel("N/A", uiLocale)}</strong>
             </div>
             <div>
-              <span style={{ display: 'block', color: 'var(--text-tertiary)', fontSize: '.56rem', textTransform: 'uppercase', letterSpacing: '.05em' }}>Scrips traded</span>
-              <strong>{summary?.scripsTraded ? formatNum(summary.scripsTraded) : formatNum(traded.length)}</strong>
+              <span style={{ display: 'block', color: 'var(--text-tertiary)', fontSize: 'var(--type-micro)', textTransform: 'uppercase', letterSpacing: '.05em' }}><LocalizedText message={marketMessages["Scrips traded"]} /></span>
+              <strong>{summary?.scripsTraded ? marketNumber(formatNum(summary.scripsTraded), uiLocale) : marketNumber(formatNum(traded.length), uiLocale)}</strong>
             </div>
           </div>
         </div>
@@ -1047,8 +1051,8 @@ export function MarketBoard({
       <div className="panel" id="market-table" style={{ scrollMarginTop: 90 }}>
         <div className="panel-head" style={{ flexWrap: 'wrap', gap: '.6rem' }}>
           <div>
-            <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Full board</p>
-            <h3>All listed securities</h3>
+            <p className="eyebrow" style={{ marginBottom: '.2rem' }}><LocalizedText message={marketMessages["Full board"]} /></p>
+            <h3><LocalizedText message={marketMessages["All listed securities"]} /></h3>
           </div>
           <div style={{ display: 'flex', gap: '.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.35rem', border: '1px solid var(--border)', borderRadius: 8, padding: '.4rem .55rem', background: 'var(--bg)' }}>
@@ -1056,26 +1060,26 @@ export function MarketBoard({
               <input
                 value={query}
                 onChange={event => { setQuery(event.target.value); setShowAll(false) }}
-                placeholder="Symbol or company"
-                aria-label="Search securities"
-                style={{ border: 0, outline: 0, background: 'transparent', width: 150, fontSize: '.72rem' }}
+                placeholder={marketLabel("Symbol or company", uiLocale)}
+                aria-label={marketLabel("Search securities", uiLocale)}
+                style={{ border: 0, outline: 0, background: 'transparent', width: 150, fontSize: 'var(--type-label)' }}
               />
             </div>
             <select
               value={tableSector}
               onChange={event => { setTableSector(event.target.value); setShowAll(false) }}
-              aria-label="Filter by sector"
-              style={{ fontSize: '.7rem' }}
+              aria-label={marketLabel("Filter by sector", uiLocale)}
+              style={{ fontSize: 'var(--type-label)' }}
             >
-              <option value="All">All sectors</option>
-              {sectorNames.map(name => <option key={name} value={name}>{sectorLabel(name)}</option>)}
+              <option value="All"><LocalizedText message={marketMessages["All sectors"]} /></option>
+              {sectorNames.map(name => <option key={name} value={name}>{marketLabel(sectorLabel(name), uiLocale)}</option>)}
             </select>
           </div>
         </div>
 
         <DataTable
           rows={visible}
-          columns={tableColumns}
+          columns={tableColumns.map(col => ({ ...col, label: marketLabel(col.label, uiLocale) }))}
           sort={sort}
           onSort={toggleSort}
           rowKey={stock => stock.symbol}
@@ -1085,14 +1089,14 @@ export function MarketBoard({
           empty="No securities match this filter."
         />
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', marginTop: '.7rem', fontSize: '.62rem', color: 'var(--text-tertiary)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', marginTop: '.7rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
           <span>
-            {ranked.length ? `Showing ${Math.min(visible.length, ranked.length)} of ${ranked.length} securities` : 'No securities match this filter.'}
+            {ranked.length ? marketLabel('Showing {visible} of {total} securities', uiLocale, { visible: marketNumber(Math.min(visible.length, ranked.length), uiLocale), total: marketNumber(ranked.length, uiLocale) }) : marketLabel("No securities match this filter.", uiLocale)}
             {query ? ` · “${query}”` : ''}
           </span>
           {ranked.length > 60 && (
             <button type="button" className="text-button" onClick={() => setShowAll(value => !value)}>
-              {showAll ? 'Show first 60' : `Show all ${ranked.length}`}
+              {showAll ? marketLabel("Show first 60", uiLocale) : marketLabel('Show all {total}', uiLocale, { total: marketNumber(ranked.length, uiLocale) })}
             </button>
           )}
         </div>
@@ -1102,21 +1106,20 @@ export function MarketBoard({
         <div className="panel" style={{ marginTop: '.75rem' }}>
           <div className="panel-head">
             <div>
-              <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Primary market</p>
-              <h3>IPO pipeline</h3>
-              <p className="muted">Upcoming issues tracked by the mirror &mdash; dates are as announced.</p>
+              <p className="eyebrow" style={{ marginBottom: '.2rem' }}><LocalizedText message={marketMessages["Primary market"]} /></p>
+              <h3><LocalizedText message={marketMessages["IPO pipeline"]} /></h3>
+              <p className="muted"><LocalizedText message={marketMessages["Upcoming issues tracked by the mirror &mdash; dates are as announced."]} /></p>
             </div>
             <TrendingUp size={16} style={{ color: 'var(--text-tertiary)' }} />
           </div>
           <div className="grid-auto" style={{ marginTop: '.75rem' }}>
             {ipos.slice(0, 6).map((ipo, index) => (
               <div key={`${ipo.company}-${index}`} style={{ padding: '.65rem .75rem', borderRadius: 10, background: 'var(--bg-sunken)' }}>
-                <strong style={{ display: 'block', fontSize: '.7rem' }}>{ipo.company}</strong>
-                <span style={{ display: 'block', fontSize: '.6rem', color: 'var(--text-secondary)', marginTop: '.15rem' }}>{ipo.units}</span>
-                <span style={{ display: 'block', fontSize: '.58rem', color: 'var(--text-tertiary)', marginTop: '.3rem' }}>{ipo.date_range}</span>
+                <strong style={{ display: 'block', fontSize: 'var(--type-label)' }}>{ipo.company}</strong>
+                <span style={{ display: 'block', fontSize: 'var(--type-caption)', color: 'var(--text-secondary)', marginTop: '.15rem' }}>{ipo.units}</span>
+                <span style={{ display: 'block', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', marginTop: '.3rem' }}>{ipo.date_range}</span>
                 {ipo.url && (
-                  <a href={ipo.url} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', marginTop: '.35rem', fontSize: '.6rem', fontWeight: 700, color: 'var(--accent)' }}>
-                    Details <ExternalLink size={10} />
+                  <a href={ipo.url} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.2rem', marginTop: '.35rem', fontSize: 'var(--type-caption)', fontWeight: 700, color: 'var(--accent)' }}><LocalizedText message={marketMessages["Details"]} />{' '}<ExternalLink size={10} />
                   </a>
                 )}
               </div>
@@ -1125,10 +1128,7 @@ export function MarketBoard({
         </div>
       )}
 
-      <p style={{ margin: '1rem 0 0', fontSize: '.62rem', color: 'var(--text-tertiary)', lineHeight: 1.6 }}>
-        Source: YONepse mirror of the Nepal Stock Exchange, refreshed hourly. Session figures cover the latest trading day and may lag the official close by minutes.
-        Market cap is the exchange feed's own figure. Informational only, not investment advice.
-      </p>
+      <p style={{ margin: '1rem 0 0', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', lineHeight: 1.6 }}><LocalizedText message={marketMessages["Source: YONepse mirror of the Nepal Stock Exchange, refreshed hourly. Session figures cover the latest trading day and may lag the official close by minutes. Market cap is the exchange feed's own figure. Informational only, not investment advice."]} /></p>
 
       <EconomyModal
         modal={indexModal}
@@ -1146,15 +1146,16 @@ export function MarketBoard({
 }
 
 function filteredRows(rows: Row[], sector: string, query: string): Row[] {
-  const needle = query.trim().toLowerCase()
+  const needle = query.normalize('NFC').trim().toLowerCase()
   return rows.filter(row => {
     if (sector !== 'All' && row.sector !== sector) return false
     if (!needle) return true
-    return row.symbol.toLowerCase().includes(needle) || row.companyName.toLowerCase().includes(needle)
+    return row.symbol.toLowerCase().includes(needle) || row.companyName.toLowerCase().includes(needle) || marketLabel(sectorLabel(row.sector), 'ne').includes(needle) || sectorLabel(row.sector).toLowerCase().includes(needle)
   })
 }
 
 function BrokerPanel({ brokers }: { brokers: NepseBroker[] }) {
+  const { locale: uiLocale } = useLanguage()
   const top = brokers.slice(0, 10)
   const total30d = brokers.reduce((sum, broker) => sum + broker.turnover30d, 0)
   const topTurnover = top[0]?.turnover30d ?? 0
@@ -1163,16 +1164,15 @@ function BrokerPanel({ brokers }: { brokers: NepseBroker[] }) {
     <div className="panel" style={{ padding: '1rem 1.1rem' }}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="eyebrow" style={{ marginBottom: '.1rem' }}>30-day turnover</p>
-          <h3 className="text-base font-bold">Top brokers</h3>
+          <p className="eyebrow" style={{ marginBottom: '.1rem' }}><LocalizedText message={marketMessages["30-day turnover"]} /></p>
+          <h3 className="text-base font-bold"><LocalizedText message={marketMessages["Top brokers"]} /></h3>
         </div>
-        <Link href="/market/brokers" className="inline-flex items-center gap-0.5 pt-1 text-[.56rem] font-semibold text-primary hover:text-accent-hover">
-          All {brokers.length} <ArrowUpRight size={11} />
+        <Link href="/market/brokers" className="inline-flex items-center gap-0.5 pt-1 text-type-micro font-semibold text-primary hover:text-accent-hover"><LocalizedText message={marketMessages["All"]} />{' '}{brokers.length} <ArrowUpRight size={11} />
         </Link>
       </div>
 
       <div className="mt-2 grid">
-        {top.length === 0 && <span className="text-[.66rem] text-tertiary">Broker rankings are unavailable.</span>}
+        {top.length === 0 && <span className="text-type-caption text-tertiary"><LocalizedText message={marketMessages["Broker rankings are unavailable."]} /></span>}
         {top.map((broker, index) => {
           const width = topTurnover > 0 ? Math.max(4, (broker.turnover30d / topTurnover) * 100) : 0
           const share = total30d > 0 ? (broker.turnover30d / total30d) * 100 : 0
@@ -1180,28 +1180,28 @@ function BrokerPanel({ brokers }: { brokers: NepseBroker[] }) {
             <Link
               key={broker.memberCode}
               href={`/market/brokers/${broker.memberCode}`}
-              title={`${broker.memberName} · ${formatNpr(broker.turnover30d)} over 30 days · latest session ${formatNpr(broker.latestTurnover)}`}
+              title={`${broker.memberName} · ${marketNumber(formatNpr(broker.turnover30d), uiLocale)} over 30 days · latest session ${marketNumber(formatNpr(broker.latestTurnover), uiLocale)}`}
               className={cn(
                 'grid grid-cols-[18px_22px_minmax(0,1fr)_auto] items-center gap-1.5 rounded-md px-1 py-1.5 text-inherit no-underline transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none',
                 index > 0 && 'border-t border-border-light',
               )}
             >
               <span className={cn(
-                'grid h-[18px] w-[18px] place-items-center rounded-full border text-[.52rem] font-bold tabular-nums',
+                'grid h-[18px] w-[18px] place-items-center rounded-full border text-type-micro font-bold tabular-nums',
                 index < 3 ? 'border-transparent bg-accent-light text-primary' : 'border-border-light bg-muted text-tertiary',
               )}>
                 {index + 1}
               </span>
-              <BrokerAvatar broker={broker} className="h-[22px] w-[22px] rounded-md text-[.5rem]" />
+              <BrokerAvatar broker={broker} className="h-[22px] w-[22px] rounded-md text-type-micro" />
               <span className="grid min-w-0 gap-0.5">
-                <span className="truncate text-[.64rem] font-semibold leading-tight">{broker.memberName}</span>
+                <span className="truncate text-type-caption font-semibold leading-tight">{broker.memberName}</span>
                 <span className="block h-[3px] overflow-hidden rounded-full bg-muted">
                   <span className="block h-full rounded-full bg-primary/75" style={{ width: `${width}%` }} />
                 </span>
               </span>
               <span className="grid justify-items-end gap-px text-right tabular-nums">
-                <strong className="whitespace-nowrap text-[.63rem]">{formatNpr(broker.turnover30d)}</strong>
-                <small className="whitespace-nowrap text-[.49rem] text-tertiary">{share.toFixed(1)}% share</small>
+                <strong className="whitespace-nowrap text-type-caption">{marketNumber(formatNpr(broker.turnover30d), uiLocale)}</strong>
+                <small className="whitespace-nowrap text-type-micro text-tertiary">{marketNumber(share.toFixed(1), uiLocale)}<LocalizedText message={marketMessages["% share"]} /></small>
               </span>
             </Link>
           )
@@ -1210,13 +1210,10 @@ function BrokerPanel({ brokers }: { brokers: NepseBroker[] }) {
 
       <Link
         href="/market/brokers"
-        className="mt-2 flex items-center justify-center gap-1 rounded-lg border border-border-light bg-muted px-2 py-1.5 text-[.6rem] font-bold text-primary no-underline transition-colors hover:border-primary/40 hover:bg-accent-light focus-visible:outline-none"
-      >
-        View all {brokers.length} brokers <ArrowUpRight size={11} />
+        className="mt-2 flex items-center justify-center gap-1 rounded-lg border border-border-light bg-muted px-2 py-1.5 text-type-caption font-bold text-primary no-underline transition-colors hover:border-primary/40 hover:bg-accent-light focus-visible:outline-none"
+      ><LocalizedText message={marketMessages["View all"]} />{' '}{brokers.length}{' '}<LocalizedText message={marketMessages["brokers"]} />{' '}<ArrowUpRight size={11} />
       </Link>
-      <p className="mt-2 text-[.54rem] leading-relaxed text-tertiary">
-        Top 10 of {brokers.length} active members · ranked by reported 30-day turnover. Open any broker for its latest session flow.
-      </p>
+      <p className="mt-2 text-type-micro leading-relaxed text-tertiary"><LocalizedText message={marketMessages["Top 10 of"]} />{' '}{brokers.length}{' '}<LocalizedText message={marketMessages["active members · ranked by reported 30-day turnover. Open any broker for its latest session flow."]} /></p>
     </div>
   )
 }
@@ -1228,6 +1225,7 @@ function MoverPanel({ title, eyebrow, tone, stocks, max }: {
   stocks: NepseStock[]
   max: number
 }) {
+  const { locale: uiLocale } = useLanguage()
   const accent = tone === 'up' ? 'var(--accent)' : tone === 'down' ? 'var(--danger)' : 'var(--text-secondary)'
   const tint = tone === 'up' ? 'var(--accent-light)' : tone === 'down' ? 'var(--danger-light)' : 'var(--bg-sunken)'
   return (
@@ -1235,12 +1233,12 @@ function MoverPanel({ title, eyebrow, tone, stocks, max }: {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem' }}>
         <div>
           <p className="eyebrow" style={{ marginBottom: '.1rem', color: accent }}>{eyebrow}</p>
-          <h3 style={{ fontSize: '1rem' }}>{title}</h3>
+          <h3 style={{ fontSize: 'var(--type-body)' }}>{title}</h3>
         </div>
         {tone === 'up' ? <TrendingUp size={15} style={{ color: accent }} /> : tone === 'down' ? <TrendingDown size={15} style={{ color: accent }} /> : <Flame size={15} style={{ color: accent }} />}
       </div>
       <div style={{ marginTop: '.45rem' }}>
-        {stocks.length === 0 && <span style={{ fontSize: '.66rem', color: 'var(--text-tertiary)' }}>No trades yet.</span>}
+        {stocks.length === 0 && <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}><LocalizedText message={marketMessages["No trades yet."]} /></span>}
         {stocks.map((stock, index) => {
           const pct = stock.percentChange ?? 0
           const width = Math.min(100, (Math.abs(pct) / Math.max(1, max)) * 100)
@@ -1249,7 +1247,7 @@ function MoverPanel({ title, eyebrow, tone, stocks, max }: {
               key={`${title}-${stock.symbol}`}
               href={`/market/${stock.symbol}`}
               className="mover-row"
-              title={`${stock.companyName} · ${formatNpr(stock.ltp)}`}
+              title={`${stock.companyName} · ${marketNumber(formatNpr(stock.ltp), uiLocale)}`}
               style={{
                 display: 'grid',
                 gridTemplateColumns: '16px minmax(0, 1fr) auto',
@@ -1266,16 +1264,16 @@ function MoverPanel({ title, eyebrow, tone, stocks, max }: {
                   : `linear-gradient(90deg, ${tint} ${width}%, transparent ${width}%)`,
               }}
             >
-              <span style={{ fontSize: '.56rem', fontWeight: 700, color: 'var(--text-tertiary)' }}>{index + 1}</span>
+              <span style={{ fontSize: 'var(--type-micro)', fontWeight: 700, color: 'var(--text-tertiary)' }}>{index + 1}</span>
               <span style={{ minWidth: 0 }}>
-                <strong style={{ display: 'block', fontSize: '.7rem' }}>{stock.symbol}</strong>
-                <span style={{ display: 'block', fontSize: '.58rem', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stock.companyName}</span>
+                <strong style={{ display: 'block', fontSize: 'var(--type-label)' }}>{stock.symbol}</strong>
+                <span style={{ display: 'block', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stock.companyName}</span>
               </span>
               <span style={{ textAlign: 'right' }}>
-                <strong className={tone === 'neutral' ? undefined : pct >= 0 ? 'positive' : 'negative'} style={{ display: 'block', fontSize: '.7rem' }}>
-                  {tone === 'neutral' ? formatNpr(stock.turnover) : `${signed(pct)}%`}
+                <strong className={tone === 'neutral' ? undefined : pct >= 0 ? 'positive' : 'negative'} style={{ display: 'block', fontSize: 'var(--type-label)' }}>
+                  {tone === 'neutral' ? marketNumber(formatNpr(stock.turnover), uiLocale) : `${marketNumber(signed(pct), uiLocale)}%`}
                 </strong>
-                <span style={{ display: 'block', fontSize: '.58rem', color: 'var(--text-tertiary)' }}>{formatNpr(stock.ltp)}</span>
+                <span style={{ display: 'block', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{marketNumber(formatNpr(stock.ltp), uiLocale)}</span>
               </span>
             </Link>
           )

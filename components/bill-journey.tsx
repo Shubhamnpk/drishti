@@ -1,4 +1,7 @@
 'use client'
+import { localizeDigits, normalizeNepaliDigits } from '@/lib/i18n'
+import { billsMessages, billsMessage, billDateMessage, billAgeMessage } from '@/lib/bills-messages'
+import { useLanguage } from '@/components/language-provider'
 
 import { useState } from 'react'
 import { ChevronDown, MoveRight } from 'lucide-react'
@@ -16,28 +19,29 @@ function shortHouse(phase: BillPhase): string {
 }
 
 function ProcessSteps({ phase }: { phase: BillPhase }) {
+  const { t, locale } = useLanguage()
   return (
     <div className="bill-phase-body [padding:0_.15rem_1.1rem_calc(1.8rem_+_.9rem)] animate-bill-phase-in motion-reduce:animate-none max-[640.01px]:pl-[.15rem]">
       {phase.processes.map((process, pi) => (
         <div className="bill-process mt-[1.15rem] [&:first-child]:mt-[0.35rem]" key={`${process.title}-${pi}`}>
-          <h4 className="flex items-baseline gap-[.5rem] [margin:0_0_.35rem] font-[family-name:var(--font-serif)] italic font-medium text-[.98rem] text-text-secondary">
-            {process.title}
-            {process.state === 'current' && <span className="[font-family:var(--font)] not-italic text-[.62rem] font-bold tracking-[.08em] uppercase text-warning">underway</span>}
+          <h4 className="flex items-baseline gap-[.5rem] [margin:0_0_.35rem] font-[family-name:var(--font-serif)] italic font-medium text-type-body text-text-secondary">
+            {t(billsMessage(process.title))}
+            {process.state === 'current' && <span className="[font-family:var(--font)] not-italic text-type-caption font-bold tracking-[.08em] uppercase text-warning">{t(billsMessages["underway"])}</span>}
           </h4>
           <ol className="list-none m-0 p-0">
             {process.steps.map((step, si) => (
               <li key={`${step.title}-${si}`} className={(`bill-step is-${step.state}`) + " grid [grid-template-columns:96px_14px_minmax(0,_1fr)_auto] [align-items:start] gap-[0.65rem] [padding:.55rem_0] [border-bottom:1px_solid_var(--border-light)] [&:last-child]:[border-bottom:0] [&.is-current_.bill-step-dot]:[background:var(--warning)] [&.is-current_.bill-step-dot]:[border-color:var(--warning)] [&.is-current_.bill-step-dot]:[box-shadow:0_0_0_3px_var(--warning-light)] [&.is-current_.bill-step-title]:font-bold max-[640.01px]:[grid-template-columns:78px_12px_minmax(0,_1fr)]"}>
                 {step.dateIso || step.dateLabel ? (
-                  <time className="bill-step-date text-[0.72rem] font-semibold tabular-nums text-text-tertiary pt-[.12rem] whitespace-nowrap [&.is-empty]:[color:var(--border)] max-[640.01px]:text-[0.66rem]" dateTime={step.dateIso ?? undefined}>
-                    {step.dateIso ? formatAdDate(step.dateIso) : step.dateLabel}
+                  <time className="bill-step-date text-type-label font-semibold tabular-nums text-text-tertiary pt-[.12rem] whitespace-nowrap [&.is-empty]:[color:var(--border)] max-[640.01px]:text-type-caption" dateTime={step.dateIso ?? undefined}>
+                    {step.dateIso ? t(billDateMessage(step.dateIso)) : step.dateLabel}
                   </time>
                 ) : (
-                  <span className="bill-step-date is-empty text-[0.72rem] font-semibold tabular-nums text-text-tertiary pt-[.12rem] whitespace-nowrap [&.is-empty]:[color:var(--border)] max-[640.01px]:text-[0.66rem]" aria-hidden="true">—</span>
+                  <span className="bill-step-date is-empty text-type-label font-semibold tabular-nums text-text-tertiary pt-[.12rem] whitespace-nowrap [&.is-empty]:[color:var(--border)] max-[640.01px]:text-type-caption" aria-hidden="true">—</span>
                 )}
                 <span className="bill-step-dot w-[8px] h-[8px] rounded-[50%] mt-[.38rem] [border:1.5px_solid_var(--border)] bg-elevated" aria-hidden="true" />
-                <span className="bill-step-title text-[.85rem] [font-weight:550] leading-[1.45] text-text">
-                  {step.title}
-                  {step.state === 'current' && <span className="inline-block ml-[.5rem] [vertical-align:2px] text-[.58rem] font-extrabold tracking-[.1em] uppercase text-warning [border:1px_solid_var(--warning)] rounded-[3px] [padding:.08rem_.3rem]">now</span>}
+                <span className="bill-step-title text-type-support [font-weight:550] leading-[1.45] text-text">
+                  {t(billsMessage(step.title))}
+                  {step.state === 'current' && <span className="inline-block ml-[.5rem] [vertical-align:2px] text-type-caption font-extrabold tracking-[.1em] uppercase text-warning [border:1px_solid_var(--warning)] rounded-[3px] [padding:.08rem_.3rem]">{t(billsMessages["now"])}</span>}
                 </span>
                 {step.documents.length > 0 && (
                   <span className="bill-step-docs inline-flex gap-[.8rem] pt-[.18rem] max-[640.01px]:[grid-column:3] max-[640.01px]:pt-[0]">
@@ -47,7 +51,7 @@ function ProcessSteps({ phase }: { phase: BillPhase }) {
                         href={doc.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="bill-step-doc inline-flex items-center gap-[.15rem] text-[.68rem] font-bold tracking-[.05em] text-accent whitespace-nowrap [&:hover]:underline [&:hover]:[text-underline-offset:2px]"
+                        className="bill-step-doc inline-flex items-center gap-[.15rem] text-type-caption font-bold tracking-[.05em] text-accent whitespace-nowrap [&:hover]:underline [&:hover]:[text-underline-offset:2px]"
                         title={`${doc.label} (PDF)`}
                         aria-label={`${doc.label} — PDF document`}
                       >
@@ -66,6 +70,7 @@ function ProcessSteps({ phase }: { phase: BillPhase }) {
 }
 
 export function BillJourney({ phases }: { phases: BillPhase[] }) {
+  const { t, locale } = useLanguage()
   const defaultOpen = (() => {
     const current = phases.findIndex(phase => phase.state === 'current')
     return current >= 0 ? current : Math.max(0, phases.length - 1)
@@ -79,7 +84,7 @@ export function BillJourney({ phases }: { phases: BillPhase[] }) {
   return (
     <div className="bill-journey-flow">
       {/* ── The channel: the bill's route through both houses ── */}
-      <div className="bill-channel flex items-start gap-[.5rem] mt-[1.5rem] max-[640.01px]:gap-[.35rem]" role="group" aria-label="Journey progress by phase">
+      <div className="bill-channel flex items-start gap-[.5rem] mt-[1.5rem] max-[640.01px]:gap-[.35rem]" role="group" aria-label={t(billsMessages["Journey progress by phase"])}>
         {phases.map((phase, i) => {
           const steps = phaseSteps(phase)
           const done = steps.filter(step => step.state === 'completed').length
@@ -97,9 +102,9 @@ export function BillJourney({ phases }: { phases: BillPhase[] }) {
                 className={(`bill-channel-seg${isCurrent ? ' is-current' : ''}${isOpen ? ' is-open' : ''}`) + " [flex-basis:0] min-w-0 [&.is-current_.bill-channel-label]:text-accent [&.is-open_.bill-channel-bar]:[box-shadow:0_0_0_2px_var(--accent-light)] [&.is-open_.bill-channel-bar]:[border-color:var(--accent)] [&.is-current_.bill-channel-fill]:bg-accent [&.is-current_.bill-channel-caption]:text-accent [&.is-current_.bill-channel-caption]:font-bold"}
                 style={{ flexGrow: Math.max(1, steps.length) }}
               >
-                <span className="bill-channel-label flex items-baseline gap-[.4rem] whitespace-nowrap text-[.6rem] tracking-[.1em] uppercase font-bold text-text-tertiary mb-[.45rem]">
-                  {ROMAN_NUMERALS[i] ?? i + 1} · {shortHouse(phase)}
-                  {isCurrent && <span className="text-[.56rem] font-extrabold text-warning [border:1px_solid_var(--warning)] rounded-[3px] [padding:.05rem_.28rem] tracking-[.08em]">now</span>}
+                <span className="bill-channel-label flex items-baseline gap-[.4rem] whitespace-nowrap text-type-caption tracking-[.1em] uppercase font-bold text-text-tertiary mb-[.45rem]">
+                  {ROMAN_NUMERALS[i] ?? i + 1} · {t(billsMessage(shortHouse(phase)))}
+                  {isCurrent && <span className="text-type-micro font-extrabold text-warning [border:1px_solid_var(--warning)] rounded-[3px] [padding:.05rem_.28rem] tracking-[.08em]">{t(billsMessages["now"])}</span>}
                 </span>
                 <button
                   type="button"
@@ -117,9 +122,8 @@ export function BillJourney({ phases }: { phases: BillPhase[] }) {
                     />
                   )}
                 </button>
-                <span className="bill-channel-caption block mt-[.4rem] text-[.66rem] tabular-nums text-text-tertiary">
-                  {done} of {steps.length} steps
-                </span>
+                <span className="bill-channel-caption block mt-[.4rem] text-type-caption tabular-nums text-text-tertiary">
+                  {t(billsMessages['{count} of {total} steps'],{count:localizeDigits(done,locale),total:localizeDigits(steps.length,locale)})}{' '}</span>
               </div>
             </div>
           )
@@ -144,12 +148,12 @@ export function BillJourney({ phases }: { phases: BillPhase[] }) {
                 onClick={() => toggle(i)}
                 aria-expanded={isOpen}
               >
-                <span className="font-[family-name:var(--font-serif)] text-[1.3rem] leading-[1] text-text-tertiary min-w-[1.8rem] text-center" aria-hidden="true">
+                <span className="font-[family-name:var(--font-serif)] text-type-title-sm leading-[1] text-text-tertiary min-w-[1.8rem] text-center" aria-hidden="true">
                   {ROMAN_NUMERALS[i] ?? i + 1}
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col">
-                  {phase.kicker && <span className="text-[.58rem] tracking-[.12em] uppercase font-bold text-text-tertiary">{phase.kicker}</span>}
-                  <span className="bill-phase-name [font-family:var(--font-serif)] [font-weight:550] text-[1.08rem] tracking-[-.015em] leading-[1.3] mt-[.1rem] [transition:color_.15s_ease]">{phase.title}</span>
+                  {phase.kicker && <span className="text-type-caption tracking-[.12em] uppercase font-bold text-text-tertiary">{phase.kicker}</span>}
+                  <span className="bill-phase-name [font-family:var(--font-serif)] [font-weight:550] text-type-lead tracking-[-.015em] leading-[1.3] mt-[.1rem] [transition:color_.15s_ease]">{t(billsMessage(phase.title))}</span>
                 </span>
                 <span className="flex items-center gap-[.7rem] shrink-0" aria-hidden="true">
                   <span className="inline-flex gap-[5px] items-center">
@@ -157,14 +161,14 @@ export function BillJourney({ phases }: { phases: BillPhase[] }) {
                       <span
                         key={pi}
                         className={(`bill-phase-dot is-${process.state ?? 'upcoming'}`) + " w-[8px] h-[8px] rounded-[50%] [border:1.5px_solid_var(--border)] bg-elevated [&.is-current]:[background:var(--warning)] [&.is-current]:[border-color:var(--warning)] [&.is-current]:[box-shadow:0_0_0_3px_var(--warning-light)]"}
-                        title={process.title}
+                        title={t(billsMessage(process.title))}
                       />
                     ))}
                   </span>
-                  <span className="text-[.7rem] font-bold tabular-nums text-text-secondary">
-                    {done}/{steps.length}
+                  <span className="text-type-label font-bold tabular-nums text-text-secondary">
+                    {localizeDigits(done,locale)}/{localizeDigits(steps.length,locale)}
                   </span>
-                  <span className="bill-phase-state text-[.68rem] font-semibold italic text-text-tertiary whitespace-nowrap max-[640.01px]:hidden">{billStateWord(phase.state)}</span>
+                  <span className="bill-phase-state text-type-caption font-semibold italic text-text-tertiary whitespace-nowrap max-[640.01px]:hidden">{t(billsMessage(billStateWord(phase.state)))}</span>
                   <ChevronDown size={15} className="bill-phase-chevron text-text-tertiary [transition:transform_.18s_ease] shrink-0" aria-hidden="true" />
                 </span>
               </button>

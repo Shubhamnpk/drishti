@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { Inter, Noto_Sans_Devanagari } from 'next/font/google'
 import { ThemeProvider } from '@/components/theme-provider'
+import { LanguageProvider } from '@/components/language-provider'
 import { AccessibilityProvider } from '@/components/accessibility'
 import { DocumentViewerProvider } from '@/components/document-viewer-provider'
 import { Header } from '@/components/header'
@@ -109,17 +110,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </Script>
         <WebsiteStructuredData />
         <ServiceWorkerRegister />
-        <AccessibilityProvider>
-          <ThemeProvider>
-            <DocumentViewerProvider>
-              <div className="app-shell">
-                <Header />
+        <LanguageProvider>
+          <AccessibilityProvider>
+            <ThemeProvider>
+              <DocumentViewerProvider>
+                <div className="app-shell">
+                  <Header />
                 {children}
-                <Footer />
-              </div>
-            </DocumentViewerProvider>
-          </ThemeProvider>
-        </AccessibilityProvider>
+                  <Footer />
+                </div>
+              </DocumentViewerProvider>
+            </ThemeProvider>
+          </AccessibilityProvider>
+        </LanguageProvider>
       </body>
     </html>
   )

@@ -1,6 +1,8 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useLanguage } from '@/components/language-provider'
+import { politicalMessage } from '@/lib/political-locale'
 
 export type FilterOption = { value: string; label: string }
 
@@ -28,13 +30,14 @@ export function LeaderFilterSelect({
   defaultValue: string
 }) {
   const router = useRouter()
+  const {t} = useLanguage()
 
   return (
     <label className="leader-chambers">
-      <span>{label}</span>
+      <span>{t(politicalMessage(label))}</span>
       <select
         className="leader-chamber-select"
-        aria-label={label}
+        aria-label={t(politicalMessage(label))}
         value={value}
         onChange={event => {
           const next = event.target.value
@@ -45,7 +48,7 @@ export function LeaderFilterSelect({
       >
         {options.map(option => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(politicalMessage(option.label))}
           </option>
         ))}
       </select>

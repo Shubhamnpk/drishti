@@ -12,10 +12,13 @@ import { matchDistricts, projectMatchesProvince } from '@/lib/geo'
 import { fetchWbProjectCount } from '@/lib/api'
 import { formatNpr, formatNprText } from '@/lib/currency'
 import { SearchFilterBar } from '@/components/search-filter-bar'
+import { useLanguage, LocalizedText } from '@/components/language-provider'
+import { formatLocaleNumber, localizeDigits, normalizeNepaliDigits } from '@/lib/i18n'
+import { statusMessage, categoryMessage, provinceMessage, sortMessage } from '@/lib/i18n-projects'
 
 const NepalMapReal = dynamic(() => import('@/components/nepal-map-real').then(m => m.NepalMapReal), {
   ssr: false,
-  loading: () => <div className="bg-sunken border border-line-light rounded-lg text-tertiary" style={{ padding: '2rem', textAlign: 'center', fontSize: '.78rem' }}>Loading map…</div>,
+  loading: () => <div className="bg-sunken border border-line-light rounded-lg text-tertiary" style={{ padding: '2rem', textAlign: 'center', fontSize: 'var(--type-support)' }}><LocalizedText message={{en:'Loading map…',ne:'नक्सा लोड हुँदैछ…'}} /></div>,
 })
 import type { Project } from '@/lib/types'
 
@@ -24,6 +27,9 @@ const CATEGORY_FILTERS = ['All', 'Hydropower', 'Power', 'Highway', 'Airport', 'I
 const SORTS = ['Newest', 'Budget: high to low', 'Budget: low to high', 'Progress: high to low', 'Progress: low to high', 'Name A-Z'] as const
 
 export default function ProjectsPage() {
+  const { t, locale } = useLanguage()
+  const num = (value: number) => locale === 'en' ? String(value) : formatLocaleNumber(value, locale)
+  const searchQuery = (value: string) => normalizeNepaliDigits(value.normalize('NFKC')).trim().toLowerCase()
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>('All')
   const [catFilter, setCatFilter] = useState<(typeof CATEGORY_FILTERS)[number]>('All')
@@ -72,7 +78,7 @@ export default function ProjectsPage() {
         (catFilter === 'All' || x.category === catFilter) &&
         projectMatchesProvince(x, provinceFilter) &&
         (districtFilter == null || matchDistricts(`${x.name} ${x.location} ${x.ministry}`).includes(districtFilter)) &&
-        `${x.name} ${x.ministry} ${x.location} ${x.category}`.toLowerCase().includes(query.trim().toLowerCase())
+        searchQuery(`${x.name} ${x.ministry} ${x.location} ${x.category} ${categoryMessage(x.category).ne} ${provinceMessage(x.province ?? '').ne} ${statusMessage(x.status).ne}`).includes(searchQuery(query))
     )
     if (sort === 'Newest') {
       // Latest first means most recently updated, by the `updated` date on each card.
@@ -118,41 +124,41 @@ export default function ProjectsPage() {
     <div className="content-wrap">
       {/* ── Hero ── */}
       <header className="projects-header">
-        <div><p className="eyebrow">PUBLIC INFRASTRUCTURE &middot; NEPAL</p><h1>National projects</h1><p className="projects-intro">Follow major public works, their reported progress, budgets and latest evidence.</p></div>
-        <Link href="/map" className="projects-map-link"><Map size={16} /> Open national map <ChevronRight size={15} /></Link>
+        <div><p className="eyebrow">{t({en:"PUBLIC INFRASTRUCTURE · NEPAL",ne:"सार्वजनिक पूर्वाधार · नेपाल"})}</p><h1>{t({en:"National projects",ne:"राष्ट्रिय आयोजना"})}</h1><p className="projects-intro">{t({en:"Follow major public works, their reported progress, budgets and latest evidence.",ne:"प्रमुख सार्वजनिक आयोजना, प्रतिवेदित प्रगति, बजेट र पछिल्ला प्रमाणहरू हेर्नुहोस्।"})}</p></div>
+        <Link href="/map" className="projects-map-link"><Map size={16} /> {t({en:'Open national map',ne:'राष्ट्रिय नक्सा खोल्नुहोस्'})} <ChevronRight size={15} /></Link>
       </header>
-      <section className="projects-summary project-portfolio-summary" aria-label="Portfolio summary">
-        <div><span>Projects tracked</span><strong>{counts.total}</strong><small>{wbCount ? '+ ' + wbCount + ' World Bank projects' : 'National portfolio'}</small></div>
-        <div><span>Total project valuation</span><strong>{formatNpr(totalProjectValuation)}</strong><small>{valuedProjects.length} projects · estimates and approved costs</small></div>
-        <div><span>On track</span><strong>{counts.onTrack}</strong><small>Current status</small></div>
-        <div><span>Need attention</span><strong>{counts.atRisk + counts.delayed}</strong><small>{counts.atRisk} at risk &middot; {counts.delayed} delayed</small></div>
-        <div><span>Completed</span><strong>{counts.completed}</strong><small>Reported complete</small></div>
+      <section className="projects-summary project-portfolio-summary" aria-label={t({en:"Portfolio summary",ne:"आयोजनाहरूको सारांश"})}>
+        <div><span>{t({en:"Projects tracked",ne:"अनुगमन गरिएका आयोजना"})}</span><strong>{num(counts.total)}</strong><small>{wbCount ? t({en:'+ {count} World Bank projects',ne:'+ {count} विश्व बैंकका आयोजना'}, {count:num(wbCount)}) : t({en:'National portfolio',ne:'राष्ट्रिय आयोजना समूह'})}</small></div>
+        <div><span>{t({en:"Total project valuation",ne:"आयोजनाको कुल लागत"})}</span><strong>{localizeDigits(formatNpr(totalProjectValuation), locale)}</strong><small>{t({en:'{count} projects · estimates and approved costs',ne:'{count} आयोजना · अनुमानित र स्वीकृत लागत'}, {count:num(valuedProjects.length)})}</small></div>
+        <div><span>{t({en:"On track",ne:"लक्ष्यअनुसार"})}</span><strong>{num(counts.onTrack)}</strong><small>{t({en:"Current status",ne:"हालको स्थिति"})}</small></div>
+        <div><span>{t({en:"Need attention",ne:"ध्यान दिनुपर्ने"})}</span><strong>{num(counts.atRisk + counts.delayed)}</strong><small>{t({en:'{risk} at risk · {delayed} delayed',ne:'{risk} जोखिममा · {delayed} ढिलाइ'}, {risk:num(counts.atRisk),delayed:num(counts.delayed)})}</small></div>
+        <div><span>{t({en:"Completed",ne:"सम्पन्न"})}</span><strong>{num(counts.completed)}</strong><small>{t({en:"Reported complete",ne:"सम्पन्न भएको प्रतिवेदन"})}</small></div>
       </section>
       <section id="tracker" className="projects-tracker" style={{ scrollMarginTop: 80 }}>
-        <div className="section-heading"><div><p className="eyebrow">PROJECT DIRECTORY</p><h2>Explore the portfolio</h2></div><span className="projects-result-count" aria-live="polite">{filtered.length} of {projects.length} projects</span></div>
+        <div className="section-heading"><div><p className="eyebrow">{t({en:"PROJECT DIRECTORY",ne:"आयोजना निर्देशिका"})}</p><h2>{t({en:"Explore the portfolio",ne:"आयोजनाहरू अन्वेषण गर्नुहोस्"})}</h2></div><span className="projects-result-count" aria-live="polite">{t({en:'{shown} of {total} projects',ne:'{total} मध्ये {shown} आयोजना'}, {shown:num(filtered.length),total:num(projects.length)})}</span></div>
         <details className="projects-data-note">
-          <summary>About project data and reporting dates</summary>
-          <p>National Pride figures use the NPC cumulative progress report through FY 2082/83; other projects may use different reporting dates. {PROJECT_FX_NOTE} <a href={PROJECT_FX_SOURCE} target="_blank" rel="noreferrer">Rate source</a></p>
-          <p><Link href="/blog/nepal-infrastructure-project-progress">How to read physical and financial progress</Link></p>
+          <summary>{t({en:"About project data and reporting dates",ne:"आयोजना तथ्याङ्क र प्रतिवेदन मितिबारे"})}</summary>
+          <p>{t({en:'National Pride figures use the NPC cumulative progress report through FY 2082/83; other projects may use different reporting dates.',ne:'राष्ट्रिय गौरवका आयोजनाका तथ्याङ्क राष्ट्रिय योजना आयोगको आ.व. २०८२/८३ सम्मको सञ्चित प्रगति प्रतिवेदनबाट लिइएका हुन्; अन्य आयोजनाका प्रतिवेदन मिति फरक हुन सक्छन्।'})} {PROJECT_FX_NOTE} <a href={PROJECT_FX_SOURCE} target="_blank" rel="noreferrer">{t({en:"Rate source",ne:"विनिमय दरको स्रोत"})}</a></p>
+          <p><Link href="/blog/nepal-infrastructure-project-progress">{t({en:"How to read physical and financial progress",ne:"भौतिक र वित्तीय प्रगति कसरी बुझ्ने"})}</Link></p>
         </details>
         <SearchFilterBar
           className="projects-toolbar"
           query={query}
           onQueryChange={setQuery}
-          placeholder="Search project, agency, location or sector"
+          placeholder={t({en:"Search project, agency, location or sector",ne:"आयोजना, निकाय, स्थान वा क्षेत्र खोज्नुहोस्"})}
           filters={[
-            { id: 'project-sector', label: 'Sector', value: catFilter, onChange: value => setCatFilter(value as typeof catFilter), options: CATEGORY_FILTERS.map(value => ({ value, label: value === 'All' ? 'All sectors' : value })) },
-            { id: 'project-province', label: 'Province', value: provinceFilter, onChange: selectProvince, options: [{ value: 'All', label: 'All provinces' }, { value: 'National', label: 'National' }, ...PROVINCES.map(value => ({ value, label: value }))] },
-            { id: 'project-sort', label: 'Sort', value: sort, onChange: value => setSort(value as typeof sort), options: SORTS.map(value => ({ value, label: value === 'Newest' ? 'Latest first' : value })) },
+            { id: 'project-sector', label: t({en:'Sector',ne:'क्षेत्र'}), value: catFilter, onChange: value => setCatFilter(value as typeof catFilter), options: CATEGORY_FILTERS.map(value => ({ value, label: value === 'All' ? t({en:'All sectors',ne:'सबै क्षेत्र'}) : t(categoryMessage(value)) })) },
+            { id: 'project-province', label: t({en:'Province',ne:'प्रदेश'}), value: provinceFilter, onChange: selectProvince, options: [{ value: 'All', label: t({en:'All provinces',ne:'सबै प्रदेश'}) }, { value: 'National', label: t(provinceMessage('National')) }, ...PROVINCES.map(value => ({ value, label: t(provinceMessage(value)) }))] },
+            { id: 'project-sort', label: t({en:'Sort',ne:'क्रम'}), value: sort, onChange: value => setSort(value as typeof sort), options: SORTS.map(value => ({ value, label: t(sortMessage(value)) })) },
           ]}
-          trailing={<button type="button" className={showMap ? 'projects-map-toggle is-active' : 'projects-map-toggle'} onClick={() => setShowMap(v => !v)} aria-expanded={showMap}><Map size={15} /> {showMap ? 'Hide map' : 'Map'}</button>}
+          trailing={<button type="button" className={showMap ? 'projects-map-toggle is-active' : 'projects-map-toggle'} onClick={() => setShowMap(v => !v)} aria-expanded={showMap}><Map size={15} /> {showMap ? t({en:'Hide map',ne:'नक्सा लुकाउनुहोस्'}) : t({en:'Map',ne:'नक्सा'})}</button>}
         />
         <div className="projects-filter-row">
-          <span className="projects-filter-label">Status</span>
-          <div className="projects-status-filters" aria-label="Filter by status">
-            {STATUS_FILTERS.map(f => <button key={f} type="button" aria-pressed={statusFilter === f} className={statusFilter === f ? 'selected' : ''} onClick={() => setStatusFilter(f)}>{f}<span>{f !== 'All' ? projects.filter(p => p.status === f).length : projects.length}</span></button>)}
+          <span className="projects-filter-label">{t({en:"Status",ne:"स्थिति"})}</span>
+          <div className="projects-status-filters" aria-label={t({en:"Filter by status",ne:"स्थितिअनुसार फिल्टर"})}>
+            {STATUS_FILTERS.map(f => <button key={f} type="button" aria-pressed={statusFilter === f} className={statusFilter === f ? 'selected' : ''} onClick={() => setStatusFilter(f)}>{t(statusMessage(f))}<span>{num(f !== 'All' ? projects.filter(p => p.status === f).length : projects.length)}</span></button>)}
           </div>
-          {hasActiveFilters && <button type="button" className="projects-reset" onClick={() => { setQuery(''); setStatusFilter('All'); setCatFilter('All'); setSort('Newest'); selectProvince('All') }}>Clear filters <X size={13} /></button>}
+          {hasActiveFilters && <button type="button" className="projects-reset" onClick={() => { setQuery(''); setStatusFilter('All'); setCatFilter('All'); setSort('Newest'); selectProvince('All') }}>{t({en:'Clear filters',ne:'फिल्टर हटाउनुहोस्'})} <X size={13} /></button>}
         </div>
         {showMap && <div className="projects-map-panel"><NepalMapReal selected={provinceFilter} onSelect={selectProvince} counts={provinceCounts} /></div>}
         {isConcreteProvince && <DistrictDrilldown province={provinceFilter} items={provinceItems} selected={districtFilter} onSelect={setDistrictFilter} />}
@@ -165,9 +171,9 @@ export default function ProjectsPage() {
               textAlign: 'center',
             }}
           >
-            <p style={{ margin: 0, fontWeight: 600, fontSize: '.85rem' }}>No projects match this filter.</p>
+            <p style={{ margin: 0, fontWeight: 600, fontSize: 'var(--type-support)' }}>{t({en:"No projects match this filter.",ne:"यो फिल्टरसँग मेल खाने आयोजना छैनन्।"})}</p>
             <p className="muted" style={{ margin: '.3rem 0 0' }}>
-              Try adjusting search, status, or category.
+              {t({en:'Try adjusting search, status, or category.',ne:'खोजी, स्थिति वा क्षेत्र परिवर्तन गरी हेर्नुहोस्।'})}
             </p>
             <button
               onClick={() => {
@@ -179,12 +185,12 @@ export default function ProjectsPage() {
               className="text-primary bg-card rounded-[6px] border border-primary"
               style={{
                 marginTop: '.75rem',
-                fontSize: '.72rem',
+                fontSize: 'var(--type-label)',
                 fontWeight: 600,
                 padding: '.4rem .75rem',
               }}
             >
-              Reset filters
+              {t({en:'Reset filters',ne:'फिल्टर रिसेट गर्नुहोस्'})}
             </button>
           </div>
         ) : (
@@ -201,31 +207,31 @@ export default function ProjectsPage() {
                 >
                   <img src={p.image} alt={p.name} referrerPolicy="no-referrer" />
                   <div className="project-top">
-                    <span className="project-sector"><FolderKanban size={13} /> {p.category}</span>
+                    <span className="project-sector"><FolderKanban size={13} /> {t(categoryMessage(p.category))}</span>
                     <StatusBadge status={p.status} />
                   </div>
                   <h3 className="project-card-title">{p.name}</h3>
-                  <p className="project-card-location">{p.location}{p.province && p.province !== 'National' ? ', ' + p.province : ''}</p>
+                  <p className="project-card-location">{p.location}{p.province && p.province !== 'National' ? ', ' + t(provinceMessage(p.province)) : ''}</p>
                   <div className="project-progress">
-                    <div><span>Reported progress</span><strong>{p.progress == null ? 'Not reported' : p.progress + '%'}</strong></div>
+                    <div><span>{t({en:"Reported progress",ne:"प्रतिवेदित प्रगति"})}</span><strong>{p.progress == null ? t(statusMessage('Not reported')) : localizeDigits(p.progress + '%',locale)}</strong></div>
                     {p.progress != null && <div className="progress-track project-progress-track"><span style={{ width: Math.min(100, Math.max(0, p.progress)) + '%' }} /></div>}
                   </div>
                   <div className="project-card-metrics">
-                    <div><span>Approved budget</span><strong>{formatNprText(p.budget)}</strong></div>
-                    <div><span>Target</span><strong>{p.target}</strong></div>
+                    <div><span>{t({en:"Approved budget",ne:"स्वीकृत बजेट"})}</span><strong>{localizeDigits(formatNprText(p.budget),locale)}</strong></div>
+                    <div><span>{t({en:"Target",ne:"लक्ष्य"})}</span><strong>{localizeDigits(p.target,locale)}</strong></div>
                   </div>
                   <div className="project-card-updated">
                     <CalendarDays size={13} aria-hidden="true" />
-                    <span><span className="text-text-tertiary">Last updated</span><strong>{p.updated}</strong></span>
+                    <span><span className="text-text-tertiary">{t({en:"Last updated",ne:"अन्तिम अद्यावधिक"})}</span><strong>{localizeDigits(p.updated,locale)}</strong></span>
                   </div>
-                  <div className="text-primary" style={{ display: 'flex', alignItems: 'center', gap: '.3rem', marginTop: '.7rem', fontSize: '.68rem', fontWeight: 600 }}>
-                    View details <ChevronRight size={13} />
+                  <div className="text-primary" style={{ display: 'flex', alignItems: 'center', gap: '.3rem', marginTop: '.7rem', fontSize: 'var(--type-caption)', fontWeight: 600 }}>
+                    {t({en:'View details',ne:'विवरण हेर्नुहोस्'})} <ChevronRight size={13} />
                   </div>
                 </Link>
                 <button
                   type="button"
-                  aria-label={`Quick view ${p.name}`}
-                  title="Quick view"
+                  aria-label={t({en:'Quick view {name}',ne:'{name} को छोटो विवरण'},{name:p.name})}
+                  title={t({en:'Quick view',ne:'छोटो विवरण'})}
                   onClick={e => {
                     e.preventDefault()
                     setSelected(p)
@@ -233,7 +239,7 @@ export default function ProjectsPage() {
                   className="project-quick-view"
                 >
                   <Eye size={16} strokeWidth={2.4} />
-                  <span>Quick view</span>
+                  <span>{t({en:"Quick view",ne:"छोटो विवरण"})}</span>
                 </button>
               </div>
             ))}

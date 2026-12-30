@@ -1,5 +1,8 @@
 'use client'
 
+import { provinceNameNe, districtNameNe, palikaNameNe } from '@/lib/place-names-ne'
+import { localizeDigits } from '@/lib/i18n'
+import { useMapLanguage } from '@/components/map/map-language'
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -978,6 +981,12 @@ type DhmStation = {
 }
 
 export function NationalMap() {
+  const { mapT, mapDisplay, locale, t } = useMapLanguage()
+  const provinceText = (name: string) => locale === 'ne' ? provinceNameNe(name) ?? name : name
+  const districtText = (name: string) => locale === 'ne' ? districtNameNe(name) ?? name : name
+  const palikaText = (district: string, name: string) => locale === 'ne' ? palikaNameNe(district, name) ?? name : name
+  const displayWard = (ward: number) => mapT('Ward') + ' ' + localizeDigits(ward, locale)
+  const matchesPlace = (query: string, name: string, nepali?: string) => name.toLowerCase().includes(query) || Boolean(nepali?.normalize('NFC').includes(query.normalize('NFC')))
   const [engine, setEngine] = useState(() => typeof window === 'undefined' ? 'maplibre' : chooseMapEngine(window.location.search, () => document.createElement('canvas')))
   const [initialHighway] = useState(() => typeof window === 'undefined' ? undefined : highwayMetadata(new URLSearchParams(window.location.search).get('highway')))
   const [initialPlace] = useState(() => typeof window === 'undefined' ? null : resolveMapPlace(window.location.search))
@@ -2683,7 +2692,7 @@ export function NationalMap() {
     if (measureClosed) {
       lines.push('Measurement: area')
       lines.push(`Area: ${formatAreaIn(areaUnit, measureAreaM2)}`)
-      lines.push(`Boundary: ${fmtDistance(measurePerimeter)}`)
+      lines.push(`Boundary: ${localizeDigits(fmtDistance(measurePerimeter), locale)}`)
       lines.push(`Metric: ${metricAreaLine(measureAreaM2)}`)
       lines.push(`Imperial: ${imperialAreaLine(measureAreaM2)}`)
       lines.push(`Ropani-Aana-Paisa: ${formatAreaIn('ropani', measureAreaM2)}`)
@@ -2860,13 +2869,13 @@ export function NationalMap() {
   }
   const renderDeleteConfirmation = (area: SavedMeasureArea) => (
     <div className="atlas-saved-area-confirm" role="group" aria-label={`Delete ${area.name}?`}>
-      <span>Delete saved {area.kind === 'line' ? 'line' : 'area'}?</span>
-      <button type="button" onClick={() => removeSavedMeasureArea(area.id)}>Delete</button>
+      <span>{mapT("Delete saved")} {area.kind === 'line' ? 'line' : 'area'}?</span>
+      <button type="button" onClick={() => removeSavedMeasureArea(area.id)}>{mapT("Delete")}</button>
       <button type="button" autoFocus onClick={() => {
         setConfirmDeleteAreaId(null)
         setCollectionError('')
         if (!savedAreaLibraryOpen) areaActionRef.current?.focus()
-      }}>Keep</button>
+      }}>{mapT("Keep")}</button>
     </div>
   )
   const anyLayerOn = (['hydro', 'projects', 'quakes', 'quakesPast', 'incidents', 'rain', 'pm25', 'rivers', 'weather', 'roads', 'parks'] as const).some(k => layers[k])
@@ -3428,15 +3437,15 @@ export function NationalMap() {
     }
   }
 
-  const viewportLabel = (viewportWard != null ? `Ward ${viewportWard}` : null)
-    ?? viewportPlace.palika?.name
-    ?? viewportPlace.district?.name
-    ?? viewportPlace.province
-    ?? 'Nepal (All)'
+  const viewportLabel = (viewportWard != null ? displayWard(viewportWard) : null)
+    ?? (viewportPlace.palika ? palikaText(viewportPlace.palika.district, viewportPlace.palika.name) : null)
+    ?? (viewportPlace.district ? districtText(viewportPlace.district.name) : null)
+    ?? (viewportPlace.province ? provinceText(viewportPlace.province) : null)
+    ?? mapT('Nepal (All)')
   // Breadcrumb: province › district › palika. A district and its namesake palika
   // (Bhaktapur) collapse into one crumb instead of repeating. Capped by CSS so a
   // long name cannot stretch the top bar.
-  const crumbs = [viewportPlace.province, viewportPlace.district?.name, viewportPlace.palika?.name, viewportWard != null ? `Ward ${viewportWard}` : null]
+  const crumbs = [viewportPlace.province ? provinceText(viewportPlace.province) : null, viewportPlace.district ? districtText(viewportPlace.district.name) : null, viewportPlace.palika ? palikaText(viewportPlace.palika.district, viewportPlace.palika.name) : null, viewportWard != null ? displayWard(viewportWard) : null]
     .filter((part): part is string => Boolean(part))
     .filter((part, index, list) => part !== list[index - 1])
   const viewportCrumbs = crumbs.length ? crumbs : [viewportLabel]
@@ -3609,16 +3618,16 @@ export function NationalMap() {
             type="button"
             onClick={handleGoBack}
             className="atlas-topbar-pill atlas-map-back text-accent"
-            style={{ fontSize: '.74rem', fontWeight: 700, padding: '5px 10px', height: 34, background: 'var(--bg-elevated)', cursor: 'pointer', border: '1px solid var(--border-light)', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-            title="Go back or return to home"
-            aria-label="Back"
+            style={{ fontSize: 'var(--type-precise-0p74rem)', fontWeight: 700, padding: '5px 10px', height: 34, background: 'var(--bg-elevated)', cursor: 'pointer', border: '1px solid var(--border-light)', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            title={mapT("Go back or return to home")}
+            aria-label={mapT("Back")}
           >
-            <ArrowLeft size={14} /> <span>Back</span>
+            <ArrowLeft size={14} /> <span>{mapT("Back")}</span>
           </button>
 
-          <div className="atlas-view-switch" role="group" aria-label="Map dimension">
-            <button type="button" onClick={() => switchMapMode('2d')} aria-pressed={mapMode === '2d'} title="Flat 2D map, fastest to load">2D</button>
-            <button type="button" onClick={() => switchMapMode('3d')} disabled={engine === 'leaflet'} aria-pressed={mapMode === '3d'} title={engine === 'leaflet' ? '3D requires WebGL2' : '3D terrain. In 2D, ctrl-drag or right-drag also switches.'}>3D</button>
+          <div className="atlas-view-switch" role="group" aria-label={mapT("Map dimension")}>
+            <button type="button" onClick={() => switchMapMode('2d')} aria-pressed={mapMode === '2d'} title={mapT("Flat 2D map, fastest to load")}>2D</button>
+            <button type="button" onClick={() => switchMapMode('3d')} disabled={engine === 'leaflet'} aria-pressed={mapMode === '3d'} title={engine === 'leaflet' ? mapT("3D requires WebGL2") : mapT("3D terrain. In 2D, ctrl-drag or right-drag also switches.")}>3D</button>
           </div>
 
           <div ref={regionMenuAnchorRef} style={{ position: 'relative' }}>
@@ -3626,7 +3635,7 @@ export function NationalMap() {
               onClick={() => setIsRegionMenuOpen(o => !o)}
               className="atlas-topbar-pill atlas-region-trigger text-ink"
               style={{
-                fontSize: '.72rem',
+                fontSize: 'var(--type-label)',
                 fontWeight: 600,
                 cursor: 'pointer',
                 border: viewportPlace.province ? '1.5px solid var(--accent)' : '1px solid var(--border-light)',
@@ -3636,8 +3645,8 @@ export function NationalMap() {
                 alignItems: 'center',
                 gap: 5,
               }}
-              title={`${viewportLabel}. Click to select Province or District.`}
-              aria-label={`Current map location: ${viewportCrumbs.join(' › ')}. Open place selector.`}
+              title={t({ en: '{place}. Click to select Province or District.', ne: '{place}। प्रदेश वा जिल्ला छान्न थिच्नुहोस्।' }, { place: viewportLabel })}
+              aria-label={t({ en: 'Current map location: {place}. Open place selector.', ne: 'नक्साको हालको स्थान: {place}। स्थान छनोट खोल्नुहोस्।' }, { place: viewportCrumbs.join(' › ') })}
               aria-expanded={isRegionMenuOpen}
               aria-controls="atlas-region-menu"
             >
@@ -3674,8 +3683,8 @@ export function NationalMap() {
             <button
               onClick={() => selectProvince(null)}
               className="atlas-topbar-pill atlas-region-reset text-tertiary"
-              style={{ fontSize: '.68rem', fontWeight: 600, padding: '5px 8px', height: 34, cursor: 'pointer' }}
-              title="Reset view to whole country"
+              style={{ fontSize: 'var(--type-precise-0p68rem)', fontWeight: 600, padding: '5px 8px', height: 34, cursor: 'pointer' }}
+              title={mapT("Reset view to whole country")}
             >
               ✕
             </button>
@@ -3696,8 +3705,8 @@ export function NationalMap() {
               ref={searchRef}
               type="text"
               enterKeyHint="search"
-              aria-label="Search the map"
-              placeholder="Places or coordinates"
+              aria-label={mapT("Search the map")}
+              placeholder={mapT("Places or coordinates")}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               onFocus={() => setSearchFocused(true)}
@@ -3727,13 +3736,13 @@ export function NationalMap() {
                   if (pMatch) { handleSelectProject(pMatch); return }
                   const hMatch = hydro.find(h => h.name.toLowerCase().includes(q) || (h.river && h.river.toLowerCase().includes(q)))
                   if (hMatch) { handleSelectHydro(hMatch); return }
-                  const dMatch = districts.find(d => d.name.toLowerCase().includes(q))
+                  const dMatch = districts.find(d => matchesPlace(q, d.name, districtNameNe(d.name)))
                   if (dMatch) { handleSelectDistrict(dMatch); return }
                   const pkMatch = displayParks.find(p => p.name.toLowerCase().includes(q))
                   if (pkMatch) { handleSelectPark(pkMatch); return }
-                  const prMatch = PROVINCES.find(p => p.toLowerCase().includes(q))
+                  const prMatch = PROVINCES.find(p => matchesPlace(q, p, provinceNameNe(p)))
                   if (prMatch) { handleSelectProvince(prMatch); return }
-                  const paMatch = LOCAL_UNITS.find(u => u.name.toLowerCase().includes(q))
+                  const paMatch = LOCAL_UNITS.find(u => matchesPlace(q, u.name, palikaNameNe(u.district, u.name)))
                   if (paMatch) { handleSelectPalika(paMatch); return }
                   if (osmPlaces[0]) { handleSelectOsmPlace(osmPlaces[0]); return }
                 } else if (e.key === 'Escape') {
@@ -3745,14 +3754,14 @@ export function NationalMap() {
               className="atlas-search-input"
             />
             {searchQuery && (
-              <button onClick={() => { setSearchQuery(''); searchRef.current?.focus() }} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-tertiary)', padding: 0, lineHeight: 1, fontSize: '.8rem', flexShrink: 0 }} aria-label="Clear search">✕</button>
+              <button onClick={() => { setSearchQuery(''); searchRef.current?.focus() }} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-tertiary)', padding: 0, lineHeight: 1, fontSize: 'var(--type-support)', flexShrink: 0 }} aria-label={mapT("Clear search")}>✕</button>
             )}
           </div>
           {/* Focused and empty: one-tap popular places (bundled, instant). */}
           {searchFocused && searchQuery.trim().length === 0 && (
             <div className="atlas-search-results">
-              <div className="flex items-center gap-2 border-b border-border-light px-3 py-2 text-xs text-text-secondary"><MapPin size={14} className="shrink-0 text-accent"/><span>Search a place name or enter latitude, longitude.</span></div>
-              <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Popular places</div>
+              <div className="flex items-center gap-2 border-b border-border-light px-3 py-2 text-xs text-text-secondary"><MapPin size={14} className="shrink-0 text-accent"/><span>{mapT("Search a place name or enter latitude, longitude.")}</span></div>
+              <div style={{ padding: '.45rem .7rem .2rem', fontSize: 'var(--type-micro)', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">{mapT("Popular places")}</div>
               {POPULAR_PLACES
                 .map(name => LOCAL_UNITS.find(u => u.name === name))
                 .filter((u): u is (typeof LOCAL_UNITS)[number] => Boolean(u))
@@ -3763,17 +3772,17 @@ export function NationalMap() {
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><MapPin size={12} className="text-accent" /><span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)' }}>{u.name}</span></div>
-                    <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)' }}>{u.district}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><MapPin size={12} className="text-accent" /><span style={{ fontSize: 'var(--type-label)', fontWeight: 600, color: 'var(--text)' }}>{palikaText(u.district, u.name)}</span></div>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{districtText(u.district)}</span>
                   </button>
                 ))}
             </div>
           )}
           {searchFocused && searchQuery.trim().length >= 1 && (() => {
             const coords = parseCoordinateQuery(searchQuery)
-            if (coords) return <div className="atlas-search-results"><button type="button" className="atlas-search-row flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left" onClick={() => openCoordinate(coords, undefined, COORDINATE_SEARCH_ZOOM)}><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-light text-accent"><MapPin size={18}/></span><span className="min-w-0 flex-1"><strong className="block text-sm">Go to coordinates</strong><small className="block break-words text-xs text-text-secondary">{formatMapPoint(coords)}</small></span><ChevronRight size={14} className="text-tertiary"/></button></div>
-            if (isCoordinateQuery(searchQuery)) return <div className="atlas-search-results p-3" role="status"><strong className="block text-sm text-text">Check the coordinates</strong><p className="mb-0 mt-1 text-xs leading-relaxed text-text-secondary">Enter latitude then longitude in decimal degrees, for example 27.7172, 85.3240. Latitude must be between −85.0511 and 85.0511, longitude between −180 and 180.</p></div>
-            if (atlasPlaceHits.length) return <div className="atlas-search-results"><div className="px-3 pb-1 pt-2 text-[.62rem] font-bold uppercase tracking-wider text-text-tertiary">Places on the map</div>{atlasPlaceHits.map(hit => <button type="button" key={hit.id} className="atlas-search-row flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left" onClick={() => openAtlasPlaceHit(hit.href)}><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-light text-accent"><MapPin size={18}/></span><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{hit.label}</strong><small className="block break-words text-xs text-text-secondary">{hit.sub}</small></span><ChevronRight size={14} className="text-tertiary"/></button>)}</div>
+            if (coords) return <div className="atlas-search-results"><button type="button" className="atlas-search-row flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left" onClick={() => openCoordinate(coords, undefined, COORDINATE_SEARCH_ZOOM)}><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-light text-accent"><MapPin size={18}/></span><span className="min-w-0 flex-1"><strong className="block text-sm">{mapT("Go to coordinates")}</strong><small className="block break-words text-xs text-text-secondary">{formatMapPoint(coords)}</small></span><ChevronRight size={14} className="text-tertiary"/></button></div>
+            if (isCoordinateQuery(searchQuery)) return <div className="atlas-search-results p-3" role="status"><strong className="block text-sm text-text">{mapT("Check the coordinates")}</strong><p className="mb-0 mt-1 text-xs leading-relaxed text-text-secondary">{mapT("Enter latitude then longitude in decimal degrees, for example 27.7172, 85.3240. Latitude must be between −85.0511 and 85.0511, longitude between −180 and 180.")}</p></div>
+            if (atlasPlaceHits.length) return <div className="atlas-search-results"><div className="px-3 pb-1 pt-2 text-type-caption font-bold uppercase tracking-wider text-text-tertiary">{mapT("Places on the map")}</div>{atlasPlaceHits.map(hit => <button type="button" key={hit.id} className="atlas-search-row flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left" onClick={() => openAtlasPlaceHit(hit.href)}><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-light text-accent"><MapPin size={18}/></span><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{locale === 'ne' ? hit.labelNe ?? hit.label : hit.label}</strong><small className="block break-words text-xs text-text-secondary">{locale === 'ne' ? hit.subNe ?? hit.sub : hit.sub}</small></span><ChevronRight size={14} className="text-tertiary"/></button>)}</div>
             const q = searchQuery.trim().toLowerCase()
             const projMatches = projectPoints.filter(pt =>
               pt.p.name.toLowerCase().includes(q) ||
@@ -3788,15 +3797,15 @@ export function NationalMap() {
               (h.district && h.district.toLowerCase().includes(q))
             ).slice(0, 4)
             const distMatches = districts.filter(d =>
-              d.name.toLowerCase().includes(q) || d.province.toLowerCase().includes(q)
+              matchesPlace(q, d.name, districtNameNe(d.name)) || matchesPlace(q, d.province, provinceNameNe(d.province))
             ).slice(0, 5)
             const parkMatches = displayParks.filter(p =>
               p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q)
             ).slice(0, 4)
-            const provMatches = PROVINCES.filter(p => p.toLowerCase().includes(q)).slice(0, 3)
+            const provMatches = PROVINCES.filter(p => matchesPlace(q, p, provinceNameNe(p))).slice(0, 3)
             // Cities and towns (Dharan, Pokhara, Biratnagar…) from the bundled
             // palika list — instant, no network.
-            const palikaMatches = LOCAL_UNITS.filter(u => u.name.toLowerCase().includes(q)).slice(0, 4)
+            const palikaMatches = LOCAL_UNITS.filter(u => matchesPlace(q, u.name, palikaNameNe(u.district, u.name))).slice(0, 4)
             // OpenStreetMap hits that duplicate a bundled place only add noise.
             const bundledNames = new Set([...palikaMatches.map(u => normName(u.name)), ...distMatches.map(d => normName(d.name))])
             const osmShown = osmPlaces.filter(p => !bundledNames.has(normName(p.name)))
@@ -3806,14 +3815,14 @@ export function NationalMap() {
             if (totalMatches === 0) {
               return (
                 <div className="atlas-search-results atlas-search-empty">
-                  <span style={{ fontSize: '.72rem', color: 'var(--text-tertiary)' }}>{osmLoading ? 'Searching OpenStreetMap…' : <>No matching places or map features for &ldquo;{searchQuery}&rdquo;. Try a district, local unit, project name, or latitude and longitude.</>}</span>
+                  <span style={{ fontSize: 'var(--type-label)', color: 'var(--text-tertiary)' }}>{osmLoading ? mapT("Searching OpenStreetMap…") : <>{mapT("No matching places or map features for &ldquo;")}{searchQuery}{mapT("&rdquo;. Try a district, local unit, project name, or latitude and longitude.")}</>}</span>
                 </div>
               )
             }
 
             return (
               <div className="atlas-search-results">
-                {projMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Projects</div>}
+                {projMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: 'var(--type-micro)', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">{mapT("Projects")}</div>}
                 {projMatches.map(pt => (
                   <button
                     key={`sproj-${pt.p.name}`}
@@ -3823,13 +3832,13 @@ export function NationalMap() {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
                       <Building2 size={13} style={{ color: STATUS_COLOR[pt.p.status] ?? 'var(--accent)', flexShrink: 0 }} />
-                      <span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pt.p.name}</span>
+                      <span style={{ fontSize: 'var(--type-label)', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pt.p.name}</span>
                     </div>
-                    <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)', flexShrink: 0 }}>{projectProgressLabel(pt.p)}</span>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', flexShrink: 0 }}>{projectProgressLabel(pt.p)}</span>
                   </button>
                 ))}
 
-                {hydroMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Hydropower</div>}
+                {hydroMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: 'var(--type-micro)', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">{mapT("Hydropower")}</div>}
                 {hydroMatches.map(h => (
                   <button
                     key={`shydro-${h.name}-${h.licNo}`}
@@ -3839,13 +3848,13 @@ export function NationalMap() {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
                       <Zap size={13} style={{ color: HYDRO_KIND_COLOR[hydroKind(h.licenseType)], flexShrink: 0 }} />
-                      <span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name}</span>
+                      <span style={{ fontSize: 'var(--type-label)', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name}</span>
                     </div>
-                    <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)', flexShrink: 0 }}>{h.mw} MW</span>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', flexShrink: 0 }}>{h.mw} MW</span>
                   </button>
                 ))}
 
-                {distMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">District</div>}
+                {distMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: 'var(--type-micro)', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">{mapT("District")}</div>}
                 {distMatches.map(d => (
                   <button
                     key={`sd-${d.id}`}
@@ -3853,12 +3862,12 @@ export function NationalMap() {
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><MapPin size={12} className="text-tertiary" /><span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)' }}>{d.name}</span></div>
-                    <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)' }}>{d.province}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><MapPin size={12} className="text-tertiary" /><span style={{ fontSize: 'var(--type-label)', fontWeight: 600, color: 'var(--text)' }}>{districtText(d.name)}</span></div>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{provinceText(d.province)}</span>
                   </button>
                 ))}
 
-                {palikaMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">City / Palika</div>}
+                {palikaMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: 'var(--type-micro)', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">{mapT("City / Palika")}</div>}
                 {palikaMatches.map(u => (
                   <button
                     key={`spal-${u.slug}-${u.district}`}
@@ -3866,12 +3875,12 @@ export function NationalMap() {
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><Building2 size={12} className="text-tertiary" /><span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)' }}>{u.name}</span></div>
-                    <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)' }}>{u.district}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><Building2 size={12} className="text-tertiary" /><span style={{ fontSize: 'var(--type-label)', fontWeight: 600, color: 'var(--text)' }}>{palikaText(u.district, u.name)}</span></div>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{districtText(u.district)}</span>
                   </button>
                 ))}
 
-                {provMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Province</div>}
+                {provMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: 'var(--type-micro)', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">{mapT("Province")}</div>}
                 {provMatches.map(p => (
                   <button
                     key={`sp-${p}`}
@@ -3880,11 +3889,11 @@ export function NationalMap() {
                     className="atlas-search-row"
                   >
                     <MapPin size={12} className="text-accent" />
-                    <span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)' }}>{p} Province</span>
+                    <span style={{ fontSize: 'var(--type-label)', fontWeight: 600, color: 'var(--text)' }}>{provinceText(p)} {mapT("Province")}</span>
                   </button>
                 ))}
 
-                {parkMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Protected Area</div>}
+                {parkMatches.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: 'var(--type-micro)', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">{mapT("Protected Area")}</div>}
                 {parkMatches.map(p => (
                   <button
                     type="button"
@@ -3893,12 +3902,12 @@ export function NationalMap() {
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><TreePine size={12} style={{ color: '#0f766e' }} /><span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)' }}>{p.name}</span></div>
-                    <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)' }}>{p.type}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><TreePine size={12} style={{ color: '#0f766e' }} /><span style={{ fontSize: 'var(--type-label)', fontWeight: 600, color: 'var(--text)' }}>{p.name}</span></div>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{p.type}</span>
                   </button>
                 ))}
 
-                {osmShown.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: '.56rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">Places · OpenStreetMap</div>}
+                {osmShown.length > 0 && <div style={{ padding: '.45rem .7rem .2rem', fontSize: 'var(--type-micro)', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">{mapT("Places · OpenStreetMap")}</div>}
                 {osmShown.map((p, i) => (
                   <button
                     key={`sosm-${i}-${p.lat}-${p.lon}`}
@@ -3906,11 +3915,11 @@ export function NationalMap() {
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, width: '100%', padding: '.4rem .7rem', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     className="atlas-search-row"
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}><MapPin size={12} style={{ color: '#dc2626', flexShrink: 0 }} /><span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span></div>
-                    <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)', flexShrink: 0 }}>{p.sub}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}><MapPin size={12} style={{ color: '#dc2626', flexShrink: 0 }} /><span style={{ fontSize: 'var(--type-label)', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span></div>
+                    <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', flexShrink: 0 }}>{p.sub}</span>
                   </button>
                 ))}
-                {osmLoading && <div className="[padding:.4rem_.7rem] text-[.62rem] text-text-tertiary [border-top:1px_solid_var(--border-light)]">Searching OpenStreetMap…</div>}
+                {osmLoading && <div className="[padding:.4rem_.7rem] text-type-caption text-text-tertiary [border-top:1px_solid_var(--border-light)]">{mapT("Searching OpenStreetMap…")}</div>}
               </div>
             )
           })()}
@@ -3947,7 +3956,7 @@ export function NationalMap() {
             onClick={() => setIsInspectorOpen(o => !o)}
             className={`atlas-topbar-pill ${isInspectorOpen ? 'text-accent' : 'text-ink'}`}
             style={{
-              fontSize: '.72rem',
+              fontSize: 'var(--type-label)',
               fontWeight: 600,
               cursor: 'pointer',
               border: isInspectorOpen ? '1.5px solid var(--accent)' : '1px solid var(--border-light)',
@@ -3962,10 +3971,10 @@ export function NationalMap() {
             <SlidersHorizontal size={14} className={isInspectorOpen ? 'text-accent' : 'text-secondary'} />
             {dataMetric ? (
               <>
-                <span className="atlas-data-topbar-short">Data · on</span>
-                <span className="atlas-data-topbar-long">Data · {dataMetric.label}</span>
+                <span className="atlas-data-topbar-short">{mapT("Data · on")}</span>
+                <span className="atlas-data-topbar-long">{mapT("Data ·")} {mapDisplay(dataMetric.label)}</span>
               </>
-            ) : 'Data'}
+            ) : mapT('Data')}
           </button>
 
           {/* Active data year, outside the drawer: flip years without reopening Data */}
@@ -3975,23 +3984,23 @@ export function NationalMap() {
                 className="atlas-topbar-pill text-accent"
                 aria-expanded={yearMenuOpen} aria-haspopup="menu"
                 aria-label={`Data year ${dataFolder.fy ? `FY ${dataMetricYear}` : dataMetricYear}, click to change year`}
-                title={`Data year: ${dataFolder.title} ${dataFolder.fy ? `FY ${dataMetricYear}` : dataMetricYear}`}
-                style={{ fontSize: '.68rem', fontWeight: 800, cursor: 'pointer', border: '1.5px solid var(--accent)', height: 34, padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--bg-elevated)' }}>
+                title={`Data year: ${mapDisplay(dataFolder.title)} ${dataFolder.fy ? `FY ${dataMetricYear}` : dataMetricYear}`}
+                style={{ fontSize: 'var(--type-precise-0p68rem)', fontWeight: 800, cursor: 'pointer', border: '1.5px solid var(--accent)', height: 34, padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--bg-elevated)' }}>
                 {dataFolder.fy ? `FY ${dataMetricYear}` : dataMetricYear}
                 <ChevronDown size={12} style={{ transform: yearMenuOpen ? 'rotate(180deg)' : undefined, transition: 'transform .15s ease' }} />
               </button>
               {yearMenuOpen && (
-                <div role="menu" aria-label="Data year"
+                <div role="menu" aria-label={mapT("Data year")}
                   style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 930, minWidth: 148, padding: '.4rem', borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-lg)' }}>
-                  <p style={{ margin: '0 .35rem .35rem', fontSize: '.55rem', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">
-                    Year · {dataFolder.title}
+                  <p style={{ margin: '0 .35rem .35rem', fontSize: 'var(--type-micro)', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }} className="text-tertiary">
+                    {mapT("Year ·")} {mapDisplay(dataFolder.title)}
                   </p>
                   {(dataMetric?.years ?? dataFolder.years).map(y => {
                     const activeYear = dataMetricYear === y
                     return (
                       <button key={y} type="button" role="menuitemradio" aria-checked={activeYear}
                         onClick={() => { setDataYearByFolder(cur => ({ ...cur, [dataFolder.id]: y })); setYearMenuOpen(false) }}
-                        style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '.42rem .5rem', borderRadius: 8, border: 'none', background: activeYear ? 'var(--bg-sunken)' : 'transparent', cursor: 'pointer', textAlign: 'left', fontSize: '.7rem', fontWeight: activeYear ? 800 : 600, color: 'var(--text)' }}>
+                        style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '.42rem .5rem', borderRadius: 8, border: 'none', background: activeYear ? 'var(--bg-sunken)' : 'transparent', cursor: 'pointer', textAlign: 'left', fontSize: 'var(--type-label)', fontWeight: activeYear ? 800 : 600, color: 'var(--text)' }}>
                         <span style={{ width: 14, flexShrink: 0 }}>{activeYear && <Check size={13} className="text-accent" />}</span>
                         {dataFolder.fy ? `FY ${y}` : y}
                       </button>
@@ -4007,7 +4016,7 @@ export function NationalMap() {
             className="atlas-topbar-pill atlas-desktop-action text-ink"
             style={{ width: 34, height: 34, padding: 0, justifyContent: 'center', cursor: 'pointer' }}
             title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            aria-label="Toggle theme"
+            aria-label={mapT("Toggle theme")}
           >
             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
           </button>
@@ -4017,7 +4026,7 @@ export function NationalMap() {
             className="atlas-topbar-pill atlas-desktop-action text-ink"
             style={{ width: 34, height: 34, padding: 0, justifyContent: 'center', cursor: 'pointer' }}
             title={isFullscreen ? 'Exit full screen' : 'Full screen map'}
-            aria-label="Toggle full screen"
+            aria-label={mapT("Toggle full screen")}
           >
             {isFullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
           </button>
@@ -4028,31 +4037,31 @@ export function NationalMap() {
         <div className="atlas-float atlas-station">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
             <div>
-              <p className="eyebrow" style={{ margin: 0 }}>DHM STATION</p>
-              <strong style={{ fontSize: '.95rem' }}>{stationSel.name}</strong>
-              <p className="muted" style={{ margin: '.1rem 0 0', fontSize: '.62rem' }}>
+              <p className="eyebrow" style={{ margin: 0 }}>{mapT("DHM STATION")}</p>
+              <strong style={{ fontSize: 'var(--type-copy)' }}>{stationSel.name}</strong>
+              <p className="muted" style={{ margin: '.1rem 0 0', fontSize: 'var(--type-caption)' }}>
                 {stationSel.latitude.toFixed(2)}°N, {stationSel.longitude.toFixed(2)}°E
               </p>
             </div>
-            <button onClick={() => setStationSel(null)} aria-label="Close station" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+            <button onClick={() => setStationSel(null)} aria-label={mapT("Close station")} style={{ fontSize: 'var(--type-support)', fontWeight: 700 }} className="text-tertiary">✕</button>
           </div>
           {stationLoading ? (
-            <p className="muted" style={{ fontSize: '.72rem', margin: '.7rem 0 0' }}>Reading live sensors…</p>
+            <p className="muted" style={{ fontSize: 'var(--type-label)', margin: '.7rem 0 0' }}>{mapT("Reading live sensors…")}</p>
           ) : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: '.7rem', marginTop: '.6rem' }}>
                 <WeatherIcon kind={skyKind(stationSel.condition)} size={54} night={!isNptDay()} />
                 <div>
-                  <strong style={{ fontSize: '1.9rem', letterSpacing: '-.04em', lineHeight: 1, display: 'block' }}>
+                  <strong style={{ fontSize: 'var(--type-heading)', letterSpacing: '-.04em', lineHeight: 1, display: 'block' }}>
                     {stationWx?.temperature_2m != null ? `${stationWx.temperature_2m.toFixed(1)}°C` : '-'}
                   </strong>
-                  <span style={{ fontSize: '.68rem' }} className="text-secondary">
+                  <span style={{ fontSize: 'var(--type-caption)' }} className="text-secondary">
                     {stationSel.condition ?? ''}{stationPm != null ? ` · PM2.5 ${stationPm.toFixed(1)}` : ''}
                   </span>
                 </div>
               </div>
               {stationSel.sunrise && stationSel.sunset && (
-                <p style={{ margin: '.45rem 0 0', fontSize: '.66rem' }} className="text-secondary">
+                <p style={{ margin: '.45rem 0 0', fontSize: 'var(--type-caption)' }} className="text-secondary">
                   ↑ {shortClock(stationSel.sunrise)} · ↓ {shortClock(stationSel.sunset)}
                 </p>
               )}
@@ -4063,7 +4072,7 @@ export function NationalMap() {
                     color="var(--primary)"
                     height={90}
                     formatValue={v => `${v.toFixed(1)}°C`}
-                    title="Last 24 hours"
+                    title={mapT("Last 24 hours")}
                   />
                 </div>
               )}
@@ -4074,7 +4083,7 @@ export function NationalMap() {
                       <WeatherIcon kind={skyKind(d.weather?.name)} size={30} night={!isNptDay()} />
                       <div>
                         <strong>{d.from_temperature ?? '-'}° / {d.to_temperature ?? '-'}°</strong>
-                        <p>{forecastDayLabel(d.day, undefined)} · {d.weather?.name ?? ''} · {d.rain_probability}% rain</p>
+                        <p>{forecastDayLabel(d.day, undefined)} · {d.weather?.name ?? ''} · {d.rain_probability}{mapT("% rain")}</p>
                       </div>
                     </div>
                   ))}
@@ -4085,10 +4094,10 @@ export function NationalMap() {
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.35rem',
                   marginTop: '.7rem', padding: '.55rem', borderRadius: 9,
-                  fontSize: '.72rem', fontWeight: 800, background: 'var(--primary)', color: '#fff',
+                  fontSize: 'var(--type-label)', fontWeight: 800, background: 'var(--primary)', color: '#fff',
                 }}
               >
-                View full details →
+                {mapT("View full details →")}
               </Link>
             </>
           )}
@@ -4099,36 +4108,36 @@ export function NationalMap() {
         <div className="atlas-float atlas-station" style={{ overflow: 'hidden', padding: 0 }}>
           <div style={{ background: HYDRO_HEADER[hydroKind(hydroSel.licenseType)], color: '#fff', padding: '.9rem 1rem 1rem' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
-              <p className="eyebrow" style={{ margin: 0, color: 'rgba(255,255,255,.85)' }}>HYDROPOWER · LICENCE REGISTER</p>
-              <button onClick={() => setHydroSel(null)} aria-label="Close plant" style={{ fontSize: '.8rem', fontWeight: 700, color: '#fff', opacity: .8 }}>✕</button>
+              <p className="eyebrow" style={{ margin: 0, color: 'rgba(255,255,255,.85)' }}>{mapT("HYDROPOWER · LICENCE REGISTER")}</p>
+              <button onClick={() => setHydroSel(null)} aria-label={mapT("Close plant")} style={{ fontSize: 'var(--type-support)', fontWeight: 700, color: '#fff', opacity: .8 }}>✕</button>
             </div>
-            <strong style={{ fontSize: '1.05rem', display: 'block', marginTop: '.2rem', lineHeight: 1.25 }}>{hydroSel.name}</strong>
-            <span style={{ display: 'inline-block', marginTop: '.35rem', fontSize: '.6rem', fontWeight: 700, letterSpacing: '.06em', padding: '.15rem .45rem', borderRadius: 99, background: 'rgba(255,255,255,.2)' }}>
+            <strong style={{ fontSize: 'var(--type-body)', display: 'block', marginTop: '.2rem', lineHeight: 1.25 }}>{hydroSel.name}</strong>
+            <span style={{ display: 'inline-block', marginTop: '.35rem', fontSize: 'var(--type-caption)', fontWeight: 700, letterSpacing: '.06em', padding: '.15rem .45rem', borderRadius: 99, background: 'rgba(255,255,255,.2)' }}>
               {hydroKind(hydroSel.licenseType) === 'operation' ? '● OPERATIONAL' : `○ ${HYDRO_KIND_LABEL[hydroKind(hydroSel.licenseType)].toUpperCase()}`}
             </span>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '.45rem', marginTop: '.5rem' }}>
-              <strong style={{ fontSize: '2.2rem', letterSpacing: '-.04em', lineHeight: 1 }}>{hydroSel.mw}</strong>
-              <span style={{ fontSize: '.72rem', opacity: .85 }}>MW licensed</span>
+              <strong style={{ fontSize: 'var(--type-heading-lg)', letterSpacing: '-.04em', lineHeight: 1 }}>{hydroSel.mw}</strong>
+              <span style={{ fontSize: 'var(--type-label)', opacity: .85 }}>{mapT("MW licensed")}</span>
             </div>
             <div style={{ height: 6, borderRadius: 99, background: 'rgba(255,255,255,.22)', marginTop: '.6rem', position: 'relative' }}>
               <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, Math.max(4, (hydroSel.mw / 900) * 100))}%`, borderRadius: 99, background: 'linear-gradient(90deg, #67e8f9, #fff)' }} />
             </div>
-            <p style={{ fontSize: '.6rem', margin: '.35rem 0 0', opacity: .7 }}>Scale vs the 900 MW class (Arun-3)</p>
+            <p style={{ fontSize: 'var(--type-caption)', margin: '.35rem 0 0', opacity: .7 }}>{mapT("Scale vs the 900 MW class (Arun-3)")}</p>
           </div>
-          <div style={{ padding: '.8rem 1rem .9rem', display: 'flex', flexDirection: 'column', gap: '.45rem', fontSize: '.72rem' }}>
+          <div style={{ padding: '.8rem 1rem .9rem', display: 'flex', flexDirection: 'column', gap: '.45rem', fontSize: 'var(--type-label)' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }} className="text-secondary">
               <MapPin size={14} style={{ color: HYDRO_KIND_COLOR[hydroKind(hydroSel.licenseType)], flexShrink: 0 }} /> {hydroSel.district}{hydroSel.municipality ? ` · ${hydroSel.municipality}` : ''}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }} className="text-secondary">
-              <Waves size={14} style={{ color: HYDRO_KIND_COLOR[hydroKind(hydroSel.licenseType)], flexShrink: 0 }} /> {hydroSel.river} river
+              <Waves size={14} style={{ color: HYDRO_KIND_COLOR[hydroKind(hydroSel.licenseType)], flexShrink: 0 }} /> {hydroSel.river} {mapT("river")}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }} className="text-secondary">
-              <CalendarDays size={14} style={{ color: HYDRO_KIND_COLOR[hydroKind(hydroSel.licenseType)], flexShrink: 0 }} /> Licence {hydroSel.issueDate} · valid to {hydroSel.validity}
+              <CalendarDays size={14} style={{ color: HYDRO_KIND_COLOR[hydroKind(hydroSel.licenseType)], flexShrink: 0 }} /> {mapT("Licence")} {hydroSel.issueDate} {mapT("· valid to")} {hydroSel.validity}
             </span>
             {hydroSel.promoter && (
-              <span style={{ fontSize: '.66rem' }} className="text-tertiary">Promoter: {hydroSel.promoter}</span>
+              <span style={{ fontSize: 'var(--type-caption)' }} className="text-tertiary">{mapT("Promoter:")} {hydroSel.promoter}</span>
             )}
-            <span style={{ fontSize: '.62rem' }} className="text-tertiary">
+            <span style={{ fontSize: 'var(--type-caption)' }} className="text-tertiary">
               {hydroSel.lat.toFixed(3)}°N, {hydroSel.lng.toFixed(3)}°E · Lic {hydroSel.licNo}
             </span>
           </div>
@@ -4148,23 +4157,23 @@ export function NationalMap() {
           <div className="atlas-float atlas-station">
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
               <div>
-                <p className="eyebrow" style={{ margin: 0 }}>RIVER STATION · BIPAD / HYDROLOGY</p>
-                <strong style={{ fontSize: '1.05rem', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{riverSel.title}</strong>
+                <p className="eyebrow" style={{ margin: 0 }}>{mapT("RIVER STATION · BIPAD / HYDROLOGY")}</p>
+                <strong style={{ fontSize: 'var(--type-body)', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{riverSel.title}</strong>
                 {area && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', marginTop: '.25rem', fontSize: '.66rem' }} className="text-secondary">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', marginTop: '.25rem', fontSize: 'var(--type-caption)' }} className="text-secondary">
                     <MapPin size={12} /> {area}{riverSel.elevation != null ? ` · ${riverSel.elevation} m` : ''}
                   </span>
                 )}
               </div>
-              <button onClick={() => setRiverSel(null)} aria-label="Close station" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+              <button onClick={() => setRiverSel(null)} aria-label={mapT("Close station")} style={{ fontSize: 'var(--type-support)', fontWeight: 700 }} className="text-tertiary">✕</button>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '.5rem', marginTop: '.6rem' }}>
-              <strong style={{ fontSize: '2.1rem', letterSpacing: '-.04em', lineHeight: 1, color: RIVER_LEVEL_COLOR[lvl] }}>
+              <strong style={{ fontSize: 'var(--type-heading)', letterSpacing: '-.04em', lineHeight: 1, color: RIVER_LEVEL_COLOR[lvl] }}>
                 {cur != null ? cur.toFixed(2) : '-'}
               </strong>
-              <span style={{ fontSize: '.7rem' }} className="text-secondary">m water level</span>
-              <span style={{ marginLeft: 'auto', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.2rem .45rem', borderRadius: 99, color: '#fff', background: RIVER_LEVEL_COLOR[lvl] }}>
-                {lvl === 'danger' ? 'Danger' : lvl === 'warn' ? 'Warning' : 'Normal'}
+              <span style={{ fontSize: 'var(--type-label)' }} className="text-secondary">{mapT("m water level")}</span>
+              <span style={{ marginLeft: 'auto', fontSize: 'var(--type-caption)', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.2rem .45rem', borderRadius: 99, color: '#fff', background: RIVER_LEVEL_COLOR[lvl] }}>
+                {lvl === 'danger' ? mapT("Danger") : lvl === 'warn' ? mapT("Warning") : 'Normal'}
               </span>
             </div>
             {pct != null && (
@@ -4176,30 +4185,30 @@ export function NationalMap() {
             )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '.4rem', marginTop: '.6rem' }}>
               <div style={{ padding: '.5rem .55rem' }} className="bg-sunken rounded-[8px]">
-                <span style={{ fontSize: '.54rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">Warning</span>
-                <strong style={{ display: 'block', fontSize: '.74rem', marginTop: '.1rem' }}>{warn != null ? `${warn} m` : '-'}</strong>
+                <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{mapT("Warning")}</span>
+                <strong style={{ display: 'block', fontSize: 'var(--type-label)', marginTop: '.1rem' }}>{warn != null ? `${warn} m` : '-'}</strong>
               </div>
               <div style={{ padding: '.5rem .55rem' }} className="bg-sunken rounded-[8px]">
-                <span style={{ fontSize: '.54rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">Danger</span>
-                <strong style={{ display: 'block', fontSize: '.74rem', marginTop: '.1rem', color: 'var(--danger)' }}>{dang != null ? `${dang} m` : '-'}</strong>
+                <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{mapT("Danger")}</span>
+                <strong style={{ display: 'block', fontSize: 'var(--type-label)', marginTop: '.1rem', color: 'var(--danger)' }}>{dang != null ? `${dang} m` : '-'}</strong>
               </div>
               <div style={{ padding: '.5rem .55rem' }} className="bg-sunken rounded-[8px]">
-                <span style={{ fontSize: '.54rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">Trend</span>
-                <strong style={{ display: 'block', fontSize: '.74rem', marginTop: '.1rem' }}>{riverSel.steady ? riverSel.steady.toLowerCase() : '-'}</strong>
+                <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{mapT("Trend")}</span>
+                <strong style={{ display: 'block', fontSize: 'var(--type-label)', marginTop: '.1rem' }}>{riverSel.steady ? riverSel.steady.toLowerCase() : '-'}</strong>
               </div>
             </div>
-            <p style={{ margin: '.6rem 0 0', fontSize: '.68rem' }} className="text-secondary">
+            <p style={{ margin: '.6rem 0 0', fontSize: 'var(--type-caption)' }} className="text-secondary">
               <strong>{riverSel.status ?? 'No reading'}</strong>{riverSel.basin ? ` · ${riverSel.basin} basin` : ''}
             </p>
             {risk && (
-              <p style={{ margin: '.35rem 0 0', fontSize: '.66rem' }} className="text-secondary">
-                Downstream reach: <strong>{risk.people.toLocaleString()}</strong> people · {risk.households.toLocaleString()} households
+              <p style={{ margin: '.35rem 0 0', fontSize: 'var(--type-caption)' }} className="text-secondary">
+                {mapT("Downstream reach:")} <strong>{risk.people.toLocaleString()}</strong> {mapT("people ·")} {risk.households.toLocaleString()} {mapT("households")}
               </p>
             )}
             {typeof riverSel.description === 'string' && riverSel.description.trim() !== '' && riverSel.description !== '0' && (
-              <p style={{ margin: '.35rem 0 0', fontSize: '.64rem' }} className="text-tertiary">{riverSel.description}</p>
+              <p style={{ margin: '.35rem 0 0', fontSize: 'var(--type-caption)' }} className="text-tertiary">{riverSel.description}</p>
             )}
-            <p style={{ margin: '.4rem 0 0', fontSize: '.62rem' }} className="text-tertiary">
+            <p style={{ margin: '.4rem 0 0', fontSize: 'var(--type-caption)' }} className="text-tertiary">
               {riverSel.waterLevelOn ? `Reading ${nptShort(riverSel.waterLevelOn)} NPT · ` : ''}
               {typeof riverSel.dataSource === 'string' && riverSel.dataSource ? `${riverSel.dataSource} · ` : ''}
               <a href="https://bipadportal.gov.np" target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 700 }}>BIPAD →</a>
@@ -4224,23 +4233,23 @@ export function NationalMap() {
           <div className="atlas-float atlas-station">
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
               <div>
-                <p className="eyebrow" style={{ margin: 0 }}>RAIN GAUGE · BIPAD / HYDROLOGY</p>
-                <strong style={{ fontSize: '1.05rem', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{rainSel.title}{locality && locality.toLowerCase() !== rainSel.title.toLowerCase() ? ` · ${locality}` : ''}</strong>
+                <p className="eyebrow" style={{ margin: 0 }}>{mapT("RAIN GAUGE · BIPAD / HYDROLOGY")}</p>
+                <strong style={{ fontSize: 'var(--type-body)', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{rainSel.title}{locality && locality.toLowerCase() !== rainSel.title.toLowerCase() ? ` · ${locality}` : ''}</strong>
                 {area && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', marginTop: '.25rem', fontSize: '.66rem' }} className="text-secondary">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', marginTop: '.25rem', fontSize: 'var(--type-caption)' }} className="text-secondary">
                     <MapPin size={12} /> {area}{rainSel.elevation != null ? ` · ${rainSel.elevation} m` : ''}
                   </span>
                 )}
               </div>
-              <button onClick={() => setRainSel(null)} aria-label="Close gauge" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+              <button onClick={() => setRainSel(null)} aria-label={mapT("Close gauge")} style={{ fontSize: 'var(--type-support)', fontWeight: 700 }} className="text-tertiary">✕</button>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '.5rem', marginTop: '.6rem' }}>
-              <strong style={{ fontSize: '2.1rem', letterSpacing: '-.04em', lineHeight: 1, color: tone }}>
+              <strong style={{ fontSize: 'var(--type-heading)', letterSpacing: '-.04em', lineHeight: 1, color: tone }}>
                 {head != null ? head.toFixed(1) : '-'}
               </strong>
-              <span style={{ fontSize: '.7rem' }} className="text-secondary">mm{headIv ? ` / ${headIv}h` : ''}</span>
+              <span style={{ fontSize: 'var(--type-label)' }} className="text-secondary">mm{headIv ? ` / ${headIv}h` : ''}</span>
               {anyDanger && (
-                <span style={{ marginLeft: 'auto', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.2rem .45rem', borderRadius: 99, color: '#fff', background: '#dc2626' }}>Danger</span>
+                <span style={{ marginLeft: 'auto', fontSize: 'var(--type-caption)', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.2rem .45rem', borderRadius: 99, color: '#fff', background: '#dc2626' }}>{mapT("Danger")}</span>
               )}
             </div>
             {seeded.length > 0 ? (
@@ -4250,8 +4259,8 @@ export function NationalMap() {
                   const danger = !!a?.status?.danger
                   return (
                     <div key={iv} style={{ padding: '.45rem .25rem', textAlign: 'center' }} className="bg-sunken rounded-[8px]">
-                      <span style={{ fontSize: '.52rem', fontWeight: 700 }} className="text-tertiary">{iv}h</span>
-                      <strong style={{ display: 'block', fontSize: '.72rem', marginTop: '.1rem', color: danger ? 'var(--danger)' : undefined }}>
+                      <span style={{ fontSize: 'var(--type-micro)', fontWeight: 700 }} className="text-tertiary">{iv}h</span>
+                      <strong style={{ display: 'block', fontSize: 'var(--type-label)', marginTop: '.1rem', color: danger ? 'var(--danger)' : undefined }}>
                         {a?.value != null ? a.value.toFixed(1) : '-'}
                       </strong>
                     </div>
@@ -4259,17 +4268,17 @@ export function NationalMap() {
                 })}
               </div>
             ) : (
-              <p style={{ margin: '.6rem 0 0', fontSize: '.68rem' }} className="text-tertiary">No rainfall recorded by this gauge yet.</p>
+              <p style={{ margin: '.6rem 0 0', fontSize: 'var(--type-caption)' }} className="text-tertiary">{mapT("No rainfall recorded by this gauge yet.")}</p>
             )}
-            <p style={{ margin: '.6rem 0 0', fontSize: '.68rem' }} className="text-secondary">
+            <p style={{ margin: '.6rem 0 0', fontSize: 'var(--type-caption)' }} className="text-secondary">
               <strong>{rainSel.status ?? 'No live reading'}</strong>{rainSel.basin ? ` · ${rainSel.basin} basin` : ''}
             </p>
             {risk && (
-              <p style={{ margin: '.35rem 0 0', fontSize: '.66rem' }} className="text-secondary">
-                Catchment reach: <strong>{risk.people.toLocaleString()}</strong> people · {risk.households.toLocaleString()} households
+              <p style={{ margin: '.35rem 0 0', fontSize: 'var(--type-caption)' }} className="text-secondary">
+                {mapT("Catchment reach:")} <strong>{risk.people.toLocaleString()}</strong> {mapT("people ·")} {risk.households.toLocaleString()} {mapT("households")}
               </p>
             )}
-            <p style={{ margin: '.4rem 0 0', fontSize: '.62rem' }} className="text-tertiary">
+            <p style={{ margin: '.4rem 0 0', fontSize: 'var(--type-caption)' }} className="text-tertiary">
               {rainSel.measuredOn ? `Reading ${nptShort(rainSel.measuredOn)} NPT · ` : ''}
               {typeof rainSel.dataSource === 'string' && rainSel.dataSource ? `${rainSel.dataSource} · ` : ''}
               <a href="https://bipadportal.gov.np" target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 700 }}>BIPAD →</a>
@@ -4282,35 +4291,35 @@ export function NationalMap() {
         <div className="atlas-float atlas-station">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
             <div>
-              <p className="eyebrow" style={{ margin: 0 }}>TREMOR · USGS {quakeSel.time >= BS2083_START ? 'BS 2083' : 'ARCHIVE'}</p>
-              <strong style={{ fontSize: '1.05rem', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{quakeSel.place.replace(/, Nepal$/, '')}</strong>
+              <p className="eyebrow" style={{ margin: 0 }}>{mapT("TREMOR · USGS")} {quakeSel.time >= BS2083_START ? 'BS 2083' : 'ARCHIVE'}</p>
+              <strong style={{ fontSize: 'var(--type-body)', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{quakeSel.place.replace(/, Nepal$/, '')}</strong>
             </div>
-            <button onClick={() => setQuakeSel(null)} aria-label="Close tremor" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+            <button onClick={() => setQuakeSel(null)} aria-label={mapT("Close tremor")} style={{ fontSize: 'var(--type-support)', fontWeight: 700 }} className="text-tertiary">✕</button>
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '.5rem', marginTop: '.6rem' }}>
-            <strong style={{ fontSize: '2.2rem', letterSpacing: '-.04em', lineHeight: 1, color: quakeSel.mag >= 4.5 ? 'var(--danger)' : 'var(--warning)' }}>
+            <strong style={{ fontSize: 'var(--type-heading-lg)', letterSpacing: '-.04em', lineHeight: 1, color: quakeSel.mag >= 4.5 ? 'var(--danger)' : 'var(--warning)' }}>
               M{quakeSel.mag.toFixed(1)}
             </strong>
-            <span style={{ fontSize: '.7rem' }} className="text-secondary">magnitude</span>
+            <span style={{ fontSize: 'var(--type-label)' }} className="text-secondary">{mapT("magnitude")}</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem', marginTop: '.6rem' }}>
             <div style={{ padding: '.5rem .6rem' }} className="bg-sunken rounded-[8px]">
-              <span style={{ fontSize: '.56rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">When</span>
-              <strong style={{ display: 'block', fontSize: '.76rem', marginTop: '.1rem' }}>
+              <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{mapT("When")}</span>
+              <strong style={{ display: 'block', fontSize: 'var(--type-label)', marginTop: '.1rem' }}>
                 {timeAgoLong(quakeSel.time)}
-                <span style={{ display: 'block', fontSize: '.62rem', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '.16rem' }}>
+                <span style={{ display: 'block', fontSize: 'var(--type-caption)', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '.16rem' }}>
                   {new Date(quakeSel.time).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kathmandu' })} NPT
                 </span>
               </strong>
             </div>
             <div style={{ padding: '.5rem .6rem' }} className="bg-sunken rounded-[8px]">
-              <span style={{ fontSize: '.56rem', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">Depth</span>
-              <strong style={{ display: 'block', fontSize: '.76rem', marginTop: '.1rem' }}>{quakeSel.depthKm != null ? `${Math.round(quakeSel.depthKm)} km` : '-'}</strong>
+              <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{mapT("Depth")}</span>
+              <strong style={{ display: 'block', fontSize: 'var(--type-label)', marginTop: '.1rem' }}>{quakeSel.depthKm != null ? `${Math.round(quakeSel.depthKm)} km` : '-'}</strong>
             </div>
           </div>
-          <p style={{ margin: '.55rem 0 0', fontSize: '.66rem' }} className="text-secondary">
+          <p style={{ margin: '.55rem 0 0', fontSize: 'var(--type-caption)' }} className="text-secondary">
             {quakeSel.coordinates[1].toFixed(3)}°N, {quakeSel.coordinates[0].toFixed(3)}°E ·{' '}
-            <a href={quakeSel.url} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 700 }}>USGS event page →</a>
+            <a href={quakeSel.url} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 700 }}>{mapT("USGS event page →")}</a>
           </p>
         </div>
       )}
@@ -4322,10 +4331,10 @@ export function NationalMap() {
               <p className="eyebrow" style={{ margin: 0 }}>
                 {canonDistrictKey(district ?? '') === muniSel.district ? (district?.toUpperCase() ?? '') + ' · PALIKA' : 'PALIKA'}
               </p>
-              <strong style={{ fontSize: '1.08rem', display: 'block', marginTop: '.15rem', lineHeight: 1.25 }}>{muniSel.name} {muniSel.type}</strong>
+              <strong style={{ fontSize: 'var(--type-lead)', display: 'block', marginTop: '.15rem', lineHeight: 1.25 }}>{muniSel.name} {muniSel.type}</strong>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.35rem', marginTop: '.4rem' }}>
                 {palikaFact(muniSel.name)?.areaSqKm != null && (
-                  <span className="bg-sunken" style={{ padding: '.2rem .45rem', borderRadius: 6, fontSize: '.64rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                  <span className="bg-sunken" style={{ padding: '.2rem .45rem', borderRadius: 6, fontSize: 'var(--type-caption)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                     {palikaFact(muniSel.name)?.areaSqKm?.toLocaleString('en-US')} km²
                   </span>
                 )}
@@ -4342,7 +4351,7 @@ export function NationalMap() {
                       onClick={() => copyPostalCode(pc.code)}
                       title={tip}
                       className="bg-sunken"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '.2rem .45rem', borderRadius: 6, border: 0, cursor: 'pointer', fontSize: '.64rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: copied ? 'var(--accent)' : 'var(--text)' }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '.2rem .45rem', borderRadius: 6, border: 0, cursor: 'pointer', fontSize: 'var(--type-caption)', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: copied ? 'var(--accent)' : 'var(--text)' }}
                     >
                       <span>{pc.code}</span>
                       {copied ? <Check size={11} aria-hidden /> : <Copy size={11} className="text-tertiary" aria-hidden />}
@@ -4350,18 +4359,18 @@ export function NationalMap() {
                   )
                 })()}
                 {activeMunis.length > 0 && (
-                  <span className="bg-sunken text-secondary" style={{ padding: '.2rem .45rem', borderRadius: 6, fontSize: '.62rem', fontWeight: 600 }}>
+                  <span className="bg-sunken text-secondary" style={{ padding: '.2rem .45rem', borderRadius: 6, fontSize: 'var(--type-caption)', fontWeight: 600 }}>
                     {activeMunis.length} in {district}
                   </span>
                 )}
                 {wardFC.features.length > 0 && (
-                  <span className="bg-sunken text-secondary" style={{ padding: '.2rem .45rem', borderRadius: 6, fontSize: '.62rem', fontWeight: 600 }}>
-                    {wardFC.features.length} wards
+                  <span className="bg-sunken text-secondary" style={{ padding: '.2rem .45rem', borderRadius: 6, fontSize: 'var(--type-caption)', fontWeight: 600 }}>
+                    {wardFC.features.length} {mapT("wards")}
                   </span>
                 )}
               </div>
             </div>
-            <button onClick={() => setMuniSel(null)} aria-label="Close palika"
+            <button onClick={() => setMuniSel(null)} aria-label={mapT("Close palika")}
               className="flex size-7 shrink-0 items-center justify-center rounded-full text-tertiary hover:bg-sunken">
               <X size={15} />
             </button>
@@ -4376,9 +4385,9 @@ export function NationalMap() {
               : 0
             const share = pop != null && totalPop > 0 ? pop / totalPop : null
             return (
-              <section className="mt-3 rounded-xl border border-border-light bg-sunken p-2.5" aria-label="Ward details">
+              <section className="mt-3 rounded-xl border border-border-light bg-sunken p-2.5" aria-label={mapT("Ward details")}>
                 <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="atlas-ward-select" className="text-xs font-bold text-text">Ward details</label>
+                  <label htmlFor="atlas-ward-select" className="text-xs font-bold text-text">{mapT("Ward details")}</label>
                   <select
                     id="atlas-ward-select"
                     value={wardSel ?? ''}
@@ -4388,30 +4397,30 @@ export function NationalMap() {
                     }}
                     className="min-h-8 max-w-full rounded-lg border border-border-light bg-background px-2 text-xs font-semibold text-text"
                   >
-                    <option value="">Select a ward</option>
-                    {wards.map(ward => <option key={ward} value={ward}>Ward {ward}</option>)}
+                    <option value="">{mapT("Select a ward")}</option>
+                    {wards.map(ward => <option key={ward} value={ward}>{mapT("Ward")} {ward}</option>)}
                   </select>
                 </div>
                 {selected && (
                   <>
                     <dl className="mt-2 grid grid-cols-2 gap-1.5" aria-live="polite">
                       <div className="min-w-0 rounded-lg bg-background px-2 py-2">
-                        <dt className="text-xs text-text-secondary">Population</dt>
+                        <dt className="text-xs text-text-secondary">{mapT("Population")}</dt>
                         <dd className="mt-0.5 font-semibold tabular-nums text-text">{pop?.toLocaleString('en-US') ?? (wardPop === undefined ? 'Loading…' : 'Unavailable')}</dd>
                       </div>
                       <div className="min-w-0 rounded-lg bg-background px-2 py-2">
-                        <dt className="text-xs text-text-secondary">Estimated area</dt>
+                        <dt className="text-xs text-text-secondary">{mapT("Estimated area")}</dt>
                         <dd className="mt-0.5 font-semibold tabular-nums text-text">{area != null && area > 0 ? formatAreaIn('km2', area * 1_000_000) : 'Unavailable'}</dd>
                       </div>
                       {share != null && (
                         <div className="col-span-2 flex flex-wrap justify-between gap-x-2 rounded-lg bg-background px-2 py-1.5 text-xs">
-                          <dt className="text-text-secondary">Share of palika population</dt>
+                          <dt className="text-text-secondary">{mapT("Share of palika population")}</dt>
                           <dd className="font-semibold tabular-nums text-text">{share.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 1 })}</dd>
                         </div>
                       )}
                     </dl>
                     <p className="mt-2 text-xs leading-snug text-text-secondary">
-                      {pop != null && 'Population from NSO Census 2021. '}Area estimated from Lalitgis community ward boundaries (community data, not legal boundary records).
+                      {pop != null && 'Population from NSO Census 2021. '}{mapT("Area estimated from Lalitgis community ward boundaries (community data, not legal boundary records).")}
                     </p>
                   </>
                 )}
@@ -4435,15 +4444,15 @@ export function NationalMap() {
                     <button
                       onClick={() => setCensusOpenFor(open ? null : key)}
                       aria-expanded={open}
-                      style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', marginTop: '.7rem', padding: '.45rem .1rem', border: 0, borderTop: '1px solid var(--border-light)', background: 'transparent', cursor: 'pointer', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}
+                      style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', marginTop: '.7rem', padding: '.45rem .1rem', border: 0, borderTop: '1px solid var(--border-light)', background: 'transparent', cursor: 'pointer', fontSize: 'var(--type-caption)', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}
                     >
-                      <span>Census profile{row ? ` · ${row.censusYear}` : ''}</span>
+                      <span>{mapT("Census profile")}{row ? ` · ${row.censusYear}` : ''}</span>
                       <span>{open ? '▲' : '▼'}</span>
                     </button>
                     {open && (c === undefined
-                      ? <p className="muted" style={{ fontSize: '.62rem', margin: '.2rem 0 0' }}>Loading palika census…</p>
+                      ? <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.2rem 0 0' }}>{mapT("Loading palika census…")}</p>
                       : (!row
-                        ? <p className="muted" style={{ fontSize: '.62rem', margin: '.2rem 0 0' }}>No census row matched this palika.</p>
+                        ? <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.2rem 0 0' }}>{mapT("No census row matched this palika.")}</p>
                         : (
                           <div>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem' }}>
@@ -4454,16 +4463,16 @@ export function NationalMap() {
                                 ['Share of district', share != null ? `${share.toFixed(1)}%` : 'N/A', '#7c3aed'],
                               ].map(([label, val, c2]) => (
                                 <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
-                                  <span style={{ fontSize: '.52rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
-                                  <strong style={{ display: 'block', fontSize: '.95rem', marginTop: '.05rem', color: c2 as string }}>{val}</strong>
+                                  <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
+                                  <strong style={{ display: 'block', fontSize: 'var(--type-copy)', marginTop: '.05rem', color: c2 as string }}>{val}</strong>
                                 </div>
                               ))}
                             </div>
                             {femaleShare != null && (
                               <div style={{ marginTop: '.6rem' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.55rem', fontWeight: 700 }} className="text-tertiary">
-                                  <span>Male {row.male.toLocaleString('en-US')}</span>
-                                  <span>Female {row.female.toLocaleString('en-US')}</span>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-micro)', fontWeight: 700 }} className="text-tertiary">
+                                  <span>{mapT("Male")} {row.male.toLocaleString('en-US')}</span>
+                                  <span>{mapT("Female")} {row.female.toLocaleString('en-US')}</span>
                                 </div>
                                 <div style={{ display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', marginTop: '.25rem' }}>
                                   <span style={{ width: `${100 - femaleShare}%`, background: '#2563eb' }} />
@@ -4471,8 +4480,8 @@ export function NationalMap() {
                                 </div>
                               </div>
                             )}
-                            <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>
-                              Census {row.censusYear} counts as filed for this palika (NDRRMA/BIPAD){share == null ? '' : ', with the share computed here from the district total'}.
+                            <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.55rem 0 0' }}>
+                              {mapT("Census")} {row.censusYear} {mapT("counts as filed for this palika (NDRRMA/BIPAD)")}{share == null ? '' : ', with the share computed here from the district total'}.
                             </p>
                           </div>
                         )))}
@@ -4481,9 +4490,9 @@ export function NationalMap() {
                 {districtSlug && (
                   <Link
                     href={palikaSlug ? `/districts/${districtSlug}/${palikaSlug}` : `/districts/${districtSlug}`}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '.7rem', padding: '.5rem .7rem', borderRadius: 9, background: 'var(--accent-light)', color: 'var(--accent)', fontSize: '.72rem', fontWeight: 800, textDecoration: 'none' }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '.7rem', padding: '.5rem .7rem', borderRadius: 9, background: 'var(--accent-light)', color: 'var(--accent)', fontSize: 'var(--type-label)', fontWeight: 800, textDecoration: 'none' }}
                   >
-                    Open {palikaSlug ? 'palika' : 'district'} page <span aria-hidden>→</span>
+                    {mapT("Open")} {palikaSlug ? 'palika' : 'district'} {mapT("page")} <span aria-hidden>→</span>
                   </Link>
                 )}
               </>
@@ -4497,15 +4506,15 @@ export function NationalMap() {
         <div className="atlas-float atlas-station" style={{ overflow: 'hidden', padding: 0 }}>
           <div style={{ background: 'linear-gradient(135deg, #064e3b 0%, #065f46 50%, #0f766e 100%)', color: '#fff', padding: '.9rem 1rem 1rem' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
-              <p className="eyebrow" style={{ margin: 0, color: 'rgba(255,255,255,.8)' }}>PROTECTED AREA · NEPAL</p>
-              <button onClick={() => setParkSel(null)} aria-label="Close park" style={{ fontSize: '.8rem', fontWeight: 700, color: '#fff', opacity: .8 }}>✕</button>
+              <p className="eyebrow" style={{ margin: 0, color: 'rgba(255,255,255,.8)' }}>{mapT("PROTECTED AREA · NEPAL")}</p>
+              <button onClick={() => setParkSel(null)} aria-label={mapT("Close park")} style={{ fontSize: 'var(--type-support)', fontWeight: 700, color: '#fff', opacity: .8 }}>✕</button>
             </div>
-            <strong style={{ fontSize: '1.05rem', display: 'block', marginTop: '.2rem', lineHeight: 1.25 }}>{parkSel.name}</strong>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: '.35rem', fontSize: '.6rem', fontWeight: 700, letterSpacing: '.06em', padding: '.15rem .45rem', borderRadius: 99, background: 'rgba(255,255,255,.2)' }}>
+            <strong style={{ fontSize: 'var(--type-body)', display: 'block', marginTop: '.2rem', lineHeight: 1.25 }}>{parkSel.name}</strong>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: '.35rem', fontSize: 'var(--type-caption)', fontWeight: 700, letterSpacing: '.06em', padding: '.15rem .45rem', borderRadius: 99, background: 'rgba(255,255,255,.2)' }}>
               <TreePine size={10} /> {parkSel.type.toUpperCase()}
             </span>
           </div>
-          <div style={{ padding: '.8rem 1rem .9rem', display: 'flex', flexDirection: 'column', gap: '.45rem', fontSize: '.72rem' }}>
+          <div style={{ padding: '.8rem 1rem .9rem', display: 'flex', flexDirection: 'column', gap: '.45rem', fontSize: 'var(--type-label)' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }} className="text-secondary">
               <MapPin size={14} style={{ color: '#0f766e', flexShrink: 0 }} />
               {parkSel.districts.join(', ')}
@@ -4525,21 +4534,21 @@ export function NationalMap() {
               <span style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }} className="text-secondary">
                 <CalendarDays size={14} style={{ color: '#0f766e', flexShrink: 0 }} />
                 <span>
-                  Established <strong style={{ color: 'var(--text)' }}>{parkSel.establishedYear}</strong>
+                  {mapT("Established")} <strong style={{ color: 'var(--text)' }}>{parkSel.establishedYear}</strong>
                   {parkSel.establishedNote ? ` (${parkSel.establishedNote})` : ''}
                 </span>
               </span>
             )}
-            <p style={{ margin: 0, fontSize: '.68rem' }} className="text-secondary">
+            <p style={{ margin: 0, fontSize: 'var(--type-caption)' }} className="text-secondary">
               {parkSel.coverage === 'location' ? 'Approximate location. The updated boundary is unavailable in the map data.'
                 : parkSel.coverage === 'historical' ? 'Historical park and buffer zone footprint, before Chhayanath was established.'
                 : parkSel.coverage === 'park-and-buffer' ? 'The mapped footprint includes the protected area and its buffer zone.'
                 : 'The overlay shows the conservation area or reserve boundary.'}
             </p>
             {parkSel.coverage !== 'location' && (
-              <a href="https://github.com/stepps00/Protected-Areas-Data-Nepal" target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline">Boundary data · CC BY 4.0</a>
+              <a href="https://github.com/stepps00/Protected-Areas-Data-Nepal" target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline">{mapT("Boundary data · CC BY 4.0")}</a>
             )}
-            <a href="https://dnpwc.gov.np" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', marginTop: '.3rem', fontSize: '.68rem', fontWeight: 700, color: '#0f766e' }}>DNPWC Nepal →</a>
+            <a href="https://dnpwc.gov.np" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', marginTop: '.3rem', fontSize: 'var(--type-caption)', fontWeight: 700, color: '#0f766e' }}>{mapT("DNPWC Nepal →")}</a>
           </div>
         </div>
       )}
@@ -4588,19 +4597,19 @@ export function NationalMap() {
           <div className="atlas-float atlas-station">
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
               <div>
-                <p className="eyebrow" style={{ margin: 0 }}>INCIDENT · BIPAD</p>
-                <strong style={{ fontSize: '.9rem', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{i.title}</strong>
+                <p className="eyebrow" style={{ margin: 0 }}>{mapT("INCIDENT · BIPAD")}</p>
+                <strong style={{ fontSize: 'var(--type-copy)', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{i.title}</strong>
                 {det?.titleNe && (
-                  <p lang="ne" className="text-secondary" style={{ margin: '.15rem 0 0', fontSize: '.66rem', lineHeight: 1.45 }}>{det.titleNe}</p>
+                  <p lang="ne" className="text-secondary" style={{ margin: '.15rem 0 0', fontSize: 'var(--type-caption)', lineHeight: 1.45 }}>{det.titleNe}</p>
                 )}
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: '.35rem', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.15rem .45rem', borderRadius: 99, background: `${hz?.color ?? '#7c3aed'}1f`, color: hz?.color ?? '#7c3aed' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: '.35rem', fontSize: 'var(--type-caption)', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.15rem .45rem', borderRadius: 99, background: `${hz?.color ?? '#7c3aed'}1f`, color: hz?.color ?? '#7c3aed' }}>
                   <span style={{ display: 'inline-flex', lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: hazardPinSvg(i.hazard, hz?.color, 14) }} />
                   {kind}
                 </span>
               </div>
-              <button onClick={() => setIncidentSel(null)} aria-label="Close incident" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+              <button onClick={() => setIncidentSel(null)} aria-label={mapT("Close incident")} style={{ fontSize: 'var(--type-support)', fontWeight: 700 }} className="text-tertiary">✕</button>
             </div>
-            <div style={{ marginTop: '.5rem', display: 'flex', flexDirection: 'column', gap: '.28rem', fontSize: '.66rem' }}>
+            <div style={{ marginTop: '.5rem', display: 'flex', flexDirection: 'column', gap: '.28rem', fontSize: 'var(--type-caption)' }}>
               {rows.map(([k, v]) => (
                 <div key={k} style={{ display: 'flex', gap: '.5rem', alignItems: 'baseline' }}>
                   <span style={{ width: 62, flexShrink: 0 }} className="text-tertiary">{k}</span>
@@ -4609,24 +4618,24 @@ export function NationalMap() {
               ))}
               {coords && local && (
                 <div style={{ display: 'flex', gap: '.5rem', alignItems: 'baseline' }}>
-                  <span style={{ width: 62, flexShrink: 0 }} className="text-tertiary">Coords</span>
+                  <span style={{ width: 62, flexShrink: 0 }} className="text-tertiary">{mapT("Coords")}</span>
                   <span style={{ flex: 1 }}>{coords}</span>
                 </div>
               )}
             </div>
             {impact.length > 0 && (
               <>
-                <p className="eyebrow" style={{ margin: '.7rem 0 .3rem', fontSize: '.52rem' }}>LOSS · LINKED BIPAD RECORD</p>
+                <p className="eyebrow" style={{ margin: '.7rem 0 .3rem', fontSize: 'var(--type-micro)' }}>{mapT("LOSS · LINKED BIPAD RECORD")}</p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
                   {impact.map(([k, v]) => (
                     <div key={k} className="bg-sunken" style={{ borderRadius: 6, padding: '.35rem .2rem', textAlign: 'center' }}>
-                      <strong style={{ display: 'block', fontSize: '.82rem', lineHeight: 1.2, color: k === 'Deaths' && Number(v.replace(/,/g, '')) > 0 ? '#b91c1c' : undefined }}>{v}</strong>
-                      <span className="text-tertiary" style={{ display: 'block', fontSize: '.48rem', fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', marginTop: 1 }}>{k}</span>
+                      <strong style={{ display: 'block', fontSize: 'var(--type-support)', lineHeight: 1.2, color: k === 'Deaths' && Number(v.replace(/,/g, '')) > 0 ? '#b91c1c' : undefined }}>{v}</strong>
+                      <span className="text-tertiary" style={{ display: 'block', fontSize: 'var(--type-micro)', fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', marginTop: 1 }}>{k}</span>
                     </div>
                   ))}
                 </div>
                 {detailRows.length > 0 && (
-                  <div style={{ marginTop: '.4rem', display: 'flex', flexDirection: 'column', gap: '.24rem', fontSize: '.64rem' }}>
+                  <div style={{ marginTop: '.4rem', display: 'flex', flexDirection: 'column', gap: '.24rem', fontSize: 'var(--type-caption)' }}>
                     {detailRows.map(([k, v]) => (
                       <div key={k} style={{ display: 'flex', gap: '.5rem', alignItems: 'baseline' }}>
                         <span style={{ width: 96, flexShrink: 0 }} className="text-tertiary">{k}</span>
@@ -4638,30 +4647,30 @@ export function NationalMap() {
               </>
             )}
             {extra?.loading && (
-              <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>Loading the linked BIPAD loss record…</p>
+              <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.55rem 0 0' }}>{mapT("Loading the linked BIPAD loss record…")}</p>
             )}
             {extra && !extra.loading && !loss && (
-              <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>
-                No loss record is linked to this incident; casualties and damage may not have been filed yet.
+              <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.55rem 0 0' }}>
+                {mapT("No loss record is linked to this incident; casualties and damage may not have been filed yet.")}
               </p>
             )}
             {det?.cause && (
-              <p style={{ margin: '.55rem 0 0', fontSize: '.64rem' }} className="text-secondary">
-                <strong>Cause:</strong> {det.cause}
+              <p style={{ margin: '.55rem 0 0', fontSize: 'var(--type-caption)' }} className="text-secondary">
+                <strong>{mapT("Cause:")}</strong> {det.cause}
               </p>
             )}
             {det?.description && (
-              <p style={{ margin: '.3rem 0 0', fontSize: '.64rem' }} className="text-secondary">
-                <strong>Details:</strong> {det.description}
+              <p style={{ margin: '.3rem 0 0', fontSize: 'var(--type-caption)' }} className="text-secondary">
+                <strong>{mapT("Details:")}</strong> {det.description}
               </p>
             )}
             {det?.verificationMessage && (
-              <p style={{ margin: '.3rem 0 0', fontSize: '.6rem' }} className="text-tertiary">
-                <strong>Verification note:</strong> {det.verificationMessage}
+              <p style={{ margin: '.3rem 0 0', fontSize: 'var(--type-caption)' }} className="text-tertiary">
+                <strong>{mapT("Verification note:")}</strong> {det.verificationMessage}
               </p>
             )}
-            <p className="muted" style={{ fontSize: '.56rem', margin: '.55rem 0 0' }}>
-              Incident and loss figures are as filed on BIPAD (NDRRMA); zeros are filed zeros, not missing values. Relief payouts are a separate, sparse dataset.
+            <p className="muted" style={{ fontSize: 'var(--type-micro)', margin: '.55rem 0 0' }}>
+              {mapT("Incident and loss figures are as filed on BIPAD (NDRRMA); zeros are filed zeros, not missing values. Relief payouts are a separate, sparse dataset.")}
             </p>
           </div>
         )
@@ -4697,49 +4706,49 @@ export function NationalMap() {
         const latest = roadWhen(starts[starts.length - 1])
         const list = rows
         return (
-          <div className="atlas-float atlas-station" aria-label="Highway details">
+          <div className="atlas-float atlas-station" aria-label={mapT("Highway details")}>
             <div className="flex items-center justify-between gap-3">
               <button onClick={() => { setRoadSel(null); setHighwaySel(null); setRoadsOverview(true); setLayers(prev => prev.roads ? prev : {...prev, roads: true}); setPanelStack(prev => pushPanels(prev, ['roadsOverview'])) }}
-                className="inline-flex items-center gap-1 text-[.65rem] font-semibold text-accent">
-                <ArrowLeft size={12} /> All highways
+                className="inline-flex items-center gap-1 text-type-caption font-semibold text-accent">
+                <ArrowLeft size={12} /> {mapT("All highways")}
               </button>
-              <button onClick={() => setHighwaySel(null)} aria-label="Close highway"
+              <button onClick={() => setHighwaySel(null)} aria-label={mapT("Close highway")}
                 className="flex size-7 items-center justify-center rounded-full text-tertiary hover:bg-sunken hover:text-ink"><X size={15} /></button>
             </div>
             <div className="mt-2 flex items-start gap-2.5">
               <span className="shrink-0 rounded-md border border-line-light bg-sunken px-2 py-1 text-xs font-bold text-accent">{hw}</span>
               <h2 className="m-0 text-base font-semibold leading-snug tracking-tight">{name}</h2>
             </div>
-            <p className={`my-2 text-[.65rem] font-medium ${closed ? 'text-red-600' : partial ? 'text-amber-600' : 'text-secondary'}`}>
+            <p className={`my-2 text-type-caption font-medium ${closed ? 'text-red-600' : partial ? 'text-amber-600' : 'text-secondary'}`}>
               {active.length ? `${closed} closed · ${partial} partially open` : roadBlocksReady ? 'No active blockage reported in available log' : 'Checking the road report log'}
             </p>
             <dl className="my-3 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-sunken p-3">
-              <div><dt className="text-[.6rem] text-tertiary">{estimate ? 'Mapped length (estimate)' : 'Total length'}</dt><dd title={estimate ? 'Geodesic sum of available OpenStreetMap line segments; may exclude unmapped sections' : undefined} className="m-0 mt-0.5 text-sm font-semibold">{lengthText}</dd></div>
-              <div><dt className="text-[.6rem] text-tertiary">Reports in log</dt><dd className="m-0 mt-0.5 text-sm font-semibold">{rows.length}<span className="ml-1 text-[.6rem] font-normal text-secondary">· {active.length} active</span></dd></div>
+              <div><dt className="text-type-caption text-tertiary">{estimate ? 'Mapped length (estimate)' : 'Total length'}</dt><dd title={estimate ? 'Geodesic sum of available OpenStreetMap line segments; may exclude unmapped sections' : undefined} className="m-0 mt-0.5 text-sm font-semibold">{lengthText}</dd></div>
+              <div><dt className="text-type-caption text-tertiary">{mapT("Reports in log")}</dt><dd className="m-0 mt-0.5 text-sm font-semibold">{rows.length}<span className="ml-1 text-type-caption font-normal text-secondary">· {active.length} {mapT("active")}</span></dd></div>
             </dl>
-            {routeText && routeText !== name && <p className="my-2 text-[.65rem] leading-relaxed text-secondary"><span className="font-semibold">Route: </span>{routeText}</p>}
-            {identity.metadata && <p className="my-2 text-[.58rem] text-tertiary">{identity.name ? 'Highway identity: ' : 'No distinct name verified in this register. '}<a className="text-accent" href={identity.metadata.sourceUrl} target="_blank" rel="noreferrer">Department of Roads</a>{routeTitle && <> · <a className="text-accent" href={HIGHWAY_LIVE_SOURCE} target="_blank" rel="noreferrer">Reported route</a></>}</p>}
-            <section className="border-t border-line-light py-3" aria-label="Highway reports">
-              <h3 className="mb-1.5 mt-0 text-xs font-semibold">Road reports</h3>
-              {!roadBlocksReady ? <p className="text-xs text-secondary">Loading road reports…</p>
-                : !list.length ? <p className="my-1 text-[.65rem] text-secondary">No reports in the available BIPAD log.</p>
+            {routeText && routeText !== name && <p className="my-2 text-type-caption leading-relaxed text-secondary"><span className="font-semibold">{mapT("Route:")} </span>{routeText}</p>}
+            {identity.metadata && <p className="my-2 text-type-caption text-tertiary">{identity.name ? 'Highway identity: ' : 'No distinct name verified in this register. '}<a className="text-accent" href={identity.metadata.sourceUrl} target="_blank" rel="noreferrer">{mapT("Department of Roads")}</a>{routeTitle && <> · <a className="text-accent" href={HIGHWAY_LIVE_SOURCE} target="_blank" rel="noreferrer">{mapT("Reported route")}</a></>}</p>}
+            <section className="border-t border-line-light py-3" aria-label={mapT("Highway reports")}>
+              <h3 className="mb-1.5 mt-0 text-xs font-semibold">{mapT("Road reports")}</h3>
+              {!roadBlocksReady ? <p className="text-xs text-secondary">{mapT("Loading road reports…")}</p>
+                : !list.length ? <p className="my-1 text-type-caption text-secondary">{mapT("No reports in the available BIPAD log.")}</p>
                 : <div className="max-h-48 overflow-y-auto">
                   {list.map(report => {
                     const status = ROAD_STATUS[report.status ?? '']
                     return (
                       <button key={report.id} onClick={() => openRoadBlock(report)}
                         title={report.closureReason || report.location || report.title}
-                        className="flex w-full items-center gap-2 rounded-md px-1.5 py-2 text-left text-[.65rem] transition-colors hover:bg-sunken">
+                        className="flex w-full items-center gap-2 rounded-md px-1.5 py-2 text-left text-type-caption transition-colors hover:bg-sunken">
                         <span className={`size-1.5 shrink-0 rounded-full ${roadClosed(report) ? 'bg-red-500' : roadBlocked(report) ? 'bg-amber-500' : 'bg-green-600'}`} />
                         <span className="min-w-0 flex-1 truncate">{report.location || report.title}</span>
-                        <span className="shrink-0 text-[.6rem] text-secondary">{status?.label ?? 'Unknown'}</span>
+                        <span className="shrink-0 text-type-caption text-secondary">{status?.label ?? 'Unknown'}</span>
                         <ChevronRight size={11} className="shrink-0 text-tertiary" />
                       </button>
                     )
                   })}
                 </div>}
             </section>
-            <dl className="m-0 grid grid-cols-[5rem_1fr] gap-x-2 gap-y-2 border-t border-line-light py-3 text-[.65rem]">
+            <dl className="m-0 grid grid-cols-[5rem_1fr] gap-x-2 gap-y-2 border-t border-line-light py-3 text-type-caption">
               {([
                 ['Log districts', hit.length ? hit.join(', ') : 'Not given'],
                 ['Latest block', latest ?? 'Not given'],
@@ -4749,14 +4758,14 @@ export function NationalMap() {
               ))}
             </dl>
             {wikiBlurb && wiki?.data && (
-              <details className="border-t border-line-light py-2 text-[.65rem]">
-                <summary className="cursor-pointer font-medium">About this highway</summary>
+              <details className="border-t border-line-light py-2 text-type-caption">
+                <summary className="cursor-pointer font-medium">{mapT("About this highway")}</summary>
                 <p className="my-2 leading-relaxed text-secondary">{wikiBlurb}</p>
-                <a href={`https://en.wikipedia.org/wiki/${encodeURIComponent(wiki.data.title)}`} target="_blank" rel="noreferrer" className="font-medium text-accent">Wikipedia ↗</a>
+                <a href={`https://en.wikipedia.org/wiki/${encodeURIComponent(wiki.data.title)}`} target="_blank" rel="noreferrer" className="font-medium text-accent">{mapT("Wikipedia ↗")}</a>
               </details>
             )}
-            <p className="mb-0 mt-1 border-t border-line-light pt-2 text-[.58rem] leading-relaxed text-tertiary">
-              Road reports from BIPAD. Report status may change. Districts reflect reported locations. Length from Wikipedia where available.
+            <p className="mb-0 mt-1 border-t border-line-light pt-2 text-type-caption leading-relaxed text-tertiary">
+              {mapT("Road reports from BIPAD. Report status may change. Districts reflect reported locations. Length from Wikipedia where available.")}
             </p>
           </div>
         )
@@ -4781,41 +4790,41 @@ export function NationalMap() {
         if (r.actualRepairTime && !shut) rows.push(['Actual repair', r.actualRepairTime])
         if (r.contactPerson) rows.push(['Roads contact', r.contactPerson])
         return (
-          <div className="atlas-float atlas-station" aria-label="Road blockage details">
+          <div className="atlas-float atlas-station" aria-label={mapT("Road blockage details")}>
             <div className="flex items-center justify-between gap-2">
               <button onClick={() => { setRoadSel(null); if (!highwaySel) setRoadsOverview(true) }}
-                className="inline-flex items-center gap-1 text-[.65rem] font-semibold text-accent">
-                <ArrowLeft size={12} /> {highwaySel ? `${r.roadRefno ?? 'Highway'} details` : 'All highways'}
+                className="inline-flex items-center gap-1 text-type-caption font-semibold text-accent">
+                <ArrowLeft size={12} /> {highwaySel ? `${r.roadRefno ?? 'Highway'} details` : mapT("All highways")}
               </button>
-              <button onClick={() => setRoadSel(null)} aria-label="Close road block"
+              <button onClick={() => setRoadSel(null)} aria-label={mapT("Close road block")}
                 className="flex size-7 items-center justify-center rounded-full text-tertiary hover:bg-sunken"><X size={15} /></button>
             </div>
             <div className="mt-2 flex items-start gap-2">
               <span className="shrink-0 rounded-md border border-line-light bg-sunken px-2 py-1 text-xs font-bold text-accent">{r.roadRefno ?? 'Road'}</span>
               <h2 className="m-0 text-base font-semibold leading-snug">{r.location || r.title}</h2>
             </div>
-            {r.location && r.title !== r.location && <p className="my-2 text-[.65rem] text-secondary">{r.title}</p>}
+            {r.location && r.title !== r.location && <p className="my-2 text-type-caption text-secondary">{r.title}</p>}
             <div className="my-3 rounded-lg bg-sunken p-3">
               <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                 <span className={shut ? 'text-red-600' : roadBlocked(r) ? 'text-amber-600' : 'text-green-600'}>{st.label}</span>
-                {r.point && <span className="text-[.6rem] font-medium text-accent">Selected on map</span>}
+                {r.point && <span className="text-type-caption font-medium text-accent">{mapT("Selected on map")}</span>}
               </div>
               <p className="mb-0 mt-1.5 text-xs leading-relaxed">{r.closureReason || 'Cause not recorded'}</p>
             </div>
-            <dl className="m-0 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2 border-t border-line-light py-3 text-[.65rem]">
+            <dl className="m-0 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2 border-t border-line-light py-3 text-type-caption">
               {rows.map(([label, value]) => (
                 <div key={label} className="contents"><dt className="text-tertiary">{label}</dt><dd className="m-0 break-words leading-relaxed">{value}</dd></div>
               ))}
             </dl>
             {(r.effortsBeingMade || r.remarks) && (
-              <section className="space-y-3 border-t border-line-light py-3 text-[.65rem]">
-                {r.effortsBeingMade && <div><h3 className="m-0 text-[.65rem] font-semibold">Work underway</h3><p className="mb-0 mt-1 leading-relaxed text-secondary">{r.effortsBeingMade}</p></div>}
-                {r.remarks && r.remarks.toLowerCase() !== (r.division ?? '').toLowerCase() && <div><h3 className="m-0 text-[.65rem] font-semibold">Report notes</h3><p className="mb-0 mt-1 leading-relaxed text-secondary">{r.remarks}</p></div>}
+              <section className="space-y-3 border-t border-line-light py-3 text-type-caption">
+                {r.effortsBeingMade && <div><h3 className="m-0 text-type-caption font-semibold">{mapT("Work underway")}</h3><p className="mb-0 mt-1 leading-relaxed text-secondary">{r.effortsBeingMade}</p></div>}
+                {r.remarks && r.remarks.toLowerCase() !== (r.division ?? '').toLowerCase() && <div><h3 className="m-0 text-type-caption font-semibold">{mapT("Report notes")}</h3><p className="mb-0 mt-1 leading-relaxed text-secondary">{r.remarks}</p></div>}
               </section>
             )}
             {!!r.images?.length && (
               <section className="border-t border-line-light py-3">
-                <h3 className="mb-2 mt-0 text-xs font-semibold">Site photos <span className="font-normal text-tertiary">({r.images.length})</span></h3>
+                <h3 className="mb-2 mt-0 text-xs font-semibold">{mapT("Site photos")} <span className="font-normal text-tertiary">({r.images.length})</span></h3>
                 <div className="grid grid-cols-3 gap-1.5">
                   {r.images.map((url, index) => (
                     <button key={`${url}-${index}`} type="button"
@@ -4828,8 +4837,8 @@ export function NationalMap() {
                 </div>
               </section>
             )}
-            <p className="mb-0 mt-1 border-t border-line-light pt-2 text-[.58rem] leading-relaxed text-tertiary">
-              Department of Roads report via BIPAD. Status and reopening estimates reflect the available report.
+            <p className="mb-0 mt-1 border-t border-line-light pt-2 text-type-caption leading-relaxed text-tertiary">
+              {mapT("Department of Roads report via BIPAD. Status and reopening estimates reflect the available report.")}
             </p>
           </div>
         )
@@ -4863,34 +4872,34 @@ export function NationalMap() {
           <div className="atlas-float atlas-station">
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
               <div>
-                <p className="eyebrow" style={{ margin: 0 }}>ALL HIGHWAYS</p>
-                <strong style={{ fontSize: '.95rem', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{groups.size} highways · {totalLive} live blocks</strong>
-                <span className="muted" style={{ fontSize: '.58rem' }}>DoR register (80 NH codes) and BIPAD's available blockage log. Pick a highway for details.</span>
+                <p className="eyebrow" style={{ margin: 0 }}>{mapT("ALL HIGHWAYS")}</p>
+                <strong style={{ fontSize: 'var(--type-copy)', display: 'block', marginTop: '.15rem', lineHeight: 1.3 }}>{groups.size} {mapT("highways ·")} {totalLive} {mapT("live blocks")}</strong>
+                <span className="muted" style={{ fontSize: 'var(--type-caption)' }}>{mapT("DoR register (80 NH codes) and BIPAD's available blockage log. Pick a highway for details.")}</span>
               </div>
-              <button onClick={() => setRoadsOverview(false)} aria-label="Close all highways" style={{ fontSize: '.8rem', fontWeight: 700 }} className="text-tertiary">✕</button>
+              <button onClick={() => setRoadsOverview(false)} aria-label={mapT("Close all highways")} style={{ fontSize: 'var(--type-support)', fontWeight: 700 }} className="text-tertiary">✕</button>
             </div>
-            <input value={roadsOverviewQuery} onChange={e => setRoadsOverviewQuery(e.target.value)} placeholder="Filter by code or name, e.g. NH17"
-              aria-label="Filter highways"
-              style={{ width: '100%', boxSizing: 'border-box', marginTop: '.55rem', padding: '.4rem .5rem', fontSize: '.68rem', fontWeight: 600, color: 'var(--text)', background: 'var(--bg-sunken, #f5f5f4)', border: '1px solid var(--border-light, #e7e5e4)', borderRadius: 8, outline: 'none' }} />
+            <input value={roadsOverviewQuery} onChange={e => setRoadsOverviewQuery(e.target.value)} placeholder={mapT("Filter by code or name, e.g. NH17")}
+              aria-label={mapT("Filter highways")}
+              style={{ width: '100%', boxSizing: 'border-box', marginTop: '.55rem', padding: '.4rem .5rem', fontSize: 'var(--type-caption)', fontWeight: 600, color: 'var(--text)', background: 'var(--bg-sunken, #f5f5f4)', border: '1px solid var(--border-light, #e7e5e4)', borderRadius: 8, outline: 'none' }} />
             <div style={{ marginTop: '.5rem', display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '46vh', overflowY: 'auto', paddingRight: 2 }}>
-              {!roadBlocks.length && <p className="muted" style={{ fontSize: '.66rem' }}>Loading blockage log…</p>}
-              {entries.length === 0 && <p className="muted" style={{ fontSize: '.66rem' }}>No highway matches “{roadsOverviewQuery}”.</p>}
+              {!roadBlocks.length && <p className="muted" style={{ fontSize: 'var(--type-caption)' }}>{mapT("Loading blockage log…")}</p>}
+              {entries.length === 0 && <p className="muted" style={{ fontSize: 'var(--type-caption)' }}>{mapT("No highway matches “")}{roadsOverviewQuery}”.</p>}
               {entries.map(e => {
                 const dot = e.closed ? '#dc2626' : e.live ? '#f59e0b' : '#94a3b8'
                 return (
                   <button key={e.ref} onClick={() => { setHighwaySel({ ref: e.ref }); setRoadsOverview(false) }}
                     title={`Open ${e.ref}: ${e.title}`}
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '4px 2px', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '.63rem', color: 'var(--text)' }}>
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '4px 2px', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 'var(--type-caption)', color: 'var(--text)' }}>
                     <span style={{ width: 6, height: 6, borderRadius: 99, background: dot, flexShrink: 0 }} />
                     <span style={{ fontWeight: 800, flexShrink: 0 }}>{e.ref}</span>
                     <span className="min-w-0 flex-1 truncate text-secondary" title={e.title}><strong className="font-semibold text-ink">{e.title}</strong></span>
-                    <span style={{ fontSize: '.55rem', color: dot, fontWeight: 800, flexShrink: 0 }}>{e.live ? `${e.live} live${e.closed ? ` · ${e.closed} closed` : ''}` : !roadBlocksReady ? 'Checking log' : e.reports ? 'No active report' : 'No reports'}</span>
+                    <span style={{ fontSize: 'var(--type-micro)', color: dot, fontWeight: 800, flexShrink: 0 }}>{e.live ? `${e.live} live${e.closed ? ` · ${e.closed} closed` : ''}` : !roadBlocksReady ? 'Checking log' : e.reports ? mapT("No active report") : mapT("No reports")}</span>
                   </button>
                 )
               })}
             </div>
-            <p className="muted" style={{ fontSize: '.56rem', margin: '.45rem 0 0' }}>
-              Names and codes: Department of Roads. No active report means no live closure in the available log, not a guarantee the road is open.
+            <p className="muted" style={{ fontSize: 'var(--type-micro)', margin: '.45rem 0 0' }}>
+              {mapT("Names and codes: Department of Roads. No active report means no live closure in the available log, not a guarantee the road is open.")}
             </p>
           </div>
         )
@@ -4902,34 +4911,34 @@ export function NationalMap() {
           <div className="gallery-lightbox-shell" onClick={event => event.stopPropagation()}>
             <header className="gallery-lightbox-header">
               <div>
-                <span className="gallery-lightbox-kicker">SITE PHOTOS · {sitePhoto.sub}</span>
+                <span className="gallery-lightbox-kicker">{mapT("SITE PHOTOS ·")} {sitePhoto.sub}</span>
                 <strong>{sitePhoto.title}</strong>
               </div>
               <div className="gallery-lightbox-controls">
                 <span className="gallery-lightbox-count">{sitePhoto.index + 1} <span>/</span> {sitePhoto.images.length}</span>
-                <button type="button" className="gallery-control" onClick={() => setSitePhoto(null)} aria-label="Close site photos"><X size={19} /></button>
+                <button type="button" className="gallery-control" onClick={() => setSitePhoto(null)} aria-label={mapT("Close site photos")}><X size={19} /></button>
               </div>
             </header>
             <div className="gallery-stage">
               <img src={sitePhoto.images[sitePhoto.index]} alt={`${sitePhoto.title} site photo ${sitePhoto.index + 1}`} referrerPolicy="no-referrer" />
               {sitePhoto.images.length > 1 && <>
-                <button type="button" className="gallery-arrow previous" aria-label="Previous photo"
+                <button type="button" className="gallery-arrow previous" aria-label={mapT("Previous photo")}
                   onClick={() => setSitePhoto(cur => cur ? { ...cur, index: (cur.index - 1 + cur.images.length) % cur.images.length } : cur)}><ChevronLeft size={22} /></button>
-                <button type="button" className="gallery-arrow next" aria-label="Next photo"
+                <button type="button" className="gallery-arrow next" aria-label={mapT("Next photo")}
                   onClick={() => setSitePhoto(cur => cur ? { ...cur, index: (cur.index + 1) % cur.images.length } : cur)}><ChevronRight size={22} /></button>
               </>}
             </div>
             <div className="gallery-photo-meta">
               <p>{sitePhoto.title}</p>
-              <span>{sitePhoto.sub} · DoR site photo via BIPAD</span>
-              <a href={sitePhoto.images[sitePhoto.index]} target="_blank" rel="noreferrer">Open original <Expand size={11} /></a>
+              <span>{sitePhoto.sub} {mapT("· DoR site photo via BIPAD")}</span>
+              <a href={sitePhoto.images[sitePhoto.index]} target="_blank" rel="noreferrer">{mapT("Open original")} <Expand size={11} /></a>
             </div>
-            {sitePhoto.images.length > 1 && <div className="gallery-filmstrip" aria-label="Choose a photo">
+            {sitePhoto.images.length > 1 && <div className="gallery-filmstrip" aria-label={mapT("Choose a photo")}>
               {sitePhoto.images.map((u, i) => <button type="button" key={`${u}-${i}`} onClick={() => setSitePhoto(cur => cur ? { ...cur, index: i } : cur)} aria-label={`Show photo ${i + 1}`} aria-current={i === sitePhoto.index}>
                 <img src={u} alt="" referrerPolicy="no-referrer" />
               </button>)}
             </div>}
-            <footer className="gallery-lightbox-footer"><span>Use arrow keys to browse · Esc to close</span><span>{sitePhoto.index + 1} of {sitePhoto.images.length} photos</span></footer>
+            <footer className="gallery-lightbox-footer"><span>{mapT("Use arrow keys to browse · Esc to close")}</span><span>{sitePhoto.index + 1} of {sitePhoto.images.length} {mapT("photos")}</span></footer>
           </div>
         </div>
       )}
@@ -4950,16 +4959,16 @@ export function NationalMap() {
           <div className="atlas-float atlas-station">
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
               <div style={{ minWidth: 0 }}>
-                <p className="eyebrow" style={{ margin: 0 }}>{d.province.toUpperCase()} PROVINCE</p>
-                <strong style={{ fontSize: '1.1rem', display: 'block', marginTop: '.15rem', lineHeight: 1.25 }}>{d.name}</strong>
-                <p className="muted" style={{ margin: '.15rem 0 0', fontSize: '.63rem' }}>
+                <p className="eyebrow" style={{ margin: 0 }}>{d.province.toUpperCase()} {mapT("PROVINCE")}</p>
+                <strong style={{ fontSize: 'var(--type-lead)', display: 'block', marginTop: '.15rem', lineHeight: 1.25 }}>{d.name}</strong>
+                <p className="muted" style={{ margin: '.15rem 0 0', fontSize: 'var(--type-caption)' }}>
                   {hq ? `HQ ${hq} · ` : ''}{d.lat.toFixed(2)}°N, {d.lon.toFixed(2)}°E
                   {munisLoading
                     ? ' · loading palikas…'
                     : `${activeMunis.length > 0 ? ` · ${activeMunis.length} palikas` : ''}${activeParks.length > 0 ? ` · ${activeParks.length} protected` : ''}`}
                 </p>
               </div>
-              <button onClick={() => { skipNextRegionFit.current = true; setDistrict(null); setDistrictQuiet(false) }} aria-label="Close district"
+              <button onClick={() => { skipNextRegionFit.current = true; setDistrict(null); setDistrictQuiet(false) }} aria-label={mapT("Close district")}
                 className="flex size-7 shrink-0 items-center justify-center rounded-full text-tertiary hover:bg-sunken">
                 <X size={15} />
               </button>
@@ -4973,21 +4982,21 @@ export function NationalMap() {
               return (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '.38rem', marginTop: '.6rem' }}>
                   {facts?.areaSqKm != null && (
-                    <div className="bg-sunken rounded-[9px]" style={{ padding: '.42rem .55rem' }} title="Land area, OCHA COD boundary">
-                      <span style={{ fontSize: '.5rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'block' }} className="text-tertiary">Area</span>
-                      <strong style={{ fontSize: '.84rem', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1 }}>{facts.areaSqKm.toLocaleString('en-US')} <span style={{ fontSize: '.58rem', fontWeight: 600 }} className="text-tertiary">km²</span></strong>
+                    <div className="bg-sunken rounded-[9px]" style={{ padding: '.42rem .55rem' }} title={mapT("Land area, OCHA COD boundary")}>
+                      <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'block' }} className="text-tertiary">{mapT("Area")}</span>
+                      <strong style={{ fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1 }}>{facts.areaSqKm.toLocaleString('en-US')} <span style={{ fontSize: 'var(--type-caption)', fontWeight: 600 }} className="text-tertiary">km²</span></strong>
                     </div>
                   )}
                   {facts?.population != null && (
                     <div className="bg-sunken rounded-[9px]" style={{ padding: '.42rem .55rem' }} title={`${facts.population.toLocaleString('en-US')} people${facts.censusYear ? `, Census ${facts.censusYear}` : ''}`}>
-                      <span style={{ fontSize: '.5rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'block' }} className="text-tertiary">Pop.</span>
-                      <strong style={{ fontSize: '.84rem', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1 }}>{formatNum(facts.population)}</strong>
+                      <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'block' }} className="text-tertiary">{mapT("Pop.")}</span>
+                      <strong style={{ fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1 }}>{formatNum(facts.population)}</strong>
                     </div>
                   )}
                   {facts?.literacy != null && (
                     <div className="bg-sunken rounded-[9px]" style={{ padding: '.42rem .55rem' }} title={`Literate share of the 5+ population${facts.censusYear ? `, Census ${facts.censusYear}` : ''}`}>
-                      <span style={{ fontSize: '.5rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'block' }} className="text-tertiary">Literacy</span>
-                      <strong style={{ fontSize: '.84rem', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1 }}>{facts.literacy.toFixed(0)}%</strong>
+                      <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'block' }} className="text-tertiary">{mapT("Literacy")}</span>
+                      <strong style={{ fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1 }}>{facts.literacy.toFixed(0)}%</strong>
                     </div>
                   )}
                   {postal && (
@@ -4998,11 +5007,11 @@ export function NationalMap() {
                       className="bg-sunken rounded-[9px]"
                       style={{ padding: '.42rem .55rem', border: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}
                     >
-                      <span style={{ fontSize: '.5rem', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }} className="text-tertiary">
-                        <span>{copied ? 'Copied' : 'Postal'}</span>
+                      <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }} className="text-tertiary">
+                        <span>{copied ? mapT("Copied") : 'Postal'}</span>
                         {copied ? <Check size={10} style={{ color: 'var(--accent)' }} aria-hidden /> : <Copy size={10} aria-hidden />}
                       </span>
-                      <strong style={{ fontSize: '.84rem', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1, color: copied ? 'var(--accent)' : 'var(--text)' }}>{postal}</strong>
+                      <strong style={{ fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1, color: copied ? 'var(--accent)' : 'var(--text)' }}>{postal}</strong>
                     </button>
                   )}
                 </div>
@@ -5011,10 +5020,10 @@ export function NationalMap() {
             {/* Secondary layer counts — balanced row, only when something is in scope */}
             {Boolean(nProj || nHydro || nQuake || nInc) && (
               <div style={{ display: 'flex', justifyContent: 'space-around', gap: '.4rem', marginTop: '.45rem', padding: '.38rem .5rem', borderRadius: 9, background: 'var(--bg-sunken)' }}>
-                {nProj > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Projects: ${nProj}`}><strong style={{ color: '#0d7c5f', fontSize: '.82rem', fontVariantNumeric: 'tabular-nums' }}>{nProj}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.47rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">projects</span></div>}
-                {nHydro > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Hydro plants: ${nHydro}`}><strong style={{ color: '#16a34a', fontSize: '.82rem', fontVariantNumeric: 'tabular-nums' }}>{nHydro}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.47rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">hydro</span></div>}
-                {nQuake > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Quakes: ${nQuake}`}><strong style={{ color: '#f59e0b', fontSize: '.82rem', fontVariantNumeric: 'tabular-nums' }}>{nQuake}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.47rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">quakes</span></div>}
-                {nInc > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Incidents: ${nInc}`}><strong style={{ color: '#7c3aed', fontSize: '.82rem', fontVariantNumeric: 'tabular-nums' }}>{nInc}</strong><span style={{ display: 'block', marginTop: 1, fontSize: '.47rem', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">incidents</span></div>}
+                {nProj > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Projects: ${nProj}`}><strong style={{ color: '#0d7c5f', fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums' }}>{nProj}</strong><span style={{ display: 'block', marginTop: 1, fontSize: 'var(--type-micro)', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{mapT("projects")}</span></div>}
+                {nHydro > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Hydro plants: ${nHydro}`}><strong style={{ color: '#16a34a', fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums' }}>{nHydro}</strong><span style={{ display: 'block', marginTop: 1, fontSize: 'var(--type-micro)', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{mapT("hydro")}</span></div>}
+                {nQuake > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Quakes: ${nQuake}`}><strong style={{ color: '#f59e0b', fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums' }}>{nQuake}</strong><span style={{ display: 'block', marginTop: 1, fontSize: 'var(--type-micro)', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{mapT("quakes")}</span></div>}
+                {nInc > 0 && <div style={{ textAlign: 'center', minWidth: 0 }} title={`Incidents: ${nInc}`}><strong style={{ color: '#7c3aed', fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums' }}>{nInc}</strong><span style={{ display: 'block', marginTop: 1, fontSize: 'var(--type-micro)', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{mapT("incidents")}</span></div>}
               </div>
             )}
             {(() => {
@@ -5051,15 +5060,15 @@ export function NationalMap() {
                   <button
                     onClick={() => setCensusOpenFor(open ? null : key)}
                     aria-expanded={open}
-                    style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', marginTop: '.8rem', padding: '.45rem .1rem', border: 0, borderTop: '1px solid var(--border-light)', background: 'transparent', cursor: 'pointer', fontSize: '.58rem', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}
+                    style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', marginTop: '.8rem', padding: '.45rem .1rem', border: 0, borderTop: '1px solid var(--border-light)', background: 'transparent', cursor: 'pointer', fontSize: 'var(--type-caption)', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}
                   >
-                    <span>Census profile{prof?.censusYear ? ` · ${prof.censusYear}` : ''}</span>
+                    <span>{mapT("Census profile")}{prof?.censusYear ? ` · ${prof.censusYear}` : ''}</span>
                     <span>{open ? '▲' : '▼'}</span>
                   </button>
                   {open && (prof === undefined
-                    ? <p className="muted" style={{ fontSize: '.62rem', margin: '.35rem 0 0' }}>Loading district profile…</p>
+                    ? <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.35rem 0 0' }}>{mapT("Loading district profile…")}</p>
                     : (prof == null && !risk
-                      ? <p className="muted" style={{ fontSize: '.62rem', margin: '.35rem 0 0' }}>No NDRRMA profile matched this district.</p>
+                      ? <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.35rem 0 0' }}>{mapT("No NDRRMA profile matched this district.")}</p>
                       : (
                     <div style={{ marginTop: '.5rem' }}>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem' }}>
@@ -5070,19 +5079,19 @@ export function NationalMap() {
                           ['Seismic risk', risk ? `${risk.riskScore.toFixed(1)} · #${risk.rank}` : 'N/A', '#dc2626'],
                         ].map(([label, val, c]) => (
                           <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
-                            <span style={{ fontSize: '.52rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
-                            <strong style={{ display: 'block', fontSize: '.9rem', marginTop: '.05rem', color: c as string, fontVariantNumeric: 'tabular-nums' }}>{val}</strong>
+                            <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
+                            <strong style={{ display: 'block', fontSize: 'var(--type-copy)', marginTop: '.05rem', color: c as string, fontVariantNumeric: 'tabular-nums' }}>{val}</strong>
                           </div>
                         ))}
                       </div>
                       {prof && prof.ageBands.length > 0 && (
                         <div style={{ marginTop: '.6rem' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.55rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">
-                            <span>‹ Male</span><span>Age band</span><span>Female ›</span>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-micro)', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">
+                            <span>{mapT("‹ Male")}</span><span>{mapT("Age band")}</span><span>{mapT("Female ›")}</span>
                           </div>
                           <div style={{ marginTop: '.25rem', display: 'flex', flexDirection: 'column', gap: 1 }}>
                             {prof.ageBands.map(b => (
-                              <div key={b.band} style={{ display: 'flex', alignItems: 'center', gap: '.3rem', fontSize: '.55rem' }}>
+                              <div key={b.band} style={{ display: 'flex', alignItems: 'center', gap: '.3rem', fontSize: 'var(--type-micro)' }}>
                                 <span style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
                                   <span style={{ width: `${(b.male / peak) * 100}%`, height: 6, background: '#2563eb', borderRadius: '3px 0 0 3px', minWidth: b.male > 0 ? 1 : 0 }} />
                                 </span>
@@ -5096,15 +5105,15 @@ export function NationalMap() {
                         </div>
                       )}
                       {ageLine && (
-                        <p className="muted" style={{ fontSize: '.6rem', margin: '.55rem 0 0', lineHeight: 1.5 }}>{ageLine}</p>
+                        <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.55rem 0 0', lineHeight: 1.5 }}>{ageLine}</p>
                       )}
                       {vuln === undefined && prof && (
-                        <p className="muted" style={{ fontSize: '.62rem', margin: '.6rem 0 0' }}>Loading Census 2021 HDI and amenities…</p>
+                        <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.6rem 0 0' }}>{mapT("Loading Census 2021 HDI and amenities…")}</p>
                       )}
                       {vuln && (
                         <div style={{ marginTop: '.7rem' }}>
-                          <div style={{ fontSize: '.55rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">
-                            More from Census {vuln.censusYear} · BIPAD
+                          <div style={{ fontSize: 'var(--type-micro)', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">
+                            {mapT("More from Census")} {vuln.censusYear} · BIPAD
                           </div>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem', marginTop: '.3rem' }}>
                             {[
@@ -5116,19 +5125,19 @@ export function NationalMap() {
                               ['Flush toilet', vuln.flushToiletPct != null ? `${Math.round(vuln.flushToiletPct)}%` : 'N/A', '#059669'],
                             ].map(([label, val, c]) => (
                               <div key={label as string} style={{ padding: '.45rem .6rem' }} className="bg-sunken rounded-[8px]">
-                                <span style={{ fontSize: '.52rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
-                                <strong style={{ display: 'block', fontSize: '.95rem', marginTop: '.05rem', color: c as string }}>{val}</strong>
+                                <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
+                                <strong style={{ display: 'block', fontSize: 'var(--type-copy)', marginTop: '.05rem', color: c as string }}>{val}</strong>
                               </div>
                             ))}
                           </div>
-                          <p className="muted" style={{ fontSize: '.58rem', margin: '.45rem 0 0' }}>
-                            HDI, life expectancy and income are province-level values (NHDR 2020, 2019 figures) repeated on BIPAD&apos;s palika rows, not district measurements. Amenity shares are district aggregates of {vuln.units} palika rows, computed here. Income is per person per year.
+                          <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.45rem 0 0' }}>
+                            HDI, life expectancy and income are province-level values (NHDR 2020, 2019 figures) repeated on BIPAD&apos;s palika rows, not district measurements. Amenity shares are district aggregates of {vuln.units} {mapT("palika rows, computed here. Income is per person per year.")}
                           </p>
                         </div>
                       )}
-                      <p className="muted" style={{ fontSize: '.58rem', margin: '.55rem 0 0' }}>
+                      <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.55rem 0 0' }}>
                         Headline figures are the official NSO district totals. The age pyramid sums {prof ? `${prof.units} palika rows and excludes the institutional population  ` : ''}
-                        Seismic risk score is NDRRMA&apos;s own per-district ranking.
+                        {mapT("Seismic risk score is NDRRMA&apos;s own per-district ranking.")}
                       </p>
                     </div>
                       )))}
@@ -5138,12 +5147,12 @@ export function NationalMap() {
             {districtSlugOf(d.name) && (
               <Link
                 href={`/districts/${districtSlugOf(d.name)}`}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '.7rem', padding: '.5rem .7rem', borderRadius: 9, background: 'var(--accent-light)', color: 'var(--accent)', fontSize: '.72rem', fontWeight: 800, textDecoration: 'none' }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '.7rem', padding: '.5rem .7rem', borderRadius: 9, background: 'var(--accent-light)', color: 'var(--accent)', fontSize: 'var(--type-label)', fontWeight: 800, textDecoration: 'none' }}
               >
-                Open district page <span aria-hidden>→</span>
+                {mapT("Open district page")} <span aria-hidden>→</span>
               </Link>
             )}
-            <p className="muted" style={{ fontSize: '.62rem', margin: '.6rem 0 0' }}>Projects in scope are listed in the right panel.</p>
+            <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.6rem 0 0' }}>{mapT("Projects in scope are listed in the right panel.")}</p>
           </div>
         )
       })()}
@@ -5152,8 +5161,8 @@ export function NationalMap() {
       <div className="atlas-bottom-left">
         <div className="atlas-legend-dock">
           <button type="button" className="legend-header" aria-expanded={isLegendExpanded} onClick={() => setIsLegendExpanded(v => !v)}>
-            <span className="text-xs font-semibold text-text-secondary">Legend</span>
-            <span style={{ fontSize: '.62rem', color: 'var(--text-tertiary)' }}>{isLegendExpanded ? '▲' : '▼'}</span>
+            <span className="text-xs font-semibold text-text-secondary">{mapT("Legend")}</span>
+            <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{isLegendExpanded ? '▲' : '▼'}</span>
           </button>
           {isLegendExpanded && (
             <div className="legend-items">
@@ -5171,7 +5180,7 @@ export function NationalMap() {
                 { key: 'parks', color: '#14532d', label: 'Protected Areas' },
               ] as { key: keyof Layers; color: string; label: string }[]).map(({ key, color, label }, i) => (
                 <button key={`${key}-${i}`} onClick={() => toggle(key)} className="atlas-legend-dot"
-                  style={{ opacity: layers[key] ? 1 : 0.45, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontWeight: 700, fontSize: '.63rem' }}
+                  style={{ opacity: layers[key] ? 1 : 0.45, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontWeight: 700, fontSize: 'var(--type-caption)' }}
                   title={`${label} - click to ${layers[key] ? 'hide' : 'show'}`}>
                   <span style={{ width: key === 'rain' || key === 'pm25' ? 22 : 8, height: 8, borderRadius: key === 'roads' ? 2 : key === 'rain' ? 99 : '50%', background: key === 'rain' ? RAIN_HEAT_GRADIENT : key === 'pm25' ? PM25_HEAT_GRADIENT : color, flexShrink: 0 }} />
                   {label}
@@ -5182,7 +5191,7 @@ export function NationalMap() {
                   {(['operation', 'generation', 'survey'] as const).map(k => (
                     <button key={k} onClick={() => toggleHydroKind(k)} className="atlas-legend-dot"
                       aria-pressed={hydroKinds.includes(k)}
-                      style={{ opacity: hydroKinds.includes(k) ? 1 : 0.45, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontWeight: 700, fontSize: '.6rem', textAlign: 'left' }}
+                      style={{ opacity: hydroKinds.includes(k) ? 1 : 0.45, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontWeight: 700, fontSize: 'var(--type-caption)', textAlign: 'left' }}
                       title={`${HYDRO_KIND_LABEL[k]} hydro, click to ${hydroKinds.includes(k) ? 'hide' : 'show'}`}>
                       <span style={{ width: 7, height: 7, borderRadius: 2, background: HYDRO_KIND_COLOR[k], flexShrink: 0 }} />
                       {HYDRO_KIND_LABEL[k]}
@@ -5191,12 +5200,12 @@ export function NationalMap() {
                 </div>
               )}
               {layers.roads && (
-                <span className="atlas-hq-legend-item" style={{ gap: 6 }} title="Department of Roads blockage events carried by BIPAD. Only closed and partially open roads are drawn; reopened events are left off.">
+                <span className="atlas-hq-legend-item" style={{ gap: 6 }} title={mapT("Department of Roads blockage events carried by BIPAD. Only closed and partially open roads are drawn; reopened events are left off.")}>
                   <span style={{ display: 'inline-flex', gap: 3 }}>
                     <span style={{ width: 7, height: 7, borderRadius: 99, background: '#dc2626' }} />
                     <span style={{ width: 7, height: 7, borderRadius: 99, background: '#f59e0b' }} />
                   </span>
-                  {counts.roadClosed} closed · {counts.roadPartial} partial
+                  {counts.roadClosed} {mapT("closed ·")} {counts.roadPartial} {mapT("partial")}
                 </span>
               )}
               {[
@@ -5229,7 +5238,7 @@ export function NationalMap() {
                   loName: dataRange.loName,
                   hiName: dataRange.hiName,
                   loKind: dataMetric.level === 'province' ? 'province' : 'data-district',
-                  hint: dataMetric.polarity === 'good' ? 'higher is better' : dataMetric.polarity === 'bad' ? 'lower is better' : '',
+                  hint: dataMetric.polarity === 'good' ? mapT("higher is better") : dataMetric.polarity === 'bad' ? mapT("lower is better") : '',
                   title: 'Snapshot statistic shaded from the Data drawer. Click Min or Max to jump to that place.',
                 }
               : layers.rain && rainHeat.length
@@ -5241,30 +5250,30 @@ export function NationalMap() {
               <div style={{ marginTop: '.5rem', paddingTop: '.45rem', borderTop: '1px solid var(--border-light)', display: 'flex', alignItems: 'flex-end', gap: '.8rem' }}>
                 {wash && (
                   <div title={wash.title} style={{ flex: 1, minWidth: 'min(220px, 52vw)', display: 'grid', gap: 3 }}>
-                    <span style={{ fontSize: '.58rem', fontWeight: 800, color: 'var(--text)', letterSpacing: '.03em', lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 'var(--type-caption)', fontWeight: 800, color: 'var(--text)', letterSpacing: '.03em', lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {wash.label}{wash.hint ? <span className="text-tertiary" style={{ fontWeight: 600 }}> · {wash.hint}</span> : null}
                     </span>
                     <div style={{ width: '100%', height: 6, borderRadius: 99, background: wash.grad }} />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, fontSize: '.55rem', color: 'var(--text-secondary)', fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, fontSize: 'var(--type-micro)', color: 'var(--text-secondary)', fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>
                       {wash.loName && wash.loKind ? (
                         <button type="button" className="atlas-scale-jump" onClick={() => selectAtlasFeature(wash.loKind, wash.loName)} title={`Jump to lowest: ${wash.loName} (${wash.lo})`}>
-                          <span className="text-tertiary" style={{ fontWeight: 600 }}>Min </span>{wash.lo}
+                          <span className="text-tertiary" style={{ fontWeight: 600 }}>{mapT("Min")} </span>{wash.lo}
                         </button>
                       ) : (
-                        <span style={{ whiteSpace: 'nowrap' }}><span className="text-tertiary" style={{ fontWeight: 600 }}>Min </span>{wash.lo}</span>
+                        <span style={{ whiteSpace: 'nowrap' }}><span className="text-tertiary" style={{ fontWeight: 600 }}>{mapT("Min")} </span>{wash.lo}</span>
                       )}
                       {wash.hiName && wash.loKind ? (
                         <button type="button" className="atlas-scale-jump" style={{ textAlign: 'right' }} onClick={() => selectAtlasFeature(wash.loKind, wash.hiName)} title={`Jump to highest: ${wash.hiName} (${wash.hi})`}>
-                          <span className="text-tertiary" style={{ fontWeight: 600 }}>Max </span>{wash.hi}
+                          <span className="text-tertiary" style={{ fontWeight: 600 }}>{mapT("Max")} </span>{wash.hi}
                         </button>
                       ) : (
-                        <span style={{ whiteSpace: 'nowrap', textAlign: 'right' }}><span className="text-tertiary" style={{ fontWeight: 600 }}>Max </span>{wash.hi}</span>
+                        <span style={{ whiteSpace: 'nowrap', textAlign: 'right' }}><span className="text-tertiary" style={{ fontWeight: 600 }}>{mapT("Max")} </span>{wash.hi}</span>
                       )}
                     </div>
                   </div>
                 )}
                 <div style={{ display: 'grid', gap: 3, flexShrink: 0, marginLeft: wash ? undefined : 'auto' }}>
-                  <span style={{ fontSize: '.58rem', fontWeight: 800, color: 'var(--text)', letterSpacing: '.03em', lineHeight: 1 }}>{scaleLabel}</span>
+                  <span style={{ fontSize: 'var(--type-caption)', fontWeight: 800, color: 'var(--text)', letterSpacing: '.03em', lineHeight: 1 }}>{scaleLabel}</span>
                   <div
                     title={`Scale bar · ${scaleLabel}`}
                     style={{
@@ -5287,8 +5296,8 @@ export function NationalMap() {
         {/* Map title & coords badge */}
         <div className="atlas-title-badge">
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <strong style={{ fontSize: '.74rem', color: 'var(--text)', lineHeight: 1.2 }}>Nepal, plotted.</strong>
-            <span style={{ fontSize: '.56rem', color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: 3, marginTop: 1 }}>
+            <strong style={{ fontSize: 'var(--type-label)', color: 'var(--text)', lineHeight: 1.2 }}>Nepal, plotted.</strong>
+            <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: 3, marginTop: 1 }}>
               <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#16a34a', flexShrink: 0 }} />
               {centerCoord.lat.toFixed(3)}°N · {centerCoord.lng.toFixed(3)}°E
             </span>
@@ -5298,16 +5307,16 @@ export function NationalMap() {
         {/* Basemap toggle + Zoom row */}
         <div className="atlas-navigation-row">
           <div className="relative">
-            <button className="atlas-basemap-trigger" type="button" onClick={() => setIsBasemapMenuOpen(open => !open)} aria-expanded={isBasemapMenuOpen} aria-haspopup="dialog" aria-label={`Basemap: ${BASEMAPS[basemap].name}`}>
+            <button className="atlas-basemap-trigger" type="button" onClick={() => setIsBasemapMenuOpen(open => !open)} aria-expanded={isBasemapMenuOpen} aria-haspopup="dialog" aria-label={mapT("Basemap") + ": " + mapDisplay(BASEMAPS[basemap].name)}>
               <BasemapPreview kind={basemap} className="atlas-basemap-trigger-preview" />
-              <span className="atlas-basemap-trigger-copy"><span>Map style</span><strong>{BASEMAPS[basemap].name}</strong></span>
+              <span className="atlas-basemap-trigger-copy"><span>{mapT("Map style")}</span><strong>{mapDisplay(BASEMAPS[basemap].name)}</strong></span>
               <LayersIcon size={15} aria-hidden="true" />
             </button>
-            {isBasemapMenuOpen && <div className="atlas-basemap-menu" role="dialog" aria-label="Choose map style">
-              <div className="atlas-basemap-menu-heading"><span>Map style</span><button type="button" onClick={() => setIsBasemapMenuOpen(false)} aria-label="Close map style menu"><X size={15} /></button></div>
+            {isBasemapMenuOpen && <div className="atlas-basemap-menu" role="dialog" aria-label={mapT("Choose map style")}>
+              <div className="atlas-basemap-menu-heading"><span>{mapT("Map style")}</span><button type="button" onClick={() => setIsBasemapMenuOpen(false)} aria-label={mapT("Close map style menu")}><X size={15} /></button></div>
               <div className="grid grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[7px]">{BASEMAP_KEYS.map(key => <button key={key} type="button" className={`atlas-basemap-option${basemap === key ? ' is-selected' : ''}`} aria-pressed={basemap === key} onClick={() => { setBasemap(key); if (key !== 'satellite') { setHistoryYear(null); setHistoryOpen(false) }; setIsBasemapMenuOpen(false) }}>
                 <BasemapPreview kind={key} />
-                <span>{BASEMAPS[key].name}</span>
+                <span>{mapDisplay(BASEMAPS[key].name)}</span>
                 {basemap === key && <Check size={14} aria-hidden="true" />}
               </button>)}</div>
             </div>}
@@ -5315,15 +5324,15 @@ export function NationalMap() {
 
           {/* Zoom stack + GPS button */}
           <div className="atlas-zoom-pill">
-            <button onClick={() => { autoZoomPending.current = true; window.setTimeout(() => { autoZoomPending.current = false }, 1500); mapInstance?.zoomIn(); map3dRef.current?.zoomIn() }} className="atlas-zoom-btn" title="Zoom In (+)" aria-label="Zoom in"><Plus size={16} /></button>
+            <button onClick={() => { autoZoomPending.current = true; window.setTimeout(() => { autoZoomPending.current = false }, 1500); mapInstance?.zoomIn(); map3dRef.current?.zoomIn() }} className="atlas-zoom-btn" title={mapT("Zoom In (+)")} aria-label={mapT("Zoom in")}><Plus size={16} /></button>
             <div className="atlas-zoom-badge">Z{zoomLevel}</div>
-            <button onClick={() => { autoZoomPending.current = true; window.setTimeout(() => { autoZoomPending.current = false }, 1500); mapInstance?.zoomOut(); map3dRef.current?.zoomOut() }} className="atlas-zoom-btn" title="Zoom Out (−)" aria-label="Zoom out"><Minus size={16} /></button>
-            <button onClick={() => { selectProvince(null); mapInstance?.flyToBounds(NEPAL_BBOX, { padding: [40, 40], duration: 0.8 }); map3dRef.current?.fitBounds([[80.2, 26.2], [88.3, 30.4]], { padding: 40, duration: 800 }) }} className="atlas-zoom-btn atlas-desktop-action" title="Reset view" aria-label="Fit Nepal" style={{ borderTop: '1px solid var(--border-light)' }}><RotateCcw size={14} /></button>
+            <button onClick={() => { autoZoomPending.current = true; window.setTimeout(() => { autoZoomPending.current = false }, 1500); mapInstance?.zoomOut(); map3dRef.current?.zoomOut() }} className="atlas-zoom-btn" title={mapT("Zoom Out (−)")} aria-label={mapT("Zoom out")}><Minus size={16} /></button>
+            <button onClick={() => { selectProvince(null); mapInstance?.flyToBounds(NEPAL_BBOX, { padding: [40, 40], duration: 0.8 }); map3dRef.current?.fitBounds([[80.2, 26.2], [88.3, 30.4]], { padding: 40, duration: 800 }) }} className="atlas-zoom-btn atlas-desktop-action" title={mapT("Reset view")} aria-label={mapT("Fit Nepal")} style={{ borderTop: '1px solid var(--border-light)' }}><RotateCcw size={14} /></button>
             <button
               onClick={locateMe}
               className={`atlas-zoom-btn${gpsPosition ? ' gps-active' : ''}`}
               title={gpsLoading ? 'Locating…' : gpsPosition ? 'Clear location' : 'Show my location'}
-              aria-label="My location"
+              aria-label={mapT("My location")}
               style={{ borderTop: '1px solid var(--border-light)', color: gpsLoading ? '#d97706' : gpsPosition ? '#2563eb' : 'var(--text)' }}
             >
               {gpsLoading ? (
@@ -5334,7 +5343,7 @@ export function NationalMap() {
                 <Navigation size={14} style={{ color: gpsPosition ? '#2563eb' : 'var(--text)' }} />
               )}
             </button>
-            <button type="button" onClick={copyMapLink} className="atlas-zoom-btn atlas-desktop-action border-t! border-border-light!" title="Copy link to this map view" aria-label="Copy map link">
+            <button type="button" onClick={copyMapLink} className="atlas-zoom-btn atlas-desktop-action border-t! border-border-light!" title={mapT("Copy link to this map view")} aria-label={mapT("Copy map link")}>
               <Link2 size={15} />
             </button>
           </div>
@@ -5353,7 +5362,7 @@ export function NationalMap() {
               color: '#fff',
               borderRadius: 10,
               padding: '.45rem .7rem',
-              fontSize: '.64rem',
+              fontSize: 'var(--type-caption)',
               fontWeight: 600,
               maxWidth: 230,
               lineHeight: 1.4,
@@ -5378,7 +5387,7 @@ export function NationalMap() {
               color: '#fff',
               borderRadius: 10,
               padding: '.4rem .7rem',
-              fontSize: '.62rem',
+              fontSize: 'var(--type-caption)',
               fontWeight: 600,
               display: 'flex',
               alignItems: 'center',
@@ -5398,84 +5407,84 @@ export function NationalMap() {
 
       {/* Measure controls: side panel (right) while measuring */}
       {measureActive && (
-        <section className="atlas-measure-panel" aria-label="Measure tools">
+        <section className="atlas-measure-panel" aria-label={mapT("Measure tools")}>
           <div className="flex items-center justify-between">
             <div className="inline-flex items-center gap-1">
-              <span className="inline-flex items-center gap-[6px] text-[.74rem] font-extrabold text-text"><Ruler size={14} /> Measure</span>
-              <button type="button" className="atlas-measure-panel-close" title="Measurement information" aria-label="Measurement information" aria-expanded={measureInfoOpen} aria-controls="atlas-measure-method" onClick={() => setMeasureInfoOpen(open => !open)}><Info size={14} /></button>
+              <span className="inline-flex items-center gap-[6px] text-type-label font-extrabold text-text"><Ruler size={14} /> {mapT("Measure")}</span>
+              <button type="button" className="atlas-measure-panel-close" title={mapT("Measurement information")} aria-label={mapT("Measurement information")} aria-expanded={measureInfoOpen} aria-controls="atlas-measure-method" onClick={() => setMeasureInfoOpen(open => !open)}><Info size={14} /></button>
             </div>
             <div className="inline-flex items-center gap-[2px]">
               {measureExportable && (
                 <div ref={exportMenuRef} className="relative">
-                  <button ref={exportTriggerRef} type="button" onClick={() => { if (!exportBusy) setExportMenuOpen(open => !open) }} className="atlas-measure-panel-close" title="Export area" aria-label="Export area" aria-expanded={exportMenuOpen} aria-disabled={exportBusy} aria-controls={exportMenuOpen ? 'atlas-measure-export-options' : undefined}><Download size={13} /></button>
+                  <button ref={exportTriggerRef} type="button" onClick={() => { if (!exportBusy) setExportMenuOpen(open => !open) }} className="atlas-measure-panel-close" title={mapT("Export area")} aria-label={mapT("Export area")} aria-expanded={exportMenuOpen} aria-disabled={exportBusy} aria-controls={exportMenuOpen ? 'atlas-measure-export-options' : undefined}><Download size={13} /></button>
                   {exportMenuOpen && !exportBusy && (
-                    <div id="atlas-measure-export-options" className="atlas-measure-export-menu" role="group" aria-label="Export formats">
-                      <button type="button" onClick={() => void exportCurrentArea('geojson')}>{measureClosed ? 'GeoJSON polygon' : 'GeoJSON line'}</button>
-                      <button type="button" onClick={() => void exportCurrentArea('report')}>Measurement and elevation (JSON)</button>
-                      <button type="button" disabled={engine === 'leaflet'} title={engine === 'leaflet' ? 'PNG export requires MapLibre' : undefined} onClick={() => void exportCurrentArea('image')}>{measureClosed ? 'Area map (PNG)' : 'Line map (PNG)'}{engine === 'leaflet' ? ' (requires WebGL2)' : ''}</button>
+                    <div id="atlas-measure-export-options" className="atlas-measure-export-menu" role="group" aria-label={mapT("Export formats")}>
+                      <button type="button" onClick={() => void exportCurrentArea('geojson')}>{measureClosed ? mapT("GeoJSON polygon") : mapT("GeoJSON line")}</button>
+                      <button type="button" onClick={() => void exportCurrentArea('report')}>{mapT("Measurement and elevation (JSON)")}</button>
+                      <button type="button" disabled={engine === 'leaflet'} title={engine === 'leaflet' ? mapT("PNG export requires MapLibre") : undefined} onClick={() => void exportCurrentArea('image')}>{measureClosed ? mapT("Area map (PNG)") : mapT("Line map (PNG)")}{engine === 'leaflet' ? mapT(" (requires WebGL2)") : ''}</button>
                     </div>
                   )}
                 </div>
               )}
-              <button type="button" onClick={stopMeasure} className="atlas-measure-panel-close" title="Stop measuring (Esc)" aria-label="Stop measuring"><X size={14} /></button>
+              <button type="button" onClick={stopMeasure} className="atlas-measure-panel-close" title={mapT("Stop measuring (Esc)")} aria-label={mapT("Stop measuring")}><X size={14} /></button>
             </div>
           </div>
-          <div className="flex items-center gap-[5px] mt-[.5rem] text-[.56rem] font-extrabold tracking-[.06em] uppercase text-text-tertiary">
+          <div className="flex items-center gap-[5px] mt-[.5rem] text-type-micro font-extrabold tracking-[.06em] uppercase text-text-tertiary">
             <span className={`atlas-measure-kind-dot${shapeClosed ? ' is-area' : ''}`} aria-hidden />
             {measureMode === 'closed'
-              ? 'Enclosed area'
+              ? mapT("Enclosed area")
               : shapeClosed
-                ? 'Click to close this area'
+                ? mapT("Click to close this area")
                 : measureDone
-                  ? 'Open path · finished'
-                  : measurePoints.length ? 'Open path' : 'Distance or area'}
+                  ? mapT("Open path · finished")
+                  : measurePoints.length ? mapT("Open path") : mapT("Distance or area")}
           </div>
           {selectedSavedArea && (
             <div className="atlas-measure-saved-head" role="status">
               <strong>{selectedSavedArea.name}</strong>
-              <span className="shrink-0 text-xs text-text-secondary">Saved</span>
+              <span className="shrink-0 text-xs text-text-secondary">{mapT("Saved")}</span>
             </div>
           )}
           <div className="flex items-start gap-1.5">
             <div className="atlas-measure-panel-readout min-w-0" aria-live="polite">
               {shapeClosed
-                ? (measurePoints.length >= 3 ? formatAreaIn(areaUnit, measureAreaM2) : '0 m²')
-                : (measurePoints.length === 0 ? 'Click the map to start' : fmtDistance(measureDistance))}
+                ? (measurePoints.length >= 3 ? localizeDigits(formatAreaIn(areaUnit, measureAreaM2), locale) : localizeDigits('0 m²', locale))
+                : (measurePoints.length === 0 ? mapT("Click the map to start") : localizeDigits(fmtDistance(measureDistance), locale))}
             </div>
             {measurePoints.length >= 2 && (
-              <button type="button" onClick={copyMeasure} className={`atlas-measure-panel-close shrink-0${measureCopied ? ' is-copied' : ''}`} title={measureCopied ? 'Copied' : 'Copy measurement summary'} aria-label={measureCopied ? 'Measurement summary copied' : 'Copy measurement summary'}>
+              <button type="button" onClick={copyMeasure} className={`atlas-measure-panel-close shrink-0${measureCopied ? ' is-copied' : ''}`} title={measureCopied ? mapT("Copied") : mapT("Copy measurement summary")} aria-label={measureCopied ? mapT("Measurement summary copied") : mapT("Copy measurement summary")}>
                 {measureCopied ? <Check size={13} /> : <Copy size={13} />}
               </button>
             )}
           </div>
-          {measureInfoOpen && <div id="atlas-measure-method" className="mt-1 rounded-lg border border-border-light bg-sunken px-2 py-1.5 text-xs leading-relaxed text-text-secondary" role="region" aria-label="Measurement method">Distances and areas use WGS84 horizontal geodesic measurements. Elevation is estimated separately from the terrain data; it is not included in surface-distance or area calculations.</div>}
-          {shapeClosed && measurePoints.length >= 3 && <div className="atlas-measure-panel-sub">{AREA_UNITS.find(unit => unit.key === areaUnit)?.name ?? areaUnit}</div>}
+          {measureInfoOpen && <div id="atlas-measure-method" className="mt-1 rounded-lg border border-border-light bg-sunken px-2 py-1.5 text-xs leading-relaxed text-text-secondary" role="region" aria-label={mapT("Measurement method")}>{mapT("Distances and areas use WGS84 horizontal geodesic measurements. Elevation is estimated separately from the terrain data; it is not included in surface-distance or area calculations.")}</div>}
+          {shapeClosed && measurePoints.length >= 3 && <div className="atlas-measure-panel-sub">{mapDisplay(AREA_UNITS.find(unit => unit.key === areaUnit)?.name ?? areaUnit)}</div>}
           {shapeClosed && measurePoints.length >= 3 && (
-            <div className="atlas-measure-panel-sub">Boundary {fmtDistance(measurePerimeter)}</div>
+            <div className="atlas-measure-panel-sub">{mapT("Boundary")} {localizeDigits(fmtDistance(measurePerimeter), locale)}</div>
           )}
-          {measureExportable && exportBusy && <div className="atlas-measure-panel-sub" role="status">Preparing download…</div>}
-          {measureExportable && exportError?.points === measurePoints && <div className="atlas-measure-panel-hint" role="alert">{exportError.message}</div>}
+          {measureExportable && exportBusy && <div className="atlas-measure-panel-sub" role="status">{mapT("Preparing download…")}</div>}
+          {measureExportable && exportError?.points === measurePoints && <div className="atlas-measure-panel-hint" role="alert">{mapDisplay(exportError.message)}</div>}
           {!shapeClosed && measurePoints.length > 0 && (
-            <div className="atlas-measure-panel-sub">{measurePoints.length} point{measurePoints.length === 1 ? '' : 's'} placed</div>
+            <div className="atlas-measure-panel-sub">{locale === 'ne' ? localizeDigits(measurePoints.length, locale) + ' बिन्दु राखिए' : measurePoints.length + ' point' + (measurePoints.length === 1 ? '' : 's') + ' placed'}</div>
           )}
           <div className={`atlas-measure-panel-hint${measureDone || shapeClosed ? ' is-idle' : ''}`}>
             {measureMode === 'closed'
-              ? 'Closed. Undo reopens the shape, Clear starts again.'
+              ? mapT("Closed. Undo reopens the shape, Clear starts again.")
               : shapeClosed
-                ? 'Click the first point to close the loop into an area.'
+                ? mapT("Click the first point to close the loop into an area.")
                 : measureDone
-                  ? 'Finished. Save the line, undo to edit it, or clear to start again.'
+                  ? mapT("Finished. Save the line, undo to edit it, or clear to start again.")
                   : measurePoints.length === 0
-                    ? 'Place points to measure a line or area.'
+                    ? mapT("Place points to measure a line or area.")
                     : measurePoints.length < 3
-                      ? 'Double-click or press Enter to finish a line.'
-                      : 'Click the first point to close the area. Double-click or press Enter to finish a line.'}
+                      ? mapT("Double-click or press Enter to finish a line.")
+                      : mapT("Click the first point to close the area. Double-click or press Enter to finish a line.")}
           </div>
           {measurePoints.length === 0 && savedMeasureAreas.length > 0 && (
-            <section className="mt-3 border-t border-border-light pt-2" aria-label="Recently saved measurements">
+            <section className="mt-3 border-t border-border-light pt-2" aria-label={mapT("Recently saved measurements")}>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-text">Saved measurements</h3>
-                <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={openSavedAreaLibrary}>View all</button>
+                <h3 className="text-xs font-bold text-text">{mapT("Saved measurements")}</h3>
+                <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={openSavedAreaLibrary}>{mapT("View all")}</button>
               </div>
               <ul className="mt-1 grid gap-1">
                 {[...savedMeasureAreas].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3).map(area => (
@@ -5491,66 +5500,66 @@ export function NationalMap() {
               </ul>
             </section>
           )}
-          {measureError && <div className="atlas-measure-panel-hint" role="alert">{measureError}</div>}
+          {measureError && <div className="atlas-measure-panel-hint" role="alert">{mapDisplay(measureError)}</div>}
           {shapeClosed && measurePoints.length >= 3 && (
             <>
-              <div className="atlas-measure-units" role="group" aria-label="Area unit">
+              <div className="atlas-measure-units" role="group" aria-label={mapT("Area unit")}>
                 {AREA_UNITS.map(u => (
-                  <button key={u.key} type="button" aria-pressed={areaUnit === u.key} className={areaUnit === u.key ? 'is-on' : ''} onClick={() => setAreaUnit(u.key)} title={u.name}>{u.chip}</button>
+                  <button key={u.key} type="button" aria-pressed={areaUnit === u.key} className={areaUnit === u.key ? 'is-on' : ''} onClick={() => setAreaUnit(u.key)} title={mapDisplay(u.name)}>{mapDisplay(u.chip)}</button>
                 ))}
               </div>
-              <div className="atlas-measure-conv" aria-label="Area in other units">
-                <div><span>Metric</span><b>{metricAreaLine(measureAreaM2)}</b></div>
-                <div><span>Imperial</span><b>{imperialAreaLine(measureAreaM2)}</b></div>
-                <div><span>Hills</span><b>{formatAreaIn('ropani', measureAreaM2)}</b></div>
-                <div><span>Terai</span><b>{formatAreaIn('bigha', measureAreaM2)}</b></div>
+              <div className="atlas-measure-conv" aria-label={mapT("Area in other units")}>
+                <div><span>{mapT("Metric")}</span><b>{metricAreaLine(measureAreaM2)}</b></div>
+                <div><span>{mapT("Imperial")}</span><b>{imperialAreaLine(measureAreaM2)}</b></div>
+                <div><span>{mapT("Hills")}</span><b>{formatAreaIn('ropani', measureAreaM2)}</b></div>
+                <div><span>{mapT("Terai")}</span><b>{formatAreaIn('bigha', measureAreaM2)}</b></div>
               </div>
             </>
           )}
           {elevation && (!shapeClosed || measureClosed) && (
             <div className="mt-[.55rem] pt-[.5rem] [border-top:1px_dashed_var(--border-light)]">
               <div className="atlas-measure-elev-head">
-                <span><Mountain size={12} /> {measureClosed ? 'Boundary elevation' : 'Elevation'}</span>
-                {partialElevation && <em>partial data</em>}
+                <span><Mountain size={12} /> {measureClosed ? mapT("Boundary elevation") : mapT("Elevation")}</span>
+                {partialElevation && <em>{mapT("partial data")}</em>}
               </div>
               {!partialElevation && <ElevationSpark profile={elevation} />}
               <div className="atlas-measure-elev-stats">
                 {(measureClosed || partialElevation) ? (
                   <>
-                    <span>Min <b>{fmtElevation(elevation.minM)}</b></span>
-                    <span>Max <b>{fmtElevation(elevation.maxM)}</b></span>
-                    <span>Avg <b>{fmtElevation(elevation.avgM)}</b></span>
+                    <span>{mapT("Min")} <b>{fmtElevation(elevation.minM)}</b></span>
+                    <span>{mapT("Max")} <b>{fmtElevation(elevation.maxM)}</b></span>
+                    <span>{mapT("Avg")} <b>{fmtElevation(elevation.avgM)}</b></span>
                   </>
                 ) : (
                   <>
-                    <span>Start <b>{fmtElevation(elevation.startM)}</b></span>
-                    <span>End <b>{fmtElevation(elevation.endM)}</b></span>
-                    <span>Ascent <b>+{fmtElevation(elevation.gainM)}</b></span>
-                    <span>Descent <b>-{fmtElevation(elevation.lossM)}</b></span>
+                    <span>{mapT("Start")} <b>{fmtElevation(elevation.startM)}</b></span>
+                    <span>{mapT("End")} <b>{fmtElevation(elevation.endM)}</b></span>
+                    <span>{mapT("Ascent")} <b>+{fmtElevation(elevation.gainM)}</b></span>
+                    <span>{mapT("Descent")} <b>-{fmtElevation(elevation.lossM)}</b></span>
                   </>
                 )}
               </div>
             </div>
           )}
-          {elevationLoading && !elevation && <div className="atlas-measure-elev-note"><Mountain size={12} /> Reading elevation…</div>}
-          {matchingProfile && !matchingProfile.available && <div className="atlas-measure-elev-note"><Mountain size={12} /> Elevation unavailable</div>}
+          {elevationLoading && !elevation && <div className="atlas-measure-elev-note"><Mountain size={12} /> {mapT("Reading elevation…")}</div>}
+          {matchingProfile && !matchingProfile.available && <div className="atlas-measure-elev-note"><Mountain size={12} /> {mapT("Elevation unavailable")}</div>}
           {measurePoints.length > 0 && (
             <div className="flex flex-wrap gap-[6px] mt-[.6rem]">
-              <button type="button" onClick={undoMeasurePoint} className="atlas-measure-action" title={measureClosed ? 'Reopen area (Ctrl+Z)' : 'Undo last point (Ctrl+Z)'}><Undo2 size={13} /> Undo</button>
-              <button type="button" onClick={clearMeasure} className="atlas-measure-action" title="Clear all points"><Eraser size={13} /> Clear</button>
+              <button type="button" onClick={undoMeasurePoint} className="atlas-measure-action" title={measureClosed ? mapT("Reopen area (Ctrl+Z)") : mapT("Undo last point (Ctrl+Z)")}><Undo2 size={13} /> {mapT("Undo")}</button>
+              <button type="button" onClick={clearMeasure} className="atlas-measure-action" title={mapT("Clear all points")}><Eraser size={13} /> {mapT("Clear")}</button>
               {!measureClosed && !measureDone && measurePoints.length >= 2 && (
-                <button type="button" onClick={finishMeasure} className="atlas-measure-action"><Check size={13} /> Done</button>
+                <button type="button" onClick={finishMeasure} className="atlas-measure-action"><Check size={13} /> {mapT("Done")}</button>
               )}
 
               {measureExportable && !selectedSavedArea && (
-                <button ref={areaActionRef} type="button" className="atlas-measure-action is-save" title="Save measurement" aria-label="Save measurement"
+                <button ref={areaActionRef} type="button" className="atlas-measure-action is-save" title={mapT("Save measurement")} aria-label={mapT("Save measurement")}
                   onClick={() => {
                     if (!measureClosed) finishMeasure()
                     setMeasureSaveError(false)
                     setMeasureAreaName(`Measured ${measureClosed ? 'area' : 'line'} ${savedMeasureAreas.length + 1}`)
                     setSaveAreaDialogOpen(true)
                   }}>
-                  <Save size={13} /> Save
+                  <Save size={13} /> {mapT("Save")}
                 </button>
               )}
               {measureExportable && selectedSavedArea && (
@@ -5562,7 +5571,7 @@ export function NationalMap() {
                   aria-expanded={confirmDeleteAreaId === selectedSavedArea.id && !savedAreaLibraryOpen}
                   onClick={() => requestAreaDeletion(selectedSavedArea.id)}
                 >
-                  <Trash2 size={13} /> Delete
+                  <Trash2 size={13} /> {mapT("Delete")}
                 </button>
               )}
             </div>
@@ -5570,13 +5579,13 @@ export function NationalMap() {
           {!savedAreaLibraryOpen && selectedSavedArea && selectedSavedArea.id === confirmDeleteAreaId && (
             <div className="mt-2">
               {renderDeleteConfirmation(selectedSavedArea)}
-              {collectionError && <div className="atlas-measure-save-status is-error mt-1" role="alert">{collectionError}</div>}
+              {collectionError && <div className="atlas-measure-save-status is-error mt-1" role="alert">{mapDisplay(collectionError)}</div>}
             </div>
           )}
         </section>
       )}
 
-      {pointInspect && !coordinatePoint && <div role="status" className="pointer-events-none fixed bottom-16 left-1/2 z-[670] -translate-x-1/2 rounded-full border border-border-light bg-elevated px-3 py-2 text-xs font-semibold text-text shadow-[var(--shadow-lg)]">Click anywhere on the map to inspect its coordinates</div>}
+      {pointInspect && !coordinatePoint && <div role="status" className="pointer-events-none fixed bottom-16 left-1/2 z-[670] -translate-x-1/2 rounded-full border border-border-light bg-elevated px-3 py-2 text-xs font-semibold text-text shadow-[var(--shadow-lg)]">{mapT("Click anywhere on the map to inspect its coordinates")}</div>}
       {coordinateDetails && <CoordinateCard point={coordinateDetails} name={coordinateName} onNameChange={setCoordinateName} onSave={saveCoordinate} onShare={shareCoordinate} onClose={closeCoordinate} onOpenCollection={openSavedAreaLibrary} saved={Boolean(selectedPointId)} status={coordinateStatus} error={coordinateError} loading={coordinateLoading} />}
       {savedAreaLibraryOpen && (
         <SavedAreaLibrary
@@ -5603,14 +5612,14 @@ export function NationalMap() {
           <section className="atlas-saved-library atlas-save-area-dialog" role="dialog" aria-modal="true" aria-labelledby="atlas-save-area-title">
             <header className="atlas-saved-library-head">
               <div>
-                <p className="eyebrow">KEEP THIS MEASUREMENT</p>
-                <h2 id="atlas-save-area-title">Save {measureClosed ? 'area' : 'line'}</h2>
-                <p>Give this {measureClosed ? 'area' : 'line'} a name so you can find it later.</p>
+                <p className="eyebrow">{mapT("KEEP THIS MEASUREMENT")}</p>
+                <h2 id="atlas-save-area-title">{t({ en: 'Save {kind}', ne: '{kind} सङ्ग्रह गर्नुहोस्' }, { kind: measureClosed ? locale === 'ne' ? mapT('Area') : 'area' : locale === 'ne' ? mapT('Line') : 'line' })}</h2>
+                <p>{t({ en: 'Give this {kind} a name so you can find it later.', ne: 'यस {kind}लाई पछि भेट्न सजिलो हुने नाम दिनुहोस्।' }, { kind: measureClosed ? locale === 'ne' ? mapT('Area') : 'area' : locale === 'ne' ? mapT('Line') : 'line' })}</p>
               </div>
-              <button type="button" className="atlas-saved-library-close" onClick={() => setSaveAreaDialogOpen(false)} aria-label="Close save area dialog"><X size={17} /></button>
+              <button type="button" className="atlas-saved-library-close" onClick={() => setSaveAreaDialogOpen(false)} aria-label={mapT("Close save area dialog")}><X size={17} /></button>
             </header>
             <form className="atlas-save-area-form" onSubmit={event => { event.preventDefault(); saveMeasureArea() }}>
-              <label htmlFor="atlas-measure-area-name">{measureClosed ? 'Area' : 'Line'} name</label>
+              <label htmlFor="atlas-measure-area-name">{measureClosed ? mapT("Area") : mapT("Line")} {mapT("name")}</label>
               <input
                 id="atlas-measure-area-name"
                 autoFocus
@@ -5619,10 +5628,10 @@ export function NationalMap() {
                 placeholder={`Measured ${measureClosed ? 'area' : 'line'} ${savedMeasureAreas.length + 1}`}
                 maxLength={80}
               />
-              {measureSaveError && <span className="atlas-measure-save-status is-error" role="alert">Browser storage is unavailable. Export this measurement to keep it.</span>}
+              {measureSaveError && <span className="atlas-measure-save-status is-error" role="alert">{mapT("Browser storage is unavailable. Export this measurement to keep it.")}</span>}
               <div className="flex justify-end gap-[.45rem] mt-[.35rem]">
-                <button type="button" className="atlas-measure-action" onClick={() => setSaveAreaDialogOpen(false)}>Cancel</button>
-                <button type="submit" className="atlas-measure-action is-save"><Save size={14} /> Save {measureClosed ? 'area' : 'line'}</button>
+                <button type="button" className="atlas-measure-action" onClick={() => setSaveAreaDialogOpen(false)}>{mapT("Cancel")}</button>
+                <button type="submit" className="atlas-measure-action is-save"><Save size={14} /> {t({ en: 'Save {kind}', ne: '{kind} सङ्ग्रह गर्नुहोस्' }, { kind: measureClosed ? locale === 'ne' ? mapT('Area') : 'area' : locale === 'ne' ? mapT('Line') : 'line' })}</button>
               </div>
             </form>
           </section>
@@ -5633,16 +5642,16 @@ export function NationalMap() {
           when dragged. Dots exist only for years with fresh imagery here, and
           a spot with no dotted year at all shows no timeline. */}
       {basemap === 'satellite' && historyOpen && (
-        <div className="atlas-history-bar" role="group" aria-label="Satellite image year">
+        <div className="atlas-history-bar" role="group" aria-label={mapT("Satellite image year")}>
           <span className="inline-flex flex-col leading-tight shrink-0">
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-text"><Clock3 size={13} /> History</span>
-            <select value={historyArchive} onChange={e => selectHistoryArchive(e.target.value as 'wayback' | 'landsat')} aria-label="History archive" title="Choose Wayback or earlier Landsat regional composites" className="max-w-[115px] rounded border border-border-light bg-elevated px-1 py-0.5 text-[.66rem] font-semibold text-text">
-              <option value="wayback">Wayback 2014–26</option><option value="landsat">Landsat 1988–2000</option>
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-text"><Clock3 size={13} /> {mapT("History")}</span>
+            <select value={historyArchive} onChange={e => selectHistoryArchive(e.target.value as 'wayback' | 'landsat')} aria-label={mapT("History archive")} title={mapT("Choose Wayback or earlier Landsat regional composites")} className="max-w-[115px] rounded border border-border-light bg-elevated px-1 py-0.5 text-type-caption font-semibold text-text">
+              <option value="wayback">{mapT("Wayback 2014–26")}</option><option value="landsat">{mapT("Landsat 1988–2000")}</option>
             </select>
-            <span className="text-[.56rem] text-text-tertiary" role="status" title="Dots indicate local changes between releases, not photo acquisition dates.">{historyArchive === 'landsat' ? 'Regional composite • ~30 m' : historyStatus === 'checking' ? 'Checking changes...' : historyStatus === 'partial' ? 'Some checks unavailable' : historyAvail?.length ? historyAvail.length + ' local changes' : 'No changes detected'}</span>
+            <span className="text-type-micro text-text-tertiary" role="status" title={mapT("Dots indicate local changes between releases, not photo acquisition dates.")}>{historyArchive === 'landsat' ? mapT('Regional composite • ~30 m') : historyStatus === 'checking' ? mapT("Checking changes...") : historyStatus === 'partial' ? mapT("Some checks unavailable") : historyAvail?.length ? historyAvail.length + ' local changes' : mapT("No changes detected")}</span>
           </span>
-          <button type="button" className="atlas-history-live" aria-label="Previous imagery year" disabled={historySliderIndex <= 0} onClick={() => stepHistoryYear(-1)}><ChevronLeft size={13} /></button>
-          <span className="atlas-history-end">{activeHistoryYears[0]}</span>
+          <button type="button" className="atlas-history-live" aria-label={mapT("Previous imagery year")} disabled={historySliderIndex <= 0} onClick={() => stepHistoryYear(-1)}><ChevronLeft size={13} /></button>
+          <span className="atlas-history-end">{localizeDigits(activeHistoryYears[0], locale)}</span>
           <div className="atlas-history-track">
             <input
               type="range"
@@ -5653,7 +5662,7 @@ export function NationalMap() {
               aria-valuetext={String(historySliderYear)}
               onChange={e => setHistoryDraftYear(activeHistoryYears[Number(e.target.value)])}
               onPointerUp={() => { if (historyDraftYear != null) setHistoryYear(historyDraftYear) }}
-              aria-label="Imagery year"
+              aria-label={mapT("Imagery year")}
             />
             <div className="absolute left-[9px] right-[9px] bottom-[-4px] h-[5px] pointer-events-none" aria-hidden="true">
               {(historyArchive === 'landsat' ? activeHistoryYears : historyAvail ?? []).map(year => {
@@ -5663,18 +5672,18 @@ export function NationalMap() {
             </div>
           </div>
           <span className="atlas-history-end">{activeHistoryYears[activeHistoryYears.length - 1]}</span>
-          <button type="button" className="atlas-history-live" aria-label="Next imagery year" disabled={historySliderIndex >= activeHistoryYears.length - 1} onClick={() => stepHistoryYear(1)}><ChevronRight size={13} /></button>
+          <button type="button" className="atlas-history-live" aria-label={mapT("Next imagery year")} disabled={historySliderIndex >= activeHistoryYears.length - 1} onClick={() => stepHistoryYear(1)}><ChevronRight size={13} /></button>
           <span className="flex flex-col items-center leading-[1.15] shrink-0">
-            <span className="text-[1rem] font-extrabold text-text tabular-nums min-w-[4ch] text-center" aria-live="polite">{historySliderYear}</span>
-            <span className="text-[.54rem] font-semibold text-text-tertiary whitespace-nowrap" title={historyArchive === 'landsat' ? LANDSAT_HISTORY_DESCRIPTION : 'Archive release date, not necessarily the photo capture date'}>{historyDraftYear != null && historyDraftYear !== historyYear ? 'Loading release...' : historyYear == null ? 'live imagery' : landsatYear != null ? 'annual composite' : WAYBACK_DATES[historyYear]}</span>
+            <span className="text-type-body font-extrabold text-text tabular-nums min-w-[4ch] text-center" aria-live="polite">{historySliderYear}</span>
+            <span className="text-type-micro font-semibold text-text-tertiary whitespace-nowrap" title={historyArchive === 'landsat' ? LANDSAT_HISTORY_DESCRIPTION : 'Archive release date, not necessarily the photo capture date'}>{historyDraftYear != null && historyDraftYear !== historyYear ? 'Loading release...' : historyYear == null ? 'live imagery' : landsatYear != null ? 'annual composite' : WAYBACK_DATES[historyYear]}</span>
           </span>
-          <button type="button" className="atlas-history-live" onClick={() => { setHistoryYear(null); setHistoryDraftYear(null); setHistoryArchive('wayback') }} title="Back to live satellite imagery">Live</button>
+          <button type="button" className="atlas-history-live" onClick={() => { setHistoryYear(null); setHistoryDraftYear(null); setHistoryArchive('wayback') }} title={mapT("Back to live satellite imagery")}>{mapT("Live")}</button>
         </div>
       )}
 
       {/* Docked panels: the covered ones park here until brought back */}
       {dockedPanels.length > 0 && panelDockTop != null && (
-        <div className="atlas-panel-dock" role="group" aria-label="Other open panels" style={{ top: panelDockTop }}>
+        <div className="atlas-panel-dock" role="group" aria-label={mapT("Other open panels")} style={{ top: panelDockTop }}>
           {dockedPanels.map(key => {
             const { icon, label } = panelChip(key)
             return (
@@ -5682,7 +5691,7 @@ export function NationalMap() {
                 title={`Bring back: ${label}`}
                 aria-label={`Show the ${label} panel again`}>
                 {icon}
-                <span>{label}</span>
+                <span>{mapDisplay(label)}</span>
               </button>
             )
           })}
@@ -5691,9 +5700,9 @@ export function NationalMap() {
 
       {/* Attribution bar */}
       <div className="atlas-attribution" ref={attributionRef}>
-        {engine === 'leaflet' && <strong title="Using a lightweight 2D map; 3D, heat shading and PNG export require WebGL2">Leaflet compatibility mode · </strong>}
+        {engine === 'leaflet' && <strong title={mapT("Using a lightweight 2D map; 3D, heat shading and PNG export require WebGL2")}>{mapT("Leaflet compatibility mode ·")} </strong>}
         {basemap === 'satellite' && historyYear != null
-          ? landsatYear != null ? <>{LANDSAT_HISTORY_ATTRIBUTION} · annual composite {landsatYear}</> : <>Tiles © Esri, Maxar · World Imagery Wayback {historyYear}</>
+          ? landsatYear != null ? <>{LANDSAT_HISTORY_ATTRIBUTION} {mapT("· annual composite")} {landsatYear}</> : <>Tiles © Esri, Maxar · World Imagery Wayback {historyYear}</>
           : CREDIT_JSX[basemap]}
         {mapMode === '3d' && basemap === 'nepal' && <> · {CREDIT_JSX.osm}</>}
         {mapMode === '3d' ? ' · Terrain: Mapzen / SRTM (USGS), AWS Open Data' : ''}
@@ -5709,24 +5718,24 @@ export function NationalMap() {
             ? (provinceSlugOf(province) ? `/provinces/${provinceSlugOf(province)}` : null)
             : null
         return (
-        <aside className="atlas-inspector" aria-label="Data maps">
+        <aside className="atlas-inspector" aria-label={mapT("Data maps")}>
           <div className="flex items-start gap-[.6rem] [padding:.85rem_.95rem_.8rem] [border-bottom:1px_solid_var(--border-light)]">
             <span className="grid place-items-center w-[30px] h-[30px] rounded-[9px] bg-accent-light text-accent shrink-0" aria-hidden><SlidersHorizontal size={15} /></span>
             <div className="flex-1 min-w-0 grid gap-[2px]">
-              <strong className="text-[.92rem] font-extrabold tracking-[-.01em] leading-[1.2] text-text">Data maps</strong>
-              <p className="m-0 flex items-center gap-[4px] text-[.64rem] font-semibold text-text-secondary leading-[1.3]">
+              <strong className="text-type-copy font-extrabold tracking-[-.01em] leading-[1.2] text-text">{mapT("Data maps")}</strong>
+              <p className="m-0 flex items-center gap-[4px] text-type-caption font-semibold text-text-secondary leading-[1.3]">
                 <MapPin size={11} aria-hidden />
-                {district ? `${district} district` : province ? `${province} province` : 'Nepal overview'}
+                {district ? locale === 'ne' ? districtText(district) + ' ' + mapT('District') : `${district} district` : province ? locale === 'ne' ? provinceText(province) + ' ' + mapT('Province') : `${province} province` : locale === 'ne' ? mapT('Nepal (All)') : 'Nepal overview'}
               </p>
               {href && (
                 <Link href={href} className="atlas-inspector-open">
-                  Open {district ? 'district' : 'province'} page →
+                  {locale === 'ne' ? (district ? mapT('District') : mapT('Province')) + ' ' + mapT('page') + ' ' + mapT('Open') + ' →' : 'Open ' + (district ? 'district' : 'province') + ' page →'}
                 </Link>
               )}
             </div>
             <button
               onClick={() => setIsInspectorOpen(false)}
-              aria-label="Close data maps"
+              aria-label={mapT("Close data maps")}
               className="atlas-inspector-close"
             >
               <X size={16} aria-hidden />
@@ -5782,8 +5791,8 @@ export function NationalMap() {
               if (!prof && !risk && !dfacts) return null
               return (
                 <section className="[border-top:1px_solid_var(--border-light)] pt-[.85rem] grid gap-[.5rem]">
-                  <p className="m-0 text-[.62rem] font-extrabold tracking-[.06em] uppercase text-text-secondary">
-                    District profile{dfacts?.censusYear ? ` · census ${dfacts.censusYear}` : ''}
+                  <p className="m-0 text-type-caption font-extrabold tracking-[.06em] uppercase text-text-secondary">
+                    {mapT("District profile")}{dfacts?.censusYear ? ` · census ${dfacts.censusYear}` : ''}
                   </p>
                   <div className="grid">
                     {[
@@ -5798,8 +5807,8 @@ export function NationalMap() {
                       </div>
                     ))}
                   </div>
-                  <p className="m-0 text-[.6rem] leading-[1.55] text-text-secondary">
-                    Official NSO Census 2021 district totals (including the institutional population). NDRRMA seismic ranking.
+                  <p className="m-0 text-type-caption leading-[1.55] text-text-secondary">
+                    {mapT("Official NSO Census 2021 district totals (including the institutional population). NDRRMA seismic ranking.")}
                   </p>
                 </section>
               )

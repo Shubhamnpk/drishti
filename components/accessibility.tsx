@@ -1,6 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useLanguage } from '@/components/language-provider'
+import { localizeDigits } from '@/lib/i18n'
+import { shellMessages as m } from '@/lib/i18n-shell'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Accessibility, BookOpen, Contrast, RotateCcw, X } from 'lucide-react'
 import {
@@ -99,8 +102,8 @@ function SwitchRow({ label, hint, checked, onChange }: {
   return (
     <div className="flex items-center justify-between gap-3 py-2">
       <div className="min-w-0">
-        <span className="block text-[0.8rem] font-semibold">{label}</span>
-        {hint && <span className="block text-[0.68rem] text-secondary mt-0.5">{hint}</span>}
+        <span className="block text-type-support font-semibold">{label}</span>
+        {hint && <span className="block text-type-caption text-secondary mt-0.5">{hint}</span>}
       </div>
       <button
         type="button"
@@ -131,7 +134,7 @@ function SegmentedRow<T extends string | number>({ label, options, value, onChan
 }) {
   return (
     <div className="py-2">
-      <span className="block text-[0.8rem] font-semibold mb-1.5">{label}</span>
+      <span className="block text-type-support font-semibold mb-1.5">{label}</span>
       <div className="flex gap-1 bg-sunken border border-line-light rounded-lg p-1" role="group" aria-label={label}>
         {options.map(option => {
           const active = option.value === value
@@ -141,7 +144,7 @@ function SegmentedRow<T extends string | number>({ label, options, value, onChan
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option.value)}
-              className="flex-1 min-h-9 rounded-md text-[0.72rem] font-bold transition-colors"
+              className="flex-1 min-h-9 rounded-md text-type-label font-bold transition-colors"
               style={active
                 ? { background: 'var(--bg-elevated)', color: 'var(--accent)', boxShadow: 'var(--shadow-sm)', border: '1px solid var(--accent)' }
                 : { color: 'var(--text-secondary)', border: '1px solid transparent' }}
@@ -156,10 +159,11 @@ function SegmentedRow<T extends string | number>({ label, options, value, onChan
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h3 className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-tertiary mt-5 mb-1">{children}</h3>
+  return <h3 className="text-type-caption font-bold uppercase tracking-[0.14em] text-tertiary mt-5 mb-1">{children}</h3>
 }
 
 function AccessibilityPanel() {
+  const { locale, t } = useLanguage()
   const { prefs, update, reset, applyPreset, open, setOpen, isCustom } = useAccessibility()
   const panelRef = useRef<HTMLDivElement | null>(null)
   const closeRef = useRef<HTMLButtonElement | null>(null)
@@ -216,7 +220,7 @@ function AccessibilityPanel() {
     <div className="fixed inset-0 z-[90]">
       <button
         type="button"
-        aria-label="Close accessibility settings"
+        aria-label={t(m['Close accessibility settings'])}
         className="absolute inset-0 w-full h-full cursor-default"
         style={{ background: 'rgba(10,14,18,0.48)' }}
         onClick={() => setOpen(false)}
@@ -233,16 +237,16 @@ function AccessibilityPanel() {
             <Accessibility size={19} aria-hidden="true" />
           </span>
           <div className="flex-1 min-w-0">
-            <h2 id="a11y-panel-title" className="text-base font-bold leading-tight">Accessibility</h2>
-            <p className="text-[0.72rem] text-secondary mt-0.5 leading-relaxed">
-              Make Drishti easier to read and use. Your choices save on this device.
+            <h2 id="a11y-panel-title" className="text-base font-bold leading-tight">{t(m.Accessibility)}</h2>
+            <p className="text-type-label text-secondary mt-0.5 leading-relaxed">
+              {t(m['Make Drishti easier to read and use. Your choices save on this device.'])}
             </p>
           </div>
           <button
             ref={closeRef}
             type="button"
             onClick={() => setOpen(false)}
-            aria-label="Close accessibility settings"
+            aria-label={t(m['Close accessibility settings'])}
             className="theme-toggle shrink-0"
           >
             <X size={16} />
@@ -250,85 +254,85 @@ function AccessibilityPanel() {
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 pb-5">
-          <SectionTitle>Quick profiles</SectionTitle>
+          <SectionTitle>{t(m["Quick profiles"])}</SectionTitle>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               aria-pressed={comfortableActive}
               onClick={toggleComfortableReading}
-              className="flex items-center justify-center gap-1.5 min-h-10 rounded-lg border border-line bg-sunken hover:border-accent hover:text-accent text-[0.72rem] font-bold transition-colors"
+              className="flex items-center justify-center gap-1.5 min-h-10 rounded-lg border border-line bg-sunken hover:border-accent hover:text-accent text-type-label font-bold transition-colors"
               style={comfortableActive
                 ? { borderColor: 'var(--accent)', background: 'var(--accent-light)', color: 'var(--accent)' }
                 : undefined}
             >
-              <BookOpen size={14} aria-hidden="true" /> Comfortable reading
+              <BookOpen size={14} aria-hidden="true" /> {t(m["Comfortable reading"])}
             </button>
             <button
               type="button"
               aria-pressed={contrastActive}
               onClick={() => applyPreset(HIGH_CONTRAST_PRESET)}
-              className="flex items-center justify-center gap-1.5 min-h-10 rounded-lg border border-line bg-sunken hover:border-accent hover:text-accent text-[0.72rem] font-bold transition-colors"
+              className="flex items-center justify-center gap-1.5 min-h-10 rounded-lg border border-line bg-sunken hover:border-accent hover:text-accent text-type-label font-bold transition-colors"
               style={contrastActive
                 ? { borderColor: 'var(--accent)', background: 'var(--accent-light)', color: 'var(--accent)' }
                 : undefined}
             >
-              <Contrast size={14} aria-hidden="true" /> High contrast
+              <Contrast size={14} aria-hidden="true" /> {t(m["High contrast"])}
             </button>
           </div>
 
-          <SectionTitle>Text and reading</SectionTitle>
+          <SectionTitle>{t(m["Text and reading"])}</SectionTitle>
           <SegmentedRow
-            label="Text size"
+            label={t(m["Text size"])}
             value={prefs.textScale}
             onChange={value => update({ textScale: value })}
             options={[
-              { value: 100, label: '100%' },
-              { value: 112, label: '112%' },
-              { value: 125, label: '125%' },
-              { value: 140, label: '140%' },
+              { value: 100, label: localizeDigits('100%', locale) },
+              { value: 112, label: localizeDigits('112%', locale) },
+              { value: 125, label: localizeDigits('125%', locale) },
+              { value: 140, label: localizeDigits('140%', locale) },
             ]}
           />
           <SegmentedRow
-            label="Line spacing"
+            label={t(m["Line spacing"])}
             value={prefs.lineSpacing}
             onChange={value => update({ lineSpacing: value })}
             options={[
-              { value: 'normal', label: 'Normal' },
-              { value: 'relaxed', label: 'Relaxed' },
-              { value: 'loose', label: 'Loose' },
+              { value: 'normal', label: t(m["Normal"]) },
+              { value: 'relaxed', label: t(m["Relaxed"]) },
+              { value: 'loose', label: t(m["Loose"]) },
             ]}
           />
           <SwitchRow
-            label="Wide letter spacing"
-            hint="More space between letters can help some readers."
+            label={t(m["Wide letter spacing"])}
+            hint={t(m["More space between letters can help some readers."])}
             checked={prefs.letterSpacingWide}
             onChange={value => update({ letterSpacingWide: value })}
           />
 
-          <SectionTitle>Colour and links</SectionTitle>
+          <SectionTitle>{t(m["Colour and links"])}</SectionTitle>
           <SwitchRow
-            label="High contrast"
-            hint="Stronger text and border colours in light and dark mode."
+            label={t(m["High contrast"])}
+            hint={t(m["Stronger text and border colours in light and dark mode."])}
             checked={prefs.highContrast}
             onChange={value => update({ highContrast: value })}
           />
           <SwitchRow
-            label="Underline all links"
-            hint="Links stay recognisable without relying on colour alone."
+            label={t(m["Underline all links"])}
+            hint={t(m["Links stay recognisable without relying on colour alone."])}
             checked={prefs.underlineLinks}
             onChange={value => update({ underlineLinks: value })}
           />
 
-          <SectionTitle>Motion and focus</SectionTitle>
+          <SectionTitle>{t(m["Motion and focus"])}</SectionTitle>
           <SwitchRow
-            label="Reduce motion"
-            hint="Calms animations and transitions across the site."
+            label={t(m["Reduce motion"])}
+            hint={t(m["Calms animations and transitions across the site."])}
             checked={prefs.reduceMotion}
             onChange={value => update({ reduceMotion: value })}
           />
           <SwitchRow
-            label="Stronger focus outline"
-            hint="Thick, clear outlines for keyboard navigation."
+            label={t(m["Stronger focus outline"])}
+            hint={t(m["Thick, clear outlines for keyboard navigation."])}
             checked={prefs.enhancedFocus}
             onChange={value => update({ enhancedFocus: value })}
           />
@@ -339,16 +343,16 @@ function AccessibilityPanel() {
             type="button"
             onClick={reset}
             disabled={!isCustom}
-            className="w-full inline-flex items-center justify-center gap-1.5 min-h-10 rounded-lg border border-line text-[0.74rem] font-bold disabled:opacity-45 hover:border-accent hover:text-accent transition-colors"
+            className="w-full inline-flex items-center justify-center gap-1.5 min-h-10 rounded-lg border border-line text-type-label font-bold disabled:opacity-45 hover:border-accent hover:text-accent transition-colors"
           >
-            <RotateCcw size={13} aria-hidden="true" /> Reset all settings
+            <RotateCcw size={13} aria-hidden="true" /> {t(m["Reset all settings"])}
           </button>
-          <p className="text-[0.66rem] text-tertiary leading-relaxed mt-3">
-            Browser zoom (<strong>Ctrl +</strong> / <strong>Ctrl −</strong>) works alongside these settings.
-            Press <strong>Alt + A</strong> anywhere to open this panel.
+          <p className="text-type-caption text-tertiary leading-relaxed mt-3">
+            {t(m['Browser zoom'])} (<strong>Ctrl +</strong> / <strong>Ctrl −</strong>) {t(m['works alongside these settings.'])}
+            {t(m.Press)} <strong>Alt + A</strong> {t(m['anywhere to open this panel.'])}
           </p>
-          <Link href="/blog/accessibility-settings-on-drishti" onClick={() => setOpen(false)} className="inline-block text-[0.72rem] font-bold text-accent hover:underline mt-1.5">
-            Read the accessibility guide on our blog
+          <Link href="/blog/accessibility-settings-on-drishti" onClick={() => setOpen(false)} className="inline-block text-type-label font-bold text-accent hover:underline mt-1.5">
+            {t(m['Read the accessibility guide on our blog'])}
           </Link>
         </div>
       </div>
@@ -357,14 +361,15 @@ function AccessibilityPanel() {
 }
 
 export function AccessibilityHeaderButton() {
+  const { t } = useLanguage()
   const { setOpen, isCustom } = useAccessibility()
   return (
     <button
       type="button"
       className="theme-toggle relative"
       onClick={() => setOpen(true)}
-      aria-label={isCustom ? 'Accessibility settings, custom settings on' : 'Accessibility settings'}
-      title="Accessibility settings (Alt+A)"
+      aria-label={t(isCustom ? m['Accessibility settings, custom settings on'] : m['Accessibility settings'])}
+      title={t(m['Accessibility settings (Alt+A)'])}
     >
       <Accessibility size={16} aria-hidden="true" />
       {isCustom && (
@@ -375,20 +380,22 @@ export function AccessibilityHeaderButton() {
 }
 
 export function AccessibilityFooterButton() {
+  const { t } = useLanguage()
   const { setOpen } = useAccessibility()
   return (
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer text-[0.68rem] font-bold text-accent p-0 hover:underline"
-      aria-label="Accessibility settings"
+      className="inline-flex items-center gap-1 bg-transparent border-0 cursor-pointer text-type-caption font-bold text-accent p-0 hover:underline"
+      aria-label={t(m['Accessibility settings'])}
     >
-      <Accessibility size={12} aria-hidden="true" /> Accessibility
+      <Accessibility size={12} aria-hidden="true" /> {t(m.Accessibility)}
     </button>
   )
 }
 
 export function AccessibilityWideButton({ onDone }: { onDone?: () => void }) {
+  const { t } = useLanguage()
   const { setOpen } = useAccessibility()
   return (
     <button
@@ -397,7 +404,7 @@ export function AccessibilityWideButton({ onDone }: { onDone?: () => void }) {
       onClick={() => { onDone?.(); setOpen(true) }}
     >
       <Accessibility size={16} aria-hidden="true" />
-      <span>Accessibility</span>
+      <span>{t(m.Accessibility)}</span>
     </button>
   )
 }

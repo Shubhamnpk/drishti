@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useLanguage, LocalizedText } from '@/components/language-provider'
 import { Check, ExternalLink, FileText, X } from 'lucide-react'
 import { formatNprText } from '@/lib/currency'
 import { formatFiscalYearLabel } from '@/lib/fiscal-year'
@@ -16,13 +17,14 @@ type DetailDrawerProps = {
 }
 
 export function DetailDrawer({ selected, onClose }: DetailDrawerProps) {
+  const { t } = useLanguage()
   const company = 'sector' in selected ? selected : null
   const financials = useMemo(() => (company ? resolveCompanyFinancials(company) : null), [company])
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <aside className="detail-drawer" onClick={e => e.stopPropagation()}>
-        <button className="drawer-close" onClick={onClose} aria-label="Close details"><X /></button>
+      <aside role="dialog" aria-modal="true" aria-label={t({en:'Details',ne:'विवरण'})} className="detail-drawer relative" onClick={e => e.stopPropagation()}>
+        <button className="drawer-close z-10" onClick={onClose} aria-label={t({en:'Close details',ne:'विवरण बन्द गर्नुहोस्'})}><X /></button>
         {company && financials ? <CompanyBody company={company} financials={financials} /> : <ProjectBody project={selected as Project} />}
       </aside>
     </div>
@@ -41,23 +43,23 @@ function CompanyBody({ company, financials }: { company: Company; financials: Co
 
   return (
     <>
-      <p className="eyebrow">COMPANY PROFILE</p>
+      <p className="eyebrow"><LocalizedText message={{en:"COMPANY PROFILE",ne:"कम्पनी विवरण"}} /></p>
       <div className="flex gap-3 items-center mt-[0.35rem]">
         <CompanyLogo src={company.logo} alt={company.name} size={44} rounded={10} />
         <div className="min-w-0">
-          <h2 className="m-0 text-[1.2rem] leading-[1.1]">{company.name}</h2>
-          <p className="text-secondary text-[0.78rem] mt-0 mb-6">{company.sector}</p>
+          <h2 className="m-0 text-type-title-sm leading-[1.1]">{company.name}</h2>
+          <p className="text-secondary text-type-support mt-0 mb-6">{company.sector}</p>
         </div>
       </div>
       <div className="drawer-stat">
-        <span>Latest reporting year</span>
+        <span><LocalizedText message={{en:"Latest reporting year",ne:"पछिल्लो प्रतिवेदन वर्ष"}} /></span>
         <strong>{latestYear ? `FY ${latestYear.label}` : 'Not reported'}</strong>
       </div>
       <div className="drawer-stat">
         <span>{headline?.label ?? financials.vocabulary.inflow}</span>
         <strong>{headline ? formatMoney(headline.value) : 'N/A'}</strong>
       </div>
-      {company.ownership && <div className="drawer-stat"><span>Government ownership</span><strong>{company.ownership}</strong></div>}
+      {company.ownership && <div className="drawer-stat"><span><LocalizedText message={{en:"Government ownership",ne:"सरकारी स्वामित्व"}} /></span><strong>{company.ownership}</strong></div>}
       <div className="drawer-stat">
         <span>{result?.label ?? financials.vocabulary.result}</span>
         <strong className={resultAmount == null ? 'text-secondary' : resultAmount >= 0 ? 'positive' : 'negative'}>
@@ -94,16 +96,16 @@ function CompanyBody({ company, financials }: { company: Company; financials: Co
       )}
       {filing && (
         <div className="drawer-stat">
-          <span>Latest filing</span>
+          <span><LocalizedText message={{en:"Latest filing",ne:"पछिल्लो वित्तीय विवरण"}} /></span>
           <strong>{filing.period}{filing.fy ? ` · FY ${formatFiscalYearLabel(filing.fy)}` : ''}</strong>
         </div>
       )}
       <div className="drawer-source">
         <FileText size={17} />
         <div>
-          <strong>Evidence attached</strong>
+          <strong><LocalizedText message={{en:"Evidence attached",ne:"स्रोत प्रमाण"}} /></strong>
           <p>{formatNprText(company.note)}</p>
-          <a href={company.sourceUrl} target="_blank" rel="noreferrer">View official source <ExternalLink size={14} /></a>
+          <a href={company.sourceUrl} target="_blank" rel="noreferrer"><LocalizedText message={{en:"View official source",ne:"आधिकारिक स्रोत हेर्नुहोस्"}} /> <ExternalLink size={14} /></a>
         </div>
       </div>
     </>
@@ -123,24 +125,24 @@ function ProjectBody({ project }: { project: Project }) {
           ))}
         </div>
       )}
-      <p className="eyebrow">PROJECT PROFILE</p>
+      <p className="eyebrow"><LocalizedText message={{en:"PROJECT PROFILE",ne:"आयोजना विवरण"}} /></p>
       <h2>{project.name}</h2>
       <p className="drawer-subtitle">{project.ministry} · {project.location}</p>
-      <div className="drawer-stat"><span>Approved budget</span><strong>{formatNprText(project.budget)}</strong></div>
-      <div className="drawer-stat"><span>Reported spending</span><strong>{formatNprText(project.spent)}</strong></div>
-      <div className="drawer-stat"><span>Physical progress</span><strong>{projectProgressLabel(project)}</strong></div>
-      <div className="drawer-stat"><span>Last updated</span><strong>{project.updated}</strong></div>
+      <div className="drawer-stat"><span><LocalizedText message={{en:"Approved budget",ne:"स्वीकृत बजेट"}} /></span><strong>{formatNprText(project.budget)}</strong></div>
+      <div className="drawer-stat"><span><LocalizedText message={{en:"Reported spending",ne:"प्रतिवेदित खर्च"}} /></span><strong>{formatNprText(project.spent)}</strong></div>
+      <div className="drawer-stat"><span><LocalizedText message={{en:"Physical progress",ne:"भौतिक प्रगति"}} /></span><strong>{projectProgressLabel(project)}</strong></div>
+      <div className="drawer-stat"><span><LocalizedText message={{en:"Last updated",ne:"अन्तिम अद्यावधिक"}} /></span><strong>{project.updated}</strong></div>
       <StatusBadge status={project.status} />
       {project.completionNote && (
         <div className="drawer-source">
           <Check size={17} />
           <div>
-            <strong>How it got done</strong>
+            <strong><LocalizedText message={{en:"How it got done",ne:"कसरी सम्पन्न भयो"}} /></strong>
             <p>{project.completionNote}</p>
           </div>
         </div>
       )}
-      <h3 className="checklist-title">Implementation checklist</h3>
+      <h3 className="checklist-title"><LocalizedText message={{en:"Implementation checklist",ne:"कार्यान्वयन सूची"}} /></h3>
       <div className="checklist">
         {project.checklist.map(item => (
           <div className="check-row" key={item.label}>
@@ -155,9 +157,9 @@ function ProjectBody({ project }: { project: Project }) {
       <div className="drawer-source">
         <FileText size={17} />
         <div>
-          <strong>Evidence attached</strong>
-          <p>Progress reported by {project.source}. Spending is shown only where the published record provides a usable figure.</p>
-          <a href={project.sourceUrl} target="_blank" rel="noreferrer">View official source <ExternalLink size={14} /></a>
+          <strong><LocalizedText message={{en:"Evidence attached",ne:"स्रोत प्रमाण"}} /></strong>
+          <p><LocalizedText message={{en:'Progress reported by {source}. Spending is shown only where the published record provides a usable figure.',ne:'प्रगतिको स्रोत {source} हो। प्रकाशित अभिलेखमा उपयोग गर्न मिल्ने तथ्याङ्क भएमा मात्र खर्च देखाइन्छ।'}} values={{source:project.source}} /></p>
+          <a href={project.sourceUrl} target="_blank" rel="noreferrer"><LocalizedText message={{en:"View official source",ne:"आधिकारिक स्रोत हेर्नुहोस्"}} /> <ExternalLink size={14} /></a>
         </div>
       </div>
     </>

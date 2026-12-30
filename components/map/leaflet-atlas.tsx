@@ -35,7 +35,7 @@ type Props = {
 function label(text: string, selected = false) {
   const node = document.createElement('span')
   node.textContent = text
-  Object.assign(node.style, { whiteSpace: 'nowrap', fontWeight: selected ? '800' : '650', fontSize: '11px',
+  Object.assign(node.style, { whiteSpace: 'nowrap', fontWeight: selected ? '800' : '650', fontSize: 'var(--type-label)',
     color: selected ? '#0b4f3e' : '#334155', textShadow: '0 0 3px white, 0 0 3px white, 0 0 3px white',
     background: 'rgba(255,255,255,.82)', borderRadius: '4px', padding: '2px 4px' })
   return node

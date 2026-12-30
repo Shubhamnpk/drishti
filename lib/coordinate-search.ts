@@ -1,3 +1,5 @@
+import { normalizeNepaliDigits } from './i18n'
+
 export type CoordinatePoint = { lat: number; lng: number }
 export const COORDINATE_SEARCH_ZOOM = 17
 
@@ -13,7 +15,11 @@ const component = (n: string) =>
 const pair = new RegExp(`^${component('A')}(?<separator>\\s*[,;]\\s*|\\s+)${component('B')}$`, 'iu')
 
 function cleanInput(input: string) {
-  let text = input.trim().replace(/−/g, '-').replace(/，/g, ',')
+  let text = normalizeNepaliDigits(input).trim().replace(/−/g, '-').replace(/，/g, ',')
+    .replace(/अक्षांश(?=\s*[:=]?\s*[+-]?\d)/gu, 'latitude')
+    .replace(/(?:देशान्तर|देशांतर)(?=\s*[:=]?\s*[+-]?\d)/gu, 'longitude')
+    .replace(/^(?:निर्देशांक|निर्देशाङ्क|निर्देशांकहरू|नक्सामा|नक्सा)\s*[:=]?\s*(?=[(+-\.\d])/u, 'coordinates ')
+    .replace(/(?<=\d)\s*°?\s*(उत्तर|दक्षिण|पूर्व|पश्चिम)(?=\s*[,;]|\s+|$)/gu, (_, direction: string) => ({ उत्तर: 'N', दक्षिण: 'S', पूर्व: 'E', पश्चिम: 'W' })[direction] ?? direction)
   const intro = /^(?:(?:show(?: me)?|find|open|locate)\s+)?(?:(?:map|atlas)\s+(?:of\s+|for\s+|at\s+)|coordinates?\s*[:=]?\s*|gps\s*(?:coordinates?\s*)?[:=]?\s*)(?=[(+-\.\dNSEW])/iu
   const prefixed = intro.test(text)
   text = text.replace(intro, '').trim()

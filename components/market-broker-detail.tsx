@@ -1,4 +1,6 @@
 'use client'
+import { LocalizedText, useLanguage } from '@/components/language-provider'
+import { marketMessages, marketLabel, marketNumber, marketDate } from '@/lib/market-messages'
 
 import Link from 'next/link'
 import { MarketBackLink } from '@/components/market-back-link'
@@ -27,11 +29,12 @@ function FlowList({ title, eyebrow, rows, side }: {
   rows: { symbol: string; companyName: string; amount: number; qty: number }[]
   side: 'buy' | 'sell'
 }) {
+  const { locale: uiLocale } = useLanguage()
   const max = Math.max(1, ...rows.map(row => row.amount))
   return (
     <section className="panel" style={{ padding: '1rem 1.1rem' }}>
       <p className="eyebrow" style={{ marginBottom: '.2rem' }}>{eyebrow}</p>
-      <h2 style={{ margin: 0, fontSize: '.95rem' }}>{title}</h2>
+      <h2 style={{ margin: 0, fontSize: 'var(--type-copy)' }}>{title}</h2>
       <div style={{ marginTop: '.55rem' }}>
         {rows.length === 0 && <p className="muted" style={{ marginTop: '.4rem' }}>No matched {side === 'buy' ? 'purchases' : 'sales'} in the latest session.</p>}
         {rows.map((row, index) => (
@@ -40,13 +43,13 @@ function FlowList({ title, eyebrow, rows, side }: {
             href={`/market/${row.symbol}`}
             style={{ display: 'block', padding: '.45rem .1rem', borderTop: index ? '1px solid var(--border-light)' : 0, color: 'inherit', textDecoration: 'none' }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.66rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: 'var(--type-caption)' }}>
               <strong>{row.symbol}</strong>
-              <span>{formatNpr(row.amount)}</span>
+              <span>{marketNumber(formatNpr(row.amount), uiLocale)}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', marginTop: '.1rem', color: 'var(--text-tertiary)', fontSize: '.56rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', marginTop: '.1rem', color: 'var(--text-tertiary)', fontSize: 'var(--type-micro)' }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.companyName}</span>
-              <span>{formatNum(row.qty)} shares</span>
+              <span>{marketNumber(formatNum(row.qty), uiLocale)} shares</span>
             </div>
             <div style={{ height: 4, marginTop: '.3rem', borderRadius: 99, background: 'var(--bg-sunken)', overflow: 'hidden' }}>
               <span style={{ display: 'block', height: '100%', width: `${row.amount / max * 100}%`, background: side === 'buy' ? 'var(--accent)' : 'var(--danger)' }} />
@@ -59,6 +62,7 @@ function FlowList({ title, eyebrow, rows, side }: {
 }
 
 export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnover }: Props) {
+  const { locale: uiLocale } = useLanguage()
   const sessionTurnover = activity ? activity.buyAmount + activity.sellAmount : broker.latestTurnover
   const sessionShare = activity?.shareOfMarket
     ?? (marketSessionTurnover > 0 ? broker.latestTurnover / marketSessionTurnover * 100 : 0)
@@ -76,10 +80,10 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
 
   return (
     <div className="content-wrap">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', margin: '1rem 0 .8rem', fontSize: '.68rem', color: 'var(--text-tertiary)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', margin: '1rem 0 .8rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
         <MarketBackLink />
         <span>/</span>
-        <Link href="/market/brokers" style={{ color: 'inherit', textDecoration: 'none' }}>Brokers</Link>
+        <Link href="/market/brokers" style={{ color: 'inherit', textDecoration: 'none' }}><LocalizedText message={marketMessages["Brokers"]} /></Link>
         <span>/</span>
         <span>#{broker.memberCode}</span>
       </div>
@@ -88,7 +92,7 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
         <div className="flex min-w-0 items-start gap-3 sm:gap-4">
           <div className="relative shrink-0">
             <BrokerAvatar broker={broker} className="h-12 w-12 rounded-2xl text-base sm:h-16 sm:w-16 sm:text-xl" />
-            <span className="absolute -bottom-1.5 -right-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-[.55rem] font-bold text-primary-foreground shadow-[0_0_0_2px_var(--bg-elevated)]">
+            <span className="absolute -bottom-1.5 -right-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-type-micro font-bold text-primary-foreground shadow-[0_0_0_2px_var(--bg-elevated)]">
               #{broker.memberCode}
             </span>
           </div>
@@ -96,17 +100,15 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               {broker.membershipType && <span className="stock-meta-chip">{broker.membershipType}</span>}
-              {broker.isDealer && <span className="stock-meta-chip">Dealer</span>}
-              {broker.branchCount > 0 && <span className="stock-meta-chip">{broker.branchCount} {broker.branchCount === 1 ? 'branch' : 'branches'}</span>}
+              {broker.isDealer && <span className="stock-meta-chip"><LocalizedText message={marketMessages["Dealer"]} /></span>}
+              {broker.branchCount > 0 && <span className="stock-meta-chip">{broker.branchCount} {broker.branchCount === 1 ? marketLabel("branch", uiLocale) : 'branches'}</span>}
             </div>
 
             <h1 style={{ margin: '.45rem 0 0', fontSize: 'clamp(1.5rem, 3vw, 2.2rem)', letterSpacing: '-.045em', lineHeight: 1.05 }}>{broker.memberName}</h1>
-            <p style={{ margin: '.25rem 0 0', color: 'var(--text-secondary)', fontSize: '.8rem' }}>
-              NEPSE member broker {broker.memberCode}
+            <p style={{ margin: '.25rem 0 0', color: 'var(--text-secondary)', fontSize: 'var(--type-support)' }}><LocalizedText message={marketMessages["NEPSE member broker"]} />{' '}{broker.memberCode}
               {broker.districts.length ? ` · ${broker.districts.join(', ')}` : ''}
             </p>
-            <p className="muted" style={{ marginTop: '.32rem' }}>
-              Latest session {activity ? fmtDate(activity.date) : 'N/A'} · ranked #{rank.byTurnover30d} of {rank.of} active members by 30-day turnover
+            <p className="muted" style={{ marginTop: '.32rem' }}><LocalizedText message={marketMessages["Latest session"]} />{' '}{activity ? marketDate(fmtDate(activity.date), uiLocale) : marketLabel("N/A", uiLocale)} · ranked #{rank.byTurnover30d}{' '}<LocalizedText message={marketMessages["of"]} />{' '}{rank.of} active members by 30-day turnover
             </p>
 
             <div className="stock-day-grid">
@@ -117,8 +119,8 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
                 { label: 'Contracts today', value: activity ? formatNum(activity.contracts) : 'N/A' },
               ].map(item => (
                 <div key={item.label}>
-                  <span>{item.label}</span>
-                  <strong>{item.value}</strong>
+                  <span>{marketLabel(item.label, uiLocale)}</span>
+                  <strong>{item.label === 'Phone' ? item.value : marketNumber(item.value, uiLocale)}</strong>
                 </div>
               ))}
             </div>
@@ -126,13 +128,12 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
         </div>
 
         <div className="stock-hero-price">
-          <span className="stock-card-label">30-day turnover</span>
-          <strong>{formatNpr(broker.turnover30d)}</strong>
+          <span className="stock-card-label"><LocalizedText message={marketMessages["30-day turnover"]} /></span>
+          <strong>{marketNumber(formatNpr(broker.turnover30d), uiLocale)}</strong>
           <span className="positive">
-            <ArrowUpRight size={15} /> #{rank.byTurnover30d} of {rank.of}
+            <ArrowUpRight size={15} /> #{rank.byTurnover30d}{' '}<LocalizedText message={marketMessages["of"]} />{' '}{rank.of}
           </span>
-          <small>
-            Session market share <b>{sessionShare ? `${sessionShare.toFixed(2)}%` : 'N/A'}</b>
+          <small><LocalizedText message={marketMessages["Session market share"]} />{' '}<b>{sessionShare ? `${marketNumber(sessionShare.toFixed(2), uiLocale)}%` : marketLabel("N/A", uiLocale)}</b>
           </small>
         </div>
       </div>
@@ -141,18 +142,18 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
         <div className="panel">
           <div className="panel-head">
             <div>
-              <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Latest session</p>
-              <h3>Buy and sell flow</h3>
-              <p className="muted">Matched floor-sheet contracts on {activity ? fmtDate(activity.date) : 'the latest trading day'}.</p>
+              <p className="eyebrow" style={{ marginBottom: '.2rem' }}><LocalizedText message={marketMessages["Latest session"]} /></p>
+              <h3><LocalizedText message={marketMessages["Buy and sell flow"]} /></h3>
+              <p className="muted"><LocalizedText message={marketMessages["Matched floor-sheet contracts on"]} />{' '}{activity ? marketDate(fmtDate(activity.date), uiLocale) : 'the latest trading day'}.</p>
             </div>
             <Activity size={16} style={{ color: 'var(--text-tertiary)' }} />
           </div>
 
           {activity ? (
             <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', marginTop: '.85rem', fontSize: '.6rem' }}>
-                <span className="positive">Buy {buyShare.toFixed(1)}%</span>
-                <span className="negative">Sell {sellShare.toFixed(1)}%</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', marginTop: '.85rem', fontSize: 'var(--type-caption)' }}>
+                <span className="positive"><LocalizedText message={marketMessages["Buy"]} />{' '}{marketNumber(buyShare.toFixed(1), uiLocale)}%</span>
+                <span className="negative"><LocalizedText message={marketMessages["Sell"]} />{' '}{marketNumber(sellShare.toFixed(1), uiLocale)}%</span>
               </div>
               <div
                 role="img"
@@ -164,10 +165,10 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
               </div>
 
               <div className="stock-fin-stats" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-                <div><span>Bought</span><strong>{formatNpr(activity.buyAmount)}</strong></div>
-                <div><span>Sold</span><strong>{formatNpr(activity.sellAmount)}</strong></div>
-                <div><span>Net</span><strong className={netUp ? 'positive' : 'negative'}>{signed(activity.netAmount)}</strong></div>
-                <div><span>Contracts</span><strong>{formatNum(activity.contracts)}</strong></div>
+                <div><span><LocalizedText message={marketMessages["Bought"]} /></span><strong>{marketNumber(formatNpr(activity.buyAmount), uiLocale)}</strong></div>
+                <div><span><LocalizedText message={marketMessages["Sold"]} /></span><strong>{marketNumber(formatNpr(activity.sellAmount), uiLocale)}</strong></div>
+                <div><span><LocalizedText message={marketMessages["Net"]} /></span><strong className={netUp ? 'positive' : 'negative'}>{marketNumber(signed(activity.netAmount), uiLocale)}</strong></div>
+                <div><span><LocalizedText message={marketMessages["Contracts"]} /></span><strong>{marketNumber(formatNum(activity.contracts), uiLocale)}</strong></div>
               </div>
 
               <div className="stock-snapshot" style={{ marginTop: '.9rem' }}>
@@ -180,23 +181,21 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
                 ].map(row => (
                   <div key={row.label} className="stock-snapshot-row">
                     <span>{row.icon}{row.label}</span>
-                    <strong>{row.value}</strong>
+                    <strong>{row.label === 'Phone' ? row.value : marketNumber(row.value, uiLocale)}</strong>
                   </div>
                 ))}
               </div>
             </>
           ) : (
-            <p className="muted" style={{ marginTop: '.8rem' }}>
-              The latest floor sheet has no matched contract for this broker. Turnover figures above still come from the mirror.
-            </p>
+            <p className="muted" style={{ marginTop: '.8rem' }}><LocalizedText message={marketMessages["The latest floor sheet has no matched contract for this broker. Turnover figures above still come from the mirror."]} /></p>
           )}
         </div>
 
         <div className="panel stock-about-card">
           <div className="panel-head">
             <div>
-              <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Member</p>
-              <h3>Broker profile</h3>
+              <p className="eyebrow" style={{ marginBottom: '.2rem' }}><LocalizedText message={marketMessages["Member"]} /></p>
+              <h3><LocalizedText message={marketMessages["Broker profile"]} /></h3>
             </div>
             <Building2 size={16} style={{ color: 'var(--text-tertiary)' }} />
           </div>
@@ -205,11 +204,11 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
             {broker.rating ? (
               <span className="broker-rating">
                 <Star size={12} aria-hidden />
-                <strong>{broker.rating.averageRating.toFixed(2)}</strong>
+                <strong>{marketNumber(broker.rating.averageRating.toFixed(2), uiLocale)}</strong>
                 <span className="text-tertiary">from {broker.rating.totalRatings} {broker.rating.totalRatings === 1 ? 'rating' : 'ratings'}</span>
               </span>
-            ) : <span className="text-[.62rem] text-tertiary">No community rating yet</span>}
-            <span className="text-[.55rem] text-tertiary">ShareHub member feedback</span>
+            ) : <span className="text-type-caption text-tertiary"><LocalizedText message={marketMessages["No community rating yet"]} /></span>}
+            <span className="text-type-micro text-tertiary"><LocalizedText message={marketMessages["ShareHub member feedback"]} /></span>
           </div>
 
           <div className="stock-snapshot">
@@ -223,56 +222,53 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
             ].map(row => (
               <div key={row.label} className="stock-snapshot-row">
                 <span>{row.icon}{row.label}</span>
-                <strong>{row.value}</strong>
+                <strong>{row.label === 'Phone' ? row.value : marketNumber(row.value, uiLocale)}</strong>
               </div>
             ))}
           </div>
 
           <div className="stock-about-foot">
             {broker.tmsLink ? (
-              <a href={`https://${broker.tmsLink}`} target="_blank" rel="noreferrer" className="text-button" style={{ paddingLeft: 0 }}>
-                Trading terminal <ExternalLink size={11} />
+              <a href={`https://${broker.tmsLink}`} target="_blank" rel="noreferrer" className="text-button" style={{ paddingLeft: 0 }}><LocalizedText message={marketMessages["Trading terminal"]} />{' '}<ExternalLink size={11} />
               </a>
             ) : <span />}
-            <a href="https://www.nepalstock.com" target="_blank" rel="noreferrer" className="text-button" style={{ paddingRight: 0 }}>
-              Official NEPSE <ExternalLink size={11} />
+            <a href="https://www.nepalstock.com" target="_blank" rel="noreferrer" className="text-button" style={{ paddingRight: 0 }}><LocalizedText message={marketMessages["Official NEPSE"]} />{' '}<ExternalLink size={11} />
             </a>
           </div>
         </div>
       </div>
 
       <div className="lower-grid" style={{ marginBottom: '.75rem' }}>
-        <FlowList title="Bought most" eyebrow="Top purchases" rows={bought} side="buy" />
-        <FlowList title="Sold most" eyebrow="Top sales" rows={sold} side="sell" />
+        <FlowList title={marketLabel("Bought most", uiLocale)} eyebrow={marketLabel("Top purchases", uiLocale)} rows={bought} side="buy" />
+        <FlowList title={marketLabel("Sold most", uiLocale)} eyebrow={marketLabel("Top sales", uiLocale)} rows={sold} side="sell" />
       </div>
 
       {activity && activity.largest.length > 0 && (
         <div className="panel" style={{ marginBottom: '.75rem' }}>
           <div className="panel-head">
             <div>
-              <p className="eyebrow" style={{ marginBottom: '.2rem' }}>Biggest contracts</p>
-              <h3>Largest matched tickets</h3>
-              <p className="muted">The broker's eight largest contracts on {fmtDate(activity.date)}.</p>
+              <p className="eyebrow" style={{ marginBottom: '.2rem' }}><LocalizedText message={marketMessages["Biggest contracts"]} /></p>
+              <h3><LocalizedText message={marketMessages["Largest matched tickets"]} /></h3>
+              <p className="muted"><LocalizedText message={marketMessages["The broker's eight largest contracts on"]} />{' '}{marketDate(fmtDate(activity.date), uiLocale)}.</p>
             </div>
-            <Link href={`/market/floor-sheet?broker=${broker.memberCode}`} className="text-button" style={{ padding: 0, fontSize: '.6rem' }}>
-              Full floor sheet <ArrowUpRight size={11} />
+            <Link href={`/market/floor-sheet?broker=${broker.memberCode}`} className="text-button" style={{ padding: 0, fontSize: 'var(--type-caption)' }}><LocalizedText message={marketMessages["Full floor sheet"]} />{' '}<ArrowUpRight size={11} />
             </Link>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="stock-data-table">
               <thead>
-                <tr><th>Time</th><th>Symbol</th><th>Side</th><th>Counterparty</th><th>Shares</th><th>Rate</th><th>Amount</th></tr>
+                <tr><th><LocalizedText message={marketMessages["Time"]} /></th><th><LocalizedText message={marketMessages["Symbol"]} /></th><th><LocalizedText message={marketMessages["Side"]} /></th><th><LocalizedText message={marketMessages["Counterparty"]} /></th><th><LocalizedText message={marketMessages["Shares"]} /></th><th><LocalizedText message={marketMessages["Rate"]} /></th><th><LocalizedText message={marketMessages["Amount"]} /></th></tr>
               </thead>
               <tbody>
                 {activity.largest.map((trade, index) => (
                   <tr key={`${trade.time}-${index}`}>
                     <td>{trade.time}</td>
                     <td><Link href={`/market/${trade.symbol}`} className="market-symbol-link" style={{ fontWeight: 700 }}>{trade.symbol}</Link></td>
-                    <td><strong className={trade.side === 'buy' ? 'positive' : 'negative'}>{trade.side === 'buy' ? 'Buy' : 'Sell'}</strong></td>
+                    <td><strong className={trade.side === 'buy' ? 'positive' : 'negative'}>{trade.side === 'buy' ? marketLabel("Buy", uiLocale) : marketLabel("Sell", uiLocale)}</strong></td>
                     <td style={{ maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis' }}>{trade.counterparty}</td>
-                    <td>{formatNum(trade.qty)}</td>
-                    <td>{formatNpr(trade.rate)}</td>
-                    <td>{formatNpr(trade.amount)}</td>
+                    <td>{marketNumber(formatNum(trade.qty), uiLocale)}</td>
+                    <td>{marketNumber(formatNpr(trade.rate), uiLocale)}</td>
+                    <td>{marketNumber(formatNpr(trade.amount), uiLocale)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -281,9 +277,7 @@ export function MarketBrokerDetail({ broker, activity, rank, marketSessionTurnov
         </div>
       )}
 
-      <p className="muted" style={{ margin: '.8rem 0 0', fontSize: '.6rem', lineHeight: 1.6 }}>
-        Source: YONepse mirror of NEPSE (floor sheet, member list) and ShareHub member profiles, refreshed hourly. Buy and sell values are matched floor-sheet contracts for the latest trading day and can lag the official close. Informational only, not investment advice.
-      </p>
+      <p className="muted" style={{ margin: '.8rem 0 0', fontSize: 'var(--type-caption)', lineHeight: 1.6 }}><LocalizedText message={marketMessages["Source: YONepse mirror of NEPSE (floor sheet, member list) and ShareHub member profiles, refreshed hourly. Buy and sell values are matched floor-sheet contracts for the latest trading day and can lag the official close. Informational only, not investment advice."]} /></p>
     </div>
   )
 }

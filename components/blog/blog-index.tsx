@@ -1,5 +1,6 @@
 'use client'
 
+import { contentLabel, ContentDate, useContentLanguage } from '@/components/content-language'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import {
@@ -9,6 +10,7 @@ import {
   Search,
   X,
 } from 'lucide-react'
+import { localizeDigits } from '@/lib/i18n'
 import type { BlogPostMeta } from '@/lib/blog'
 import { PostCover } from '@/components/blog/post-cover'
 
@@ -31,6 +33,7 @@ const EXPLORE_LINKS = [
 ]
 
 export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
+  const { contentT, locale, display, t } = useContentLanguage()
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
   const [query, setQuery] = useState('')
 
@@ -49,7 +52,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return posts.filter(post => {
       if (selectedCategory !== 'All' && post.category !== selectedCategory) return false
-      const haystack = `${post.title} ${post.subtitle ?? ''} ${post.excerpt} ${post.category} ${post.tags.join(' ')}`.toLowerCase()
+      const haystack = `${post.title} ${post.subtitle ?? ''} ${post.excerpt} ${post.category} ${contentLabel(post.category, 'ne')} ${post.tags.join(' ')}`.toLowerCase()
       return terms.every(term => haystack.includes(term))
     })
   }, [posts, selectedCategory, query])
@@ -64,19 +67,20 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
       {/* Editorial header: the title is the ornament, nothing sits above it */}
       <header className="flex flex-col gap-4 border-b-2 border-text pb-7 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
-          <h1 className="font-[family-name:var(--font-editorial-serif)] text-4xl font-medium leading-[1.02] tracking-[-0.03em] text-text sm:text-[3.4rem]">
-            Guides to Nepal’s public data
+          <h1 className="font-[family-name:var(--font-editorial-serif)] text-4xl font-medium leading-[1.02] tracking-[-0.03em] text-text sm:text-type-display-lg">
+            {contentT("Guides to Nepal’s public data")}
           </h1>
-          <p className="mt-3 max-w-xl text-[0.95rem] leading-relaxed text-text-secondary">
-            Look up district census figures, compare crop harvests, or find the document behind a project update.
+          <p className="mt-3 max-w-xl text-type-copy leading-relaxed text-text-secondary">
+            {contentT("Look up district census figures, compare crop harvests, or find the document behind a project update.")}
           </p>
+          <p className="mt-2 text-xs text-text-tertiary">{contentT('Article titles and text remain in their original language.')}</p>
         </div>
 
       </header>
 
       {/* Featured story: the one loud moment on the page, cover always present */}
       {showHero && featuredPost && (
-        <section className="mt-8 motion-safe:animate-[blogFadeUp_.6s_ease-out_both]" aria-label="Featured article">
+        <section className="mt-8 motion-safe:animate-[blogFadeUp_.6s_ease-out_both]" aria-label={contentT("Featured article")}>
           <Link
             href={`/blog/${featuredPost.slug}`}
             className="group grid overflow-hidden rounded-3xl border border-border bg-bg-elevated transition-colors duration-200 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 lg:grid-cols-2"
@@ -85,7 +89,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
               coverImage={featuredPost.coverImage}
               coverAlt={featuredPost.coverAlt}
               title={featuredPost.title}
-              category={featuredPost.category}
+              category={display(featuredPost.category)}
               size="hero"
               eager
               className="aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[340px]"
@@ -93,32 +97,32 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
 
             <div className="flex flex-col p-6 sm:p-9">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-tertiary">
-                <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-[0.68rem] font-bold text-accent">
-                  {featuredPost.category}
+                <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-type-caption font-bold text-accent">
+                  {display(featuredPost.category)}
                 </span>
-                <time dateTime={featuredPost.date}>{formatDate(featuredPost.date)}</time>
+                <time dateTime={featuredPost.date}><ContentDate iso={featuredPost.date} fallback={formatDate(featuredPost.date)} /></time>
                 <span className="inline-flex items-center gap-1">
                   <Clock className="size-3" aria-hidden="true" />
-                  {featuredPost.readingMinutes} min read
+                  {localizeDigits(featuredPost.readingMinutes, locale)} {contentT("min read")}
                 </span>
               </div>
 
-              <h2 className="mt-4 font-[family-name:var(--font-editorial-serif)] text-[1.7rem] font-medium leading-[1.12] tracking-[-0.025em] text-text transition-colors group-hover:text-accent sm:text-4xl">
+              <h2 lang="en" className="mt-4 font-[family-name:var(--font-editorial-serif)] text-type-title-lg font-medium leading-[1.12] tracking-[-0.025em] text-text transition-colors group-hover:text-accent sm:text-4xl">
                 {featuredPost.title}
               </h2>
 
               {(featuredPost.subtitle || featuredPost.excerpt) && (
-                <p className="mt-3 text-[0.95rem] leading-relaxed text-text-secondary">
+                <p className="mt-3 text-type-copy leading-relaxed text-text-secondary">
                   {featuredPost.subtitle || featuredPost.excerpt}
                 </p>
               )}
 
               <div className="mt-auto flex items-center justify-between gap-4 pt-7">
                 <span className="text-xs text-text-tertiary">
-                  By <span className="font-medium text-text">{featuredPost.author}</span>
+                  {contentT("By")} <span className="font-medium text-text">{featuredPost.author}</span>
                 </span>
                 <span className="inline-flex items-center gap-2 text-xs font-bold text-accent">
-                  Read guide
+                  {contentT("Read guide")}
                   <span className="grid size-7 place-items-center rounded-full border border-accent/40 transition-all duration-200 group-hover:bg-accent group-hover:text-white">
                     <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-px" aria-hidden="true" />
                   </span>
@@ -132,14 +136,14 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
       {/* Filter toolbar */}
       <section
         className="mt-9 flex flex-col gap-3 border-b border-border pb-4 md:flex-row md:items-center md:justify-between"
-        aria-label="Filter articles"
+        aria-label={contentT("Filter articles")}
       >
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Categories">
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={contentT("Categories")}>
           {categories.map(category => {
             const active = selectedCategory === category
             return (
               <button
-                key={category}
+                key={display(category)}
                 type="button"
                 role="tab"
                 aria-selected={active}
@@ -150,7 +154,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
                     : 'rounded-full px-3.5 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-sunken hover:text-text focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2'
                 }
               >
-                {category}
+                {display(category)}
               </button>
             )
           })}
@@ -166,15 +170,15 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
               onKeyDown={e => {
                 if (e.key === 'Escape') setQuery('')
               }}
-              placeholder="Search articles…"
-              aria-label="Search blog posts"
+              placeholder={contentT("Search articles…")}
+              aria-label={contentT("Search blog posts")}
               className="w-full min-w-0 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                aria-label="Clear search"
+                aria-label={contentT("Clear search")}
                 className="text-text-tertiary transition-colors hover:text-text"
               >
                 <X className="size-3.5" aria-hidden="true" />
@@ -183,14 +187,14 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
           </div>
 
           <p className="shrink-0 text-xs text-text-tertiary" aria-live="polite">
-            {visiblePosts.length} {visiblePosts.length === 1 ? 'story' : 'stories'}
+            {localizeDigits(visiblePosts.length, locale)} {visiblePosts.length === 1 ? contentT("story") : contentT("stories")}
           </p>
         </div>
       </section>
 
       {/* Articles as a ruled ledger: every story gets a thumb, photo or typographic */}
       {visiblePosts.length > 0 ? (
-        <section aria-label="Articles">
+        <section aria-label={contentT("Articles")}>
           {visiblePosts.map(post => (
             <Link
               key={post.slug}
@@ -208,21 +212,21 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-tertiary">
-                  <span className="font-bold text-accent">{post.category}</span>
-                  <time dateTime={post.date}>{formatDate(post.date)}</time>
+                  <span className="font-bold text-accent">{display(post.category)}</span>
+                  <time dateTime={post.date}><ContentDate iso={post.date} fallback={formatDate(post.date)} /></time>
                   <span className="inline-flex items-center gap-1">
                     <Clock className="size-3" aria-hidden="true" />
-                    {post.readingMinutes} min read
+                    {localizeDigits(post.readingMinutes, locale)} {contentT("min read")}
                   </span>
                 </div>
-                <h3 className="mt-1.5 font-[family-name:var(--font-editorial-serif)] text-[1.45rem] font-medium leading-snug tracking-[-0.02em] text-text transition-colors group-hover:text-accent">
+                <h3 lang="en" className="mt-1.5 font-[family-name:var(--font-editorial-serif)] text-type-title font-medium leading-snug tracking-[-0.02em] text-text transition-colors group-hover:text-accent">
                   {post.title}
                 </h3>
-                <p className="mt-1.5 line-clamp-2 max-w-2xl text-[0.85rem] leading-relaxed text-text-secondary">
+                <p className="mt-1.5 line-clamp-2 max-w-2xl text-type-support leading-relaxed text-text-secondary">
                   {post.excerpt}
                 </p>
-                <p className="mt-2 text-[0.7rem] text-text-tertiary">
-                  By <span className="font-medium text-text-secondary">{post.author}</span>
+                <p className="mt-2 text-type-label text-text-tertiary">
+                  {contentT("By")} <span className="font-medium text-text-secondary">{post.author}</span>
                 </p>
               </div>
 
@@ -238,27 +242,27 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
       ) : (
         <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-bg-elevated/50 px-6 py-14 text-center">
           <p className="text-sm text-text-secondary">
-            No articles match <span className="font-semibold text-text">&ldquo;{query}&rdquo;</span>
-            {selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}.
+            {contentT("No articles match")} <span className="font-semibold text-text">&ldquo;{query}&rdquo;</span>
+            {selectedCategory !== 'All' ? t({ en: ' in {category}', ne: ' {category} श्रेणीमा' }, { category: display(selectedCategory) }) : ''}.
           </p>
           <button
             type="button"
             onClick={() => { setQuery(''); setSelectedCategory('All') }}
             className="rounded-full border border-border bg-bg-elevated px-4 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent hover:text-accent"
           >
-            Reset filters
+            {contentT("Reset filters")}
           </button>
         </div>
       )}
 
       {/* Compact live-data shortcut strip */}
-      <section className="mt-14 border-t border-border pt-8" aria-label="Explore Drishti live data">
+      <section className="mt-14 border-t border-border pt-8" aria-label={contentT("Explore Drishti live data")}>
         <div className="mb-4 flex items-end justify-between gap-4">
           <h2 className="font-[family-name:var(--font-editorial-serif)] text-2xl font-medium tracking-[-0.02em] text-text">
-            Skip straight to the data
+            {contentT("Skip straight to the data")}
           </h2>
           <Link href="/sources" className="hidden items-center gap-1 text-xs font-semibold text-accent hover:underline sm:inline-flex">
-            38 sources <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            {contentT("38 sources")} <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -271,10 +275,10 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
             >
               <span className="min-w-0">
                 <strong className="block truncate text-sm font-semibold text-text group-hover:text-accent">
-                  {item.label}
+                  {display(item.label)}
                 </strong>
-                <small className="block truncate text-[0.72rem] text-text-tertiary">
-                  {item.desc}
+                <small className="block truncate text-type-label text-text-tertiary">
+                  {display(item.desc)}
                 </small>
               </span>
               <ArrowUpRight className="size-4 shrink-0 text-text-tertiary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden="true" />

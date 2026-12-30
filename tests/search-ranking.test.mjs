@@ -20,6 +20,16 @@ describe('query relevance and fast ranker', () => {
     expect(typo).toBeGreaterThan(0)
     expect(rankSearchFields('XYZ', [{ text: 'Kathmandu', weight: 1 }])).toBe(0)
   })
+  test('Unicode Nepali search preserves letters and converts only Nepali digits', () => {
+    expect(normalizeSearchText('ＮＨ१७')).toBe('nh17')
+    expect(normalizeSearchText('क\u200Dाठमाडौँ')).toBe(normalizeSearchText('काठमाडौँ'))
+    expect(normalizeSearchText('धनकुटा जिल्ला १२')).toBe('धनकुटा जिल्ला 12')
+    expect(rankSearchFields('नेप्से', [{ text: 'NEPSE Market', weight: 1 }])).toBeGreaterThan(0)
+    expect(rankSearchFields('NH१७', [{ text: 'NH17', weight: 1 }])).toBeGreaterThan(0)
+    expect(rankSearchFields('धनकुटा', [{ text: 'Dhankuta', weight: 1 }, { text: 'धनकुटा', weight: 1 }]))
+      .toBe(rankSearchFields('Dhankuta', [{ text: 'Dhankuta', weight: 1 }, { text: 'धनकुटा', weight: 1 }]))
+    expect(rankSearchFields('nonexistentnepali', [{ text: 'धनकुटा', weight: 1 }])).toBe(0)
+  })
   test('shared scorer is equivalent to the one-off scorer', () => {
     const query = normalizeSearchText('what is the population of Nepal')
     const alternatives = expandQuerySynonyms(query)

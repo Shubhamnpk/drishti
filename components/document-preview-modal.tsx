@@ -217,7 +217,7 @@ export function DocumentPreviewModal({
               <h3
                 style={{
                   margin: 0,
-                  fontSize: '0.88rem',
+                  fontSize: 'var(--type-copy)',
                   fontWeight: 700,
                   lineHeight: 1.25,
                   overflow: 'hidden',
@@ -231,7 +231,7 @@ export function DocumentPreviewModal({
               <p
                 style={{
                   margin: '0.1rem 0 0',
-                  fontSize: '0.68rem',
+                  fontSize: 'var(--type-caption)',
                   color: 'var(--text-tertiary, #9ca3af)',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -258,7 +258,7 @@ export function DocumentPreviewModal({
                 >
                   <ZoomOut size={13} />
                 </button>
-                <span style={{ fontSize: '0.68rem', fontWeight: 600, minWidth: 38, textAlign: 'center' }}>
+                <span style={{ fontSize: 'var(--type-caption)', fontWeight: 600, minWidth: 38, textAlign: 'center' }}>
                   {Math.round(imageZoom * 100)}%
                 </span>
                 <button
@@ -293,7 +293,7 @@ export function DocumentPreviewModal({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                fontSize: '0.72rem',
+                fontSize: 'var(--type-label)',
                 fontWeight: 600,
                 padding: '0.38rem 0.65rem',
                 borderRadius: 8,
@@ -316,7 +316,7 @@ export function DocumentPreviewModal({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                fontSize: '0.72rem',
+                fontSize: 'var(--type-label)',
                 fontWeight: 600,
                 padding: '0.38rem 0.65rem',
                 borderRadius: 8,
@@ -383,7 +383,7 @@ export function DocumentPreviewModal({
               }}
             >
               <LoaderCircle size={28} className="text-primary animate-spin" />
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              <span style={{ fontSize: 'var(--type-support)', color: 'var(--text-secondary)' }}>
                 Loading document preview...
               </span>
             </div>
@@ -415,8 +415,8 @@ export function DocumentPreviewModal({
               >
                 <AlertCircle size={24} />
               </span>
-              <strong style={{ fontSize: '1rem' }}>Unable to load inline preview</strong>
-              <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <strong style={{ fontSize: 'var(--type-body)' }}>Unable to load inline preview</strong>
+              <p style={{ margin: 0, fontSize: 'var(--type-support)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 The official document host might have restricted direct streaming. You can still download or open the original document in a new tab.
               </p>
               <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.5rem' }}>
@@ -433,7 +433,7 @@ export function DocumentPreviewModal({
                     color: '#ffffff',
                     border: 'none',
                     fontWeight: 600,
-                    fontSize: '0.78rem',
+                    fontSize: 'var(--type-support)',
                     cursor: 'pointer',
                   }}
                 >
@@ -452,7 +452,7 @@ export function DocumentPreviewModal({
                     color: 'var(--text, #111827)',
                     border: '1px solid var(--border)',
                     fontWeight: 600,
-                    fontSize: '0.78rem',
+                    fontSize: 'var(--type-support)',
                     cursor: 'pointer',
                   }}
                 >

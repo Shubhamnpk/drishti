@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { ExternalLink, Search, X } from 'lucide-react'
 import { searchDatasets } from '@/lib/opendatanepal'
 import type { CkanDataset } from '@/lib/types'
+import { useLanguage } from '@/components/language-provider'
+import { formatLocaleDate, localizeDigits, normalizeNepaliDigits, type Locale } from '@/lib/i18n'
+import { referenceUiMessage as message } from '@/lib/reference-ui-i18n'
 
 const CATEGORIES = [
   { id: 'all', label: 'All datasets', query: 'nepal' },
@@ -14,19 +17,22 @@ const CATEGORIES = [
 
 type CategoryId = (typeof CATEGORIES)[number]['id']
 
-function formatDate(value?: string) {
-  if (!value) return 'Not dated'
+function formatDate(value: string | undefined, locale: Locale) {
+  if (!value) return null
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'Not dated'
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  if (Number.isNaN(date.getTime())) return null
+  return locale === 'ne'
+    ? formatLocaleDate(date, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+    : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 function formatsOf(dataset: CkanDataset) {
   const formats = [...new Set((dataset.resources ?? []).map((r) => r.format).filter(Boolean))]
-  return formats.length ? formats.join(', ') : 'Not stated'
+  return formats.length ? formats.join(', ') : null
 }
 
 export function DatasetCatalog() {
+  const { locale, t } = useLanguage()
   const [datasets, setDatasets] = useState<CkanDataset[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -37,7 +43,7 @@ export function DatasetCatalog() {
 
   useEffect(() => {
     const request = ++requestRef.current
-    const effective = query.trim() || CATEGORIES.find((c) => c.id === category)?.query || 'nepal'
+    const effective = normalizeNepaliDigits(query.trim()) || CATEGORIES.find((c) => c.id === category)?.query || 'nepal'
     setLoading(true)
     const timer = setTimeout(() => {
       searchDatasets(effective, 20)
@@ -72,20 +78,20 @@ export function DatasetCatalog() {
       <div className="led-toolbar">
         <label className="led-search">
           <Search size={16} aria-hidden />
-          <span className="led-sr">Search the Open Data Nepal catalog</span>
+          <span className="led-sr">{t(message("Search the Open Data Nepal catalog"))}</span>
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search datasets: hydropower, budget, health"
-            aria-label="Search the Open Data Nepal catalog"
+            placeholder={t(message("Search datasets: hydropower, budget, health"))}
+            aria-label={t(message("Search the Open Data Nepal catalog"))}
           />
           {query ? (
-            <button type="button" className="led-clear" onClick={clear} aria-label="Clear search">
+            <button type="button" className="led-clear" onClick={clear} aria-label={t(message("Clear search"))}>
               <X size={14} aria-hidden />
             </button>
           ) : null}
         </label>
-        <div className="chip-list led-pills" role="group" aria-label="Preset searches">
+        <div className="chip-list led-pills" role="group" aria-label={t(message("Preset searches"))}>
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
@@ -94,7 +100,7 @@ export function DatasetCatalog() {
               onClick={() => pickCategory(cat.id, cat.query)}
               aria-pressed={category === cat.id && !query}
             >
-              {cat.label}
+              {t(message(cat.label))}
             </button>
           ))}
         </div>
@@ -102,10 +108,10 @@ export function DatasetCatalog() {
 
       <p className="led-result-count" aria-live="polite">
         {loading
-          ? 'Searching Open Data Nepal'
+          ? t(message("Searching Open Data Nepal"))
           : error
-            ? 'Catalog unavailable right now'
-            : `${datasets.length} datasets found`}
+            ? t(message("Catalog unavailable right now"))
+            : t(message('{count} datasets found'), { count: localizeDigits(datasets.length, locale) })}
       </p>
 
       {loading ? (
@@ -116,16 +122,16 @@ export function DatasetCatalog() {
         </div>
       ) : error ? (
         <div className="led-empty">
-          <p>{error}</p>
+          <p>{t(message(error))}</p>
           <button type="button" className="outline-button" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
+            {t(message("Try again"))}
           </button>
         </div>
       ) : datasets.length === 0 ? (
         <div className="led-empty">
-          <p>No datasets found for &ldquo;{query}&rdquo;. Try a publisher name, or a broader word like &ldquo;health&rdquo;.</p>
+          <p>{t(message('No datasets found for “{query}”. Try a publisher name, or a broader word like “health”.'), { query })}</p>
           <button type="button" className="outline-button" onClick={clear}>
-            Clear search
+            {t(message("Clear search"))}
           </button>
         </div>
       ) : (
@@ -138,25 +144,25 @@ export function DatasetCatalog() {
               target="_blank"
               rel="noreferrer"
             >
-              <span className="led-idx">{String(i + 1).padStart(2, '0')}</span>
+              <span className="led-idx">{localizeDigits(String(i + 1).padStart(2, '0'), locale)}</span>
               <span className="led-main">
                 <strong>{dataset.title || dataset.name}</strong>
                 <span>
-                  {dataset.organization?.title || 'Unknown publisher'} · {dataset.resources?.length ?? 0}{' '}
-                  {(dataset.resources?.length ?? 0) === 1 ? 'resource' : 'resources'}
+                  {dataset.organization?.title || t(message("Unknown publisher"))} · {localizeDigits(dataset.resources?.length ?? 0, locale)}{' '}
+                  {t(message((dataset.resources?.length ?? 0) === 1 ? 'resource' : 'resources'))}
                 </span>
               </span>
               <span className="led-cell">
-                <small>Format</small>
-                <strong>{formatsOf(dataset)}</strong>
+                <small>{t(message("Format"))}</small>
+                <strong>{formatsOf(dataset) ?? t(message("Not stated"))}</strong>
               </span>
               <span className="led-cell ds-tags-cell">
-                <small>Tags</small>
-                <strong>{dataset.tags?.slice(0, 3).map((t) => t.name).join(', ') || 'Not tagged'}</strong>
+                <small>{t(message("Tags"))}</small>
+                <strong>{dataset.tags?.slice(0, 3).map((t) => t.name).join(', ') || t(message("Not tagged"))}</strong>
               </span>
               <span className="led-cell">
-                <small>Modified</small>
-                <strong>{formatDate(dataset.metadata_modified)}</strong>
+                <small>{t(message("Modified"))}</small>
+                <strong>{formatDate(dataset.metadata_modified, locale) ?? t(message("Not dated"))}</strong>
               </span>
               <ExternalLink size={15} className="led-ext" aria-hidden />
             </a>

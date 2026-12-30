@@ -1,3 +1,6 @@
+import { LocalizedText } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, politicalPlace, politicalDisplay } from '@/lib/political-locale'
+
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
@@ -60,8 +63,8 @@ function partyHrefForLabel(label: string | null | undefined): string | null {
 function Stat({ label, value, note }: { label: string; value: string; note?: ReactNode }) {
   return (
     <div className="place-stat">
-      <p>{label}</p>
-      <strong>{value}</strong>
+      <p><LocalizedText message={politicalMessage(label)} /></p>
+      <strong><LocalizedText message={politicalDisplay(value)} /></strong>
       {note && <small>{note}</small>}
     </div>
   )
@@ -118,13 +121,13 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
     <main className="content-wrap leader-detail">
       <nav className="place-crumbs" aria-label="Breadcrumb">
         <Link href="/leadership">
-          <ArrowLeft size={13} /> All leaders
+          <ArrowLeft size={13} /> <LocalizedText message={politicalMessage("All leaders")} />
         </Link>
         <span>/</span>
         <Link
           href={leader.tier === 'national' ? '/leadership?tier=federal&chamber=na' : `/leadership?tier=${leader.tier}`}
         >
-          {TIER_LABEL[leader.tier]}
+          <LocalizedText message={politicalMessage(TIER_LABEL[leader.tier])} />
         </Link>
         {leader.province && (
           <>
@@ -158,11 +161,11 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
         )}
         <div className="min-w-0">
           <p className="eyebrow">
-            {leader.office} · {leader.area}
+            <LocalizedText message={politicalMessage(leader.office)} /> · <LocalizedText message={politicalPlace(leader.area, leader.district)} />
             {leader.district && leader.district !== leader.area ? ` · ${leader.district}` : ''}
           </p>
           <h1 lang="ne">{leader.name}</h1>
-          {leader.nameEn && leader.nameEn !== leader.name && <p className="text-[1rem] text-text-secondary [margin:0_0_.6rem]">{leader.nameEn}</p>}
+          {leader.nameEn && leader.nameEn !== leader.name && <p className="text-type-body text-text-secondary [margin:0_0_.6rem]">{leader.nameEn}</p>}
           <div className="leader-profile-tags">
             {leader.party &&
               (partyHref ? (
@@ -181,26 +184,26 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
             <span className="place-tag">
               <Vote size={12} /> {leader.election}
             </span>
-            {leader.nominated && <span className="place-tag">Nominated member</span>}
+            {leader.nominated && <span className="place-tag"><LocalizedText message={politicalMessage("Nominated member")} /></span>}
             {leader.symbol && <span className="place-tag">Symbol: {leader.symbol}</span>}
-            {leader.unopposed && <span className="place-tag">Won unopposed</span>}
-            {mp && <span className="place-tag leader-vacant-tag">Seat vacant · now MP</span>}
+            {leader.unopposed && <span className="place-tag"><LocalizedText message={politicalMessage("Won unopposed")} /></span>}
+            {mp && <span className="place-tag leader-vacant-tag"><LocalizedText message={politicalMessage("Seat vacant · now MP")} /></span>}
             {former && <span className="place-tag">Former {former.office.toLowerCase()}</span>}
           </div>
-          <p className="flex flex-wrap [gap:.4rem_1rem] [margin:.85rem_0_0] text-[.8rem]">
+          <p className="flex flex-wrap [gap:.4rem_1rem] [margin:.85rem_0_0] text-type-support">
             {partyHref && (
               <Link href={partyHref} className="text-button">
-                <Flag size={13} /> Party page
+                <Flag size={13} /> <LocalizedText message={politicalMessage("Party page")} />
               </Link>
             )}
             {districtHref && (
               <Link href={districtHref} className="text-button">
-                <MapPin size={13} /> {leader.district} district
+                <MapPin size={13} /> <LocalizedText message={politicalPlace(leader.district ?? "")} /> <LocalizedText message={politicalMessage("district")} />
               </Link>
             )}
             {palikaHref && (
               <Link href={palikaHref} className="text-button">
-                <Landmark size={13} /> {leader.area} council page
+                <Landmark size={13} /> <LocalizedText message={politicalPlace(leader.area, leader.district)} /> <LocalizedText message={politicalMessage("council page")} />
               </Link>
             )}
             <a href={leader.sourceUrl} target="_blank" rel="noreferrer" className="text-button">
@@ -217,7 +220,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
         <section className="panel leader-vacant-bar">
           <Landmark size={20} />
           <div>
-            <strong>This seat is vacant.</strong>{' '}
+            <strong><LocalizedText message={politicalMessage("This seat is vacant.")} /></strong>{' '}
             {leader.name} {leftPhrase} after being elected to the
             House of Representatives in the federal election 2082, for{' '}
             <Link href={`/leadership/${mp.id}`} className="text-button">
@@ -274,13 +277,13 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
         <section className="panel">
           <div className="panel-head">
             <h3>
-              <Users size={16} /> About this office
+              <Users size={16} /> <LocalizedText message={politicalMessage("About this office")} />
             </h3>
           </div>
           <dl className="[margin:.9rem_0_0] flex flex-col gap-[.55rem]">
             {facts.map(([label, value]) => (
               <div key={label} className="leader-fact">
-                <dt>{label}</dt>
+                <dt><LocalizedText message={politicalMessage(label)} /></dt>
                 <dd>
                   {label === 'Party' && partyHref ? (
                     <Link href={partyHref} className="leader-inline-link" title="Open party page">
@@ -293,9 +296,9 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
               </div>
             ))}
             <div className="leader-fact">
-              <dt>Represents</dt>
+              <dt><LocalizedText message={politicalMessage("Represents")} /></dt>
               <dd>
-                {leader.area}
+                <LocalizedText message={politicalPlace(leader.area, leader.district)} />
                 {leader.district && leader.district !== leader.area ? ` in ${leader.district} district` : ''}
                 {leader.province ? `, ${leader.province} Province` : ''}
               </dd>
@@ -304,7 +307,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
               <div className="leader-fact">
                 <dt>Previously</dt>
                 <dd>
-                  {former.office} of{' '}
+                  <LocalizedText message={politicalMessage(former.office)} /> of{' '}
                   <Link href={`/leadership/${former.id}`} className="text-button">
                     {former.area}
                   </Link>{' '}
@@ -313,7 +316,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
               </div>
             )}
             <div className="leader-fact">
-              <dt>Contact</dt>
+              <dt><LocalizedText message={politicalMessage("Contact")} /></dt>
               <dd>
                 {leader.sourceLabel === 'Election Commission of Nepal'
                   ? 'Not published in the commission result feed.'
@@ -339,7 +342,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
         <section className="panel">
           <div className="panel-head">
             <h3>
-              <Vote size={16} /> Election record
+              <Vote size={16} /> <LocalizedText message={politicalMessage("Election record")} />
             </h3>
           </div>
           {leader.tier === 'national' ? (
@@ -358,7 +361,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
           ) : leader.runnerUp?.name ? (
             <div className="leader-record">
               <p>
-                <strong>{leader.name}</strong> won {leader.area} with{' '}
+                <strong>{leader.name}</strong> won <LocalizedText message={politicalPlace(leader.area, leader.district)} /> with{' '}
                 {leader.unopposed ? 'no opposing candidate' : `${nf.format(leader.votes ?? 0)} votes`} against{' '}
                 {leader.candidates} candidates. Runner-up <strong>{leader.runnerUp.name}</strong>
                 {leader.runnerUp.party && (
@@ -383,7 +386,7 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
           ) : (
             <div className="leader-record">
               <p>
-                <strong>{leader.name}</strong> was elected to {leader.area} in the {leader.election.toLowerCase()}.
+                <strong>{leader.name}</strong> was elected to <LocalizedText message={politicalPlace(leader.area, leader.district)} /> in the {leader.election.toLowerCase()}.
                 {leader.unopposed
                   ? ' The seat was uncontested, so the commission records no vote count.'
                   : leader.votes != null
@@ -393,13 +396,13 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
             </div>
           )}
           {leader.council && (
-            <p className="text-[.82rem] leading-[1.6] text-text-secondary mt-[.6rem]">
+            <p className="text-type-support leading-[1.6] text-text-secondary mt-[.6rem]">
               The full council returned {leader.council.elected} elected members from {leader.council.candidates}{' '}
               candidates across {leader.council.wards} wards.
             </p>
           )}
           <p className="rep-note">
-            Source: {leader.sourceLabel}, {leader.election.toLowerCase()}.{' '}
+            <LocalizedText message={politicalMessage("Source:")} /> {leader.sourceLabel}, {leader.election.toLowerCase()}.{' '}
             <a href={leader.sourceUrl} target="_blank" rel="noreferrer" className="text-button">
               {leader.sourceLabel === 'Election Commission of Nepal' ? 'ECN result portal' : 'Source record'}{' '}
               <ExternalLink size={12} />

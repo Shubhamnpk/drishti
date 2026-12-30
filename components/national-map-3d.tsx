@@ -1,5 +1,6 @@
 'use client'
 
+import { useMapLanguage } from '@/components/map/map-language'
 import { useEffect, useRef, useState } from 'react'
 import { loadHighway, prebuiltHighways, roadRefKey } from '@/lib/prebuilt-highways'
 import { ChevronDown, PersonStanding, RotateCcw, Send } from 'lucide-react'
@@ -225,6 +226,7 @@ function CompassDial({ size, bearing }: { size: number; bearing: number }) {
 }
 
 export function NationalMap3D({ flat = false, measuring = false, inspecting = false, onEmptyClick, basemap, historyRelease, landsatYear, center, zoom, initialPitch = 0, initialBearing = 0, bounds, skipNextFit, boundaries, adminLabels, points, roadsVisible, selectedRoadRef, selectedRoadName, focusHighway = true, dataVizMode = false, onSelect, onMove, onReady, onFallback }: Props) {
+  const { mapT } = useMapLanguage()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const fallbackRef = useRef(onFallback)
@@ -1056,29 +1058,29 @@ export function NationalMap3D({ flat = false, measuring = false, inspecting = fa
           <button className="atlas-camera-trigger" type="button" aria-expanded={cameraOpen} onClick={() => setCameraOpen(open => !open)}>
             <CompassDial size={17} bearing={camera.bearing} /><span>{cameraView === 'ground' ? 'Ground view' : cameraView === 'drone' ? 'Drone view' : 'Camera'}</span><small>{camera.pitch}° tilt · {normBearing(camera.bearing)}°</small><ChevronDown size={13} className={cameraOpen ? 'is-open' : ''} />
           </button>
-          <button className="atlas-compass-button" type="button" title="Face north" aria-label="Reset compass to north" onClick={resetNorth}>
+          <button className="atlas-compass-button" type="button" title={mapT("Face north")} aria-label={mapT("Reset compass to north")} onClick={resetNorth}>
             <CompassDial size={21} bearing={camera.bearing} /><span>N</span>
           </button>
         </div>
         {cameraOpen && <div className="atlas-camera-panel">
-          {anchor && <div className="grid grid-cols-[1fr_1fr] gap-[6px]" role="group" aria-label="Pin point camera views">
-            <button className={`atlas-ground-view-button${cameraView === 'ground' ? ' is-on' : ''}`} type="button" aria-pressed={cameraView === 'ground'} title="Approximate terrain-level view, not street photography" onClick={cameraView === 'ground' ? exitView : enterGroundView}>
+          {anchor && <div className="grid grid-cols-[1fr_1fr] gap-[6px]" role="group" aria-label={mapT("Pin point camera views")}>
+            <button className={`atlas-ground-view-button${cameraView === 'ground' ? ' is-on' : ''}`} type="button" aria-pressed={cameraView === 'ground'} title={mapT("Approximate terrain-level view, not street photography")} onClick={cameraView === 'ground' ? exitView : enterGroundView}>
               <PersonStanding size={15} />{cameraView === 'ground' ? 'Exit ground' : 'Ground view'}
             </button>
             <button className={`atlas-ground-view-button${cameraView === 'drone' ? ' is-on' : ''}`} type="button" aria-pressed={cameraView === 'drone'} onClick={cameraView === 'drone' ? exitView : enterDroneView}>
               <Send size={15} />{cameraView === 'drone' ? 'Exit drone' : 'Drone view'}
             </button>
           </div>}
-          <label><span>Tilt <b>{camera.pitch}°</b></span><input aria-label="Map tilt" type="range" min="0" max="85" step="1" value={camera.pitch} onChange={event => applyPitch(Number(event.currentTarget.value))} /></label>
-          <div className="atlas-camera-presets" aria-label="Tilt presets">
+          <label><span>{mapT("Tilt")} <b>{camera.pitch}°</b></span><input aria-label={mapT("Map tilt")} type="range" min="0" max="85" step="1" value={camera.pitch} onChange={event => applyPitch(Number(event.currentTarget.value))} /></label>
+          <div className="atlas-camera-presets" aria-label={mapT("Tilt presets")}>
             {[['Flat', 0], ['Low', 45], ['Ground', 70], ['Horizon', 85]].map(([label, pitch]) => <button key={label} type="button" aria-pressed={camera.pitch === pitch} onClick={() => applyPitch(Number(pitch))}>{label}</button>)}
           </div>
-          <label><span>360° rotation <b>{dialBearing(camera.bearing)}°</b></span><input aria-label="Map rotation" type="range" min="0" max="360" step="1" value={dialBearing(camera.bearing)} onChange={event => applyRotation(Number(event.currentTarget.value))} /></label>
+          <label><span>{mapT("360° rotation")} <b>{dialBearing(camera.bearing)}°</b></span><input aria-label={mapT("Map rotation")} type="range" min="0" max="360" step="1" value={dialBearing(camera.bearing)} onChange={event => applyRotation(Number(event.currentTarget.value))} /></label>
           <div className="atlas-camera-actions">
-            <button className="atlas-camera-reset" type="button" onClick={() => { bearingRef.current = 0; pitchRef.current = 70; setCameraView('free'); setCamera({ pitch: 70, bearing: 0 }); mapRef.current?.easeTo({ ...(anchor ? { center: [anchor.lng, anchor.lat] as [number, number], zoom: 17 } : {}), pitch: 70, bearing: 0, duration: 450 }) }}><RotateCcw size={13} /> Reset view</button>
-            {anchor && <button className="atlas-camera-reset" type="button" onClick={clearAnchor}>Clear anchor</button>}
+            <button className="atlas-camera-reset" type="button" onClick={() => { bearingRef.current = 0; pitchRef.current = 70; setCameraView('free'); setCamera({ pitch: 70, bearing: 0 }); mapRef.current?.easeTo({ ...(anchor ? { center: [anchor.lng, anchor.lat] as [number, number], zoom: 17 } : {}), pitch: 70, bearing: 0, duration: 450 }) }}><RotateCcw size={13} /> {mapT("Reset view")}</button>
+            {anchor && <button className="atlas-camera-reset" type="button" onClick={clearAnchor}>{mapT("Clear anchor")}</button>}
           </div>
-          {anchor ? <small>Orbit anchored at {anchor.lat.toFixed(4)}°, {anchor.lng.toFixed(4)}°. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts. Ground and Drone pin the camera next to / over the point; click elsewhere to move it.</small> : <small>Click a place to pin it. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts.</small>}
+          {anchor ? <small>{mapT("Orbit anchored at")} {anchor.lat.toFixed(4)}°, {anchor.lng.toFixed(4)}°. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts. Ground and Drone pin the camera next to / over the point; click elsewhere to move it.</small> : <small>{mapT("Click a place to pin it. Right-drag, Ctrl-drag or two fingers orbit · Shift-drag tilts.")}</small>}
         </div>}
       </div>
       }
@@ -1089,8 +1091,8 @@ export function NationalMap3D({ flat = false, measuring = false, inspecting = fa
         <strong>{initError === 'webgl2' ? 'The map needs WebGL2' : 'The map renderer failed to load'}</strong>
         <span>Same engine Google Earth uses. Your browser couldn't create a WebGL2 context. Usually that means hardware acceleration is off. In Chrome or Edge: Settings → System → turn on “Use hardware acceleration”, then reload. Still stuck? Update your graphics driver or try another browser.</span>
         <div className="atlas-3d-fallback-actions">
-          <button type="button" onClick={() => { setInitError(null); setLoading(true); setAttempt(a => a + 1) }}>Try again</button>
-          {!flat && <button type="button" className="is-ghost" onClick={onFallback}>Switch to 2D</button>}
+          <button type="button" onClick={() => { setInitError(null); setLoading(true); setAttempt(a => a + 1) }}>{mapT("Try again")}</button>
+          {!flat && <button type="button" className="is-ghost" onClick={onFallback}>{mapT("Switch to 2D")}</button>}
         </div>
       </div>}
     </div>

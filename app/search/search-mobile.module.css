@@ -27,7 +27,7 @@
   }
 
   .mobileSearch :global(.sp-input) {
-    font-size: 16px; /* prevent automatic input zoom on mobile Safari */
+    font-size: max(1rem, 16px); /* prevent automatic input zoom on mobile Safari */
     min-height: 44px;
   }
 
@@ -61,7 +61,7 @@
   .mobileSearch :global(.sp-tab) {
     min-height: 44px;
     padding-inline: 12px;
-    font-size: .78rem;
+    font-size: var(--type-support);
   }
 
   .mobileSearch :global(.sp-body) {
@@ -101,16 +101,16 @@
   .mobileSearch :global(.sp-bento-card .sp-kind) {
     grid-column: 1;
     grid-row: 1;
-    font-size: .65rem;
+    font-size: var(--type-caption);
   }
 
   .mobileSearch :global(.sp-hit-label) {
-    font-size: .93rem;
+    font-size: var(--type-copy);
     line-height: 1.35;
   }
 
   .mobileSearch :global(.sp-hit-sub) {
-    font-size: .76rem;
+    font-size: var(--type-label);
     line-height: 1.4;
   }
 
@@ -130,7 +130,7 @@
   .mobileSearch :global(.sp-bento-more) {
     min-height: 44px;
     padding: .4rem .2rem;
-    font-size: .74rem;
+    font-size: var(--type-label);
   }
 
   .mobileSearch :global(.sp-chip),

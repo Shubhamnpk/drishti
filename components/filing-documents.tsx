@@ -35,7 +35,7 @@ export function FilingDocuments({ documents, title, label, className, style }: F
         type="button"
         onClick={() => (documents.length === 1 ? open(documents[0]!) : setPickerOpen(true))}
         className={cn(
-          'inline-flex items-center gap-1 text-[0.64rem] font-semibold text-primary bg-transparent border-0 p-0 cursor-pointer hover:underline',
+          'inline-flex items-center gap-1 text-type-caption font-semibold text-primary bg-transparent border-0 p-0 cursor-pointer hover:underline',
           className,
         )}
         style={style}

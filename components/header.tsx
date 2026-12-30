@@ -11,9 +11,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '@/components/theme-provider'
 import { AccessibilityHeaderButton, AccessibilityWideButton } from '@/components/accessibility'
 import { Logo } from '@/components/logo'
+import { useLanguage } from '@/components/language-provider'
+import { LanguageSwitcher } from '@/components/language-switcher'
+import { shellMessages as m } from '@/lib/i18n-shell'
 
-type NavItem = { href: string; label: string; desc: string; icon: React.ComponentType<{ size?: number }> }
-type NavGroup = { label: string; blurb: string; items: NavItem[] }
+type NavItem = { href: string; label: keyof typeof m; desc: keyof typeof m; icon: React.ComponentType<{ size?: number }> }
+type NavGroup = { label: keyof typeof m; blurb: keyof typeof m; items: NavItem[] }
 
 const navGroups: NavGroup[] = [
   {
@@ -69,6 +72,7 @@ export function Header() {
   const pathname = usePathname()
   const router = useRouter()
   const { theme, toggle } = useTheme()
+  const { t } = useLanguage()
   const [mobileNav, setMobileNav] = useState(false)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -161,20 +165,20 @@ export function Header() {
 
   return (
     <>
-      <a href="#main-content" className="skip-link">Skip to content</a>
+      <a href="#main-content" className="skip-link">{t(m['Skip to content'])}</a>
       <header className={`topbar${scrolled ? ' scrolled' : ''}`}>
         <div className="brand">
-          <Link href="/" aria-label="Drishti home"><Logo size={28} /></Link>
+          <Link href="/" aria-label={t(m['Drishti home'])}><Logo size={28} /></Link>
         </div>
 
-        <nav id="primary-nav" ref={navRef} className="nav-links" aria-label="Primary">
+        <nav id="primary-nav" ref={navRef} className="nav-links" aria-label={t(m.Primary)}>
           <Link
             href="/"
             className={isActive('/') ? 'nav-link active' : 'nav-link'}
             aria-current={isActive('/') ? 'page' : undefined}
             onClick={() => { setOpenMenu(null); setMobileNav(false) }}
           >
-            Home
+            {t(m.Home)}
           </Link>
 
           {navGroups.map(group => {
@@ -197,13 +201,13 @@ export function Header() {
                   aria-controls={menuId}
                   onClick={() => setOpenMenu(open ? null : group.label)}
                 >
-                  <span>{group.label}</span>
+                  <span>{t(m[group.label])}</span>
                   <ChevronDown size={13} />
                 </button>
                 <div id={menuId} className="nav-group-menu" role="menu">
                   <div className="nav-menu-header">
-                    <div className="nav-menu-title">{group.label}</div>
-                    <div className="nav-menu-blurb">{group.blurb}</div>
+                    <div className="nav-menu-title">{t(m[group.label])}</div>
+                    <div className="nav-menu-blurb">{t(m[group.blurb])}</div>
                   </div>
                   <div className="nav-menu-grid">
                     {group.items.map(item => {
@@ -219,8 +223,8 @@ export function Header() {
                         >
                           <span className="nav-menu-icon"><Icon size={16} /></span>
                           <span className="nav-menu-text">
-                            <strong>{item.label}</strong>
-                            <span>{item.desc}</span>
+                            <strong>{t(m[item.label])}</strong>
+                            <span>{t(m[item.desc])}</span>
                           </span>
                           <ArrowRight size={13} className="nav-menu-arrow" />
                         </Link>
@@ -233,11 +237,11 @@ export function Header() {
           })}
 
           <Link href="/news" className={isActive('/news') ? 'nav-link active' : 'nav-link'} aria-current={isActive('/news') ? 'page' : undefined} onClick={() => { setOpenMenu(null); setMobileNav(false) }}>
-            News
+            {t(m.News)}
           </Link>
 
           <Link href="/blog" className={isActive('/blog') ? 'nav-link active' : 'nav-link'} aria-current={isActive('/blog') ? 'page' : undefined} onClick={() => { setOpenMenu(null); setMobileNav(false) }}>
-            Blog
+            {t(m.Blog)}
           </Link>
 
           <Link
@@ -246,67 +250,68 @@ export function Header() {
             aria-current={isActive('/about') ? 'page' : undefined}
             onClick={() => { setOpenMenu(null); setMobileNav(false) }}
           >
-            About
+            {t(m.About)}
           </Link>
         </nav>
 
-        <div className="flex items-center gap-[.6rem] ml-auto shrink-0">
+        <div className="header-actions flex items-center gap-[.6rem] ml-auto shrink-0">
           <form className={`search${searchOpen ? ' open' : ''}`} onSubmit={submitSearch}>
             <button
               type="button"
               className="search-trigger"
-              aria-label="Open search"
+              aria-label={t(m['Open search'])}
               onClick={() => setSearchOpen(true)}
             >
               <Search size={16} />
             </button>
             <input
               ref={searchInputRef}
-              aria-label="Search"
-              placeholder="Search Nepal…"
+              aria-label={t(m.Search)}
+              placeholder={t(m['Search Nepal…'])}
               value={query}
               onChange={e => setQuery(e.target.value)}
               onFocus={() => setSearchOpen(true)}
             />
             {searchOpen && query && (
-              <button type="submit" className="search-submit" aria-label="Submit search">
+              <button type="submit" className="search-submit" aria-label={t(m['Submit search'])}>
                 <ArrowRight size={14} />
               </button>
             )}
             {!searchOpen && (
-              <kbd className="inline-flex items-center gap-[.15rem] [padding:.15rem_.4rem] mr-[.25rem] [font-family:inherit] text-[.62rem] font-semibold text-text-tertiary bg-elevated [border:1px_solid_var(--border)] rounded-[5px] pointer-events-none whitespace-nowrap">Ctrl K</kbd>
+              <kbd className="inline-flex items-center gap-[.15rem] [padding:.15rem_.4rem] mr-[.25rem] [font-family:inherit] text-type-precise-0p62rem font-semibold text-text-tertiary bg-elevated [border:1px_solid_var(--border)] rounded-[5px] pointer-events-none whitespace-nowrap">Ctrl K</kbd>
             )}
           </form>
 
-          <Link href="/search" className="search-jump" aria-label="Search">
+          <Link href="/search" className="search-jump" aria-label={t(m.Search)}>
             <Search size={17} />
           </Link>
 
+          <LanguageSwitcher className="header-language-switcher" />
           <AccessibilityHeaderButton />
 
-          <button className="theme-toggle" onClick={toggle} aria-label="Toggle theme" title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+          <button className="theme-toggle" onClick={toggle} aria-label={t(m['Toggle theme'])} title={t(theme === 'dark' ? m['Switch to light mode'] : m['Switch to dark mode'])}>
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
 
-          <button className="mobile-menu" onClick={() => setMobileNav(!mobileNav)} aria-label="Toggle navigation" aria-expanded={mobileNav}>
+          <button className="mobile-menu" onClick={() => setMobileNav(!mobileNav)} aria-label={t(m['Toggle navigation'])} aria-expanded={mobileNav}>
             {mobileNav ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </header>
 
       {mobileNav && (
-        <div className="fixed inset-0 z-[100] flex" role="dialog" aria-modal="true" aria-label="Navigation">
+        <div className="fixed inset-0 z-[100] flex" role="dialog" aria-modal="true" aria-label={t(m.Navigation)}>
           <div className="mobile-drawer-backdrop" onClick={() => setMobileNav(false)} />
           <div className="mobile-drawer-panel">
             <div className="flex items-center justify-between [padding:1rem_1.25rem] [border-bottom:1px_solid_var(--border)]">
               <Link href="/" onClick={() => setMobileNav(false)} className="mobile-brand">
                 <Logo size={26} showText={false} />
                 <div>
-                  <strong>Drishti</strong>
-                  <small>Nepal · Public data</small>
+                  <strong>{t(m.Drishti)}</strong>
+                  <small>{t(m['Nepal · Public data'])}</small>
                 </div>
               </Link>
-              <button className="mobile-drawer-close" onClick={() => setMobileNav(false)} aria-label="Close menu">
+              <button className="mobile-drawer-close" onClick={() => setMobileNav(false)} aria-label={t(m['Close menu'])}>
                 <X size={20} />
               </button>
             </div>
@@ -314,21 +319,21 @@ export function Header() {
             <div className="mobile-search">
               <Search size={16} />
               <input
-                aria-label="Search"
-                placeholder="Search Nepal…"
+                aria-label={t(m.Search)}
+                placeholder={t(m['Search Nepal…'])}
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && query.trim()) { setMobileNav(false); router.push(`/search?q=${encodeURIComponent(query.trim())}`) } }}
               />
             </div>
 
-            <nav className="mobile-drawer-nav" aria-label="Mobile primary">
+            <nav className="mobile-drawer-nav" aria-label={t(m['Mobile primary'])}>
               <Link href="/" className={isActive('/') ? 'active' : ''} onClick={() => setMobileNav(false)}>
-                <Home size={17} /><span>Home</span>
+                <Home size={17} /><span>{t(m.Home)}</span>
               </Link>
               {navGroups.map(group => (
                 <div key={group.label} className="mobile-group">
-                  <div className="[padding:.5rem_.85rem_.3rem] text-[.62rem] tracking-[.12em] uppercase text-text-tertiary font-bold">{group.label}</div>
+                  <div className="[padding:.5rem_.85rem_.3rem] text-type-precise-0p62rem tracking-[.12em] uppercase text-text-tertiary font-bold">{t(m[group.label])}</div>
                   {group.items.map(item => {
                     const Icon = item.icon
                     return (
@@ -340,8 +345,8 @@ export function Header() {
                       >
                         <Icon size={17} />
                         <div className="mobile-link-text">
-                          <span>{item.label}</span>
-                          <small>{item.desc}</small>
+                          <span>{t(m[item.label])}</span>
+                          <small>{t(m[item.desc])}</small>
                         </div>
                       </Link>
                     )
@@ -349,25 +354,26 @@ export function Header() {
                 </div>
               ))}
               <Link href="/news" className={isActive('/news') ? 'active' : ''} onClick={() => setMobileNav(false)}>
-                <Newspaper size={17} /><span>News</span>
+                <Newspaper size={17} /><span>{t(m.News)}</span>
               </Link>
               <Link href="/blog" className={isActive('/blog') ? 'active' : ''} onClick={() => setMobileNav(false)}>
-                <BookOpen size={17} /><span>Blog</span>
+                <BookOpen size={17} /><span>{t(m.Blog)}</span>
               </Link>
               <Link href="/about" className={isActive('/about') ? 'active' : ''} onClick={() => setMobileNav(false)}>
-                <Info size={17} /><span>About</span>
+                <Info size={17} /><span>{t(m.About)}</span>
               </Link>
             </nav>
 
             <div className="[padding:1rem_1.25rem] [border-top:1px_solid_var(--border)]">
+              <LanguageSwitcher className="w-full border border-border bg-sunken mb-2" />
               <AccessibilityWideButton onDone={() => setMobileNav(false)} />
               <button className="theme-toggle wide" onClick={toggle}>
                 {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+                <span>{t(theme === 'dark' ? m['Light mode'] : m['Dark mode'])}</span>
               </button>
               <div className="mobile-foot-links">
-                <Link href="/sources" onClick={() => setMobileNav(false)}>Sources</Link>
-                <Link href="/datasets" onClick={() => setMobileNav(false)}>Datasets</Link>
+                <Link href="/sources" onClick={() => setMobileNav(false)}>{t(m.Sources)}</Link>
+                <Link href="/datasets" onClick={() => setMobileNav(false)}>{t(m.Datasets)}</Link>
                 <a href="https://github.com/Shubhamnpk/drishti" target="_blank" rel="noreferrer">GitHub</a>
               </div>
             </div>

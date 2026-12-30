@@ -7,12 +7,16 @@ import { Activity, ArrowRight, ArrowUpRight, CalendarDays, CloudSun, Database, F
 import { companies, projects, parseBudgetCr, sources } from '@/lib/data'
 import { fetchUsdNprSeries } from '@/lib/nrb'
 import { fetchNepseIndex, fetchNepseStocks } from '@/lib/nepse'
-import { BS_MONTHS_EN, bsToday, nptTime12 } from '@/lib/calendar'
+import { BS_MONTHS_EN, BS_MONTHS_NE, bsToday, nptTime12 } from '@/lib/calendar'
 import { formatNpr, formatNprExact, formatNprRate } from '@/lib/currency'
 import { fetchWbProjectCount } from '@/lib/api'
 import type { CommodityPrices } from '@/lib/commodity-prices'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
 import { HomeProvinceMap } from '@/components/home-province-map'
+import { useLanguage } from '@/components/language-provider'
+import { formatLocaleDate, localizeDigits } from '@/lib/i18n'
+import { homeMessages as m } from '@/lib/i18n-home'
+import { shellMessages as shell } from '@/lib/i18n-shell'
 
 // ── Everything below is computed from tracked records + live feeds. ──
 // No hardcoded totals: if the dataset grows, the homepage follows.
@@ -111,6 +115,13 @@ function pctDirection(pct: number | null): boolean | undefined {
 
 export default function HomePage() {
   const router = useRouter()
+  const { locale, t } = useLanguage()
+  const n = (value: number | string) => localizeDigits(value, locale)
+  const budget = (cr: number) => {
+    const value = fmtBudgetCr(cr)
+    return locale === 'ne' ? n(value.replace(/Kharab/g, 'खर्ब').replace(/Arba/g, 'अर्ब').replace(/Crore/g, 'करोड').replace(/Lakh/g, 'लाख')) : value
+  }
+  const signalKind = (kind: string) => kind === 'Government update' || kind === 'Bill' || kind === 'Project' || kind === 'Company' ? t(m[kind]) : kind
   const [live, setLive] = useState<Live>({
     rate: null,
     ratePct: null,
@@ -206,18 +217,18 @@ export default function HomePage() {
   }, [])
 
   const tape: { label: string; value: string; href: string; up?: boolean }[] = []
-  if (live.nepse) tape.push({ label: 'NEPSE', value: `${live.nepse.v.toFixed(2)}${fmtPct(live.nepse.pct)}`, href: '/market', up: pctDirection(live.nepse.pct) })
+  if (live.nepse) tape.push({ label: t(m["NEPSE"]), value: `${live.nepse.v.toFixed(2)}${fmtPct(live.nepse.pct)}`, href: '/market', up: pctDirection(live.nepse.pct) })
   if (live.rate) tape.push({ label: 'USD/NPR', value: `${formatNprRate(live.rate)}${fmtPct(live.ratePct)}`, href: '/economy#prices', up: pctDirection(live.ratePct) })
-  if (live.gold != null) tape.push({ label: 'Gold/tola', value: `${formatNprExact(live.gold)}${fmtPct(live.goldPct)}`, href: '/economy#everyday', up: pctDirection(live.goldPct) })
-  if (live.petrol != null) tape.push({ label: 'Petrol/L', value: `${formatNprExact(live.petrol)}${fmtPct(live.petrolPct)}`, href: '/economy#everyday', up: pctDirection(live.petrolPct) })
+  if (live.gold != null) tape.push({ label: t(m["Gold/tola"]), value: `${formatNprExact(live.gold)}${fmtPct(live.goldPct)}`, href: '/economy#everyday', up: pctDirection(live.goldPct) })
+  if (live.petrol != null) tape.push({ label: t(m["Petrol/L"]), value: `${formatNprExact(live.petrol)}${fmtPct(live.petrolPct)}`, href: '/economy#everyday', up: pctDirection(live.petrolPct) })
   if (live.breadth) {
-    tape.push({ label: 'Advances', value: String(live.breadth.adv), href: '/market#market-table', up: true })
-    tape.push({ label: 'Declines', value: String(live.breadth.dec), href: '/market#market-table', up: false })
+    tape.push({ label: t(m["Advances"]), value: String(live.breadth.adv), href: '/market#market-table', up: true })
+    tape.push({ label: t(m["Declines"]), value: String(live.breadth.dec), href: '/market#market-table', up: false })
   }
-  if (live.temp != null) tape.push({ label: 'Kathmandu', value: `${live.temp.toFixed(1)}°C`, href: '/environment' })
+  if (live.temp != null) tape.push({ label: t(m["Kathmandu"]), value: `${live.temp.toFixed(1)}°C`, href: '/environment' })
   if (live.pm25 != null) tape.push({ label: 'PM2.5', value: `${live.pm25.toFixed(1)}`, href: '/environment', up: live.pm25 < 35.5 })
-  tape.push({ label: 'Entities tracked', value: String(trackedTotal), href: '/companies' })
-  tape.push({ label: 'Project value', value: fmtBudgetCr(totalBudgetCr), href: '/projects' })
+  tape.push({ label: t(m["Entities tracked"]), value: String(trackedTotal), href: '/companies' })
+  tape.push({ label: t(m["Project value"]), value: budget(totalBudgetCr), href: '/projects' })
   // short tapes leave a blank gap on wide screens - repeat until the track overflows
   const loop = tape.length < 6 ? [...tape, ...tape, ...tape, ...tape] : [...tape, ...tape]
 
@@ -226,54 +237,54 @@ export default function HomePage() {
       {/* ── Discover Nepal ── */}
       <section className="home-hero">
         <div className="min-w-0">
-          <p className="home-hero-kicker">Public data, made clear</p>
-          <h1>Understand Nepal through public data.</h1>
-          <p className="max-w-[570px] [margin:.9rem_0_0] text-text-secondary text-[clamp(.9rem,_1.2vw,_1rem)] leading-[1.65]">Explore the places, public decisions, projects, markets, and environmental signals shaping the country.</p>
+          <p className="home-hero-kicker">{t(m["Public data, made clear"])}</p>
+          <h1>{t(m["Understand Nepal through public data."])}</h1>
+          <p className="max-w-[570px] [margin:.9rem_0_0] text-text-secondary text-[clamp(.9rem,_1.2vw,_1rem)] leading-[1.65]">{t(m["Explore the places, public decisions, projects, markets, and environmental signals shaping the country."])}</p>
           <form className="home-hero-search" action="/search" role="search">
             <Search size={19} aria-hidden="true" />
-            <input type="search" name="q" aria-label="Search Drishti" placeholder="Search places, agencies, projects, companies…" />
-            <button type="submit">Search <ArrowRight size={15} /></button>
+            <input type="search" name="q" aria-label={t(m["Search Drishti"])} placeholder={t(m['Search places, agencies, projects, companies…'])} />
+            <button type="submit">{t(shell.Search)} <ArrowRight size={15} /></button>
           </form>
-          <nav className="home-hero-topics" aria-label="Explore Drishti">
-            <Link href="/provinces"><MapPin size={15} /> Places</Link>
-            <Link href="/agencies"><Landmark size={15} /> Government</Link>
-            <Link href="/projects"><FolderKanban size={15} /> Projects</Link>
-            <Link href="/environment"><CloudSun size={15} /> Environment</Link>
-            <Link href="/economy"><Globe2 size={15} /> Economy</Link>
+          <nav className="home-hero-topics" aria-label={t(m["Explore Drishti"])}>
+            <Link href="/provinces"><MapPin size={15} /> {t(shell.Places)}</Link>
+            <Link href="/agencies"><Landmark size={15} /> {t(shell.Government)}</Link>
+            <Link href="/projects"><FolderKanban size={15} /> {t(shell.Projects)}</Link>
+            <Link href="/environment"><CloudSun size={15} /> {t(shell.Environment)}</Link>
+            <Link href="/economy"><Globe2 size={15} /> {t(shell.Economy)}</Link>
           </nav>
           <div className="home-hero-meta">
-            <Link href="/calendar" className="hero-date-link" aria-label="Open Nepali calendar">
+            <Link href="/calendar" className="hero-date-link" aria-label={t(m["Open Nepali calendar"])}>
               <CalendarDays size={13} aria-hidden="true" />
-              <strong>{nepaliToday.y} {BS_MONTHS_EN[nepaliToday.m]} {nepaliToday.d} BS</strong>
+              <strong>{locale === 'ne' ? `वि.सं. ${n(nepaliToday.y)} ${BS_MONTHS_NE[nepaliToday.m]} ${n(nepaliToday.d)}` : `${nepaliToday.y} ${BS_MONTHS_EN[nepaliToday.m]} ${nepaliToday.d} BS`}</strong>
               <ArrowUpRight size={12} aria-hidden="true" />
             </Link>
-            <span className="text-text-tertiary">{nptTime12(now)} NPT</span>
+            <span className="text-text-tertiary">{locale === 'ne' ? `${formatLocaleDate(now, locale, { hour: 'numeric', minute: '2-digit', hour12: true })} नेपाल समय` : `${nptTime12(now)} NPT`}</span>
           </div>
         </div>
 
-        <aside className="home-hero-snapshot" aria-label="A snapshot of Nepal today">
+        <aside className="home-hero-snapshot" aria-label={t(m["A snapshot of Nepal today"])}>
           <HomeProvinceMap />
           <div className="home-map-record">
             <div className="home-map-story">
-              <span className="text-text-tertiary text-[.52rem] font-[750] tracking-[.1em]">LATEST PUBLIC RECORD</span>
+              <span className="text-text-tertiary text-type-micro font-[750] tracking-[.1em]">{t(m["LATEST PUBLIC RECORD"])}</span>
               {signals[0] ? (
                 <Link href={signals[0].href} className="home-snapshot-story">
                   <strong>{signals[0].title}</strong>
-                  <span>{signals[0].kind} · {signals[0].detail}</span>
+                  <span>{signalKind(signals[0].kind)} · {signals[0].detail}</span>
                 </Link>
               ) : (
                 <Link href="/news" className="home-snapshot-story">
-                  <strong>Follow the latest from Nepal&apos;s public institutions</strong>
-                  <span>Government updates, legislation, and public projects</span>
+                  <strong>{t(m["Follow the latest from Nepal's public institutions"])}</strong>
+                  <span>{t(m["Government updates, legislation, and public projects"])}</span>
                 </Link>
               )}
             </div>
             <div className="home-map-now">
-              <Link href="/environment" aria-label={`Kathmandu weather, ${live.temp != null ? `${live.temp.toFixed(1)} degrees` : 'latest conditions'}`}>
-                <CloudSun size={16} /><span><small>KATHMANDU</small><strong>{live.temp != null ? `${live.temp.toFixed(1)}°` : 'Weather'}</strong></span>
+              <Link href="/environment" aria-label={t(m['Kathmandu weather, {value}'], { value: live.temp != null ? t(m['{value} degrees'], { value: n(live.temp.toFixed(1)) }) : t(m['latest conditions']) })}>
+                <CloudSun size={16} /><span><small>{t(m.Kathmandu).toLocaleUpperCase()}</small><strong>{live.temp != null ? `${n(live.temp.toFixed(1))}°` : t(m.Weather)}</strong></span>
               </Link>
-              <Link href="/market" aria-label={`NEPSE market index, ${live.nepse ? live.nepse.v.toFixed(2) : 'latest data'}`}>
-                <TrendingUp size={16} /><span><small>NEPSE</small><strong>{live.nepse ? live.nepse.v.toFixed(2) : 'Market'}</strong></span>
+              <Link href="/market" aria-label={t(m['NEPSE market index, {value}'], { value: live.nepse ? n(live.nepse.v.toFixed(2)) : t(m['latest data']) })}>
+                <TrendingUp size={16} /><span><small>{t(m.NEPSE)}</small><strong>{live.nepse ? n(live.nepse.v.toFixed(2)) : t(shell.Market)}</strong></span>
               </Link>
             </div>
           </div>
@@ -282,12 +293,12 @@ export default function HomePage() {
 
       {/* ── Live figures ── */}
       {tape.length > 0 && (
-        <div className="ticker" aria-label="Live and recently published figures">
+        <div className="ticker" aria-label={t(m["Live and recently published figures"])}>
           <div className="ticker-track">
             {loop.map((t, i) => (
               <Link key={i} href={t.href} className="ticker-item">
-                <span className="text-text-tertiary text-[.6rem] tracking-[.1em] uppercase font-bold">{t.label}</span>
-                <strong className={t.up === undefined ? '' : t.up ? 'ticker-up' : 'ticker-down'}>{t.value}</strong>
+                <span className="text-text-tertiary text-type-caption tracking-[.1em] uppercase font-bold">{t.label}</span>
+                <strong className={t.up === undefined ? '' : t.up ? 'ticker-up' : 'ticker-down'}>{n(t.value)}</strong>
               </Link>
             ))}
           </div>
@@ -297,21 +308,21 @@ export default function HomePage() {
       {/* ── KPI cards ── */}
       <section className="metric-grid">
         <Link href="/companies" className="metric-card accent no-underline text-inherit">
-          <Database size={18} /><p>Entities tracked</p><strong>{trackedTotal}</strong><span>{companies.length} enterprises · {projects.length} projects</span>
+          <Database size={18} /><p>{t(m['Entities tracked'])}</p><strong>{n(trackedTotal)}</strong><span>{t(m['{enterprises} enterprises · {projects} projects'], { enterprises: n(companies.length), projects: n(projects.length) })}</span>
         </Link>
         <Link href="/projects" className="metric-card no-underline text-inherit">
-          <FolderKanban size={18} /><p>Project value tracked</p><strong>{fmtBudgetCr(totalBudgetCr)}</strong>
-          <span className="positive"><TrendingUp size={14} /> {live.wbCount ? `${live.wbCount} World Bank projects co-financed` : 'Sum of published budgets'}</span>
+          <FolderKanban size={18} /><p>{t(m['Project value tracked'])}</p><strong>{budget(totalBudgetCr)}</strong>
+          <span className="positive"><TrendingUp size={14} /> {live.wbCount ? t(m['{count} World Bank projects co-financed'], { count: n(live.wbCount) }) : t(m['Sum of published budgets'])}</span>
         </Link>
         <Link href="/market" className="metric-card no-underline text-inherit">
-          <Landmark size={18} /><p>NEPSE index</p><strong>{live.nepse ? live.nepse.v.toFixed(2) : '-'}</strong>
+          <Landmark size={18} /><p>{t(m['NEPSE index'])}</p><strong>{live.nepse ? n(live.nepse.v.toFixed(2)) : '-'}</strong>
           {live.nepse
-            ? <span className={live.nepse.chg >= 0 ? 'positive' : 'negative'}>{live.nepse.chg >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />} {live.nepse.chg >= 0 ? '+' : ''}{live.nepse.chg.toFixed(2)} today</span>
-            : <span>Live when market feeds answer</span>}
+            ? <span className={live.nepse.chg >= 0 ? 'positive' : 'negative'}>{live.nepse.chg >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />} {t(m['{change} today'], { change: n(`${live.nepse.chg >= 0 ? '+' : ''}${live.nepse.chg.toFixed(2)}`) })}</span>
+            : <span>{t(m['Live when market feeds answer'])}</span>}
         </Link>
         <Link href="/economy#prices" className="metric-card no-underline text-inherit">
-          <Globe2 size={18} /><p>Dollar rate today</p><strong>{live.rate ? formatNprRate(live.rate) : '-'}</strong>
-          <span>{live.rate ? 'NRB official fixing' : 'Fetching NRB feed…'}</span>
+          <Globe2 size={18} /><p>{t(m['Dollar rate today'])}</p><strong>{live.rate ? n(formatNprRate(live.rate)) : '-'}</strong>
+          <span>{t(live.rate ? m['NRB official fixing'] : m['Fetching NRB feed…'])}</span>
         </Link>
       </section>
 
@@ -320,21 +331,21 @@ export default function HomePage() {
         <div className="grid content-start gap-3 min-w-0">
         <article className="panel">
           <div className="panel-head">
-            <div><p className="eyebrow">COMPANY FINANCES</p><h3>Who reported a profit?</h3><p className="muted">{operating.length} operating enterprises · latest published results</p></div>
+            <div><p className="eyebrow">{t(m['COMPANY FINANCES'])}</p><h3>{t(m['Who reported a profit?'])}</h3><p className="muted">{t(m['{count} operating enterprises · latest published results'], { count: n(operating.length) })}</p></div>
           </div>
           <div style={{ marginTop: '.75rem' }}>
-            <strong style={{ fontSize: '1.5rem', letterSpacing: '-.04em' }}>{profitCount} profitable</strong>
-            <span style={{ marginLeft: '.5rem', fontSize: '.72rem', color: 'var(--text-secondary)' }}>of {operating.length} operating</span>
+            <strong style={{ fontSize: 'var(--type-title-md)', letterSpacing: '-.04em' }}>{t(m['{count} profitable'], { count: n(profitCount) })}</strong>
+            <span style={{ marginLeft: '.5rem', fontSize: 'var(--type-label)', color: 'var(--text-secondary)' }}>{t(m['of {count} operating'], { count: n(operating.length) })}</span>
           </div>
           <div style={{ marginTop: '.75rem', display: 'flex', flexDirection: 'column', gap: '.45rem' }}>
             {[
-              { label: 'Profit', n: profitCount, color: 'var(--primary)', bg: 'var(--primary-50)' },
-              { label: 'Loss', n: lossCount, color: 'var(--danger)', bg: 'var(--danger-light)' },
+              { label: t(m.Profit), n: profitCount, color: 'var(--primary)', bg: 'var(--primary-50)' },
+              { label: t(m.Loss), n: lossCount, color: 'var(--danger)', bg: 'var(--danger-light)' },
             ].map(r => (
               <div key={r.label}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.68rem', marginBottom: '.2rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-caption)', marginBottom: '.2rem' }}>
                   <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{r.label}</span>
-                  <strong>{r.n}</strong>
+                  <strong>{n(r.n)}</strong>
                 </div>
                 <div style={{ height: 10, borderRadius: 6, background: r.bg, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${operating.length ? (r.n / operating.length) * 100 : 0}%`, background: r.color, borderRadius: 6 }} />
@@ -342,17 +353,17 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-          <div style={{ marginTop: '.6rem', fontSize: '.62rem', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-            Closed and pre-operation enterprises excluded - see Companies. Source: MoF PE reviews, annual reports.
+          <div style={{ marginTop: '.6rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
+            {t(m['Closed and pre-operation enterprises excluded - see Companies. Source: MoF PE reviews, annual reports.'])}
           </div>
         </article>
 
         <article className="panel">
           <div className="section-heading">
-            <div><p className="eyebrow">PUBLIC PROJECTS</p><h2>Progress at a glance</h2></div>
-            <Link href="/projects" className="text-button">All projects <ArrowUpRight size={14} /></Link>
+            <div><p className="eyebrow">{t(m['PUBLIC PROJECTS'])}</p><h2>{t(m['Progress at a glance'])}</h2></div>
+            <Link href="/projects" className="text-button">{t(m['All projects'])} <ArrowUpRight size={14} /></Link>
           </div>
-          <div className="flex items-center gap-[1.5rem] mt-[1rem]">
+          <div className="home-project-progress flex items-center gap-[1.5rem] mt-[1rem]">
             <button
               type="button"
               className={`donut${hoveredProjectStatus ? ' is-hovered' : ''}`}
@@ -364,15 +375,15 @@ export default function HomePage() {
                 if (status) router.push(`/projects?status=${encodeURIComponent(status)}#tracker`)
               }}
               aria-label={hoveredProjectStatus
-                ? `${hoveredProjectStatus}: ${statusCount(hoveredProjectStatus)} projects, ${statusPct(hoveredProjectStatus)} percent. Click to filter the project directory.`
-                : 'Project status chart. Hover a segment to see its count, then click to filter the project directory.'}
+                ? t(m['{status}: {count} projects, {percent} percent. Click to filter the project directory.'], { status: t(m[hoveredProjectStatus]), count: n(statusCount(hoveredProjectStatus)), percent: n(statusPct(hoveredProjectStatus)) })
+                : t(m['Project status chart. Hover a segment to see its count, then click to filter the project directory.'])}
               title={hoveredProjectStatus
-                ? `${hoveredProjectStatus} · ${statusCount(hoveredProjectStatus)} projects · click to filter`
-                : 'Hover a segment for its status and click to open matching projects'}
+                ? t(m['{status} · {count} projects · click to filter'], { status: t(m[hoveredProjectStatus]), count: n(statusCount(hoveredProjectStatus)) })
+                : t(m['Hover a segment for its status and click to open matching projects'])}
             >
               <span aria-hidden="true">
-                <strong>{hoveredProjectStatus ? statusCount(hoveredProjectStatus) : projects.length}</strong>
-                <small>{hoveredProjectStatus ?? 'projects'}</small>
+                <strong>{n(hoveredProjectStatus ? statusCount(hoveredProjectStatus) : projects.length)}</strong>
+                <small>{t(m[hoveredProjectStatus ?? 'projects'])}</small>
               </span>
             </button>
             <div className="progress-list">
@@ -384,32 +395,32 @@ export default function HomePage() {
                   onMouseEnter={() => setHoveredProjectStatus(segment.status)}
                   onMouseLeave={() => setHoveredProjectStatus(null)}
                 >
-                  <span><i className={`legend-dot ${segment.className}`} />{segment.status}</span>
-                  <strong>{statusCount(segment.status)} <small>{statusPct(segment.status)}%</small></strong>
+                  <span><i className={`legend-dot ${segment.className}`} />{t(m[segment.status])}</span>
+                  <strong>{n(statusCount(segment.status))} <small>{n(statusPct(segment.status))}%</small></strong>
                 </Link>
               ))}
             </div>
           </div>
-          <div className="location-strip"><Globe2 size={16} /><span>Projects across <strong>{provinceCount} provinces</strong></span><Link href="/projects">Explore tracker <ArrowUpRight size={13} /></Link></div>
+          <div className="location-strip"><Globe2 size={16} /><span>{t(m['Projects across'])} <strong>{t(m['{count} provinces'], { count: n(provinceCount) })}</strong></span><Link href="/projects">{t(m['Explore tracker'])} <ArrowUpRight size={13} /></Link></div>
         </article>
         </div>
 
         <article className="panel">
           <div className="panel-head">
-            <div><p className="eyebrow">RECENT ACTIVITY</p><h3>What changed</h3></div>
+            <div><p className="eyebrow">{t(m['RECENT ACTIVITY'])}</p><h3>{t(m['What changed'])}</h3></div>
             <Activity style={{ color: 'var(--accent)' }} size={20} />
           </div>
           {signals.length ? signals.slice(0, 4).map(signal => {
             const date = new Date(signal.date)
             const dateLabel = Number.isFinite(date.getTime())
-              ? new Intl.DateTimeFormat('en-NP', { month: 'short', day: 'numeric', timeZone: 'Asia/Kathmandu' }).format(date)
+              ? formatLocaleDate(date, locale, { month: 'short', day: 'numeric' })
               : signal.date
-            const inner = <><div className="signal-number" aria-hidden="true">{signal.kind.slice(0, 1)}</div><div><strong>{signal.title}</strong><p>{signal.detail}</p><small className="text-tertiary">{signal.kind} · {dateLabel}</small></div></>
+            const inner = <><div className="signal-number" aria-hidden="true">{signalKind(signal.kind).slice(0, 1)}</div><div><strong>{signal.title}</strong><p>{signal.detail}</p><small className="text-tertiary">{signalKind(signal.kind)} · {dateLabel}</small></div></>
             return signal.href.startsWith('http')
               ? <a className="signal no-underline text-inherit" key={signal.id} href={signal.href} target="_blank" rel="noreferrer">{inner}</a>
               : <Link className="signal no-underline text-inherit" key={signal.id} href={signal.href}>{inner}</Link>
-          }) : <p className="muted" style={{ margin: '.8rem 0 1rem', fontSize: '.75rem' }}>Checking government updates, bills and tracked records…</p>}
-          <Link href="/news" className="panel-link">Browse recent news and records <ArrowUpRight size={14} /></Link>
+          }) : <p className="muted" style={{ margin: '.8rem 0 1rem', fontSize: 'var(--type-label)' }}>{t(m['Checking government updates, bills and tracked records…'])}</p>}
+          <Link href="/news" className="panel-link">{t(m['Browse recent news and records'])} <ArrowUpRight size={14} /></Link>
         </article>
       </section>
 
@@ -417,21 +428,21 @@ export default function HomePage() {
       <section className="lower-grid">
         <article className="panel sky-panel">
           <div className="section-heading">
-            <div><p className="eyebrow">LIVE ENVIRONMENT</p><h2>Sky over Kathmandu</h2></div>
-            <Link href="/environment" className="text-button">Full picture <ArrowUpRight size={14} /></Link>
+            <div><p className="eyebrow">{t(m['LIVE ENVIRONMENT'])}</p><h2>{t(m['Sky over Kathmandu'])}</h2></div>
+            <Link href="/environment" className="text-button">{t(m['Full picture'])} <ArrowUpRight size={14} /></Link>
           </div>
           <div className="sky-now">
             <CloudSun size={30} />
-            <strong>{live.temp != null ? `${live.temp.toFixed(1)}°C` : '-'}</strong>
-            <span>{live.pm25 != null ? `PM2.5 ${live.pm25.toFixed(1)} µg/m³` : 'Reading sensors…'}</span>
+            <strong>{live.temp != null ? `${n(live.temp.toFixed(1))}°C` : '-'}</strong>
+            <span>{live.pm25 != null ? `PM2.5 ${n(live.pm25.toFixed(1))} µg/m³` : t(m['Reading sensors…'])}</span>
           </div>
-          <p className="muted">Monsoon floods and winter smog move budgets. Weather, air and Earthquake sit beside every project.</p>
+          <p className="muted">{t(m['Monsoon floods and winter smog move budgets. Weather, air and Earthquake sit beside every project.'])}</p>
         </article>
 
         <article className="panel">
           <div className="section-heading">
-            <div><p className="eyebrow">RECENTLY PUBLISHED</p><h2>Latest source updates</h2></div>
-            <Link href="/sources" className="text-button">All sources <ArrowUpRight size={14} /></Link>
+            <div><p className="eyebrow">{t(m['RECENTLY PUBLISHED'])}</p><h2>{t(m['Latest source updates'])}</h2></div>
+            <Link href="/sources" className="text-button">{t(m['All sources'])} <ArrowUpRight size={14} /></Link>
           </div>
           {sources.slice(0, 3).map(s => (
             <a className="source-row" key={s.title} href={s.url} target="_blank" rel="noreferrer">

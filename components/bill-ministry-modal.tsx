@@ -1,4 +1,7 @@
 'use client'
+import { localizeDigits, normalizeNepaliDigits } from '@/lib/i18n'
+import { billsMessages, billsMessage, billDateMessage, billAgeMessage } from '@/lib/bills-messages'
+import { useLanguage } from '@/components/language-provider'
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -58,6 +61,7 @@ function progressPct(item: BillSummaryItem): number {
 }
 
 export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: Props) {
+  const { t, locale } = useLanguage()
   const [statusFilter, setStatusFilter] = useState<'all' | BillStatus>('all')
   const [query, setQuery] = useState('')
 
@@ -86,7 +90,7 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
   }, [bills])
 
   const filteredBills = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeNepaliDigits(query.trim()).normalize('NFC').toLowerCase()
     return [...bills]
       .filter(b => {
         if (statusFilter !== 'all' && b.status !== statusFilter) return false
@@ -129,24 +133,23 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
               <Landmark size={19} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="m-0 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-accent">
-                Ministry legislative profile
-              </p>
+              <p className="m-0 text-type-caption font-bold uppercase tracking-[0.08em] text-accent">
+                {t(billsMessages["Ministry legislative profile"])}{' '}</p>
               <h2
                 id="bill-ministry-modal-title"
-                className="m-0 mt-0.5 font-serif text-[1.22rem] font-medium leading-snug tracking-[-0.02em] text-foreground"
+                className="m-0 mt-0.5 font-serif text-type-title-sm font-medium leading-snug tracking-[-0.02em] text-foreground"
               >
                 {group.name}
               </h2>
               {matchedAgency?.name && matchedAgency.name !== group.name && (
-                <p className="m-0 mt-0.5 text-[0.74rem] text-secondary">
+                <p className="m-0 mt-0.5 text-type-label text-secondary">
                   {matchedAgency.name}
                   {matchedAgency.acronym ? ` (${matchedAgency.acronym})` : ''}
                 </p>
               )}
               {group.variants.length > 0 && (
-                <p className="m-0 mt-1 text-[0.65rem] text-tertiary">
-                  Includes {group.variants.length} merged portal spelling{group.variants.length === 1 ? '' : 's'}
+                <p className="m-0 mt-1 text-type-caption text-tertiary">
+                  {t(billsMessages["Includes"])}{' '}{group.variants.length} {t(billsMessages["merged portal spelling"])}{group.variants.length === 1 ? '' : 's'}
                 </p>
               )}
             </div>
@@ -154,7 +157,7 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close ministry details"
+            aria-label={t(billsMessages["Close ministry details"])}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line-light bg-sunken text-secondary hover:border-accent hover:text-foreground cursor-pointer transition-colors"
           >
             <X size={16} aria-hidden="true" />
@@ -167,57 +170,57 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
           <div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="rounded-lg border border-line-light bg-sunken/60 px-3 py-2.5">
-                <span className="block text-[0.6rem] uppercase tracking-[0.06em] text-tertiary">Total bills</span>
-                <strong className="block mt-0.5 text-[1.15rem] leading-none tabular-nums">{bills.length}</strong>
+                <span className="block text-type-caption uppercase tracking-[0.06em] text-tertiary">{t(billsMessages["Total bills"])}</span>
+                <strong className="block mt-0.5 text-type-lead leading-none tabular-nums">{bills.length}</strong>
               </div>
               <div className="rounded-lg border border-line-light bg-sunken/60 px-3 py-2.5">
-                <span className="block text-[0.6rem] uppercase tracking-[0.06em] text-tertiary">In progress</span>
-                <strong className="block mt-0.5 text-[1.15rem] leading-none tabular-nums text-warning">
-                  {stats.inProgress}
+                <span className="block text-type-caption uppercase tracking-[0.06em] text-tertiary">{t(billsMessages["In progress"])}</span>
+                <strong className="block mt-0.5 text-type-lead leading-none tabular-nums text-warning">
+                  {localizeDigits(stats.inProgress,locale)}
                 </strong>
               </div>
               <div className="rounded-lg border border-line-light bg-sunken/60 px-3 py-2.5">
-                <span className="block text-[0.6rem] uppercase tracking-[0.06em] text-tertiary">In committee</span>
-                <strong className="block mt-0.5 text-[1.15rem] leading-none tabular-nums">{stats.inCommittee}</strong>
+                <span className="block text-type-caption uppercase tracking-[0.06em] text-tertiary">{t(billsMessages["In committee"])}</span>
+                <strong className="block mt-0.5 text-type-lead leading-none tabular-nums">{localizeDigits(stats.inCommittee,locale)}</strong>
               </div>
               <div className="rounded-lg border border-line-light bg-sunken/60 px-3 py-2.5">
-                <span className="block text-[0.6rem] uppercase tracking-[0.06em] text-tertiary">Certified</span>
-                <strong className="block mt-0.5 text-[1.15rem] leading-none tabular-nums text-accent">
-                  {stats.completed}
+                <span className="block text-type-caption uppercase tracking-[0.06em] text-tertiary">{t(billsMessages["Certified"])}</span>
+                <strong className="block mt-0.5 text-type-lead leading-none tabular-nums text-accent">
+                  {localizeDigits(stats.completed,locale)}
                 </strong>
               </div>
             </div>
 
             {/* Completion bar */}
             <div className="mt-3">
-              <div className="flex items-center justify-between text-[0.65rem] text-tertiary mb-1">
-                <span>{stats.doneShare}% certified into law</span>
-                <span>{group.latestDate ? `Latest activity ${formatAdDate(group.latestDate)}` : 'No activity date'}</span>
+              <div className="flex items-center justify-between text-type-caption text-tertiary mb-1">
+                <span>{localizeDigits(stats.doneShare,locale)}{t(billsMessages["% certified into law"])}</span>
+                <span>{group.latestDate ? `Latest activity ${t(billDateMessage(group.latestDate))}` : t(billsMessages["No activity date"])}</span>
               </div>
               <div className="flex h-2 w-full overflow-hidden rounded-full bg-border-light/70" aria-hidden="true">
                 {stats.doneShare > 0 && (
-                  <span className="h-full bg-accent" style={{ width: `${stats.doneShare}%` }} />
+                  <span className="h-full bg-accent" style={{ width: `${localizeDigits(stats.doneShare,locale)}%` }} />
                 )}
                 <span className="h-full bg-warning/80" style={{ width: `${100 - stats.doneShare}%` }} />
               </div>
             </div>
 
             {/* Breakdown pills */}
-            <div className="mt-3 flex flex-wrap gap-1.5 text-[0.66rem]">
+            <div className="mt-3 flex flex-wrap gap-1.5 text-type-caption">
               <span className="rounded-full border border-line-light bg-sunken px-2.5 py-0.5 text-secondary tabular-nums">
-                HoR origin: <strong className="text-foreground">{stats.hor}</strong>
+                {t(billsMessages["HoR origin:"])}{' '}<strong className="text-foreground">{localizeDigits(stats.hor,locale)}</strong>
               </span>
               <span className="rounded-full border border-line-light bg-sunken px-2.5 py-0.5 text-secondary tabular-nums">
-                NA origin: <strong className="text-foreground">{stats.na}</strong>
+                {t(billsMessages["NA origin:"])}{' '}<strong className="text-foreground">{localizeDigits(stats.na,locale)}</strong>
               </span>
               {stats.finance > 0 && (
                 <span className="rounded-full border border-line-light bg-sunken px-2.5 py-0.5 text-secondary tabular-nums">
-                  Finance: <strong className="text-foreground">{stats.finance}</strong>
+                  {t(billsMessages["Finance:"])}{' '}<strong className="text-foreground">{localizeDigits(stats.finance,locale)}</strong>
                 </span>
               )}
               {stats.amendment > 0 && (
                 <span className="rounded-full border border-line-light bg-sunken px-2.5 py-0.5 text-secondary tabular-nums">
-                  Amendments: <strong className="text-foreground">{stats.amendment}</strong>
+                  {t(billsMessages["Amendments:"])}{' '}<strong className="text-foreground">{localizeDigits(stats.amendment,locale)}</strong>
                 </span>
               )}
             </div>
@@ -228,16 +231,15 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
             <div className="rounded-xl border border-line-light bg-sunken/50 p-3.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="m-0 flex items-center gap-1.5 text-[0.62rem] font-bold uppercase tracking-[0.07em] text-tertiary">
+                  <p className="m-0 flex items-center gap-1.5 text-type-caption font-bold uppercase tracking-[0.07em] text-tertiary">
                     <Building2 size={11} aria-hidden="true" />
-                    Agency record
-                  </p>
-                  <p className="m-0 mt-1 text-[0.74rem] leading-relaxed text-secondary">
+                    {t(billsMessages["Agency record"])}{' '}</p>
+                  <p className="m-0 mt-1 text-type-label leading-relaxed text-secondary">
                     {matchedAgency.description}
                   </p>
                 </div>
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.68rem] text-secondary">
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-type-caption text-secondary">
                 {matchedAgency.phone && (
                   <span className="inline-flex items-center gap-1">
                     <Phone size={11} className="text-tertiary" aria-hidden="true" />
@@ -252,16 +254,14 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
                     className="inline-flex items-center gap-1 text-accent hover:underline"
                   >
                     <Globe size={11} aria-hidden="true" />
-                    Official site
-                    <ExternalLink size={10} aria-hidden="true" />
+                    {t(billsMessages["Official site"])}{' '}<ExternalLink size={10} aria-hidden="true" />
                   </a>
                 )}
                 <Link
                   href={`/agencies?q=${encodeURIComponent(matchedAgency.acronym || matchedAgency.name)}`}
                   className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
                 >
-                  Open in Agencies directory
-                  <ArrowRight size={11} aria-hidden="true" />
+                  {t(billsMessages["Open in Agencies directory"])}{' '}<ArrowRight size={11} aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -270,14 +270,14 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
           {/* Bills list inside modal */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <h3 className="m-0 text-[0.76rem] font-bold uppercase tracking-[0.06em] text-secondary">
-                Bills &amp; laws ({filteredBills.length})
+              <h3 className="m-0 text-type-label font-bold uppercase tracking-[0.06em] text-secondary">
+                {t(billsMessages["Bills &amp; laws ("])}{filteredBills.length})
               </h3>
-              <div className="inline-flex rounded-lg border border-line-light bg-sunken p-0.5 text-[0.66rem]">
+              <div className="inline-flex rounded-lg border border-line-light bg-sunken p-0.5 text-type-caption">
                 {(
                   [
                     ['all', 'All'],
-                    ['in_progress', 'In progress'],
+                    ['in_progress', t(billsMessages["In progress"])],
                     ['completed', 'Certified'],
                   ] as const
                 ).map(([value, label]) => (
@@ -299,21 +299,21 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
             </div>
 
             {bills.length > 4 && (
-              <label className="mb-2.5 flex items-center gap-2 rounded-lg border border-line-light bg-sunken px-2.5 py-1.5 text-[0.76rem] focus-within:border-accent">
+              <label className="mb-2.5 flex items-center gap-2 rounded-lg border border-line-light bg-sunken px-2.5 py-1.5 text-type-label focus-within:border-accent">
                 <Search size={13} className="shrink-0 text-tertiary" aria-hidden="true" />
                 <input
                   type="search"
                   value={query}
                   onChange={e => setQuery(e.target.value)}
-                  placeholder="Filter this ministry's bills..."
-                  aria-label="Filter this ministry's bills"
+                  placeholder={t(billsMessages["Filter this ministry's bills..."])}
+                  aria-label={t(billsMessages["Filter this ministry's bills"])}
                   className="w-full min-w-0 bg-transparent border-0 outline-none text-foreground placeholder:text-tertiary"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
-                    aria-label="Clear filter"
+                    aria-label={t(billsMessages["Clear filter"])}
                     className="text-tertiary hover:text-foreground cursor-pointer border-0 bg-transparent p-0"
                   >
                     <X size={12} aria-hidden="true" />
@@ -323,9 +323,8 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
             )}
 
             {filteredBills.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line-light px-4 py-6 text-center text-[0.76rem] text-tertiary">
-                No bills match this filter.
-              </p>
+              <p className="rounded-lg border border-dashed border-line-light px-4 py-6 text-center text-type-label text-tertiary">
+                {t(billsMessages["No bills match this filter."])}{' '}</p>
             ) : (
               <ul className="m-0 list-none space-y-2 p-0">
                 {filteredBills.map(bill => {
@@ -337,7 +336,7 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
                         href={`/bills/${bill.id}`}
                         className="group block rounded-lg border border-line-light bg-sunken/40 p-3 text-decoration-none transition-colors hover:border-accent hover:bg-accent-light/40"
                       >
-                        <div className="flex items-center justify-between gap-2 text-[0.64rem]">
+                        <div className="flex items-center justify-between gap-2 text-type-caption">
                           <span className="font-semibold text-tertiary tabular-nums">
                             {bill.registrationNoRaw || bill.registrationNo || 'No reg.'}
                           </span>
@@ -349,20 +348,19 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
                             }`}
                           >
                             {done ? <Check size={10} aria-hidden="true" /> : null}
-                            {done ? 'Certified' : 'In progress'}
+                            {done ? t(billsMessages["Certified"]) : t(billsMessages["In progress"])}
                           </span>
                         </div>
-                        <p className="m-0 mt-1 text-[0.82rem] font-semibold leading-snug text-foreground group-hover:text-accent">
+                        <p lang={/[\u0900-\u097F]/.test(bill.title) ? 'ne' : undefined} className="m-0 mt-1 text-type-support font-semibold leading-snug text-foreground group-hover:text-accent">
                           {bill.title}
                         </p>
-                        <p className="m-0 mt-1 text-[0.66rem] text-secondary">
-                          {CATEGORY_LABEL[bill.category]} · {KIND_LABEL[bill.kind]} ·{' '}
-                          {bill.originHouse === 'na' ? 'NA' : 'HoR'} origin
-                          {bill.sessionLabel ? ` · Session ${bill.sessionLabel}` : ''}
+                        <p className="m-0 mt-1 text-type-caption text-secondary">
+                          {t(billsMessage(CATEGORY_LABEL[bill.category]))} · {t(billsMessage(KIND_LABEL[bill.kind]))} ·{' '}
+                          {bill.originHouse === 'na' ? t(billsMessages["NA"]) : t(billsMessages["HoR"])} {t(billsMessages["origin"])}{' '}{bill.sessionLabel ? ` · Session ${bill.sessionLabel}` : ''}
                         </p>
                         {!done && bill.currentStageLabel && (
-                          <p className="m-0 mt-1 text-[0.66rem] text-tertiary">
-                            Stage: <span className="text-secondary">{bill.currentStageLabel}</span>
+                          <p className="m-0 mt-1 text-type-caption text-tertiary">
+                            {t(billsMessages["Stage:"])}{' '}<span className="text-secondary">{t(billsMessage(bill.currentStageLabel))}</span>
                           </p>
                         )}
                         <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-border-light/70" aria-hidden="true">
@@ -371,14 +369,14 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        <div className="mt-1.5 flex items-center justify-between text-[0.63rem] text-tertiary">
+                        <div className="mt-1.5 flex items-center justify-between text-type-caption text-tertiary">
                           <span className="inline-flex items-center gap-1">
                             <Clock size={10} aria-hidden="true" />
                             {bill.lastUpdatedDate
-                              ? `Updated ${formatAdDate(bill.lastUpdatedDate)}`
-                              : `Reg. ${formatAdDate(bill.registeredDate)}`}
+                              ? `Updated ${t(billDateMessage(bill.lastUpdatedDate))}`
+                              : `Reg. ${t(billDateMessage(bill.registeredDate))}`}
                           </span>
-                          <span className="font-semibold text-accent">View journey →</span>
+                          <span className="font-semibold text-accent">{t(billsMessages["View journey →"])}</span>
                         </div>
                       </Link>
                     </li>
@@ -397,17 +395,15 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
               onFilterDirectory(group.key)
               onClose()
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-accent px-3.5 py-1.5 text-[0.74rem] font-semibold text-white cursor-pointer hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-accent px-3.5 py-1.5 text-type-label font-semibold text-white cursor-pointer hover:opacity-90 transition-opacity"
           >
-            Filter directory to this ministry
-          </button>
+            {t(billsMessages["Filter directory to this ministry"])}{' '}</button>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-line-light bg-card px-3.5 py-1.5 text-[0.74rem] font-medium text-secondary cursor-pointer hover:border-accent hover:text-foreground transition-colors"
+            className="rounded-lg border border-line-light bg-card px-3.5 py-1.5 text-type-label font-medium text-secondary cursor-pointer hover:border-accent hover:text-foreground transition-colors"
           >
-            Close
-          </button>
+            {t(billsMessages["Close"])}{' '}</button>
         </div>
       </div>
     </div>

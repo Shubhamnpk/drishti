@@ -3,6 +3,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useLanguage } from '@/components/language-provider'
+import { SearchFilterBar } from '@/components/search-filter-bar'
+import { localizeDigits, normalizeNepaliDigits } from '@/lib/i18n'
+import { agencyLevelMessage, agencyCategoryMessage, tierName, agencyQuickMessage } from '@/lib/i18n-agencies'
+import { provinceNameNe, districtNameNe, palikaNameNe } from '@/lib/place-names-ne'
 import {
   ArrowRight,
   Building2,
@@ -13,8 +18,6 @@ import {
   Network,
   Phone,
   RotateCcw,
-  Search,
-  X,
 } from 'lucide-react'
 import {
   CATEGORY_LABELS,
@@ -43,6 +46,10 @@ const QUICK_HINTS = [
 const PAGE_SIZE = 48
 
 export function AgenciesDirectory() {
+  const { t, locale } = useLanguage()
+  const num = (value:number) => localizeDigits(value.toLocaleString(),locale)
+  const provinceLabel = (name:string) => locale==='ne' ? provinceNameNe(name)??name : name
+  const districtLabel = (name:string) => locale==='ne' ? districtNameNe(name)??name : name
   const searchParams = useSearchParams()
   const stats = useMemo(() => getAgencyStats(), [])
 
@@ -168,7 +175,7 @@ export function AgenciesDirectory() {
   }, [geoPool, selectedLevel])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeNepaliDigits(query.normalize('NFKC')).trim().toLowerCase()
     const terms = q ? q.split(/\s+/).filter(Boolean) : []
 
     return levelPool.filter(agency => {
@@ -181,6 +188,10 @@ export function AgenciesDirectory() {
         agency.acronym ?? '',
         agency.category,
         agency.categoryLabel,
+        agencyCategoryMessage(agency.category).ne,
+        agency.province ? provinceNameNe(agency.province) ?? '' : '',
+        agency.district ? districtNameNe(agency.district) ?? '' : '',
+        agency.district && agency.palika ? palikaNameNe(agency.district,agency.palika) ?? '' : '',
         agency.level,
         agency.province ?? '',
         agency.district ?? '',
@@ -191,7 +202,7 @@ export function AgenciesDirectory() {
         agency.description,
       ]
         .join(' ')
-        .toLowerCase()
+        .normalize('NFKC').toLowerCase()
 
       return terms.every(term => haystack.includes(term))
     })
@@ -232,41 +243,41 @@ export function AgenciesDirectory() {
     <>
       <div className="content-wrap agencies-page">
         {/* Minimal Breadcrumbs */}
-        <nav className="place-crumbs" aria-label="Breadcrumb" style={{ marginBottom: '.65rem' }}>
-          <Link href="/">Home</Link>
+        <nav className="place-crumbs" aria-label={t({en:"Breadcrumb",ne:"नेभिगेसन मार्ग"})} style={{ marginBottom: '.65rem' }}>
+          <Link href="/">{t({en:"Home",ne:"गृहपृष्ठ"})}</Link>
           <span>/</span>
-          <Link href="/leadership">Government</Link>
+          <Link href="/leadership">{t({en:"Government",ne:"सरकार"})}</Link>
           <span>/</span>
-          <strong>Agencies</strong>
+          <strong>{t({en:"Agencies",ne:"सरकारी निकाय"})}</strong>
         </nav>
 
         {/* Clean Editorial Header */}
         <header className="agencies-hero">
           <div className="min-w-0 max-w-[680px]">
-            <p className="eyebrow">PUBLIC OFFICES · NEPAL</p>
-            <h1>Government Agencies</h1>
-            <p className="[margin:.38rem_0_0] text-text-secondary text-[.92rem]">
+            <p className="eyebrow">{t({en:"PUBLIC OFFICES · NEPAL",ne:"सार्वजनिक कार्यालय · नेपाल"})}</p>
+            <h1>{t({en:"Government Agencies",ne:"सरकारी निकायहरू"})}</h1>
+            <p className="[margin:.38rem_0_0] text-text-secondary text-type-copy">
               नेपाल सरकारका मन्त्रालय, विभाग, संवैधानिक निकाय, जिल्ला प्रशासन तथा स्थानीय सरकारहरू
             </p>
             <div className="agencies-hero-stats">
-              <span><strong>{stats.totalFederal}</strong> federal bodies</span>
+              <span><strong>{localizeDigits(stats.totalFederal,locale)}</strong> {t({en:"federal bodies",ne:"संघीय निकाय"})}</span>
               <span>·</span>
-              <span><strong>{stats.totalProvinces}</strong> provinces</span>
+              <span><strong>{localizeDigits(stats.totalProvinces,locale)}</strong> {t({en:"provinces",ne:"प्रदेश"})}</span>
               <span>·</span>
-              <span><strong>{stats.totalDistricts}</strong> districts</span>
+              <span><strong>{localizeDigits(stats.totalDistricts,locale)}</strong> {t({en:"districts",ne:"जिल्ला"})}</span>
               <span>·</span>
-              <span><strong>{stats.totalPalikas.toLocaleString()}</strong> local units</span>
+              <span><strong>{localizeDigits(stats.totalPalikas.toLocaleString(),locale)}</strong> {t({en:"local units",ne:"स्थानीय तह"})}</span>
             </div>
           </div>
 
           <Link href="/leadership/organogram" className="agencies-hero-link">
-            <Network size={14} /> State organogram <ArrowRight size={12} />
+            <Network size={14} /> {t({en:"State organogram",ne:"राज्यको संगठन संरचना"})} <ArrowRight size={12} />
           </Link>
         </header>
 
         {/* Segmented Level Tabs + View Switch */}
         <div className="flex items-center justify-between flex-wrap gap-[.65rem] mb-[.9rem]">
-          <div className="agencies-segmented" role="tablist" aria-label="Government tier">
+          <div className="agencies-segmented" role="tablist" aria-label={t({en:"Government tier",ne:"सरकारको तह"})}>
             {tiers.map(tier => {
               const active = selectedLevel === tier.key
               return (
@@ -281,154 +292,111 @@ export function AgenciesDirectory() {
                     setVisibleCount(PAGE_SIZE)
                   }}
                 >
-                  {tier.label} <span>{tier.count.toLocaleString()}</span>
+                  {t(tierName(tier.key,tier.label))} <span>{num(tier.count)}</span>
                 </button>
               )
             })}
           </div>
 
-          <div className="agencies-view-toggle" role="group" aria-label="View mode">
+          <div className="agencies-view-toggle" role="group" aria-label={t({en:"View mode",ne:"दृश्य प्रकार"})}>
             <button
               type="button"
               className={viewMode === 'cards' ? 'is-active' : ''}
               onClick={() => setViewMode('cards')}
-              title="Card view"
+              title={t({en:"Card view",ne:"कार्ड दृश्य"})}
             >
-              <LayoutGrid size={13} /> Cards
+              <LayoutGrid size={13} /> {t({en:"Cards",ne:"कार्ड"})}
             </button>
             <button
               type="button"
               className={viewMode === 'compact' ? 'is-active' : ''}
               onClick={() => setViewMode('compact')}
-              title="List view"
+              title={t({en:"List view",ne:"सूची दृश्य"})}
             >
-              <List size={13} /> List
+              <List size={13} /> {t({en:"List",ne:"सूची"})}
             </button>
           </div>
         </div>
 
         {/* Unified Search & Inline Filters */}
-        <section className="[border:1px_solid_var(--border-light)] rounded-[16px] bg-elevated [box-shadow:var(--shadow-sm)] mb-[1.15rem] overflow-hidden" aria-label="Search and filter">
-          <label className="agencies-search-bar">
-            <Search size={17} aria-hidden="true" />
-            <span className="sr-only">Search government agencies</span>
-            <input
-              value={query}
-              onChange={e => {
-                setQuery(e.target.value)
+        <SearchFilterBar
+          layout="directory"
+          query={query}
+          onQueryChange={value => { setQuery(value); setVisibleCount(PAGE_SIZE) }}
+          searchLabel={t({ en: 'Search government agencies', ne: 'सरकारी निकाय खोज्नुहोस्' })}
+          placeholder={t({ en: 'Search office, acronym (DAO, NRB, MoF), citizen service, or place…', ne: 'कार्यालय, संक्षिप्त नाम, नागरिक सेवा वा स्थान खोज्नुहोस्…' })}
+          filters={[
+            {
+              id: 'agency-province-select',
+              label: t({ en: 'Province', ne: 'प्रदेश' }),
+              value: selectedProvince,
+              options: [
+                { value: 'all', label: t({ en: 'All 7', ne: 'सबै ७' }) },
+                ...PROVINCES.map(p => ({ value: p.name, label: provinceLabel(p.name) })),
+              ],
+              onChange: (value: string) => {
+                setSelectedProvince(value)
+                setSelectedDistrict('all')
+                setSelectedPalika('all')
                 setVisibleCount(PAGE_SIZE)
-              }}
-              placeholder="Search office, acronym (DAO, NRB, MoF), citizen service, or place…"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('')
-                  setVisibleCount(PAGE_SIZE)
-                }}
-                className="agencies-search-clear"
-                aria-label="Clear search"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </label>
+              },
+            },
+            {
+              id: 'agency-district-select',
+              label: t({ en: 'District', ne: 'जिल्ला' }),
+              value: selectedDistrict,
+              options: [
+                {
+                  value: 'all',
+                  label: selectedProvince === 'all'
+                    ? t({ en: 'All 77', ne: 'सबै ७७' })
+                    : t({ en: 'All in {name}', ne: '{name} का सबै' }, { name: provinceLabel(selectedProvince) }),
+                },
+                ...availableDistricts.map(d => ({ value: d.name, label: districtLabel(d.name) })),
+              ],
+              onChange: (value: string) => {
+                setSelectedDistrict(value)
+                setSelectedPalika('all')
+                if (value !== 'all') {
+                  const match = DISTRICTS.find(d => d.name === value)
+                  if (match) setSelectedProvince(match.province)
+                }
+                setVisibleCount(PAGE_SIZE)
+              },
+            },
+            ...(selectedDistrict !== 'all' ? [{
+              id: 'agency-palika-select',
+              label: t({ en: 'Local unit', ne: 'स्थानीय तह' }),
+              value: selectedPalika,
+              options: [
+                { value: 'all', label: t({ en: 'All ({count})', ne: 'सबै ({count})' }, { count: num(availablePalikas.length) }) },
+                ...availablePalikas.map(u => ({ value: u.name, label: locale === 'ne' ? palikaNameNe(u.district, u.name) ?? u.name : u.name })),
+              ],
+              onChange: (value: string) => {
+                setSelectedPalika(value)
+                setVisibleCount(PAGE_SIZE)
+              },
+            }] : []),
+            {
+              id: 'agency-sector-select',
+              label: t({ en: 'Sector', ne: 'क्षेत्र' }),
+              value: selectedCategory,
+              options: [
+                { value: 'all', label: t({ en: 'All sectors', ne: 'सबै क्षेत्र' }) },
+                ...CATEGORY_ORDER.map(cat => ({ value: cat, label: t(agencyCategoryMessage(cat)) })),
+              ],
+              onChange: (value: string) => {
+                setSelectedCategory(value)
+                setVisibleCount(PAGE_SIZE)
+              },
+            },
+          ]}
+        />
 
-          <div className="flex flex-wrap items-center [gap:.5rem_.85rem] [padding:.62rem_1.05rem] [border-top:1px_solid_var(--border-light)] [background:color-mix(in_srgb,_var(--bg-sunken)_55%,_var(--bg-elevated))]">
-            <div className="agencies-inline-select">
-              <label htmlFor="agency-province-select">Province</label>
-              <select
-                id="agency-province-select"
-                value={selectedProvince}
-                onChange={e => {
-                  setSelectedProvince(e.target.value)
-                  setSelectedDistrict('all')
-                  setSelectedPalika('all')
-                  setVisibleCount(PAGE_SIZE)
-                }}
-              >
-                <option value="all">All 7</option>
-                {PROVINCES.map(p => (
-                  <option key={p.slug} value={p.name}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="agencies-inline-select">
-              <label htmlFor="agency-district-select">District</label>
-              <select
-                id="agency-district-select"
-                value={selectedDistrict}
-                onChange={e => {
-                  const next = e.target.value
-                  setSelectedDistrict(next)
-                  setSelectedPalika('all')
-                  if (next !== 'all') {
-                    const match = DISTRICTS.find(d => d.name === next)
-                    if (match) setSelectedProvince(match.province)
-                  }
-                  setVisibleCount(PAGE_SIZE)
-                }}
-              >
-                <option value="all">
-                  {selectedProvince === 'all' ? 'All 77' : `All in ${selectedProvince}`}
-                </option>
-                {availableDistricts.map(d => (
-                  <option key={d.slug} value={d.name}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {selectedDistrict !== 'all' && (
-              <div className="agencies-inline-select">
-                <label htmlFor="agency-palika-select">Local unit</label>
-                <select
-                  id="agency-palika-select"
-                  value={selectedPalika}
-                  onChange={e => {
-                    setSelectedPalika(e.target.value)
-                    setVisibleCount(PAGE_SIZE)
-                  }}
-                >
-                  <option value="all">All ({availablePalikas.length})</option>
-                  {availablePalikas.map(u => (
-                    <option key={u.slug} value={u.name}>
-                      {u.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div className="agencies-inline-select">
-              <label htmlFor="agency-sector-select">Sector</label>
-              <select
-                id="agency-sector-select"
-                value={selectedCategory}
-                onChange={e => {
-                  setSelectedCategory(e.target.value)
-                  setVisibleCount(PAGE_SIZE)
-                }}
-              >
-                <option value="all">All sectors</option>
-                {CATEGORY_ORDER.map(cat => (
-                  <option key={cat} value={cat}>
-                    {CATEGORY_LABELS[cat]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </section>
 
         {/* Quiet Quick Hints */}
-        <div className="flex flex-wrap items-center [gap:.25rem_.65rem] mb-[1rem] text-[.71rem] text-text-tertiary">
-          <span>Quick:</span>
+        <div className="flex flex-wrap items-center [gap:.25rem_.65rem] mb-[1rem] text-type-label text-text-tertiary">
+          <span>{t({en:"Quick:",ne:"छिटो खोजी:"})}</span>
           {QUICK_HINTS.map((item, idx) => {
             const active = query.trim().toLowerCase() === item.query
             return (
@@ -442,7 +410,7 @@ export function AgenciesDirectory() {
                     setVisibleCount(PAGE_SIZE)
                   }}
                 >
-                  {item.label}
+                  {t(agencyQuickMessage(item.label))}
                 </button>
               </span>
             )
@@ -452,14 +420,12 @@ export function AgenciesDirectory() {
         {/* Quiet Results Line */}
         <div className="agencies-results-bar">
           <span>
-            Showing <strong>{displayed.length.toLocaleString()}</strong> of{' '}
-            <strong>{filtered.length.toLocaleString()}</strong>{' '}
-            {filtered.length === 1 ? 'office' : 'offices'}
+            {t({en:'Showing {shown} of {total} {unit}',ne:'{total} मध्ये {shown} कार्यालय देखाइएको छ'},{shown:num(displayed.length),total:num(filtered.length),unit:filtered.length===1?'office':'offices'})}
           </span>
 
           {hasActiveFilters && (
             <button type="button" onClick={resetFilters} className="agencies-reset-link">
-              <RotateCcw size={12} /> Reset filters
+              <RotateCcw size={12} /> {t({en:"Reset filters",ne:"फिल्टर रिसेट गर्नुहोस्"})}
             </button>
           )}
         </div>
@@ -485,27 +451,27 @@ export function AgenciesDirectory() {
                           {CATEGORY_ICONS[agency.category] ?? <Building2 size={18} />}
                         </div>
                         <div className="agency-card-kicker">
-                          <span>{LEVEL_LABELS[agency.level] ?? agency.level}</span>
+                          <span>{t(agencyLevelMessage(agency.level))}</span>
                         </div>
                         {agency.acronym && (
-                          <span className="shrink-0 [padding:.1rem_.38rem] rounded-[5px] bg-sunken text-text-secondary text-[.6rem] font-[750] tracking-[.04em]">{agency.acronym}</span>
+                          <span className="shrink-0 [padding:.1rem_.38rem] rounded-[5px] bg-sunken text-text-secondary text-type-caption font-[750] tracking-[.04em]">{agency.acronym}</span>
                         )}
                       </div>
 
                       <div>
-                        <h3 className="line-clamp-2 m-0 text-[.92rem] font-[650] leading-[1.35] tracking-[-.01em] text-text">{agency.name}</h3>
+                        <h3 className="line-clamp-2 m-0 text-type-copy font-[650] leading-[1.35] tracking-[-.01em] text-text">{locale==='ne' ? agency.nameNe||agency.name : agency.name}</h3>
                         {agency.nameNe && agency.nameNe !== agency.name && (
-                          <p className="truncate [margin:.2rem_0_0] text-[.72rem] text-text-secondary">{agency.nameNe}</p>
+                          <p className="truncate [margin:.2rem_0_0] text-type-label text-text-secondary">{locale==='ne' ? agency.name : agency.nameNe}</p>
                         )}
                       </div>
 
-                      <div className="mt-auto flex items-center justify-between gap-[.5rem] text-[.7rem] text-text-tertiary">
+                      <div className="mt-auto flex items-center justify-between gap-[.5rem] text-type-label text-text-tertiary">
                         <span className="agency-card-loc">
                           <MapPin size={12} style={{ flexShrink: 0 }} />
                           <span>{agency.address}</span>
                         </span>
                         {isHotline ? (
-                          <span className="shrink-0 inline-flex items-center gap-[.2rem] text-[.64rem] font-bold text-[var(--ag-c,_var(--accent))]">
+                          <span className="shrink-0 inline-flex items-center gap-[.2rem] text-type-caption font-bold text-[var(--ag-c,_var(--accent))]">
                             <Phone size={10} /> {agency.phone}
                           </span>
                         ) : (
@@ -531,14 +497,14 @@ export function AgenciesDirectory() {
                     </div>
 
                     <div className="agency-compact-main">
-                      <strong>{agency.name}</strong>
-                      {agency.nameNe && agency.nameNe !== agency.name && <small>{agency.nameNe}</small>}
+                      <strong>{locale==='ne' ? agency.nameNe||agency.name : agency.name}</strong>
+                      {agency.nameNe && agency.nameNe !== agency.name && <small>{locale==='ne' ? agency.name : agency.nameNe}</small>}
                     </div>
 
                     <span className="agency-compact-loc">{agency.address}</span>
 
                     <span className="agency-compact-meta">
-                      {agency.acronym ? `${LEVEL_LABELS[agency.level]} · ${agency.acronym}` : LEVEL_LABELS[agency.level]}
+                      {agency.acronym ? `${t(agencyLevelMessage(agency.level))} · ${agency.acronym}` : t(agencyLevelMessage(agency.level))}
                     </span>
 
                     <ChevronRight size={15} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
@@ -554,7 +520,7 @@ export function AgenciesDirectory() {
                   onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
                   className="agencies-load-btn"
                 >
-                  Show more ({(filtered.length - visibleCount).toLocaleString()} remaining)
+                  {t({en:'Show more ({count} remaining)',ne:'थप देखाउनुहोस् ({count} बाँकी)'},{count:num(filtered.length-visibleCount)})}
                 </button>
               </div>
             )}
@@ -565,12 +531,12 @@ export function AgenciesDirectory() {
               size={30}
               style={{ margin: '0 auto .65rem', color: 'var(--text-tertiary)', display: 'block' }}
             />
-            <h3 style={{ fontSize: '1rem', margin: '0 0 .3rem' }}>No matching offices</h3>
-            <p className="muted" style={{ margin: '0 0 1rem', fontSize: '.78rem' }}>
-              Try another keyword or clear your active filters.
+            <h3 style={{ fontSize: 'var(--type-body)', margin: '0 0 .3rem' }}>{t({en:"No matching offices",ne:"मेल खाने कार्यालय छैनन्"})}</h3>
+            <p className="muted" style={{ margin: '0 0 1rem', fontSize: 'var(--type-support)' }}>
+              {t({en:'Try another keyword or clear your active filters.',ne:'अर्को शब्द खोज्नुहोस् वा सक्रिय फिल्टर हटाउनुहोस्।'})}
             </p>
             <button type="button" onClick={resetFilters} className="agencies-load-btn">
-              Clear filters
+              {t({en:'Clear filters',ne:'फिल्टर हटाउनुहोस्'})}
             </button>
           </div>
         )}

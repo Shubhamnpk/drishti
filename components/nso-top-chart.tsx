@@ -6,9 +6,14 @@ import { csvCell, downloadBlob } from '@/lib/client-file-export'
 import { Check, Copy, Download, Image as ImageIcon, Maximize2, Share2, X } from 'lucide-react'
 import type { NsoTopItem } from '@/lib/nso-census'
 import { SITE_URL } from '@/lib/site'
+import { useLanguage } from '@/components/language-provider'
+import { localizeDigits, type Locale, type Message } from '@/lib/i18n'
 import { BarChart } from '@/components/charts'
 
 const nf = new Intl.NumberFormat('en-IN')
+const displayUnit = (unit: string): Message => ({en:unit, ne: ({people:'जना',households:'घरपरिवार',families:'परिवार',houses:'घर',men:'पुरुष',women:'महिला',persons:'जना'} as Record<string,string>)[unit.toLowerCase()] ?? unit})
+const displayedNumber = (value: number, locale: Locale) => localizeDigits(nf.format(value), locale)
+const displayedPercent = (value: number, locale: Locale) => localizeDigits(pc(value), locale)
 const SOURCE_NAME = 'National Statistics Office (NSO)'
 const SOURCE_URL = 'https://censusresults.nsonepal.gov.np/'
 
@@ -87,6 +92,7 @@ function Donut({
   countUnit?: string
   showCount?: boolean
 }) {
+  const { t, locale } = useLanguage()
   const spans = spansFor(segments)
   const active: Segment = segments[activeIndex ?? 0]
   const large = size > 180
@@ -123,8 +129,8 @@ function Donut({
         style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', padding: `0 ${Math.round(size * 0.24)}px`, textAlign: 'center' }}
       >
         <span style={{ fontSize: large ? '.82rem' : '.66rem', fontWeight: 700, lineHeight: 1.25 }}>{active.label}</span>
-        <strong style={{ fontSize: large ? '1.55rem' : '1.05rem', lineHeight: 1.3 }}>{pc(active.pct)}</strong>
-        {showCount && active.count != null && <span className="muted" style={{ fontSize: large ? '.68rem' : '.6rem', lineHeight: 1.3 }}>{nf.format(active.count)} {countUnit}</span>}
+        <strong style={{ fontSize: large ? '1.55rem' : '1.05rem', lineHeight: 1.3 }}>{displayedPercent(active.pct,locale)}</strong>
+        {showCount && active.count != null && <span className="muted" style={{ fontSize: large ? '.68rem' : '.6rem', lineHeight: 1.3 }}>{displayedNumber(active.count,locale)} {t(displayUnit(countUnit))}</span>}
       </div>
     </div>
   )
@@ -156,17 +162,18 @@ type ChartModalAnalysisProps = {
  * export options and scrollable body. Both census and other sourced chart
  * datasets use this same layout; only data and chart content differ. */
 function ChartModalLayout({title,subtitle,summary,sourceName,sourceUrl,onCsv,onImage,onCopyCitation,citationCopied,children,onClose}:ChartModalAnalysisProps){
+  const { t } = useLanguage()
   const titleId=useId()
   const [exportOpen,setExportOpen]=useState(false)
   return <ChartAnalysisDialog titleId={titleId} onClose={onClose} onEscape={()=>exportOpen?setExportOpen(false):onClose()}>
     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'1rem',flexWrap:'wrap',padding:'1.1rem 1.4rem',borderBottom:'1px solid var(--border-light)'}}>
       <div style={{minWidth:0}}>
-        <h3 id={titleId} style={{fontFamily:'var(--font-serif)',fontSize:'1.18rem',fontWeight:500,margin:0,lineHeight:1.2}}>{title}</h3>
-        <span style={{display:'block',marginTop:'.18rem',fontSize:'.66rem',color:'var(--text-tertiary)'}}>{subtitle}</span>
+        <h3 id={titleId} style={{fontFamily:'var(--font-serif)',fontSize: 'var(--type-lead)',fontWeight:500,margin:0,lineHeight:1.2}}>{title}</h3>
+        <span style={{display:'block',marginTop:'.18rem',fontSize: 'var(--type-caption)',color:'var(--text-tertiary)'}}>{subtitle}</span>
       </div>
       <div style={{display:'flex',alignItems:'center',gap:'.65rem',marginLeft:'auto'}}>
         <ChartAnalysisExport open={exportOpen} onOpenChange={setExportOpen} summary={summary} view="chart" onCsv={onCsv} onImage={onImage} sourceName={sourceName} sourceUrl={sourceUrl} onCopyCitation={onCopyCitation} citationCopied={citationCopied}/>
-        <button type="button" aria-label="Close modal" onClick={onClose} style={{background:'var(--bg-sunken)',border:'1px solid var(--border-light)',borderRadius:9,width:32,height:32,display:'grid',placeItems:'center',cursor:'pointer',color:'var(--text-secondary)'}}><X size={15}/></button>
+        <button type="button" data-chart-close aria-label={t({en:'Close modal',ne:'बन्द गर्नुहोस्'})} onClick={onClose} style={{background:'var(--bg-sunken)',border:'1px solid var(--border-light)',borderRadius:9,width:32,height:32,display:'grid',placeItems:'center',cursor:'pointer',color:'var(--text-secondary)'}}><X size={15}/></button>
       </div>
     </div>
     <div className="min-w-0" style={{padding:'1.1rem 1.4rem 1.25rem',overflowY:'auto',minHeight:0}}>{children}</div>
@@ -195,6 +202,7 @@ function NsoCensusModal({
   barColor?: string
   sexRows?: { label: string; male: number; female: number }[]
 }) {
+  const { t, locale } = useLanguage()
   const [activeIndex, setActiveIndex] = useState(initialIndex)
   const [citationCopied, setCitationCopied] = useState(false)
 
@@ -354,24 +362,24 @@ function NsoCensusModal({
   const sexTopMen = sexRows ? [...sexRows].sort((a, b) => b.male - a.male)[0] : undefined
   const sexTopWomen = sexRows ? [...sexRows].sort((a, b) => b.female - a.female)[0] : undefined
   const stats: [string, string, string][] = chartKind === 'sex' && sexRows ? [
-    ['Groups published', String(sexRows.length), 'NSO Census 2021'],
-    ['Largest group', sexLargest ? sexLargest.label : 'N/A', sexLargest ? `Men ${sexLargest.male.toFixed(1)}% · Women ${sexLargest.female.toFixed(1)}%` : ''],
-    ['Highest men share', sexTopMen ? `${sexTopMen.label} · ${sexTopMen.male.toFixed(1)}%` : 'N/A', ''],
-    ['Highest women share', sexTopWomen ? `${sexTopWomen.label} · ${sexTopWomen.female.toFixed(1)}%` : 'N/A', ''],
+    [t({en:"Groups published",ne:"प्रकाशित समूह"}), String(sexRows.length), t({en:"NSO Census 2021",ne:"राष्ट्रिय जनगणना २०७८"})],
+    [t({en:"Largest group",ne:"सबैभन्दा ठूलो समूह"}), sexLargest ? sexLargest.label : 'N/A', sexLargest ? `Men ${sexLargest.male.toFixed(1)}% · Women ${sexLargest.female.toFixed(1)}%` : ''],
+    [t({en:"Highest men share",ne:"पुरुषको सबैभन्दा बढी हिस्सा"}), sexTopMen ? `${sexTopMen.label} · ${sexTopMen.male.toFixed(1)}%` : 'N/A', ''],
+    [t({en:"Highest women share",ne:"महिलाको सबैभन्दा बढी हिस्सा"}), sexTopWomen ? `${sexTopWomen.label} · ${sexTopWomen.female.toFixed(1)}%` : 'N/A', ''],
   ] : [
-    ['Groups published', String(published.length), 'NSO largest-groups feed'],
-    ['Largest group', largest ? `${largest.label} · ${pc(largest.pct)}` : 'N/A', largest?.count != null ? `${nf.format(largest.count)} ${countUnit}` : ''],
-    ['Published share', pc(publishedShare), 'May not sum to 100%'],
-    [`${countUnit[0].toUpperCase()}${countUnit.slice(1)} in shown groups`, hasCounts ? nf.format(counted) : 'N/A', hasCounts ? 'Sum of published counts' : 'Counts not published'],
+    [t({en:"Groups published",ne:"प्रकाशित समूह"}), String(published.length), t({en:"NSO largest-groups feed",ne:"राष्ट्रिय तथ्याङ्क कार्यालयको मुख्य समूह तथ्याङ्क"})],
+    [t({en:"Largest group",ne:"सबैभन्दा ठूलो समूह"}), largest ? `${largest.label} · ${pc(largest.pct)}` : 'N/A', largest?.count != null ? `${nf.format(largest.count)} ${countUnit}` : ''],
+    [t({en:"Published share",ne:"प्रकाशित हिस्सा"}), pc(publishedShare), t({en:"May not sum to 100%",ne:"योग १००% नहुन सक्छ"})],
+    [t({en:'{unit} in shown groups',ne:'देखाइएका समूहमा {unit}'},{unit:locale==='en'?countUnit[0].toUpperCase()+countUnit.slice(1):t(displayUnit(countUnit))}), hasCounts ? nf.format(counted) : 'N/A', hasCounts ? t({en:"Sum of published counts",ne:"प्रकाशित सङ्ख्याको योग"}) : t({en:"Counts not published",ne:"सङ्ख्या प्रकाशित छैन"})],
   ]
 
-  return <ChartModalLayout title={title} subtitle={`${placeLabel} · Census 2021 · Official NSO figures`} summary={`${sexRows?.length ?? segments.length} chart rows · Census 2021`} sourceName={SOURCE_NAME} sourceUrl={SOURCE_URL} onCsv={downloadCsv} onImage={format=>format==="png"?void downloadPng():downloadSvg()} onCopyCitation={()=>void copyCitation()} citationCopied={citationCopied} onClose={onClose}>
+  return <ChartModalLayout title={title} subtitle={t({en:'{place} · Census 2021 · Official NSO figures',ne:'{place} · जनगणना २०७८ · राष्ट्रिय तथ्याङ्क कार्यालयको आधिकारिक तथ्याङ्क'}, {place:placeLabel})} summary={t({en:'{count} chart rows · Census 2021',ne:'{count} चार्ट पङ्क्ति · जनगणना २०७८'},{count:localizeDigits(sexRows?.length ?? segments.length,locale)})} sourceName={SOURCE_NAME} sourceUrl={SOURCE_URL} onCsv={downloadCsv} onImage={format=>format==="png"?void downloadPng():downloadSvg()} onCopyCitation={()=>void copyCitation()} citationCopied={citationCopied} onClose={onClose}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '.55rem' }}>
             {stats.map(([label, value, note]) => (
               <div key={label} style={{ padding: '.68rem .85rem', background: 'var(--bg-sunken)', borderRadius: 11, border: '1px solid var(--border-light)', minWidth: 0 }}>
-                <span style={{ fontSize: '.56rem', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}>{label}</span>
-                <strong style={{ display: 'block', fontSize: '1rem', marginTop: '.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</strong>
-                {note && <span style={{ display: 'block', fontSize: '.54rem', color: 'var(--text-tertiary)', marginTop: '.1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note}</span>}
+                <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}>{label}</span>
+                <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</strong>
+                {note && <span style={{ display: 'block', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note}</span>}
               </div>
             ))}
           </div>
@@ -379,8 +387,8 @@ function NsoCensusModal({
           <div className="mt-4"><ChartAnalysisSplit>
             {chartKind === 'donut' ? (
             <div style={{ padding: '1rem', borderRadius: 14, border: '1px solid var(--border-light)', background: 'var(--bg-elevated)' }} onMouseLeave={() => setActiveIndex(initialIndex)}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
-                <span>{segments.length} slices · hover or tap a slice</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
+                <span>{t({en:'{count} slices · hover or tap a slice',ne:'{count} खण्ड · खण्ड छुनुहोस् वा माउस राख्नुहोस्'},{count:localizeDigits(segments.length,locale)})}</span>
                 <span>{active.label}: {pc(active.pct)}</span>
               </div>
               <Donut
@@ -396,44 +404,44 @@ function NsoCensusModal({
             </div>
             ) : chartKind === 'bars' ? (
             <div style={{ padding: '1rem', borderRadius: 14, border: '1px solid var(--border-light)', background: 'var(--bg-elevated)', maxHeight: 470, overflowY: 'auto' }} onMouseLeave={() => setActiveIndex(initialIndex)}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
-                <span>{segments.length} bars · hover or tap a row</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
+                <span>{t({en:'{count} bars · hover or tap a row',ne:'{count} बार · पङ्क्ति छुनुहोस् वा माउस राख्नुहोस्'},{count:localizeDigits(segments.length,locale)})}</span>
                 <span>{active.label}: {pc(active.pct)}</span>
               </div>
               <div style={{ display: 'grid', gap: '.45rem' }}>
                 {segments.map((seg, i) => (
                   <div key={seg.label} onMouseEnter={() => setActiveIndex(i)} onClick={() => setActiveIndex(i)} style={{ display: 'grid', gridTemplateColumns: '160px minmax(0, 1fr) auto', gap: '.6rem', alignItems: 'center', cursor: 'pointer', opacity: activeIndex === i ? 1 : 0.72 }}>
-                    <span title={seg.label} style={{ fontSize: '.72rem', fontWeight: activeIndex === i ? 700 : 550, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{seg.label}</span>
+                    <span title={seg.label} style={{ fontSize: 'var(--type-label)', fontWeight: activeIndex === i ? 700 : 550, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{seg.label}</span>
                     <span style={{ display: 'block', height: 14, borderRadius: 4, background: 'var(--bg-sunken)', overflow: 'hidden' }}>
                       <span style={{ display: 'block', height: '100%', width: `${maxPct > 0 ? (seg.pct / maxPct) * 100 : 0}%`, background: seg.color }} />
                     </span>
-                    <span style={{ fontSize: '.72rem', whiteSpace: 'nowrap' }}><strong>{pc(seg.pct)}</strong>{seg.count != null && <span style={{ color: 'var(--text-tertiary)' }}> · {nf.format(seg.count)}</span>}</span>
+                    <span style={{ fontSize: 'var(--type-label)', whiteSpace: 'nowrap' }}><strong>{displayedPercent(seg.pct,locale)}</strong>{seg.count != null && <span style={{ color: 'var(--text-tertiary)' }}> · {nf.format(seg.count)}</span>}</span>
                   </div>
                 ))}
               </div>
             </div>
             ) : chartKind === 'columns' ? (
             <div style={{ padding: '1rem', borderRadius: 14, border: '1px solid var(--border-light)', background: 'var(--bg-elevated)' }} onMouseLeave={() => setActiveIndex(initialIndex)}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
-                <span>{segments.length} bars · hover or tap a bar</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
+                <span>{t({en:'{count} bars · hover or tap a bar',ne:'{count} बार · बार छुनुहोस् वा माउस राख्नुहोस्'},{count:localizeDigits(segments.length,locale)})}</span>
                 <span>{active.label}: {pc(active.pct)}</span>
               </div>
               <BarChart data={segments.map(seg => ({ year: '', label: seg.label, value: seg.count ?? 0 }))} height={280} color={barColor} formatValue={v => nf.format(v)} onBarClick={i => setActiveIndex(i)} />
             </div>
             ) : (
             <div style={{ padding: '1rem', borderRadius: 14, border: '1px solid var(--border-light)', background: 'var(--bg-elevated)', maxHeight: 470, overflowY: 'auto' }} onMouseLeave={() => setActiveIndex(initialIndex)}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: '.58rem', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
-                <span>{sexRows?.length ?? 0} groups · hover or tap a row</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', marginBottom: '.7rem' }}>
+                <span>{t({en:'{count} groups · hover or tap a row',ne:'{count} समूह · पङ्क्ति छुनुहोस् वा माउस राख्नुहोस्'},{count:localizeDigits(sexRows?.length??0,locale)})}</span>
                 <span>{activeSex ? `${activeSex.label}: Men ${activeSex.male.toFixed(1)}% · Women ${activeSex.female.toFixed(1)}%` : ''}</span>
               </div>
               <div style={{ display: 'grid', gap: '.45rem' }}>
                 {(sexRows ?? []).map((row, i) => (
                   <div key={row.label} onMouseEnter={() => setActiveIndex(i)} onClick={() => setActiveIndex(i)} style={{ display: 'grid', gridTemplateColumns: '92px minmax(0, 1fr)', gap: '.6rem', alignItems: 'center', cursor: 'pointer', opacity: activeIndex === i ? 1 : 0.72 }}>
-                    <span title={row.label} style={{ fontSize: '.72rem', fontWeight: activeIndex === i ? 700 : 550, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</span>
+                    <span title={row.label} style={{ fontSize: 'var(--type-label)', fontWeight: activeIndex === i ? 700 : 550, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</span>
                     <span style={{ position: 'relative', display: 'block', height: 18, borderRadius: 4, background: 'var(--bg-sunken)', overflow: 'hidden' }}>
                       <span style={{ position: 'absolute', insetBlock: 0, right: '50%', width: `${(row.male / sexMax) * 50}%`, background: '#2563eb' }} />
                       <span style={{ position: 'absolute', insetBlock: 0, left: '50%', width: `${(row.female / sexMax) * 50}%`, background: '#db2777' }} />
-                      <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', fontSize: '9px', fontWeight: 700, color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,.42)', pointerEvents: 'none' }}>
+                      <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', fontSize: 'var(--type-micro)', fontWeight: 700, color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,.42)', pointerEvents: 'none' }}>
                         <span style={{ width: '50%', textAlign: 'right', paddingRight: 4 }}>M {row.male.toFixed(1)}%</span>
                         <span style={{ width: '50%', paddingLeft: 4 }}>F {row.female.toFixed(1)}%</span>
                       </span>
@@ -446,15 +454,15 @@ function NsoCensusModal({
 
             {chartKind === 'sex' && sexRows ? (
             <div style={{ overflow: 'auto', maxHeight: 470, border: '1px solid var(--border-light)', borderRadius: 14, background: 'var(--bg-elevated)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.72rem', textAlign: 'left' }}>
-                <caption style={{ padding: '.65rem .85rem', color: 'var(--text-secondary)', textAlign: 'left', fontSize: '.64rem' }}>
-                  All published groups for {placeLabel}, shown as shares within men and within women.
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-label)', textAlign: 'left' }}>
+                <caption style={{ padding: '.65rem .85rem', color: 'var(--text-secondary)', textAlign: 'left', fontSize: 'var(--type-caption)' }}>
+                  {t({en:'All published groups for {place}, shown as shares within men and within women.',ne:'{place} का प्रकाशित सबै समूह, पुरुष र महिलाभित्रको हिस्साअनुसार।'}, {place:placeLabel})}
                 </caption>
                 <thead>
                   <tr style={{ background: 'var(--bg-sunken)', color: 'var(--text-secondary)', position: 'sticky', top: 0 }}>
-                    <th scope="col" style={{ padding: '.55rem .85rem', background: 'var(--bg-sunken)' }}>Group</th>
-                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>Men</th>
-                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>Women</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', background: 'var(--bg-sunken)' }}>{t({en:"Group",ne:"समूह"})}</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>{t({en:"Men",ne:"पुरुष"})}</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>{t({en:"Women",ne:"महिला"})}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -470,15 +478,15 @@ function NsoCensusModal({
             </div>
             ) : (
             <div style={{ overflow: 'auto', maxHeight: 470, border: '1px solid var(--border-light)', borderRadius: 14, background: 'var(--bg-elevated)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.72rem', textAlign: 'left' }}>
-                <caption style={{ padding: '.65rem .85rem', color: 'var(--text-secondary)', textAlign: 'left', fontSize: '.64rem' }}>
-                  All published groups for {placeLabel}. Percentages may not sum to 100% due to rounding or omitted categories.
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-label)', textAlign: 'left' }}>
+                <caption style={{ padding: '.65rem .85rem', color: 'var(--text-secondary)', textAlign: 'left', fontSize: 'var(--type-caption)' }}>
+                  {t({en:'All published groups for {place}. Percentages may not sum to 100% due to rounding or omitted categories.',ne:'{place} का प्रकाशित सबै समूह। राउन्डिङ वा छुटेका वर्गका कारण प्रतिशतको योग १००% नहुन सक्छ।'}, {place:placeLabel})}
                 </caption>
                 <thead>
                   <tr style={{ background: 'var(--bg-sunken)', color: 'var(--text-secondary)', position: 'sticky', top: 0 }}>
-                    <th scope="col" style={{ padding: '.55rem .85rem', background: 'var(--bg-sunken)' }}>Group</th>
-                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>Share</th>
-                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>{countUnit[0].toUpperCase()}{countUnit.slice(1)}</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', background: 'var(--bg-sunken)' }}>{t({en:"Group",ne:"समूह"})}</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>{t({en:"Share",ne:"हिस्सा"})}</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem', textAlign: 'right', background: 'var(--bg-sunken)' }}>{locale==='en' ? countUnit[0].toUpperCase()+countUnit.slice(1) : t(displayUnit(countUnit))}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -501,13 +509,13 @@ function NsoCensusModal({
                         </span>
                       </td>
                       <td style={{ padding: '.55rem .85rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                        <strong>{pc(seg.pct)}</strong>
+                        <strong>{displayedPercent(seg.pct,locale)}</strong>
                         <span style={{ display: 'block', height: 4, borderRadius: 999, background: 'var(--bg-sunken)', marginTop: '.28rem', overflow: 'hidden' }}>
                           <span style={{ display: 'block', height: '100%', width: `${maxPct > 0 ? (seg.pct / maxPct) * 100 : 0}%`, background: seg.color }} />
                         </span>
                       </td>
                       <td style={{ padding: '.55rem .85rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>
-                        {seg.count != null ? nf.format(seg.count) : 'Not published'}
+                        {seg.count != null ? displayedNumber(seg.count,locale) : t({en:'Not published',ne:'प्रकाशित छैन'})}
                       </td>
                     </tr>
                   ))}
@@ -517,11 +525,11 @@ function NsoCensusModal({
             )}
           </ChartAnalysisSplit></div>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', marginTop: '.85rem', fontSize: '.58rem', color: 'var(--text-tertiary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', marginTop: '.85rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
             <span>
-              Source: <a href={SOURCE_URL} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600 }}>{SOURCE_NAME}</a> · Census 2021
+              {t({en:'Source:',ne:'स्रोत:'})} <a href={SOURCE_URL} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600 }}>{SOURCE_NAME}</a> · {t({en:'Census 2021',ne:'जनगणना २०७८'})}
             </span>
-            <span>Press Esc to close · Use Share to export</span>
+            <span>{t({en:"Press Esc to close · Use Share to export",ne:"बन्द गर्न Esc थिच्नुहोस् · निर्यात गर्न साझा गर्नुहोस्"})}</span>
           </div>
   </ChartModalLayout>
 }
@@ -539,6 +547,7 @@ export function ChartModal(props: Parameters<typeof NsoCensusModal>[0] | {analys
  * group, plus CSV, PNG, SVG and citation export.
  */
 export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'people', size = 132, showSummary = true, showCount = false }: { title: string; items: NsoTopItem[]; placeLabel?: string; countUnit?: string; size?: number; showSummary?: boolean; showCount?: boolean }) {
+  const { t, locale } = useLanguage()
   const [hover, setHover] = useState<number | null>(null)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   if (!items.length) return null
@@ -554,23 +563,23 @@ export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'p
   return (
     <div style={{ minWidth: 0 }} onMouseLeave={() => setHover(null)}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.6rem' }}>
-        <span style={{ fontSize: '.66rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{title}{segments.length > 5 ? ' · Top 5' : ''}</span>
+        <span style={{ fontSize: 'var(--type-caption)', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{title}{segments.length > 5 ? t({en:' · Top 5',ne:' · शीर्ष ५'}) : ''}</span>
         <button
           type="button"
           onClick={() => openModal(hover ?? 0)}
           className="muted"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '.28rem', background: 'transparent', border: 0, padding: 0, fontSize: '.62rem', fontWeight: 650, cursor: 'pointer' }}
-          title={`Open full ${title} table`}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '.28rem', background: 'transparent', border: 0, padding: 0, fontSize: 'var(--type-caption)', fontWeight: 650, cursor: 'pointer' }}
+          title={t({en:'Open full {title} table',ne:'{title} को पूर्ण तालिका खोल्नुहोस्'},{title})}
         >
-          <Maximize2 size={11} /> View all
+          <Maximize2 size={11} /> {t({en:"View all",ne:"सबै हेर्नुहोस्"})}
         </button>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '.85rem', marginTop: '.45rem' }}>
         <button
           type="button"
           onClick={() => openModal(hover ?? 0)}
-          aria-label={`Open full ${title} chart and table`}
-          title={`Click to open full ${title} table`}
+          aria-label={t({en:'Open full {title} chart and table',ne:'{title} को पूर्ण चार्ट र तालिका खोल्नुहोस्'},{title})}
+          title={t({en:'Click to open full {title} table',ne:'{title} को पूर्ण तालिका खोल्नुहोस्'},{title})}
           style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', flex: 'none', lineHeight: 0 }}
         >
           <Donut segments={previewSegments} size={size} activeIndex={hover} onHover={setHover} onSelect={openModal} accessibleLabel={undefined} countUnit={countUnit} showCount={showCount} />
@@ -595,7 +604,7 @@ export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'p
                 border: 0,
                 color: 'inherit',
                 font: 'inherit',
-                fontSize: '.74rem',
+                fontSize: 'var(--type-label)',
                 textAlign: 'left',
                 opacity: hover == null || hover === i ? 1 : 0.45,
                 cursor: 'pointer',
@@ -605,13 +614,13 @@ export function NsoTopChart({ title, items, placeLabel = 'Nepal', countUnit = 'p
                 <i style={{ width: 8, height: 8, borderRadius: 2, background: seg.color, flex: 'none' }} />
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{seg.label}</span>
               </span>
-              <strong style={{ flex: 'none' }}>{pc(seg.pct)}</strong>
+              <strong style={{ flex: 'none' }}>{displayedPercent(seg.pct,locale)}</strong>
             </button>
           ))}
         </div>
       </div>
-      {showSummary && <span className="muted" style={{ display: 'block', marginTop: '.35rem', fontSize: '.62rem' }}>
-        {active.label}: {pc(active.pct)}{showCount && active.count != null ? ` · ${nf.format(active.count)} ${countUnit}` : ''} · Click chart for more details
+      {showSummary && <span className="muted" style={{ display: 'block', marginTop: '.35rem', fontSize: 'var(--type-caption)' }}>
+        {active.label}: {pc(active.pct)}{showCount && active.count != null ? ` · ${nf.format(active.count)} ${countUnit}` : ''} · {t({en:'Click chart for more details',ne:'थप विवरणका लागि चार्ट खोल्नुहोस्'})}
       </span>}
       {openIndex != null && (
         <ChartModal

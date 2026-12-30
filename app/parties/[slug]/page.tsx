@@ -1,3 +1,7 @@
+import { PoliticalSearchInput, PoliticalSelect } from '@/components/political-filter'
+import { LocalizedText } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, politicalPlace } from '@/lib/political-locale'
+
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -157,38 +161,38 @@ export default async function PartyPage({
     <main className="content-wrap">
       <nav className="place-crumbs" aria-label="Breadcrumb">
         <Link href="/leadership">
-          <ArrowLeft size={13} /> Leadership
+          <ArrowLeft size={13} /> <LocalizedText message={politicalMessage("Leadership")} />
         </Link>
         <span>/</span>
-        <Link href="/parties">Parties</Link>
+        <Link href="/parties"><LocalizedText message={politicalMessage("Parties")} /></Link>
         <span>/</span>
-        <strong>{group.label}</strong>
+        <strong><LocalizedText message={politicalMessage(group.label, group.nameNe)} /></strong>
       </nav>
 
       <section className="party-detail-hero">
         <PartyLogo group={group} large />
         <div className="party-detail-copy">
           <p className="eyebrow">{isGrouping ? 'Grouping in office' : 'Party in office'}</p>
-          <h1>{group.label}</h1>
+          <h1><LocalizedText message={politicalMessage(group.label, group.nameNe)} /></h1>
           {group.nameEn && group.nameEn !== group.label && <p className="party-detail-en">{group.nameEn}</p>}
           {group.nameNe && group.nameNe !== group.label && group.nameNe !== group.nameEn && (
-            <p className="party-detail-en">{group.nameNe}</p>
+            <p className="party-detail-en"><LocalizedText message={{en:group.nameNe,ne:group.label}} /></p>
           )}
           <div className="party-detail-tags">
-            <span className="place-tag">{nf.format(group.count)} elected leaders · {shareOfAll} of all leaders</span>
+            <span className="place-tag"><LocalizedText message={politicalNumber(nf.format(group.count))} /> <LocalizedText message={politicalMessage("elected leaders ·")} /> {shareOfAll} <LocalizedText message={politicalMessage("of all leaders")} /></span>
             <span className="place-tag">
               <i className="party-swatch" style={{ background: branding.color }} />
-              Party colour {branding.color}
+              <LocalizedText message={politicalMessage("Party colour")} /> {branding.color}
             </span>
             <Link className="place-tag" href={`/leadership?q=${encodeURIComponent(directoryQuery)}`}>
-              Search this party in the directory
+              <LocalizedText message={politicalMessage("Search this party in the directory")} />
             </Link>
           </div>
         </div>
       </section>
 
       <section className="panel party-panel">
-        <h2>Where its leaders sit</h2>
+        <h2><LocalizedText message={politicalMessage("Where its leaders sit")} /></h2>
         {TIER_ORDER.filter(tier => counts[tier] > 0).map(tier => {
           const total = chamberTotals[TIER_TOTAL_KEY[tier]]
           return (
@@ -198,7 +202,7 @@ export default async function PartyPage({
                 <i style={{ width: `${Math.max(2, (counts[tier] / group.count) * 100)}%`, background: branding.color }} />
               </span>
               <span className="party-tier-count">
-                <b>{nf.format(counts[tier])}</b> · {pct(counts[tier], total)} of {tier === 'local' ? 'all local leaders' : 'seats'} · {pct(counts[tier], group.count)} of this party
+                <b><LocalizedText message={politicalNumber(nf.format(counts[tier]))} /></b> · {pct(counts[tier], total)} of {tier === 'local' ? 'all local leaders' : 'seats'} · {pct(counts[tier], group.count)} <LocalizedText message={politicalMessage("of this party")} />
               </span>
             </div>
           )
@@ -207,60 +211,59 @@ export default async function PartyPage({
 
       <div className="party-detail-cols">
         <section className="panel party-panel">
-          <h2>By province</h2>
+          <h2><LocalizedText message={politicalMessage("By province")} /></h2>
           {provinces.length ? (
             <div className="chip-list party-chip-row">
               {provinces.map(row => (
                 <span key={row.label} className="party-chip">
-                  {row.label} <b>{nf.format(row.count)}</b>
+                  {row.label} <b><LocalizedText message={politicalNumber(nf.format(row.count))} /></b>
                 </span>
               ))}
             </div>
           ) : (
-            <p className="party-panel-note">No province is recorded for these leaders.</p>
+            <p className="party-panel-note"><LocalizedText message={politicalMessage("No province is recorded for these leaders.")} /></p>
           )}
         </section>
         <section className="panel party-panel">
-          <h2>Top offices</h2>
+          <h2><LocalizedText message={politicalMessage("Top offices")} /></h2>
           {offices.length ? (
             <div className="chip-list party-chip-row">
               {offices.map(row => (
                 <span key={row.label} className="party-chip">
-                  {row.label} <b>{nf.format(row.count)}</b>
+                  {row.label} <b><LocalizedText message={politicalNumber(nf.format(row.count))} /></b>
                 </span>
               ))}
             </div>
           ) : (
-            <p className="party-panel-note">No office is recorded for these leaders.</p>
+            <p className="party-panel-note"><LocalizedText message={politicalMessage("No office is recorded for these leaders.")} /></p>
           )}
         </section>
       </div>
 
       {symbols.length > 0 && (
         <section className="panel party-panel">
-          <h2>Election symbols used</h2>
+          <h2><LocalizedText message={politicalMessage("Election symbols used")} /></h2>
           <p className="party-panel-note">
-            The symbol this party contested on, from commission records. Counts show how many of its current
-            office holders were recorded with that symbol; spelling variants across elections stay separate.
+            <LocalizedText message={politicalMessage("The symbol this party contested on, from commission records. Counts show how many of its current office holders were recorded with that symbol; spelling variants across elections stay separate.")} />
           </p>
           <div className="chip-list party-chip-row">
             {symbols.map(row => (
               <span key={row.label} className="party-chip">
                 {row.label}
-                {symbolEn.get(row.label) ? ` (${symbolEn.get(row.label)})` : ''} <b>{nf.format(row.count)}</b>
+                {symbolEn.get(row.label) ? ` (${symbolEn.get(row.label)})` : ''} <b><LocalizedText message={politicalNumber(nf.format(row.count))} /></b>
               </span>
             ))}
           </div>
         </section>
       )}
 
-      <h2 className="party-section-title">Leaders</h2>
+      <h2 className="party-section-title"><LocalizedText message={politicalMessage("Leaders")} /></h2>
 
       {/* Same filter row as /leadership, scoped to this party. */}
       <SmoothFilterForm className="leader-search" action={`/parties/${group.slug}`}>
         <label className="leader-search-field">
           <Search size={15} />
-          <input
+          <PoliticalSearchInput
             type="search"
             name="q"
             defaultValue={query}
@@ -269,58 +272,58 @@ export default async function PartyPage({
           />
         </label>
         <label className="leader-search-field leader-search-province">
-          <span>Tier</span>
-          <select name="tier" defaultValue={tier} aria-label="Filter by tier">
-            <option value="all">All tiers</option>
+          <span><LocalizedText message={politicalMessage("Tier")} /></span>
+          <PoliticalSelect name="tier" defaultValue={tier} aria-label="Filter by tier">
+            <option value="all"><LocalizedText message={politicalMessage("All tiers")} /></option>
             {TIER_ORDER.map(item => (
               <option key={item} value={item}>
                 {TIER_NAME[item]}
               </option>
             ))}
-          </select>
+          </PoliticalSelect>
         </label>
         <label className="leader-search-field leader-search-province">
-          <span>Province</span>
-          <select name="province" defaultValue={province} aria-label="Filter by province">
-            <option value="">All provinces</option>
+          <span><LocalizedText message={politicalMessage("Province")} /></span>
+          <PoliticalSelect name="province" defaultValue={province} aria-label="Filter by province">
+            <option value=""><LocalizedText message={politicalMessage("All provinces")} /></option>
             {PROVINCES.map(item => (
               <option key={item.slug} value={item.name}>
-                {item.name}
+                <LocalizedText message={politicalPlace(item.name)} />
               </option>
             ))}
-          </select>
+          </PoliticalSelect>
         </label>
         <label className="leader-search-field leader-search-province">
-          <span>Gender</span>
-          <select name="gender" defaultValue={gender} aria-label="Filter by gender">
-            <option value="all">Everyone</option>
-            <option value="female">Female</option>
-            <option value="male">Male</option>
-          </select>
+          <span><LocalizedText message={politicalMessage("Gender")} /></span>
+          <PoliticalSelect name="gender" defaultValue={gender} aria-label="Filter by gender">
+            <option value="all"><LocalizedText message={politicalMessage("Everyone")} /></option>
+            <option value="female"><LocalizedText message={politicalMessage("Female")} /></option>
+            <option value="male"><LocalizedText message={politicalMessage("Male")} /></option>
+          </PoliticalSelect>
         </label>
         <label className="leader-search-field leader-search-province">
-          <span>Sort</span>
-          <select name="sort" defaultValue={sort} aria-label="Sort leaders">
-            <option value="default">Default order</option>
+          <span><LocalizedText message={politicalMessage("Sort")} /></span>
+          <PoliticalSelect name="sort" defaultValue={sort} aria-label="Sort leaders">
+            <option value="default"><LocalizedText message={politicalMessage("Default order")} /></option>
             {Object.entries(SORT_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                <LocalizedText message={politicalMessage(label)} />
               </option>
             ))}
-          </select>
+          </PoliticalSelect>
         </label>
         <button type="submit" className="button leader-search-button">
-          Search
+          <LocalizedText message={politicalMessage("Search")} />
         </button>
         {hasFilters && (
           <Link href={hrefWith({ q: undefined, tier: undefined, province: undefined, gender: undefined, sort: undefined, page: undefined })} className="text-button leader-search-clear">
-            Clear filters
+            <LocalizedText message={politicalMessage("Clear filters")} />
           </Link>
         )}
       </SmoothFilterForm>
 
       <p className="leader-result-count" aria-live="polite">
-        {nf.format(filtered.length)} of {nf.format(group.count)} {group.label} leaders
+        <LocalizedText message={politicalNumber(nf.format(filtered.length))} /> <LocalizedText message={politicalMessage("of")} /> <LocalizedText message={politicalNumber(nf.format(group.count))} /> <LocalizedText message={politicalMessage(group.label, group.nameNe)} /> <LocalizedText message={politicalMessage("leaders")} />
         {query ? ` matching "${query}"` : ''}
         {tier !== 'all' ? ` in the ${TIER_NAME[tier].toLowerCase()}` : ''}
         {province ? ` in ${province}` : ''}
@@ -338,8 +341,8 @@ export default async function PartyPage({
       ) : (
         <section className="panel leader-empty">
           <Search size={24} />
-          <h2>No leaders found</h2>
-          <p>Try a different spelling, or clear the search and filters above.</p>
+          <h2><LocalizedText message={politicalMessage("No leaders found")} /></h2>
+          <p><LocalizedText message={politicalMessage("Try a different spelling, or clear the search and filters above.")} /></p>
         </section>
       )}
 
@@ -347,20 +350,20 @@ export default async function PartyPage({
         <nav className="leader-pager" aria-label="Leader pages">
           {currentPage > 1 ? (
             <Link href={pageHref(currentPage - 1)} rel="prev">
-              Previous
+              <LocalizedText message={politicalMessage("Previous")} />
             </Link>
           ) : (
-            <span className="leader-pager-disabled">Previous</span>
+            <span className="leader-pager-disabled"><LocalizedText message={politicalMessage("Previous")} /></span>
           )}
           <span>
-            Page {currentPage} of {totalPages}
+            <LocalizedText message={politicalMessage("Page")} /> <LocalizedText message={politicalNumber(currentPage)} /> of <LocalizedText message={politicalNumber(totalPages)} />
           </span>
           {currentPage < totalPages ? (
             <Link href={pageHref(currentPage + 1)} rel="next">
-              Next
+              <LocalizedText message={politicalMessage("Next")} />
             </Link>
           ) : (
-            <span className="leader-pager-disabled">Next</span>
+            <span className="leader-pager-disabled"><LocalizedText message={politicalMessage("Next")} /></span>
           )}
         </nav>
       )}
@@ -368,15 +371,15 @@ export default async function PartyPage({
       {!hasFilters && group.count > preview.length && (
         <p className="party-more">
           <Link href={`/leadership?q=${encodeURIComponent(directoryQuery)}`}>
-            See all {nf.format(group.count)} in the leadership directory
+            <LocalizedText message={politicalMessage("See all")} /> <LocalizedText message={politicalNumber(nf.format(group.count))} /> <LocalizedText message={politicalMessage("in the leadership directory")} />
           </Link>
         </p>
       )}
 
       <p className="party-panel-note">
-        Biggest parties: {others.map((item, i) => (
+        <LocalizedText message={politicalMessage("Biggest parties:")} /> {others.map((item, i) => (
           <span key={item.slug}>
-            <Link href={`/parties/${item.slug}`}>{item.label} ({nf.format(item.count)})</Link>
+            <Link href={`/parties/${item.slug}`}><LocalizedText message={politicalMessage(item.label)} /> (<LocalizedText message={politicalNumber(nf.format(item.count))} />)</Link>
             {i < others.length - 1 ? ' · ' : ''}
           </span>
         ))}
@@ -384,7 +387,7 @@ export default async function PartyPage({
 
       <p className="place-sources">
         Leader counts come from the Drishti leadership directory (Election Commission of Nepal results and the
-        parliamentary registries, see <Link href="/leadership">Leadership</Link>).{' '}
+        parliamentary registries, see <Link href="/leadership"><LocalizedText message={politicalMessage("Leadership")} /></Link>).{' '}
         {branding.logo && branding.logoPage ? (
           <>
             The party logo or flag is from its Wikipedia article on Wikimedia Commons (

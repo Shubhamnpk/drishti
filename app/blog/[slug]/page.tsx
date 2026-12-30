@@ -1,3 +1,4 @@
+import { ContentText, ContentNumber, ContentDate } from '@/components/content-language'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -122,11 +123,11 @@ export default async function BlogPostPage({ params }: Props) {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary transition-colors hover:text-accent"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
-            All articles
+            <ContentText label="All articles" />
           </Link>
           {post.slug !== 'drishti-guides' && (
             <Link href="/blog/drishti-guides" className="text-xs font-semibold text-text-secondary transition-colors hover:text-accent">
-              Guide index
+              <ContentText label="Guide index" />
             </Link>
           )}
         </div>
@@ -135,20 +136,20 @@ export default async function BlogPostPage({ params }: Props) {
           {/* Article header */}
           <header className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-tertiary">
-              <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-[0.68rem] font-bold text-accent">
-                {post.category}
+              <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-type-caption font-bold text-accent">
+                <ContentText label={post.category} />
               </span>
               <span className="inline-flex items-center gap-1">
                 <Calendar className="size-3" aria-hidden="true" />
-                <time dateTime={post.date}>{formatPostDate(post.date)}</time>
+                <time dateTime={post.date}><ContentDate iso={post.date} fallback={formatPostDate(post.date)} /></time>
               </span>
               <span className="inline-flex items-center gap-1">
                 <Clock className="size-3" aria-hidden="true" />
-                {post.readingMinutes} min read
+                <ContentNumber value={post.readingMinutes} /> <ContentText label="min read" />
               </span>
             </div>
 
-            <h1 className="mt-3.5 font-[family-name:var(--font-editorial-serif)] text-3xl font-medium leading-[1.08] tracking-[-0.03em] text-text sm:text-5xl">
+            <h1 lang="en" className="mt-3.5 font-[family-name:var(--font-editorial-serif)] text-3xl font-medium leading-[1.08] tracking-[-0.03em] text-text sm:text-5xl">
               {post.title}
             </h1>
 
@@ -159,6 +160,7 @@ export default async function BlogPostPage({ params }: Props) {
             )}
           </header>
 
+          <p className="mt-4 text-xs leading-relaxed text-text-tertiary"><ContentText label="Article titles and text remain in their original language." /></p>
           {/* Body + sticky rail */}
           <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-10">
             <div className="min-w-0">
@@ -169,14 +171,14 @@ export default async function BlogPostPage({ params }: Props) {
                   caption={post.coverCaption}
                 />
               )}
-              <BlogProseLightbox html={html} />
+              <div lang="en"><BlogProseLightbox html={html} /></div>
               {paddyData && <PaddyComparison production={paddyData[0].default.years} yieldPerHectare={paddyData[1].default.years} />}
               {post.exercise && (
                 <section id="try-it-yourself" className="mt-8 scroll-mt-24 rounded-2xl border border-border bg-bg-elevated p-4 sm:p-6">
-                  <h2 className="font-[family-name:var(--font-editorial-serif)] text-2xl font-medium text-text">Try it yourself</h2>
+                  <h2 className="font-[family-name:var(--font-editorial-serif)] text-2xl font-medium text-text"><ContentText label="Try it yourself" /></h2>
                   <p className="mt-2 text-sm leading-relaxed text-text">{post.exercise.question}</p>
                   <details className="mt-4 border-t border-border pt-3 text-sm">
-                    <summary className="cursor-pointer font-semibold text-accent">Show what to look for</summary>
+                    <summary className="cursor-pointer font-semibold text-accent"><ContentText label="Show what to look for" /></summary>
                     <p className="mt-2 leading-relaxed text-text-secondary">{post.exercise.answer}</p>
                   </details>
                 </section>
@@ -186,10 +188,10 @@ export default async function BlogPostPage({ params }: Props) {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <strong className="block text-sm font-semibold text-text">
-                      Spot something outdated or wrong?
+                      <ContentText label="Spot something outdated or wrong?" />
                     </strong>
                     <p className="mt-1 max-w-md text-xs leading-relaxed text-text-secondary">
-                      Drishti is built in the open. Send the page link and the official source document to our issue tracker and we will update it.
+                      <ContentText label="Drishti is built in the open. Send the page link and the official source document to our issue tracker and we will update it." />
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +201,7 @@ export default async function BlogPostPage({ params }: Props) {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent hover:text-accent"
                     >
-                      Report an issue <ExternalLink className="size-3" aria-hidden="true" />
+                      <ContentText label="Report an issue" /> <ExternalLink className="size-3" aria-hidden="true" />
                     </a>
                     <ShareButton title={post.title} url={canonicalUrl} />
                   </div>
@@ -209,8 +211,8 @@ export default async function BlogPostPage({ params }: Props) {
 
             <aside className="order-first flex flex-col gap-4 lg:sticky lg:top-[84px] lg:order-last" aria-label="Article author, navigation and related tools">
               <div className="rounded-2xl border border-border bg-bg-elevated p-4">
-                <p className="mb-3 text-[0.65rem] font-bold uppercase tracking-[0.12em] text-text-tertiary">
-                  Written by
+                <p className="mb-3 text-type-caption font-bold uppercase tracking-[0.12em] text-text-tertiary">
+                  <ContentText label="Written by" />
                 </p>
                 <div className="flex items-center gap-3">
                   <div
@@ -227,8 +229,8 @@ export default async function BlogPostPage({ params }: Props) {
                   </div>
                 </div>
                 {post.updated && (
-                  <p className="mt-2.5 text-[0.68rem] text-text-tertiary">
-                    Updated {formatPostDate(post.updated)}
+                  <p className="mt-2.5 text-type-caption text-text-tertiary">
+                    <ContentText label="Updated" /> <ContentDate iso={post.updated} fallback={formatPostDate(post.updated)} />
                   </p>
                 )}
                 <div className="mt-3.5 border-t border-border-light pt-3.5">
@@ -240,8 +242,8 @@ export default async function BlogPostPage({ params }: Props) {
 
               {post.relatedRoutes.length > 0 && (
                 <div className="rounded-2xl border border-border bg-bg-elevated p-4">
-                  <p className="mb-3 text-[0.65rem] font-bold uppercase tracking-[0.12em] text-text-tertiary">
-                    Try it on Drishti
+                  <p className="mb-3 text-type-caption font-bold uppercase tracking-[0.12em] text-text-tertiary">
+                    <ContentText label="Try it on Drishti" />
                   </p>
                   <div className="flex flex-col gap-2">
                     {post.relatedRoutes.map(route => (
@@ -254,7 +256,7 @@ export default async function BlogPostPage({ params }: Props) {
                           <strong className="block truncate text-xs font-semibold text-text group-hover:text-accent">
                             {route.label}
                           </strong>
-                          <small className="block text-[0.68rem] leading-snug text-text-tertiary">
+                          <small className="block text-type-caption leading-snug text-text-tertiary">
                             {route.desc}
                           </small>
                         </span>
@@ -273,13 +275,13 @@ export default async function BlogPostPage({ params }: Props) {
           <section className="mt-16 border-t border-border pt-10" aria-label="Keep reading">
             <div className="mb-5 flex items-center justify-between">
               <h2 className="font-[family-name:var(--font-editorial-serif)] text-2xl font-medium tracking-[-0.02em] text-text">
-                Keep reading
+                <ContentText label="Keep reading" />
               </h2>
               <Link
                 href="/blog"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
               >
-                View all <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ContentText label="View all" /> <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
 
@@ -299,9 +301,9 @@ export default async function BlogPostPage({ params }: Props) {
                     className="aspect-[16/9] w-full border-b border-border-light"
                   />
                   <div className="flex flex-1 flex-col p-4">
-                    <div className="flex items-center gap-2.5 text-[0.68rem] text-text-tertiary">
-                      <span className="font-bold text-accent">{item.category}</span>
-                      <time dateTime={item.date}>{formatPostDate(item.date)}</time>
+                    <div className="flex items-center gap-2.5 text-type-caption text-text-tertiary">
+                      <span className="font-bold text-accent"><ContentText label={item.category} /></span>
+                      <time dateTime={item.date}><ContentDate iso={item.date} fallback={formatPostDate(item.date)} /></time>
                     </div>
                     <h3 className="mt-1.5 font-[family-name:var(--font-editorial-serif)] text-lg font-medium leading-snug text-text transition-colors group-hover:text-accent">
                       {item.title}
@@ -309,10 +311,10 @@ export default async function BlogPostPage({ params }: Props) {
                     <div className="mt-auto flex items-center justify-between pt-3 text-xs text-text-tertiary">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="size-3" aria-hidden="true" />
-                        {item.readingMinutes} min
+                        <ContentNumber value={item.readingMinutes} /> <ContentText label="min" />
                       </span>
                       <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                        Read <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                        <ContentText label="Read" /> <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                       </span>
                     </div>
                   </div>

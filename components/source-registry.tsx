@@ -9,17 +9,22 @@ import {
 } from 'lucide-react'
 import type { Source } from '@/lib/types'
 import { SOURCE_GROUPS, sourceGroup, sourceGroupAnchor, type SourceGroup } from '@/lib/source-groups'
+import { useLanguage } from '@/components/language-provider'
+import { localizeDigits, normalizeNepaliDigits } from '@/lib/i18n'
+import { referenceUiMessage as message } from '@/lib/reference-ui-i18n'
 
 function matches(source: Source, query: string) {
-  const haystack = `${source.title} ${source.publisher} ${source.type} ${source.date}`.toLowerCase()
-  return query
-    .toLowerCase()
+  const normalize = (v: string) => normalizeNepaliDigits(v).normalize('NFKC').toLowerCase()
+  const group = message(sourceGroup(source))
+  const haystack = normalize(`${source.title} ${source.publisher} ${source.type} ${source.date} ${group.en} ${group.ne}`)
+  return normalize(query)
     .split(/\s+/)
     .filter(Boolean)
     .every((word) => haystack.includes(word))
 }
 
 export function SourceRegistry({ items }: { items: Source[] }) {
+  const { locale, t } = useLanguage()
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<SourceGroup | 'All'>('All')
 
@@ -55,32 +60,32 @@ export function SourceRegistry({ items }: { items: Source[] }) {
       <div className="led-toolbar">
         <label className="led-search">
           <Search size={16} aria-hidden />
-          <span className="led-sr">Search sources by title, publisher or type</span>
+          <span className="led-sr">{t(message("Search sources by title, publisher or type"))}</span>
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search sources: publisher, type, title"
-            aria-label="Search sources by title, publisher or type"
+            placeholder={t(message("Search sources: publisher, type, title"))}
+            aria-label={t(message("Search sources by title, publisher or type"))}
           />
           {query ? (
             <button
               type="button"
               className="led-clear"
               onClick={() => setQuery('')}
-              aria-label="Clear search"
+              aria-label={t(message("Clear search"))}
             >
               <X size={14} aria-hidden />
             </button>
           ) : null}
         </label>
-        <div className="chip-list led-pills" role="group" aria-label="Filter sources by group">
+        <div className="chip-list led-pills" role="group" aria-label={t(message("Filter sources by group"))}>
           <button
             type="button"
             className={group === 'All' ? 'led-pill selected' : 'led-pill'}
             onClick={() => setGroup('All')}
             aria-pressed={group === 'All'}
           >
-            All ({items.length})
+            {t(message("All"))} ({localizeDigits(items.length, locale)})
           </button>
           {SOURCE_GROUPS.map((g) => (
             <button
@@ -90,29 +95,29 @@ export function SourceRegistry({ items }: { items: Source[] }) {
               onClick={() => setGroup(g)}
               aria-pressed={group === g}
             >
-              {g} ({counts.get(g) ?? 0})
+              {t(message(g))} ({localizeDigits(counts.get(g) ?? 0, locale)})
             </button>
           ))}
         </div>
       </div>
 
       <p className="led-result-count" aria-live="polite">
-        Showing {visible.length} of {items.length} sources
+        {t(message('Showing {visible} of {total} sources'), { visible: localizeDigits(visible.length, locale), total: localizeDigits(items.length, locale) })}
       </p>
 
       {visible.length === 0 ? (
         <div className="led-empty">
-          <p>No source matches &ldquo;{query}&rdquo;.</p>
+          <p>{t(message('No source matches “{query}”.'), { query })}</p>
           <button type="button" className="outline-button" onClick={clear}>
-            Clear search and filters
+            {t(message("Clear search and filters"))}
           </button>
         </div>
       ) : (
         sections.map(({ group: g, rows }) => (
-          <section key={g} id={sourceGroupAnchor(g)} className="led-group" aria-label={g}>
+          <section key={g} id={sourceGroupAnchor(g)} className="led-group" aria-label={t(message(g))}>
             <div className="led-group-head">
-              <h2>{g}</h2>
-              <span>{rows.length}</span>
+              <h2>{t(message(g))}</h2>
+              <span>{localizeDigits(rows.length, locale)}</span>
             </div>
             <div>
               {rows.map(({ item, index }) => (
@@ -123,7 +128,7 @@ export function SourceRegistry({ items }: { items: Source[] }) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <span className="led-idx">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="led-idx">{localizeDigits(String(index + 1).padStart(2, '0'), locale)}</span>
                   <span className="led-main">
                     <strong>{item.title}</strong>
                     <span>{item.publisher}</span>
@@ -134,11 +139,11 @@ export function SourceRegistry({ items }: { items: Source[] }) {
                   <span className="led-tag">{item.type}</span>
                   <span className="led-date">{item.date}</span>
                   {item.verified ? (
-                    <span className="led-check" title="Verified source">
-                      <BadgeCheck size={16} aria-label="Verified source" />
+                    <span className="led-check" title={t(message("Verified source"))}>
+                      <BadgeCheck size={16} aria-label={t(message("Verified source"))} />
                     </span>
                   ) : (
-                    <span className="led-unchecked">Unchecked</span>
+                    <span className="led-unchecked">{t(message("Unchecked"))}</span>
                   )}
                   <ExternalLink size={15} className="led-ext" aria-hidden />
                 </a>

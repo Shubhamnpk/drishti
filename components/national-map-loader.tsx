@@ -1,5 +1,6 @@
 'use client'
 
+import { LocalizedText } from '@/components/language-provider'
 import dynamic from 'next/dynamic'
 
 const NationalMap = dynamic(() => import('@/components/national-map').then(m => m.NationalMap), {
@@ -39,11 +40,11 @@ const NationalMap = dynamic(() => import('@/components/national-map').then(m => 
           }}
         />
       </div>
-      <strong style={{ fontSize: '0.95rem', letterSpacing: '-0.02em', fontWeight: 600 }}>
-        Loading Nepal National Atlas…
+      <strong style={{ fontSize: 'var(--type-copy)', letterSpacing: '-0.02em', fontWeight: 600 }}>
+        <LocalizedText message={{ en: "Loading Nepal National Atlas…", ne: "नेपालको राष्ट्रिय नक्सा लोड हुँदै…" }} />
       </strong>
-      <p style={{ fontSize: '0.75rem', opacity: 0.6, margin: '6px 0 0' }}>
-        Streaming projects, hydro registers, Earthquake and hydrological sensors
+      <p style={{ fontSize: 'var(--type-label)', opacity: 0.6, margin: '6px 0 0' }}>
+        <LocalizedText message={{ en: "Streaming projects, hydro registers, Earthquake and hydrological sensors", ne: "आयोजना, जलविद्युत् दर्ता, भूकम्प र जलविज्ञान सेन्सरका तथ्याङ्क ल्याउँदै" }} />
       </p>
     </div>
   ),

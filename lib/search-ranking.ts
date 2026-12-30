@@ -1,3 +1,5 @@
+import { normalizeNepaliDigits } from './i18n'
+
 export type SearchField = { text: string; weight: number }
 
 export type PreparedSearchField = {
@@ -7,8 +9,9 @@ export type PreparedSearchField = {
 }
 
 export function normalizeSearchText(value: string): string {
-  return value
+  return normalizeNepaliDigits(value)
     .normalize('NFKD')
+    .replace(/[\u200C\u200D\u200B\uFEFF]/g, '')
     .replace(/[\u0300-\u036f]/g, '')
     .toLocaleLowerCase()
     .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
@@ -53,7 +56,28 @@ const SYNONYM_GROUPS: string[][] = [
   ['project', 'projects', 'infrastructure', 'hydropower', 'hydro', 'road', 'highway', 'airport', 'bridge', 'tunnel', 'dam'],
   ['economy', 'economic', 'gdp', 'inflation', 'cpi', 'forex', 'exchange rate', 'remittance', 'trade', 'debt', 'fiscal', 'imf'],
   ['census', 'population', 'demographics', 'literacy', 'life expectancy', 'household', 'households'],
-  ['municipality', 'municipalities', 'palika', 'local unit', 'local units', 'local government', 'rural municipality', 'metropolitan'],
+  ['municipality', 'municipalities', 'palika', 'local unit', 'local units', 'local government', 'rural municipality', 'metropolitan', 'पालिका', 'नगरपालिका', 'गाउँपालिका', 'स्थानीय तह'],
+  // Conservative bilingual concepts supplement the existing English groups.
+  ['नक्सा', 'नक्शा', 'नक्साहरू', 'naksa', 'map', 'atlas'],
+  ['सङ्गठन संरचना', 'संगठन संरचना', 'साङ्गठनिक संरचना', 'organogram', 'hierarchy'],
+  ['तथ्याङ्क', 'तथ्यांक', 'आँकडा', 'statistics', 'data'],
+  ['अर्थतन्त्र', 'अर्थव्यवस्था', 'economy', 'economic'],
+  ['जनगणना', 'जनसङ्ख्या', 'जनसंख्या', 'population', 'census'],
+  ['सेयर बजार', 'शेयर बजार', 'नेप्से', 'nepse', 'stock market'],
+  ['विधेयक', 'विधेयकहरू', 'bill', 'bills', 'legislation'],
+  ['न्यायपालिका', 'न्यायालय', 'अदालत', 'judiciary', 'court'],
+  ['खरिद', 'सार्वजनिक खरिद', 'बोलपत्र', 'procurement', 'tender'],
+  ['राजमार्ग', 'rajmarg', 'highway', 'roads'],
+  ['आयोजना', 'परियोजना', 'project', 'projects'],
+  ['प्रदेश', 'province', 'provinces'],
+  ['जिल्ला', 'district', 'districts'],
+  ['नेतृत्व', 'जनप्रतिनिधि', 'leader', 'leaders'],
+  ['राजनीतिक दल', 'party', 'parties'],
+  ['मन्त्रालय', 'सरकारी निकाय', 'agency', 'government'],
+  ['मौसम', 'हावापानी', 'weather', 'climate'],
+  ['विपद्', 'विपद', 'disaster', 'hazard'],
+  ['पात्रो', 'बिदा', 'calendar', 'holiday'],
+  ['समाचार', 'सूचना', 'news', 'updates'],
 ]
 
 const TERM_TO_SYNONYMS = new Map<string, string[]>()
@@ -75,6 +99,7 @@ function compactSearchTerms(query: string): string[] {
     'a', 'an', 'the', 'of', 'for', 'in', 'on', 'to', 'at', 'by', 'from', 'with',
     'please', 'me', 'show', 'find', 'search', 'about', 'tell', 'give', 'what',
     'which', 'is', 'are', 'where', 'can', 'i', 'how', 'does',
+    'को', 'का', 'की', 'मा', 'बाट', 'लाई', 'र', 'कहाँ', 'के', 'खोज्नुहोस्', 'देखाउनुहोस्', 'हेर्नुहोस्', 'मलाई',
   ])
   return query.split(' ').filter(token => token && !fillers.has(token))
 }
@@ -161,6 +186,9 @@ function tokenScore(query: string, candidate: string): number {
 
   // Protect short names, acronyms, and numeric identifiers from fuzzy noise.
   if (query.length < 5 || /\d/.test(query)) return 0
+  // A Devanagari token may match another Devanagari spelling, but not a
+  // speculative Romanization. Roman aliases must come from indexed records.
+  if (/\p{Script=Devanagari}/u.test(query) !== /\p{Script=Devanagari}/u.test(candidate)) return 0
   const maxTypos = query.length >= 9 ? 2 : 1
   const distance = boundedSearchEditDistance(query, candidate, maxTypos)
   return distance <= maxTypos ? 60 - (distance - 1) * 16 : 0
@@ -170,9 +198,16 @@ function scorePreparedDirect(query: string, queryTokens: string[], normalizedFie
   if (!queryTokens.length || !normalizedFields.length) return 0
 
   const primary = normalizedFields[0]!
-  if (primary.text === query) return 1200 + primary.weight
-  if (primary.text.startsWith(query)) return 1050 + primary.weight
-  if (primary.text.includes(query)) return 900 + primary.weight
+  // A verified alternate-language name is also a primary field. Keep strong
+  // exact/prefix scores for both scripts; descriptions stay secondary.
+  let titleScore = 0
+  for (const field of normalizedFields) {
+    if (field.weight < primary.weight) continue
+    if (field.text === query) return 1200 + primary.weight
+    if (field.text.startsWith(query)) titleScore = Math.max(titleScore, 1050 + primary.weight)
+    else if (field.text.includes(query)) titleScore = Math.max(titleScore, 900 + primary.weight)
+  }
+  if (titleScore) return titleScore
 
   let score = 0
   let primaryTokenMatches = 0

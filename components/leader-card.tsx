@@ -1,3 +1,6 @@
+import { LocalizedText } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, politicalPlace } from '@/lib/political-locale'
+
 import Link from 'next/link'
 import { MapPin } from 'lucide-react'
 import { partyLines, type Leader } from '@/lib/leadership'
@@ -38,12 +41,12 @@ export function LeaderCard({ leader }: { leader: Leader }) {
     <Link href={`/leadership/${leader.id}`} className="leader-card">
       <LeaderAvatar leader={leader} />
       <span className="leader-card-body">
-        <span className="text-[.62rem] font-bold tracking-[.05em] uppercase text-text-tertiary">{leader.office}</span>
+        <span className="text-type-caption font-bold tracking-[.05em] uppercase text-text-tertiary"><LocalizedText message={politicalMessage(leader.office)} /></span>
         <strong lang="ne">{leader.name}</strong>
-        {leader.nameEn && leader.nameEn !== leader.name && <span className="text-[.74rem] text-text-secondary">{leader.nameEn}</span>}
-        <span className="flex items-center gap-[.3rem] text-[.72rem] text-text-secondary mt-[.15rem]">
-          <MapPin size={11} /> {leader.area}
-          {leader.district && leader.district !== leader.area ? `, ${leader.district}` : ''}
+        {leader.nameEn && leader.nameEn !== leader.name && <span className="text-type-label text-text-secondary">{leader.nameEn}</span>}
+        <span className="flex items-center gap-[.3rem] text-type-label text-text-secondary mt-[.15rem]">
+          <MapPin size={11} /> <LocalizedText message={politicalPlace(leader.area, leader.district)} />
+          {leader.district && leader.district !== leader.area ? <>{", "}<LocalizedText message={politicalPlace(leader.district)} /></> : null}
         </span>
         <span className="flex flex-wrap items-center gap-[.4rem] mt-[.35rem]">
           {leader.party && (
@@ -54,11 +57,11 @@ export function LeaderCard({ leader }: { leader: Leader }) {
             </span>
           )}
           {leader.unopposed ? (
-            <span className="leader-card-votes">Unopposed</span>
+            <span className="leader-card-votes"><LocalizedText message={politicalMessage("Unopposed")} /></span>
           ) : leader.votes != null ? (
-            <span className="leader-card-votes">{nf.format(leader.votes)} votes</span>
+            <span className="leader-card-votes"><LocalizedText message={politicalNumber(nf.format(leader.votes))} /> <LocalizedText message={politicalMessage("votes")} /></span>
           ) : null}
-          {leader.nowMpId && <span className="text-[.66rem] font-bold tracking-[.02em] text-accent bg-accent-light [border:1px_solid_var(--accent)] rounded-full [padding:.12rem_.5rem]">Seat vacant · now MP</span>}
+          {leader.nowMpId && <span className="text-type-caption font-bold tracking-[.02em] text-accent bg-accent-light [border:1px_solid_var(--accent)] rounded-full [padding:.12rem_.5rem]"><LocalizedText message={politicalMessage("Seat vacant · now MP")} /></span>}
         </span>
       </span>
     </Link>

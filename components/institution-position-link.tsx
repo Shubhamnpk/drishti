@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useLanguage } from '@/components/language-provider'
 
 export function InstitutionPositionLink({ target, children }: { target: string; children: ReactNode }) {
   return (
@@ -18,4 +19,11 @@ export function InstitutionPositionLink({ target, children }: { target: string; 
       {children}
     </a>
   )
+}
+
+/** Keep the alternate source name visible and mark its language for assistive technology. */
+export function SecondaryInstitutionName({ english, nepali }: { english: string; nepali: string }) {
+  const {locale}=useLanguage()
+  if (!nepali || nepali===english) return null
+  return <span lang={locale==='ne'?'en':'ne'}>{locale==='ne'?english:nepali}</span>
 }

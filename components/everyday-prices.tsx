@@ -1,4 +1,6 @@
 'use client'
+import { LocalizedText, useLanguage } from '@/components/language-provider'
+import { economyMessages, economyLabel, economyDate, economyNumber } from '@/lib/economy-messages'
 
 import { useEffect, useState } from 'react'
 import { Coins, Droplet, Droplets, Flame, FlaskConical, Fuel, Gem, Maximize2 } from 'lucide-react'
@@ -86,6 +88,7 @@ function oneMonthPreview(series: PricePoint[], isFuel: boolean): PricePoint[] {
 }
 
 export function EverydayPrices({ onExpand }: { onExpand?: (modal: CommodityModalPayload) => void }) {
+  const { locale: uiLocale } = useLanguage()
   const [prices, setPrices] = useState<CommodityPrices | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -101,11 +104,11 @@ export function EverydayPrices({ onExpand }: { onExpand?: (modal: CommodityModal
     return () => { cancelled = true }
   }, [])
 
-  if (failed) return <p className="muted">Gold, silver and fuel prices are unavailable right now.</p>
+  if (failed) return <p className="muted"><LocalizedText message={economyMessages["Gold, silver and fuel prices are unavailable right now."]} /></p>
 
   if (!prices) {
     return (
-      <div className="grid-auto" aria-busy="true" aria-label="Loading everyday prices">
+      <div className="grid-auto" aria-busy="true" aria-label={economyLabel("Loading everyday prices", uiLocale)}>
         {[0, 1, 2, 3, 4, 5].map(i => (
           <span key={i} className="sk" style={{ display: 'block', width: '100%', height: 175, borderRadius: 'var(--radius-lg)' }} />
         ))}
@@ -199,14 +202,14 @@ export function EverydayPrices({ onExpand }: { onExpand?: (modal: CommodityModal
                 <div style={{ width: 30, height: 30, borderRadius: 8, background: `${item.color}15`, display: 'grid', placeItems: 'center' }}>
                   <Icon size={15} style={{ color: item.color }} />
                 </div>
-                <span style={{ fontSize: '.72rem', color: 'var(--text-secondary)', fontWeight: 500 }}>{item.label}</span>
+                <span style={{ fontSize: 'var(--type-label)', color: 'var(--text-secondary)', fontWeight: 500 }}>{economyLabel(item.label, uiLocale)}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '.4rem', flexWrap: 'wrap' }}>
-                <strong style={{ fontSize: '1.3rem', letterSpacing: '-.03em', color: latest ? 'var(--text)' : 'var(--text-tertiary)' }}>
-                  {latest ? formatNprExact(latest.value) : '-'}
+                <strong style={{ fontSize: 'var(--type-title-sm)', letterSpacing: '-.03em', color: latest ? 'var(--text)' : 'var(--text-tertiary)' }}>
+                  {latest ? economyNumber(formatNprExact(latest.value), uiLocale) : '-'}
                 </strong>
-                <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)' }}>
-                  {item.unit}{latest ? ` · ${shortDate(latest.date)}` : ''}
+                <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
+                  {economyLabel(item.unit, uiLocale)}{latest ? ` · ${economyDate(shortDate(latest.date), uiLocale)}` : ''}
                 </span>
               </div>
 
@@ -223,29 +226,27 @@ export function EverydayPrices({ onExpand }: { onExpand?: (modal: CommodityModal
                       formatValue={v => formatNprExact(v)}
                     />
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.52rem', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
-                    <span>{shortDate(preview[0].date, spansYears)}</span>
-                    <span>{shortDate(preview[preview.length - 1].date, spansYears)}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
+                    <span>{economyDate(shortDate(preview[0].date, spansYears), uiLocale)}</span>
+                    <span>{economyDate(shortDate(preview[preview.length - 1].date, spansYears), uiLocale)}</span>
                   </div>
                 </>
               ) : (
-                <p className="muted" style={{ fontSize: '.62rem', margin: '.75rem 0 .3rem' }}>
-                  History builds up as new rates are published.
-                </p>
+                <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.75rem 0 .3rem' }}><LocalizedText message={economyMessages["History builds up as new rates are published."]} /></p>
               )}
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.52rem', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.25rem' }}>
                 {monthChange != null ? (
                   <span style={{
                     color: flat ? 'var(--text-tertiary)' : up ? 'var(--danger)' : 'var(--primary)',
                     fontWeight: 600,
                   }}>
                     {flat
-                      ? (latest ? `Unchanged in 1M · since ${shortDate(latest.date)}` : 'Unchanged in 1M')
-                      : `${up ? '↑' : '↓'} ${Math.abs(monthChange).toFixed(1)}% over 1M`}
+                      ? (latest ? `Unchanged in 1M · since ${economyDate(shortDate(latest.date), uiLocale)}` : 'Unchanged in 1M')
+                      : `${up ? '↑' : '↓'} ${economyNumber(Math.abs(monthChange).toFixed(1), uiLocale)}% over 1M`}
                   </span>
                 ) : (
-                  <span>{series.length ? 'Latest published rate' : 'Not published yet'}</span>
+                  <span>{series.length ? economyLabel("Latest published rate", uiLocale) : economyLabel("Not published yet", uiLocale)}</span>
                 )}
               </div>
             </div>
@@ -253,9 +254,7 @@ export function EverydayPrices({ onExpand }: { onExpand?: (modal: CommodityModal
         })}
       </div>
 
-      <div style={{ marginTop: '.45rem', fontSize: '.58rem', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-        Showing the last 1 month on each card · Click any card for 1W, 1M, 6M, and 1Y history.
-      </div>
+      <div style={{ marginTop: '.45rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', lineHeight: 1.5 }}><LocalizedText message={economyMessages["Showing the last 1 month on each card · Click any card for 1W, 1M, 6M, and 1Y history."]} /></div>
     </div>
   )
 }

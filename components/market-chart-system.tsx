@@ -1,4 +1,6 @@
 'use client'
+import { LocalizedText, useLanguage } from '@/components/language-provider'
+import { marketMessages, marketLabel, marketNumber } from '@/lib/market-messages'
 
 import { useEffect, useMemo, useState } from 'react'
 import { Activity } from 'lucide-react'
@@ -34,6 +36,7 @@ export function MarketRangeSelector({ value, onChange, ranges = MARKET_RANGES, e
   onCustomRange?: (start: string, end: string) => void
   onOpenCustom?: () => void
 }) {
+  const { locale: uiLocale } = useLanguage()
   const [customOpen, setCustomOpen] = useState(false)
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
@@ -45,21 +48,21 @@ export function MarketRangeSelector({ value, onChange, ranges = MARKET_RANGES, e
     setEnd(current => current || maxDate)
   }, [minDate, maxDate])
   return <div className="relative flex items-center">
-    <div className="market-chart-ranges" role="group" aria-label="Chart range">
-      {ranges.map(range => <button key={range} type="button" onClick={() => { setCustomOpen(false); onChange(range) }} aria-pressed={value === range}>{range}</button>)}
+    <div className="market-chart-ranges" role="group" aria-label={marketLabel("Chart range", uiLocale)}>
+      {ranges.map(range => <button key={range} type="button" onClick={() => { setCustomOpen(false); onChange(range) }} aria-pressed={value === range}>{marketLabel(range, uiLocale)}</button>)}
       <button type="button" className={value === 'Custom' ? 'is-active' : ''} onClick={() => {
         setCustomOpen(open => !open)
         onOpenCustom?.()
-      }} aria-expanded={customOpen} aria-pressed={value === 'Custom'}>Custom</button>
+      }} aria-expanded={customOpen} aria-pressed={value === 'Custom'}><LocalizedText message={marketMessages["Custom"]} /></button>
     </div>
-    {customOpen && <div className="market-chart-custom-range" role="group" aria-label="More chart ranges and custom dates">
-      <div className="market-chart-extra-ranges" aria-label="More preset ranges">
-        {extraRanges.map(range => <button key={range} type="button" aria-pressed={value === range} onClick={() => { setCustomOpen(false); onChange(range) }}>{range === 'Max' ? 'Max · all history' : range}</button>)}
+    {customOpen && <div className="market-chart-custom-range" role="group" aria-label={marketLabel("More chart ranges and custom dates", uiLocale)}>
+      <div className="market-chart-extra-ranges" aria-label={marketLabel("More preset ranges", uiLocale)}>
+        {extraRanges.map(range => <button key={range} type="button" aria-pressed={value === range} onClick={() => { setCustomOpen(false); onChange(range) }}>{range === 'Max' ? marketLabel("Max · all history", uiLocale) : marketLabel(range, uiLocale)}</button>)}
       </div>
       <div className="market-chart-custom-fields">
-        <label>Start date <input type="date" value={start} min={minDate} max={end || maxDate} onChange={event => setStart(event.target.value)} /></label>
-        <label>End date <input type="date" value={end} min={start || minDate} max={maxDate} onChange={event => setEnd(event.target.value)} /></label>
-        <button type="button" disabled={!start || !end || start > end} onClick={() => { onCustomRange?.(start, end); onChange('Custom'); setCustomOpen(false) }}>Apply range</button>
+        <label><LocalizedText message={marketMessages["Start date"]} />{' '}<input type="date" value={start} min={minDate} max={end || maxDate} onChange={event => setStart(event.target.value)} /></label>
+        <label><LocalizedText message={marketMessages["End date"]} />{' '}<input type="date" value={end} min={start || minDate} max={maxDate} onChange={event => setEnd(event.target.value)} /></label>
+        <button type="button" disabled={!start || !end || start > end} onClick={() => { onCustomRange?.(start, end); onChange('Custom'); setCustomOpen(false) }}><LocalizedText message={marketMessages["Apply range"]} /></button>
       </div>
     </div>}
   </div>
@@ -109,6 +112,7 @@ export function MarketChart({ data, color = '#138568', height = 250, formatValue
   formatValue?: (value: number) => string
   onHover?: (value: number | null) => void
 }) {
+  const { locale: uiLocale } = useLanguage()
   const [indicatorsOpen, setIndicatorsOpen] = useState(false)
   const [selectedIndicators, setSelectedIndicators] = useState<Set<IndicatorKey>>(() => new Set())
   const indicators = useMemo(() => INDICATOR_OPTIONS.filter(option => selectedIndicators.has(option.key)).map(option => ({
@@ -132,11 +136,11 @@ export function MarketChart({ data, color = '#138568', height = 250, formatValue
   })
   return <div className="relative w-full">
     <div className="market-chart-indicator-control">
-      <button type="button" aria-expanded={indicatorsOpen} onClick={() => setIndicatorsOpen(open => !open)}><Activity size={12} /> Indicators{selectedIndicators.size > 0 ? ` · ${selectedIndicators.size}` : ''}</button>
-      {indicatorsOpen && <div className="market-chart-indicator-popover" role="group" aria-label="Technical indicators">
+      <button type="button" aria-expanded={indicatorsOpen} onClick={() => setIndicatorsOpen(open => !open)}><Activity size={12} />{' '}<LocalizedText message={marketMessages["Indicators"]} />{selectedIndicators.size > 0 ? ` · ${selectedIndicators.size}` : ''}</button>
+      {indicatorsOpen && <div className="market-chart-indicator-popover" role="group" aria-label={marketLabel("Technical indicators", uiLocale)}>
         {INDICATOR_OPTIONS.map(option => <label key={option.key}>
           <input type="checkbox" checked={selectedIndicators.has(option.key)} onChange={() => toggleIndicator(option.key)} />
-          <span style={{ background: option.color }} />{option.label}
+          <span style={{ background: option.color }} />{marketLabel(option.label, uiLocale)}
         </label>)}
       </div>}
     </div>
@@ -146,12 +150,12 @@ export function MarketChart({ data, color = '#138568', height = 250, formatValue
       onHover?.(typeof index === 'number' ? data[index]?.value ?? null : null)
     }} onMouseLeave={() => onHover?.(null)}>
       <CartesianGrid vertical={false} stroke="var(--border-light)" strokeDasharray="3 3" />
-      <XAxis dataKey="date" tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} tickLine={false} axisLine={false} minTickGap={32} tickFormatter={value => String(value).slice(5)} />
-      <YAxis yAxisId="price" domain={['auto', 'auto']} width={52} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} tickLine={false} axisLine={false} tickFormatter={value => formatValue(Number(value))} />
+      <XAxis dataKey="date" tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} tickLine={false} axisLine={false} minTickGap={32} tickFormatter={value => marketNumber(String(value).slice(5), uiLocale)} />
+      <YAxis yAxisId="price" domain={['auto', 'auto']} width={52} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} tickLine={false} axisLine={false} tickFormatter={value => marketNumber(formatValue(Number(value)), uiLocale)} />
       {hasVolume && <YAxis yAxisId="volume" orientation="right" hide domain={[0, (max: number) => max * 5]} />}
       <Tooltip content={({ active, payload, label }) => {
         if (!active || !payload?.length) return null
-        return <div style={{ minWidth: 110, padding: '.45rem .55rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-elevated)', color: 'var(--text-primary)', boxShadow: 'var(--shadow-md)', fontSize: 11 }}>
+        return <div style={{ minWidth: 110, padding: '.45rem .55rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-elevated)', color: 'var(--text-primary)', boxShadow: 'var(--shadow-md)', fontSize: 'var(--type-caption)' }}>
           <div style={{ marginBottom: '.3rem', color: 'var(--text-tertiary)', fontWeight: 700 }}>{String(label)}</div>
           {payload.map((item, index) => {
             const isVolume = item.dataKey === 'volume'
@@ -160,15 +164,15 @@ export function MarketChart({ data, color = '#138568', height = 250, formatValue
             const itemColor = isVolume ? point?.volumeTone : item.color
             return <div key={`${String(item.dataKey)}-${index}`} style={{ display: 'flex', justifyContent: 'space-between', gap: '.8rem', color: 'var(--text-secondary)' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}><i style={{ width: 7, height: 7, borderRadius: '50%', background: itemColor || color }} />{String(item.name || item.dataKey)}</span>
-              <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{!Number.isFinite(raw) ? 'N/A' : isVolume ? raw.toLocaleString() : formatValue(raw)}</strong>
+              <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{!Number.isFinite(raw) ? marketLabel("N/A", uiLocale) : isVolume ? raw.toLocaleString() : marketNumber(formatValue(raw), uiLocale)}</strong>
             </div>
           })}
         </div>
       }} />
-      {hasVolume && <Bar yAxisId="volume" dataKey="volume" name="Volume" maxBarSize={10} isAnimationActive={false}>
+      {hasVolume && <Bar yAxisId="volume" dataKey="volume" name={marketLabel("Volume", uiLocale)} maxBarSize={10} isAnimationActive={false}>
         {chartData.map((point, index) => <Cell key={`volume-${index}`} fill={String(point.volumeColor)} />)}
       </Bar>}
-      <Area yAxisId="price" type="monotone" dataKey="value" name="Price" stroke={color} strokeWidth={2} fill={color} fillOpacity={.08} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+      <Area yAxisId="price" type="monotone" dataKey="value" name={marketLabel("Price", uiLocale)} stroke={color} strokeWidth={2} fill={color} fillOpacity={.08} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
       {indicators.map(indicator => <Line key={indicator.key} yAxisId="price" type="monotone" dataKey={indicator.key} name={indicator.label} stroke={indicator.color} strokeWidth={1.4} dot={false} connectNulls isAnimationActive={false} />)}
     </ComposedChart>
     </ResponsiveContainer>

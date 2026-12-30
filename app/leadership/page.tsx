@@ -1,11 +1,13 @@
+import { LeadershipSearchToolbar, type LeadershipToolbarFilter } from '@/components/leadership-search-toolbar'
+import { LocalizedText } from '@/components/language-provider'
+import { politicalMessage, politicalNumber, politicalPlace } from '@/lib/political-locale'
+
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Landmark, Search, Vote } from 'lucide-react'
 import { pageMetadata } from '@/lib/seo'
 import { LeaderCard } from '@/components/leader-card'
-import { LeaderFilterSelect } from '@/components/leader-filter-select'
 import { LeaderParliamentDots } from '@/components/leader-parliament-dots'
-import { SmoothFilterForm } from '@/components/smooth-filter-form'
 import {
   PARTY_GROUPS,
   leadershipCounts,
@@ -221,36 +223,113 @@ export default async function LeadershipPage({ searchParams }: { searchParams: S
   const tierHref = (target: LeaderTier) =>
     hrefWith({ tier: target, chamber: undefined, seat: undefined, office: undefined, page: undefined })
   const hasFilters = Boolean(query || province || party || gender !== 'all' || sort !== 'default' || (tier === 'federal' && chamber !== 'hor') || (tier === 'provincial' && seat !== 'all') || (tier === 'local' && office !== 'all'))
-  const preserve: Record<string, string> = { tier }
-  if (query) preserve.q = query
-  if (province) preserve.province = province
-  if (party) preserve.party = party
-  if (gender !== 'all') preserve.gender = gender
-  if (sort !== 'default') preserve.sort = sort
+  const toolbarFilters: LeadershipToolbarFilter[] = [
+    tier === 'federal' ? {
+      param: 'chamber',
+      label: politicalMessage('Chamber'),
+      value: chamber,
+      defaultValue: 'hor',
+      options: [
+        { value: 'hor', label: politicalMessage(`House of Representatives (${counts.federal})`) },
+        { value: 'na', label: politicalMessage(`National Assembly (${counts.nationalAssembly})`) },
+        { value: 'all', label: politicalMessage(`Both houses (${counts.federal + counts.nationalAssembly})`) },
+      ],
+    } : tier === 'provincial' ? {
+      param: 'seat',
+      label: politicalMessage('Seat type'),
+      value: seat,
+      defaultValue: 'all',
+      options: [
+        { value: 'all', label: politicalMessage(`All seats (${counts.provincial})`) },
+        { value: 'fptp', label: politicalMessage(`First-past-the-post (${counts.provincialFptp})`) },
+        { value: 'pr', label: politicalMessage(`Proportional (${counts.provincialPr})`) },
+      ],
+    } : {
+      param: 'office',
+      label: politicalMessage('Office'),
+      value: office,
+      defaultValue: 'all',
+      options: [
+        { value: 'all', label: politicalMessage(`All offices (${counts.local})`) },
+        { value: 'executive', label: politicalMessage('Mayors, deputies and chairs') },
+        { value: 'ward-chair', label: politicalMessage('Ward chairpersons') },
+        { value: 'ward-member', label: politicalMessage('Ward members') },
+      ],
+    },
+    {
+      param: 'province',
+      label: politicalMessage('Province'),
+      ariaLabel: politicalMessage('Filter by province'),
+      value: province,
+      defaultValue: '',
+      options: [
+        { value: '', label: politicalMessage('All provinces') },
+        ...PROVINCES.map(p => ({ value: p.name, label: politicalPlace(p.name) })),
+      ],
+    },
+    {
+      param: 'party',
+      label: politicalMessage('Party'),
+      ariaLabel: politicalMessage('Filter by party'),
+      value: party,
+      defaultValue: '',
+      options: [
+        { value: '', label: politicalMessage('All parties') },
+        ...partyOptions.map(option => {
+          const name = politicalMessage(option.label, PARTY_GROUPS.find(group => group.slug === option.slug)?.nameNe)
+          const count = politicalNumber(nf.format(option.count))
+          return { value: option.slug, label: { en: `${name.en} (${count.en})`, ne: `${name.ne} (${count.ne})` } }
+        }),
+      ],
+    },
+    {
+      param: 'gender',
+      label: politicalMessage('Gender'),
+      ariaLabel: politicalMessage('Filter by gender'),
+      value: gender,
+      defaultValue: 'all',
+      options: [
+        { value: 'all', label: politicalMessage('Everyone') },
+        { value: 'female', label: politicalMessage('Female') },
+        { value: 'male', label: politicalMessage('Male') },
+      ],
+    },
+    {
+      param: 'sort',
+      label: politicalMessage('Sort'),
+      ariaLabel: politicalMessage('Sort leaders'),
+      value: sort,
+      defaultValue: 'default',
+      options: [
+        { value: 'default', label: politicalMessage('Default order') },
+        ...Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label: politicalMessage(label) })),
+      ],
+    },
+  ]
+
 
   return (
     <main className="content-wrap">
       <section className="place-hero">
         <div className="place-hero-copy">
-          <p className="eyebrow">People in office</p>
-          <h1>Leadership</h1>
+          <p className="eyebrow"><LocalizedText message={politicalMessage("People in office")} /></p>
+          <h1><LocalizedText message={politicalMessage("Leadership")} /></h1>
           <p className="lede">
-            Everyone elected to office in Nepal, from the House of Representatives and the National Assembly
-            down to ward members. Pick a level of government below, then search by name, party, symbol or place.
+            <LocalizedText message={politicalMessage("Everyone elected to office in Nepal, from the House of Representatives and the National Assembly down to ward members. Pick a level of government below, then search by name, party, symbol or place.")} />
           </p>
           <div className="place-hero-tags">
-            <Link href="/leadership/organogram" className="place-tag">Organogram: from the President to ward offices</Link>
-            <Link href="/leadership?tier=federal&chamber=all" className="place-tag">{counts.federal + counts.nationalAssembly} federal leaders in both houses</Link>
-            <Link href="/leadership?tier=federal&chamber=hor" className="place-tag">{counts.federal} MPs in the House</Link>
-            <Link href="/leadership?tier=federal&chamber=na" className="place-tag">{counts.nationalAssembly} National Assembly members</Link>
-            <Link href="/leadership?tier=provincial" className="place-tag">{counts.provincial} provincial members (2079)</Link>
-            <Link href="/leadership?tier=local" className="place-tag">{counts.local} local leaders</Link>
+            <Link href="/leadership/organogram" className="place-tag"><LocalizedText message={politicalMessage("Organogram: from the President to ward offices")} /></Link>
+            <Link href="/leadership?tier=federal&chamber=all" className="place-tag">{counts.federal + counts.nationalAssembly} <LocalizedText message={politicalMessage("federal leaders in both houses")} /></Link>
+            <Link href="/leadership?tier=federal&chamber=hor" className="place-tag"><LocalizedText message={politicalNumber(counts.federal)} /> <LocalizedText message={politicalMessage("MPs in the House")} /></Link>
+            <Link href="/leadership?tier=federal&chamber=na" className="place-tag"><LocalizedText message={politicalNumber(counts.nationalAssembly)} /> <LocalizedText message={politicalMessage("National Assembly members")} /></Link>
+            <Link href="/leadership?tier=provincial" className="place-tag"><LocalizedText message={politicalNumber(counts.provincial)} /> <LocalizedText message={politicalMessage("provincial members (2079)")} /></Link>
+            <Link href="/leadership?tier=local" className="place-tag"><LocalizedText message={politicalNumber(counts.local)} /> <LocalizedText message={politicalMessage("local leaders")} /></Link>
             <Link href="/parties" className="place-tag">
-              {PARTY_GROUPS.filter(group => group.slug !== 'independent' && group.slug !== 'nominated').length} parties in office
+              {PARTY_GROUPS.filter(group => group.slug !== 'independent' && group.slug !== 'nominated').length} <LocalizedText message={politicalMessage("parties in office")} />
             </Link>
             {counts.vacant > 0 && (
               <Link href="/leadership?tier=local&q=vacant" className="place-tag leader-vacant-tag">
-                {counts.vacant} local seats now vacant
+                <LocalizedText message={politicalNumber(counts.vacant)} /> <LocalizedText message={politicalMessage("local seats now vacant")} />
               </Link>
             )}
           </div>
@@ -273,132 +352,31 @@ export default async function LeadershipPage({ searchParams }: { searchParams: S
             >
               <Icon size={16} />
               <span>
-                <strong>{item.label}</strong>
-                <small>{item.blurb}</small>
+                <strong><LocalizedText message={politicalMessage(item.label)} /></strong>
+                <small><LocalizedText message={politicalMessage(item.blurb)} /></small>
               </span>
-              <b>{count}</b>
+              <b><LocalizedText message={politicalNumber(count)} /></b>
             </Link>
           )
         })}
       </div>
 
-      <SmoothFilterForm className="leader-search" action="/leadership">
-        <input type="hidden" name="tier" value={tier} />
-        {tier === 'federal' && chamber !== 'hor' && <input type="hidden" name="chamber" value={chamber} />}
-        {tier === 'provincial' && seat !== 'all' && <input type="hidden" name="seat" value={seat} />}
-        {tier === 'local' && office !== 'all' && <input type="hidden" name="office" value={office} />}
-        <label className="leader-search-field">
-          <Search size={15} />
-          <input
-            type="search"
-            name="q"
-            defaultValue={query}
-            placeholder={`Search ${scopeLabel.toLowerCase()} leaders by name, party, symbol or place`}
-            aria-label={`Search ${scopeLabel.toLowerCase()} leaders`}
-          />
-        </label>
-        {/* Chamber sits in the same row as the other filters: seat type on
-            provincial, office group on local. Changing it applies instantly;
-            the hidden inputs above carry it through a Search submit too. */}
-        {tier === 'federal' && (
-          <LeaderFilterSelect
-            label="Chamber"
-            param="chamber"
-            value={chamber}
-            defaultValue="hor"
-            preserve={preserve}
-            options={[
-              { value: 'hor', label: `House of Representatives (${counts.federal})` },
-              { value: 'na', label: `National Assembly (${counts.nationalAssembly})` },
-              { value: 'all', label: `Both houses (${counts.federal + counts.nationalAssembly})` },
-            ]}
-          />
-        )}
-        {tier === 'provincial' && (
-          <LeaderFilterSelect
-            label="Seat type"
-            param="seat"
-            value={seat}
-            defaultValue="all"
-            preserve={preserve}
-            options={[
-              { value: 'all', label: `All seats (${counts.provincial})` },
-              { value: 'fptp', label: `First-past-the-post (${counts.provincialFptp})` },
-              { value: 'pr', label: `Proportional (${counts.provincialPr})` },
-            ]}
-          />
-        )}
-        {tier === 'local' && (
-          <LeaderFilterSelect
-            label="Office"
-            param="office"
-            value={office}
-            defaultValue="all"
-            preserve={preserve}
-            options={[
-              { value: 'all', label: `All offices (${counts.local})` },
-              { value: 'executive', label: 'Mayors, deputies and chairs' },
-              { value: 'ward-chair', label: 'Ward chairpersons' },
-              { value: 'ward-member', label: 'Ward members' },
-            ]}
-          />
-        )}
-        <label className="leader-search-field leader-search-province">
-          <span>Province</span>
-          <select name="province" defaultValue={province} aria-label="Filter by province">
-            <option value="">All provinces</option>
-            {PROVINCES.map(p => (
-              <option key={p.slug} value={p.name}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="leader-search-field leader-search-province">
-          <span>Party</span>
-          <select name="party" defaultValue={party} aria-label="Filter by party">
-            <option value="">All parties</option>
-            {partyOptions.map(option => (
-              <option key={option.slug} value={option.slug}>
-                {option.label} ({nf.format(option.count)})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="leader-search-field leader-search-province">
-          <span>Gender</span>
-          <select name="gender" defaultValue={gender} aria-label="Filter by gender">
-            <option value="all">Everyone</option>
-            <option value="female">Female</option>
-            <option value="male">Male</option>
-          </select>
-        </label>
-        <label className="leader-search-field leader-search-province">
-          <span>Sort</span>
-          <select name="sort" defaultValue={sort} aria-label="Sort leaders">
-            <option value="default">Default order</option>
-            {Object.entries(SORT_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className="button leader-search-button">
-          Search
-        </button>
-        {hasFilters && (
-          <Link href={hrefWith({ chamber: undefined, seat: undefined, office: undefined, party: undefined, gender: undefined, sort: undefined, q: undefined, province: undefined, page: undefined })} className="text-button leader-search-clear">
-            Clear filters
-          </Link>
-        )}
-      </SmoothFilterForm>
+      <LeadershipSearchToolbar
+        tier={tier}
+        query={query}
+        placeholder={politicalMessage(`Search ${scopeLabel.toLowerCase()} leaders by name, party, symbol or place`)}
+        searchLabel={politicalMessage(`Search ${scopeLabel.toLowerCase()} leaders`)}
+        filters={toolbarFilters}
+        hasFilters={hasFilters}
+        clearHref={hrefWith({ chamber: undefined, seat: undefined, office: undefined, party: undefined, gender: undefined, sort: undefined, q: undefined, province: undefined, page: undefined })}
+      />
+
 
       <>
           <p className="leader-result-count" aria-live="polite">
-            {leaders.length} {scopeLabel.toLowerCase()} leaders
-            {query ? ` matching "${query}"` : ''}
-            {province ? ` in ${province}` : ''}
+            <LocalizedText message={politicalNumber(leaders.length)} /> <LocalizedText message={{en:scopeLabel.toLowerCase(),ne:politicalMessage(scopeLabel).ne}} /> <LocalizedText message={politicalMessage("leaders")} />
+            {query && <LocalizedText message={{en:" matching \""+query+"\"",ne:" · खोजी: "+query}} />}
+            {province && <LocalizedText message={{en:" in "+province,ne:" · "+politicalPlace(province).ne+" प्रदेश"}} />}
             {activeParty ? ` · ${activeParty.label}` : ''}
             {gender !== 'all' ? ` · ${gender === 'female' ? 'female' : 'male'} only` : ''}
             {sort !== 'default' ? ` · sorted by ${SORT_LABELS[sort].toLowerCase()}` : ''}
@@ -414,8 +392,8 @@ export default async function LeadershipPage({ searchParams }: { searchParams: S
           ) : (
             <section className="panel leader-empty">
               <Search size={24} />
-              <h2>No leaders found</h2>
-              <p>Try a different spelling, or clear the search and filters above.</p>
+              <h2><LocalizedText message={politicalMessage("No leaders found")} /></h2>
+              <p><LocalizedText message={politicalMessage("Try a different spelling, or clear the search and filters above.")} /></p>
             </section>
           )}
 
@@ -423,20 +401,20 @@ export default async function LeadershipPage({ searchParams }: { searchParams: S
             <nav className="leader-pager" aria-label="Leader pages">
               {currentPage > 1 ? (
                 <Link href={pageHref(currentPage - 1)} rel="prev">
-                  Previous
+                  <LocalizedText message={politicalMessage("Previous")} />
                 </Link>
               ) : (
-                <span className="leader-pager-disabled">Previous</span>
+                <span className="leader-pager-disabled"><LocalizedText message={politicalMessage("Previous")} /></span>
               )}
               <span>
-                Page {currentPage} of {totalPages}
+                <LocalizedText message={politicalMessage("Page")} /> <LocalizedText message={politicalNumber(currentPage)} /> of <LocalizedText message={politicalNumber(totalPages)} />
               </span>
               {currentPage < totalPages ? (
                 <Link href={pageHref(currentPage + 1)} rel="next">
-                  Next
+                  <LocalizedText message={politicalMessage("Next")} />
                 </Link>
               ) : (
-                <span className="leader-pager-disabled">Next</span>
+                <span className="leader-pager-disabled"><LocalizedText message={politicalMessage("Next")} /></span>
               )}
             </nav>
           )}

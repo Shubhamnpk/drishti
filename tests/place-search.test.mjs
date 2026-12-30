@@ -28,8 +28,21 @@ describe('place search intent', () => {
     expect(placeIntentHits('map of Chitwan')[0]?.href).toBe('/map?province=Bagmati&district=Chitawan')
     expect(placeIntentHits('map of Nawalparasi East')[0]?.href).toBe('/map?province=Gandaki&district=Nawalparasi+East')
   })
+  test('Nepali and recognized Roman qualifiers resolve the same canonical geography', () => {
+    expect(placeIntentHits('थाक्रे गाउँपालिका')[0]?.href).toBe('/districts/dhading/thakre')
+    expect(placeIntentHits('Thakre rural municipality')[0]?.href).toBe('/districts/dhading/thakre')
+    expect(placeIntentHits('धनकुटा जिल्ला')[0]?.href).toBe('/districts/dhankuta')
+    expect(placeIntentHits('Dhankuta District')[0]?.href).toBe('/districts/dhankuta')
+    expect(placeIntentHits('धनकुटा नगरपालिका')[0]?.href).toBe('/districts/dhankuta/dhankuta')
+    expect(placeIntentHits('काठमाडौँ जिल्ला')[0]?.href).toBe('/districts/kathmandu')
+    expect(placeIntentHits('काठमाडौं महानगरपालिका')[0]?.href).toBe('/districts/kathmandu/kathmandu')
+    expect(placeIntentHits('थाक्रेको नक्सा')[0]?.href).toBe('/map?province=Bagmati&district=Dhading&palika=Thakre')
+    expect(placeIntentHits('Dhankuta ko naksa')[0]?.href).toBe('/map?province=Koshi&district=Dhankuta')
+    expect(placeIntentHits('कोशी प्रदेशको नक्सा')[0]?.href).toBe('/map?province=Koshi')
+    expect(placeIntentHits('लन्डनको नक्सा')).toEqual([])
+  })
   test('unknown places and ordinary searches do not trigger targeted results', () => {
-    for (const query of ['map of London', 'map', 'map of Nepal', 'power map', 'government structure', 'Dhankuta']) {
+    for (const query of ['map of London', 'map', 'map of Nepal', 'power map', 'government structure', 'Dhankuta', 'constructor', '__proto__']) {
       expect(placeIntentHits(query)).toEqual([])
     }
   })

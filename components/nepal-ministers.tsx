@@ -1,5 +1,8 @@
 'use client'
 
+import { useLanguage } from '@/components/language-provider'
+import { placeMessages, placeDigits } from '@/lib/place-locale'
+
 import { useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, Users } from 'lucide-react'
@@ -19,6 +22,7 @@ export function NepalMinisters({ ministers, people, portfolios }: {
   people: number
   portfolios: number
 }) {
+  const { locale, t } = useLanguage()
   const [open, setOpen] = useState(false)
   const panelId = 'nepal-ministers-panel'
 
@@ -28,10 +32,10 @@ export function NepalMinisters({ ministers, people, portfolios }: {
         className="flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent py-2.5 text-left">
         <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
           <Users size={15} className="text-accent" />
-          Council of Ministers · {people} people over {portfolios} portfolios
+          {t(placeMessages["Council of Ministers ·"])} {placeDigits(people,locale)} {t(placeMessages["people over"])} {placeDigits(portfolios,locale)} {t(placeMessages["portfolios"])}
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-tertiary">
-          {open ? 'Hide' : 'Show all'}
+          {open ? t(placeMessages["Hide"]) : t(placeMessages["Show all"])}
           <ChevronDown size={15} style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .2s ease' }} />
         </span>
       </button>
@@ -47,7 +51,7 @@ export function NepalMinisters({ ministers, people, portfolios }: {
               <span className="max-w-[150px] truncate text-xs font-medium text-secondary">{m.name}</span>
             </span>
           ))}
-          <span className="inline-flex items-center px-1 text-xs text-tertiary">+{ministers.length - 6} more</span>
+          <span className="inline-flex items-center px-1 text-xs text-tertiary">+{ministers.length - 6} {t(placeMessages["more"])}</span>
         </div>
       )}
 

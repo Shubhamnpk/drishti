@@ -64,7 +64,7 @@ function ChartTip({ active, payload, label, format, base, baseLabel, showDelta, 
       color: 'var(--bg)',
       padding: '.35rem .6rem',
       borderRadius: '6px',
-      fontSize: '.68rem',
+      fontSize: 'var(--type-caption)',
       fontWeight: 600,
       whiteSpace: 'nowrap',
       boxShadow: '0 4px 12px rgba(0,0,0,.15)',
@@ -188,7 +188,7 @@ export function BarChart({
 
   return (
     <div>
-      {title && <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)', display: 'block', marginBottom: '.35rem' }}>{title}</span>}
+      {title && <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', display: 'block', marginBottom: '.35rem' }}>{title}</span>}
       <ResponsiveContainer width="100%" height={height}>
         <RBarChart data={rows} margin={{ top: 8, right: 6, bottom: 0, left: 6 }} onMouseLeave={() => setActive(null)}>
           <CartesianGrid vertical={false} stroke={grid} strokeDasharray="3,3" />
@@ -308,7 +308,7 @@ export function LineChart({
 
   return (
     <div>
-      {title && <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)', display: 'block', marginBottom: '.35rem' }}>{title}</span>}
+      {title && <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)', display: 'block', marginBottom: '.35rem' }}>{title}</span>}
       <ResponsiveContainer width="100%" height={height}>
         <ComposedChart
           data={rows}
@@ -367,7 +367,7 @@ export function ProgressRing({ value, size = 80, stroke = 6, color = 'var(--prim
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border-light)" strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset .6s ease' }} />
       </svg>
-      {label && <span style={{ fontSize: '.6rem', color: 'var(--text-tertiary)' }}>{label}</span>}
+      {label && <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{label}</span>}
     </div>
   )
 }

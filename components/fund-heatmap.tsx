@@ -1,4 +1,6 @@
 'use client'
+import { LocalizedText, useLanguage } from '@/components/language-provider'
+import { marketMessages, marketNumber } from '@/lib/market-messages'
 
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -14,6 +16,7 @@ function signed(value: number, digits = 2): string {
 }
 
 export function FundHeatmap({ funds }: { funds: OpenEndFund[] }) {
+  const { locale: uiLocale } = useLanguage()
   const ref = useRef<HTMLDivElement | null>(null)
   const [box, setBox] = useState({ width: 0, height: 0 })
   const [hover, setHover] = useState<OpenEndFund | null>(null)
@@ -38,9 +41,9 @@ export function FundHeatmap({ funds }: { funds: OpenEndFund[] }) {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', minHeight: '1.1em', marginBottom: '.35rem', fontSize: '.62rem', color: 'var(--text-tertiary)' }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', minHeight: '1.1em', marginBottom: '.35rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
         {hover
-          ? `${hover.symbol} · ${hover.name} · NAV ${hover.nav == null ? 'N/A' : formatNpr(hover.nav)} · ${signed(fundMonthMove(hover) ?? 0)}%`
+          ? `${hover.symbol} · ${hover.name} · NAV ${hover.nav == null ? 'N/A' : marketNumber(formatNpr(hover.nav), uiLocale)} · ${marketNumber(signed(fundMonthMove(hover) ?? 0), uiLocale)}%`
           : 'Tile area is paid-up capital, colour is the move since month-end NAV.'}
       </div>
 
@@ -60,7 +63,7 @@ export function FundHeatmap({ funds }: { funds: OpenEndFund[] }) {
               onMouseLeave={() => setHover(null)}
               onFocus={() => setHover(tile)}
               onBlur={() => setHover(null)}
-              title={`${tile.symbol} · ${tile.name} · NAV ${tile.nav == null ? 'N/A' : formatNpr(tile.nav)} · ${signed(pct)}% since month-end`}
+              title={`${tile.symbol} · ${tile.name} · NAV ${tile.nav == null ? 'N/A' : marketNumber(formatNpr(tile.nav), uiLocale)} · ${signed(pct)}% since month-end`}
               aria-label={`${tile.symbol} ${tile.name}, ${signed(pct)}% since month-end NAV`}
               style={{ position: 'absolute', padding: 1.5, background: 'transparent', textAlign: 'left', textDecoration: 'none', left: tile.x, top: tile.y, width: tile.w, height: tile.h }}
             >
@@ -77,25 +80,21 @@ export function FundHeatmap({ funds }: { funds: OpenEndFund[] }) {
               }}>
                 <span style={{ fontSize: area > 0.012 ? '.72rem' : '.58rem', fontWeight: 800, letterSpacing: '-.01em', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{tile.symbol}</span>
                 {area > 0.004 && (
-                  <span style={{ fontSize: area > 0.014 ? '.63rem' : '.53rem', fontWeight: 700, opacity: .8, lineHeight: 1.1 }}>{signed(pct)}%</span>
+                  <span style={{ fontSize: area > 0.014 ? '.63rem' : '.53rem', fontWeight: 700, opacity: .8, lineHeight: 1.1 }}>{marketNumber(signed(pct), uiLocale)}%</span>
                 )}
                 {area > 0.03 && tile.nav != null && (
-                  <span style={{ fontSize: '.52rem', opacity: .7, lineHeight: 1.1 }}>{formatNpr(tile.nav)}</span>
+                  <span style={{ fontSize: 'var(--type-micro)', opacity: .7, lineHeight: 1.1 }}>{marketNumber(formatNpr(tile.nav), uiLocale)}</span>
                 )}
               </span>
             </Link>
           )
         })}
         {tiles.length === 0 && (
-          <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: 'var(--text-tertiary)', fontSize: '.72rem' }}>
-            No scheme sizes reported yet.
-          </div>
+          <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: 'var(--text-tertiary)', fontSize: 'var(--type-label)' }}><LocalizedText message={marketMessages["No scheme sizes reported yet."]} /></div>
         )}
       </div>
 
-      <p className="muted" style={{ margin: '.55rem 0 0', fontSize: '.58rem' }}>
-        Colour scale is ±6% since month-end. Schemes without a month-end NAV sit in the neutral shade. Source: Capitals NAV mirror, refreshed hourly.
-      </p>
+      <p className="muted" style={{ margin: '.55rem 0 0', fontSize: 'var(--type-caption)' }}><LocalizedText message={marketMessages["Colour scale is ±6% since month-end. Schemes without a month-end NAV sit in the neutral shade. Source: Capitals NAV mirror, refreshed hourly."]} /></p>
     </div>
   )
 }

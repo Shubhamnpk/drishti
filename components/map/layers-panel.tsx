@@ -1,5 +1,7 @@
 'use client'
 
+import { localizeDigits } from '@/lib/i18n'
+import { useMapLanguage } from '@/components/map/map-language'
 import { Layers as LayersIcon, Clock3, Ruler, FolderOpen, MapPin } from 'lucide-react'
 import { HYDRO_KIND_COLOR, HYDRO_KIND_LABEL, type HydroKind } from '@/lib/hydro'
 
@@ -71,37 +73,38 @@ export function MapLayerBar({
   onMeasureToggle,
   onOpenSavedAreas, inspecting, onInspectToggle,
 }: Props) {
+  const { mapT, mapDisplay, locale, t } = useMapLanguage()
   return (
     <div className="atlas-layer-bar-wrap">
       <div className="atlas-layer-bar">
-        <button type="button" onClick={onToggleLayers} className={`atlas-toolbtn${isLayersOpen ? ' is-on' : ''}`} aria-pressed={isLayersOpen} aria-expanded={isLayersOpen} title="Layers" aria-label="Layers">
+        <button type="button" onClick={onToggleLayers} className={`atlas-toolbtn${isLayersOpen ? ' is-on' : ''}`} aria-pressed={isLayersOpen} aria-expanded={isLayersOpen} title={mapT("Layers")} aria-label={mapT("Layers")}>
           <LayersIcon size={16} />
-          <span className="atlas-layers-label" aria-hidden="true">Layers</span>
+          <span className="atlas-layers-label" aria-hidden="true">{mapT("Layers")}</span>
           {anyLayerOn && <span className="absolute top-[5px] right-[5px] w-[6px] h-[6px] rounded-[50%] bg-accent pointer-events-none" aria-hidden="true" />}
         </button>
         <span className="w-[1px] h-[20px] bg-border [margin:0_3px] shrink-0" aria-hidden="true" />
-        <button type="button" onClick={onToggleHistory} className={`atlas-toolbtn${historyOpen ? ' is-history-on' : ''}`} aria-pressed={historyOpen} title={historyOpen ? (historyYear != null ? `Satellite imagery from ${historyYear}. Click to close` : 'Timeline open on live imagery. Drag it to travel back') : 'See this same place in earlier years, 2014 to 2026'} aria-label="Satellite history">
+        <button type="button" onClick={onToggleHistory} className={`atlas-toolbtn${historyOpen ? ' is-history-on' : ''}`} aria-pressed={historyOpen} title={historyOpen ? (historyYear != null ? t({ en: 'Satellite imagery from {year}. Click to close', ne: '{year} को उपग्रह तस्बिर। बन्द गर्न थिच्नुहोस्' }, { year: localizeDigits(historyYear, locale) }) : mapT("Timeline open on live imagery. Drag it to travel back")) : mapT("See this same place in earlier years, 2014 to 2026")} aria-label={mapT("Satellite history")}>
           <Clock3 size={16} />
         </button>
-        <button type="button" onClick={onMeasureToggle} className={`atlas-toolbtn${measureMode !== 'off' ? ' is-measure-on' : ''}`} aria-pressed={measureMode !== 'off'} title={measureMode === 'off' ? 'Measure distance or area' : 'Stop measuring'} aria-label="Measure">
+        <button type="button" onClick={onMeasureToggle} className={`atlas-toolbtn${measureMode !== 'off' ? ' is-measure-on' : ''}`} aria-pressed={measureMode !== 'off'} title={measureMode === 'off' ? mapT("Measure distance or area") : mapT("Stop measuring")} aria-label={mapT("Measure")}>
           <Ruler size={16} />
         </button>
-        <button type="button" onClick={onInspectToggle} className={`atlas-toolbtn${inspecting ? " is-on" : ""}`} aria-label="Inspect coordinates" title="Click any location to inspect its coordinates" aria-pressed={inspecting}><MapPin size={16} /></button>
-        <button type="button" onClick={onOpenSavedAreas} className="atlas-toolbtn" aria-label="Saved areas" title="View and organize saved areas">
+        <button type="button" onClick={onInspectToggle} className={`atlas-toolbtn${inspecting ? " is-on" : ""}`} aria-label={mapT("Inspect coordinates")} title={mapT("Click any location to inspect its coordinates")} aria-pressed={inspecting}><MapPin size={16} /></button>
+        <button type="button" onClick={onOpenSavedAreas} className="atlas-toolbtn" aria-label={mapT("Saved areas")} title={mapT("View and organize saved areas")}>
           <FolderOpen size={16} />
         </button>
       </div>
       {isLayersOpen && (
-        <div className="atlas-layers-panel" role="group" aria-label="Map layers">
+        <div className="atlas-layers-panel" role="group" aria-label={mapT("Map layers")}>
           {/* The compact phone toolbar collapses its secondary buttons. Keep every map tool reachable here. */}
-          <div className="mb-2 hidden grid-cols-2 gap-1.5 border-b border-border-light pb-2 max-sm:grid [@media(max-height:480px)_and_(pointer:coarse)]:grid" aria-label="Map tools">
-            <button type="button" className="flex min-h-11 items-center gap-2 rounded-lg border border-border-light bg-elevated px-2 text-left text-xs font-semibold" aria-pressed={inspecting} onClick={() => { onInspectToggle(); onToggleLayers() }}><MapPin size={16} className="shrink-0 text-accent"/> Inspect coordinates</button>
-            <button type="button" className="flex min-h-11 items-center gap-2 rounded-lg border border-border-light bg-elevated px-2 text-left text-xs font-semibold" onClick={() => { onOpenSavedAreas(); onToggleLayers() }}><FolderOpen size={16} className="shrink-0 text-accent"/> Map collection</button>
-            <button type="button" className="flex min-h-11 items-center gap-2 rounded-lg border border-border-light bg-elevated px-2 text-left text-xs font-semibold" aria-pressed={measureMode !== 'off'} onClick={() => { onMeasureToggle(); onToggleLayers() }}><Ruler size={16} className="shrink-0 text-accent"/> Measure</button>
-            <button type="button" className="flex min-h-11 items-center gap-2 rounded-lg border border-border-light bg-elevated px-2 text-left text-xs font-semibold" aria-pressed={historyOpen} onClick={() => { onToggleHistory(); onToggleLayers() }}><Clock3 size={16} className="shrink-0 text-accent"/> Satellite history</button>
+          <div className="mb-2 hidden grid-cols-2 gap-1.5 border-b border-border-light pb-2 max-sm:grid [@media(max-height:480px)_and_(pointer:coarse)]:grid" aria-label={mapT("Map tools")}>
+            <button type="button" className="flex min-h-11 items-center gap-2 rounded-lg border border-border-light bg-elevated px-2 text-left text-xs font-semibold" aria-pressed={inspecting} onClick={() => { onInspectToggle(); onToggleLayers() }}><MapPin size={16} className="shrink-0 text-accent"/> {mapT("Inspect coordinates")}</button>
+            <button type="button" className="flex min-h-11 items-center gap-2 rounded-lg border border-border-light bg-elevated px-2 text-left text-xs font-semibold" onClick={() => { onOpenSavedAreas(); onToggleLayers() }}><FolderOpen size={16} className="shrink-0 text-accent"/> {mapT("Map collection")}</button>
+            <button type="button" className="flex min-h-11 items-center gap-2 rounded-lg border border-border-light bg-elevated px-2 text-left text-xs font-semibold" aria-pressed={measureMode !== 'off'} onClick={() => { onMeasureToggle(); onToggleLayers() }}><Ruler size={16} className="shrink-0 text-accent"/> {mapT("Measure")}</button>
+            <button type="button" className="flex min-h-11 items-center gap-2 rounded-lg border border-border-light bg-elevated px-2 text-left text-xs font-semibold" aria-pressed={historyOpen} onClick={() => { onToggleHistory(); onToggleLayers() }}><Clock3 size={16} className="shrink-0 text-accent"/> {mapT("Satellite history")}</button>
           </div>
 
-          <div className="text-[.6rem] font-extrabold tracking-[.07em] uppercase text-text-tertiary [padding:0_.1rem_.45rem]">Layers</div>
+          <div className="text-type-caption font-extrabold tracking-[.07em] uppercase text-text-tertiary [padding:0_.1rem_.45rem]">{mapT("Layers")}</div>
           <div className="flex flex-wrap gap-[5px]">
             {([
               { key: 'hydro', label: 'Hydro', color: '#16a34a', count: counts.hydro },
@@ -124,7 +127,7 @@ export function MapLayerBar({
                   onClick={() => onToggleLayer(key)}
                   className={`atlas-layer-chip ${active ? 'active' : 'inactive'}`}
                   style={{ borderColor: active ? color : 'transparent' }}
-                  title={`${label}${count != null && count > 0 ? ` (${count})` : ''} · Click to toggle on/off`}
+                  title={t({ en: '{label}{count} · Click to toggle on/off', ne: '{label}{count} · चालु/बन्द गर्न थिच्नुहोस्' }, { label: mapDisplay(label), count: count != null && count > 0 ? ' (' + localizeDigits(count, locale) + ')' : '' })}
                 >
                   <span
                     style={{
@@ -136,11 +139,11 @@ export function MapLayerBar({
                       boxShadow: active ? `0 0 6px ${color}` : 'none',
                     }}
                   />
-                  <span>{label}</span>
+                  <span>{mapDisplay(label)}</span>
                   {count != null && count > 0 && (
                     <span
                       style={{
-                        fontSize: '.62rem',
+                        fontSize: 'var(--type-caption)',
                         fontWeight: 700,
                         padding: '1px 5px',
                         borderRadius: 99,
@@ -148,7 +151,7 @@ export function MapLayerBar({
                         color: active ? color : 'var(--text-tertiary)',
                       }}
                     >
-                      {count}
+                      {localizeDigits(count, locale)}
                     </span>
                   )}
                 </button>
@@ -166,7 +169,7 @@ export function MapLayerBar({
                     onClick={(e) => { e.stopPropagation(); if (k === 'all') onHydroAll(); else onToggleHydroKind(k) }}
                     aria-pressed={active}
                     style={{
-                      fontSize: '.58rem',
+                      fontSize: 'var(--type-caption)',
                       fontWeight: active ? 800 : 500,
                       padding: '2px 6px',
                       borderRadius: 99,
@@ -176,9 +179,9 @@ export function MapLayerBar({
                       color: active ? '#fff' : 'var(--text-secondary)',
                       transition: 'all 0.15s ease',
                     }}
-                    title={k === 'all' ? 'Show all hydropower plants' : `${HYDRO_KIND_LABEL[k]} hydro, click to toggle`}
+                    title={k === 'all' ? mapT("Show all hydropower plants") : `${HYDRO_KIND_LABEL[k]} hydro, click to toggle`}
                   >
-                    {k === 'all' ? 'All' : k === 'operation' ? 'Op' : k === 'generation' ? 'Gen' : 'Surv'}
+                    {k === 'all' ? mapT("All") : k === 'operation' ? mapT("Op") : k === 'generation' ? mapT("Gen") : mapT("Surv")}
                   </button>
                 )
               })}

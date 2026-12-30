@@ -4,8 +4,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { X } from 'lucide-react'
 import { getInstitutionOrganogram, type InstitutionSlug } from '@/lib/institution-organograms'
+import { useLanguage } from '@/components/language-provider'
 
 export function StateOrganogramCharts({ children, charts }: { children: ReactNode; charts: Record<InstitutionSlug, ReactNode> }) {
+  const {t}=useLanguage()
   const [active, setActive] = useState<ReturnType<typeof getInstitutionOrganogram>>()
   const triggerRef = useRef<HTMLAnchorElement | null>(null)
   return (
@@ -20,7 +22,7 @@ export function StateOrganogramCharts({ children, charts }: { children: ReactNod
     }}>
       {children}
       {active && (
-        <InstitutionOrganogramDialog label={`${active.title} organogram`} href={active.href} trigger={triggerRef.current} close={() => setActive(undefined)}>
+        <InstitutionOrganogramDialog label={t({en:`${active.title} organogram`,ne:active.slug==='nepal-police'?'नेपाल प्रहरीको संगठन संरचना':'नेपाली सेनाको संगठन संरचना'})} href={active.href} trigger={triggerRef.current} close={() => setActive(undefined)}>
           {charts[active.slug]}
         </InstitutionOrganogramDialog>
       )}
@@ -35,6 +37,7 @@ function InstitutionOrganogramDialog({ label, href, trigger, close, children }: 
   close: () => void
   children: ReactNode
 }) {
+  const {t}=useLanguage()
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -72,8 +75,8 @@ function InstitutionOrganogramDialog({ label, href, trigger, close, children }: 
       }}
       className="fixed inset-0 max-sm:w-full max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none max-sm:border-0 max-sm:pb-[env(safe-area-inset-bottom)] max-sm:[&_summary]:min-h-11 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-xl border border-border bg-bg-elevated p-0 text-text shadow-xl backdrop:bg-black/55 sm:max-h-[90dvh] sm:w-[calc(100%-3rem)]">
       <div className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-border-light bg-bg-elevated px-3 py-1">
-        <Link href={href} className="org-back min-h-9">Open full page</Link>
-        <button type="button" onClick={close} aria-label="Close organogram"
+        <Link href={href} className="org-back min-h-9">{t({en:'Open full page',ne:'पूरा पृष्ठ खोल्नुहोस्'})}</Link>
+        <button type="button" onClick={close} aria-label={t({en:'Close organogram',ne:'संगठन संरचना बन्द गर्नुहोस्'})}
           className="grid size-10 place-items-center rounded-lg text-text-secondary hover:bg-sunken focus-visible:outline-2 focus-visible:outline-accent">
           <X size={19} aria-hidden />
         </button>

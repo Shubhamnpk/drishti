@@ -1,5 +1,8 @@
 'use client'
 
+import { provinceNameNe, districtNameNe, palikaNameNe } from '@/lib/place-names-ne'
+import { localizeDigits } from '@/lib/i18n'
+import { useMapLanguage } from '@/components/map/map-language'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 import { PROVINCES, DISTRICTS, LOCAL_UNITS, type DistrictDef, type LocalUnitDef } from '@/lib/geo-constants'
@@ -60,7 +63,7 @@ function Row({
     >
       <span className="min-w-0">
         <span className="block leading-snug">{label}</span>
-        {detail && <span className="mt-0.5 block text-[.62rem] font-normal leading-snug text-tertiary">{detail}</span>}
+        {detail && <span className="mt-0.5 block text-type-caption font-normal leading-snug text-tertiary">{detail}</span>}
       </span>
       {current ? <Check size={15} className="shrink-0" aria-hidden /> : !leaf ? <ChevronRight size={14} className="shrink-0 text-tertiary" aria-hidden /> : null}
     </button>
@@ -75,6 +78,10 @@ const UNIT_LABELS: Record<LocalUnitDef['kind'], string> = {
 }
 
 export function RegionPlacePicker({ current, onProvince, onDistrict, onPalika, onWard, onReset, onClose }: Props) {
+  const { mapT, mapDisplay, locale, t } = useMapLanguage()
+  const provinceText = (name: string) => locale === 'ne' ? provinceNameNe(name) ?? name : name
+  const districtText = (name: string) => locale === 'ne' ? districtNameNe(name) ?? name : name
+  const palikaText = (district: string, name: string) => locale === 'ne' ? palikaNameNe(district, name) ?? name : name
   // The dropdown is mounted on open. Freeze its active branch while a camera
   // animation is settling so the user's next click never changes list midway.
   const menuRef = useRef<HTMLDivElement>(null)
@@ -108,9 +115,9 @@ export function RegionPlacePicker({ current, onProvince, onDistrict, onPalika, o
   const wardOptions = branch.palika && wardShard?.districtSlug === districtSlug
     ? wardsForPicker(wardShard.features, branch.palika.slug)
     : null
-  const title = branch.palika ? 'Wards' : branch.district ? 'Palikas' : branch.province ? 'Districts' : 'Provinces'
+  const title = mapT(branch.palika ? 'Wards' : branch.district ? 'Palikas' : branch.province ? 'Districts' : 'Provinces')
   const back = () => setBranch(b => b.palika ? { ...b, palika: null } : b.district ? { ...b, district: null, palika: null } : { province: null, district: null, palika: null })
-  const backLabel = branch.palika ? 'Palikas' : branch.district ? 'Districts' : 'Provinces'
+  const backLabel = mapT(branch.palika ? 'Palikas' : branch.district ? 'Districts' : 'Provinces')
 
   return (
     <div
@@ -118,61 +125,61 @@ export function RegionPlacePicker({ current, onProvince, onDistrict, onPalika, o
       id="atlas-region-menu"
       className="atlas-float atlas-region-menu"
       role="region"
-      aria-label="Select jurisdiction"
+      aria-label={mapT("Select jurisdiction")}
       style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0, width: 300, maxHeight: 'min(430px, 65dvh)', overflowY: 'auto', padding: '.7rem', zIndex: 900 }}
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-[.6rem] font-extrabold uppercase tracking-wide text-tertiary">Navigate to a place</span>
+        <span className="text-type-caption font-extrabold uppercase tracking-wide text-tertiary">{mapT("Navigate to a place")}</span>
         <div className="flex shrink-0 items-center gap-3">
-          {activeProvince && <button type="button" className="text-xs font-semibold text-accent" onClick={onReset}>Reset</button>}
-          {onClose && <button type="button" className="text-xs font-semibold text-accent" onClick={onClose}>Done</button>}
+          {activeProvince && <button type="button" className="text-xs font-semibold text-accent" onClick={onReset}>{mapT("Reset")}</button>}
+          {onClose && <button type="button" className="text-xs font-semibold text-accent" onClick={onClose}>{mapT("Done")}</button>}
         </div>
       </div>
 
       {branch.province ? (
         <div className="mb-2 border-b pb-2" style={{ borderColor: 'var(--border-light)' }}>
-          <button type="button" onClick={back} className="mb-1.5 flex items-center gap-1 rounded-md text-xs font-semibold text-accent" aria-label={'Back to ' + backLabel.toLowerCase()}>
+          <button type="button" onClick={back} className="mb-1.5 flex items-center gap-1 rounded-md text-xs font-semibold text-accent" aria-label={t({ en: 'Back to {place}', ne: '{place} मा फर्कनुहोस्' }, { place: backLabel.toLowerCase() })}>
             <ChevronLeft size={15} aria-hidden /> {backLabel}
           </button>
-          <div className="flex flex-wrap items-center gap-1 text-[.68rem] font-medium leading-snug text-secondary" aria-label="Active jurisdiction path">
-            <button type="button" className="hover:underline" onClick={() => setBranch({ province: null, district: null, palika: null })}>Nepal</button>
+          <div className="flex flex-wrap items-center gap-1 text-type-caption font-medium leading-snug text-secondary" aria-label={mapT("Active jurisdiction path")}>
+            <button type="button" className="hover:underline" onClick={() => setBranch({ province: null, district: null, palika: null })}>{mapT("Nepal")}</button>
             <ChevronRight size={11} aria-hidden />
-            {branch.district ? <button type="button" className="hover:underline" onClick={() => setBranch(b => ({ ...b, district: null, palika: null }))}>{branch.province}</button> : <strong className="text-text">{branch.province}</strong>}
+            {branch.district ? <button type="button" className="hover:underline" onClick={() => setBranch(b => ({ ...b, district: null, palika: null }))}>{provinceText(branch.province)}</button> : <strong className="text-text">{provinceText(branch.province)}</strong>}
             {branch.district && <>
               <ChevronRight size={11} aria-hidden />
-              {branch.palika ? <button type="button" className="hover:underline" onClick={() => setBranch(b => ({ ...b, palika: null }))}>{branch.district.name}</button> : <strong className="text-text">{branch.district.name}</strong>}
+              {branch.palika ? <button type="button" className="hover:underline" onClick={() => setBranch(b => ({ ...b, palika: null }))}>{districtText(branch.district.name)}</button> : <strong className="text-text">{districtText(branch.district.name)}</strong>}
             </>}
-            {branch.palika && <><ChevronRight size={11} aria-hidden /><strong className="text-text">{branch.palika.name}</strong></>}
+            {branch.palika && <><ChevronRight size={11} aria-hidden /><strong className="text-text">{palikaText(branch.palika.district, branch.palika.name)}</strong></>}
           </div>
         </div>
       ) : (
         <div className="mb-2 border-b pb-2" style={{ borderColor: 'var(--border-light)' }}>
-          <Row label="All Nepal (Overview)" current={!activeProvince} leaf onClick={onReset} />
+          <Row label={mapT("All Nepal (Overview)")} current={!activeProvince} leaf onClick={onReset} />
         </div>
       )}
 
-      <h3 className="mb-1 px-2.5 text-[.64rem] font-bold uppercase tracking-wide text-tertiary">{title}</h3>
-      <div className="flex flex-col gap-0.5" aria-label={title + ' to navigate'}>
+      <h3 className="mb-1 px-2.5 text-type-caption font-bold uppercase tracking-wide text-tertiary">{title}</h3>
+      <div className="flex flex-col gap-0.5" aria-label={t({ en: '{title} to navigate', ne: 'जानको लागि {title}' }, { title })}>
         {!branch.province && PROVINCES.map(p => (
-          <Row key={p.slug} label={p.name + ' Province'} detail={DISTRICTS.filter(d => d.province === p.name).length + ' districts'} current={activeProvince === p.name}
+          <Row key={p.slug} label={provinceText(p.name) + ' ' + mapT('Province')} detail={t({ en: '{count} districts', ne: '{count} जिल्ला' }, { count: localizeDigits(DISTRICTS.filter(d => d.province === p.name).length, locale) })} current={activeProvince === p.name}
             onClick={() => { setBranch({ province: p.name, district: null, palika: null }); onProvince(p.name) }} />
         ))}
         {branch.province && !branch.district && districtOptions.map(d => (
-          <Row key={d.slug} label={d.name} current={activeProvince === branch.province && activeDistrict === d.slug}
+          <Row key={d.slug} label={districtText(d.name)} current={activeProvince === branch.province && activeDistrict === d.slug}
             onClick={() => { setBranch({ province: d.province, district: d, palika: null }); onDistrict(d) }} />
         ))}
         {branch.district && !branch.palika && palikaOptions.map(u => (
-          <Row key={u.slug} label={u.name} detail={UNIT_LABELS[u.kind]} current={activeDistrict === branch.district?.slug && activePalika === u.slug}
+          <Row key={u.slug} label={palikaText(u.district, u.name)} detail={mapDisplay(UNIT_LABELS[u.kind])} current={activeDistrict === branch.district?.slug && activePalika === u.slug}
             onClick={() => { setBranch(b => ({ ...b, palika: u })); onPalika(u) }} />
         ))}
         {branch.palika && wardOptions?.map(ward => (
-          <Row key={ward} label={'Ward ' + ward} leaf current={activeDistrict === branch.district?.slug && activePalika === branch.palika?.slug && current.ward === ward}
+          <Row key={ward} label={mapT('Ward') + ' ' + localizeDigits(ward, locale)} leaf current={activeDistrict === branch.district?.slug && activePalika === branch.palika?.slug && current.ward === ward}
             onClick={() => { onWard(branch.palika!, ward); onClose?.() }} />
         ))}
       </div>
-      {branch.palika && wardOptions === null && failedDistrict !== districtSlug && <p role="status" className="px-2.5 py-3 text-xs text-tertiary">Loading ward boundaries...</p>}
-      {branch.palika && failedDistrict === districtSlug && <div role="status" className="px-2.5 py-3 text-xs text-tertiary">Ward boundaries could not be loaded. <button type="button" className="font-semibold text-accent" onClick={() => { setFailedDistrict(null); setRetry(n => n + 1) }}>Retry</button></div>}
-      {branch.palika && wardOptions?.length === 0 && <p role="status" className="px-2.5 py-3 text-xs text-tertiary">No mapped ward boundaries available for this palika.</p>}
+      {branch.palika && wardOptions === null && failedDistrict !== districtSlug && <p role="status" className="px-2.5 py-3 text-xs text-tertiary">{mapT("Loading ward boundaries...")}</p>}
+      {branch.palika && failedDistrict === districtSlug && <div role="status" className="px-2.5 py-3 text-xs text-tertiary">{mapT("Ward boundaries could not be loaded.")} <button type="button" className="font-semibold text-accent" onClick={() => { setFailedDistrict(null); setRetry(n => n + 1) }}>{mapT("Retry")}</button></div>}
+      {branch.palika && wardOptions?.length === 0 && <p role="status" className="px-2.5 py-3 text-xs text-tertiary">{mapT("No mapped ward boundaries available for this palika.")}</p>}
     </div>
   )
 }

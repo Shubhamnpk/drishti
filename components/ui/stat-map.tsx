@@ -25,8 +25,8 @@ export function StatMapDialog({ titleId, title, subtitle, icon, onClose, childre
         <div className="flex items-start gap-[.75rem]">
           <span className="place-stat-icon mt-[.15rem]">{icon}</span>
           <div className="min-w-0 flex-1">
-            <h3 id={titleId} className="m-0 text-[1.05rem]">{title}</h3>
-            <p className="text-text-secondary text-[.78rem] leading-[1.55] [margin:.15rem_0_0]">{subtitle}</p>
+            <h3 id={titleId} className="m-0 text-type-body">{title}</h3>
+            <p className="text-text-secondary text-type-support leading-[1.55] [margin:.15rem_0_0]">{subtitle}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close"
             className="grid h-[32px] w-[32px] flex-none cursor-pointer place-items-center rounded-full border border-border-light bg-elevated [color:inherit]">
@@ -55,7 +55,7 @@ export function StatMapLegend({ children, min, max, rampStart, rampEnd }: {
   rampEnd: string
 }) {
   return (
-    <div className="mt-[.35rem] flex flex-wrap items-center justify-between gap-x-[1rem] gap-y-[.5rem] text-[.72rem]">
+    <div className="mt-[.35rem] flex flex-wrap items-center justify-between gap-x-[1rem] gap-y-[.5rem] text-type-label">
       <span className="muted" aria-live="polite">{children}</span>
       <span className="muted inline-flex items-center gap-[.45rem]">
         <span>{min}</span>
@@ -71,9 +71,9 @@ type Extreme = { name: string; value: string }
 function StatMapExtremeCard({ label, item }: { label: string; item: Extreme }) {
   return (
     <div className="rounded-[10px] bg-sunken [padding:.6rem_.75rem]">
-      <span className="text-[.6rem] font-bold tracking-[.07em] uppercase text-tertiary">{label}</span>
-      <strong className="mt-[.15rem] block text-[.9rem]">{item.name}</strong>
-      <span className="muted" style={{ fontSize: '.74rem' }}>{item.value}</span>
+      <span className="text-type-caption font-bold tracking-[.07em] uppercase text-tertiary">{label}</span>
+      <strong className="mt-[.15rem] block text-type-copy">{item.name}</strong>
+      <span className="muted" style={{ fontSize: 'var(--type-label)' }}>{item.value}</span>
     </div>
   )
 }
@@ -96,18 +96,18 @@ type History = { title: string; rows: [string, string][]; note: string }
 export function StatMapHistory({ history }: { history: History }) {
   return (
     <div className="mt-4">
-      <h4 className="text-[.85rem] [margin:0_0_.4rem]">{history.title}</h4>
+      <h4 className="text-type-support [margin:0_0_.4rem]">{history.title}</h4>
       <div className="flex flex-wrap items-center gap-x-[.6rem] gap-y-[.45rem]">
         {history.rows.map(([when, what], i) => (
           <span key={when} className="inline-flex items-center gap-[.45rem]">
             {i > 0 && <span className="muted">→</span>}
-            <span className="rounded-full bg-sunken text-[.76rem] [padding:.28rem_.7rem]">
+            <span className="rounded-full bg-sunken text-type-label [padding:.28rem_.7rem]">
               <span className="muted">{when}</span> · <strong>{what}</strong>
             </span>
           </span>
         ))}
       </div>
-      <p className="text-text-secondary text-[.74rem] leading-[1.55] [margin:.5rem_0_0]">{history.note}</p>
+      <p className="text-text-secondary text-type-label leading-[1.55] [margin:.5rem_0_0]">{history.note}</p>
     </div>
   )
 }
@@ -115,8 +115,8 @@ export function StatMapHistory({ history }: { history: History }) {
 export function StatMapFooter({ children }: { children: ReactNode }) {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-[.6rem] border-t border-border-light pt-[.8rem]">
-      <span className="muted" style={{ fontSize: '.72rem' }}>{children}</span>
-      <Link href="/map" className="inline-flex items-center gap-[.35rem] text-[.8rem] font-semibold">
+      <span className="muted" style={{ fontSize: 'var(--type-label)' }}>{children}</span>
+      <Link href="/map" className="inline-flex items-center gap-[.35rem] text-type-support font-semibold">
         <Maximize2 size={14} /> Open in the national map
       </Link>
     </div>

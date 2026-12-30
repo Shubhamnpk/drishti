@@ -1,7 +1,9 @@
 'use client'
 
-import { FormEvent, useMemo, useState } from 'react'
+import { ContentDate, useContentLanguage } from '@/components/content-language'
+import { type FormEvent, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { localizeDigits } from '@/lib/i18n'
 import { ArrowDown, ArrowUpRight, FileText, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
 import {
   formatNepalGovDate,
@@ -53,6 +55,7 @@ function topicsOf(item: NepalGovUpdate) {
 }
 
 export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) {
+  const { contentT, locale, display, t } = useContentLanguage()
   const [items, setItems] = useState(initial.items)
   const [knownDepartments, setKnownDepartments] = useState(() => [...new Set(initial.items.map(departmentOf).filter(value => value !== 'Government of Nepal'))])
   const [cursor, setCursor] = useState(initial.nextCursor)
@@ -103,6 +106,7 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
 
   async function submitSearch(event: FormEvent) {
     event.preventDefault()
+    if (busy) return
     if (!query.trim()) { setSearchResults(null); return }
     setBusy(true); setError('')
     try {
@@ -115,43 +119,44 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
   }
 
   return (
-    <section className="gov-feed" aria-label="Government updates feed">
+    <section className="gov-feed" aria-label={contentT("Government updates feed")}>
       <div className="gov-feed-tools">
         <form className="gov-search" onSubmit={submitSearch}>
           <Search size={17} aria-hidden="true" />
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search updates in Nepali or English" aria-label="Search government updates" />
-          {query && <button type="button" className="gov-search-clear" aria-label="Clear search" onClick={() => { setQuery(''); setSearchResults(null) }}><X size={15} /></button>}
-          <button type="submit" disabled={busy}>Search</button>
+          <input value={query} onChange={event => setQuery(event.target.value)} placeholder={contentT("Search updates in Nepali or English")} aria-label={contentT("Search government updates")} />
+          {query && <button type="button" className="gov-search-clear" aria-label={contentT("Clear search")} onClick={() => { setQuery(''); setSearchResults(null) }}><X size={15} /></button>}
+          <button type="submit" disabled={busy}>{contentT("Search")}</button>
         </form>
-        <label className="gov-department-filter"><SlidersHorizontal size={15} /><span className="sr-only">Filter by department</span>
-          <select value={department} onChange={event => { const value = event.target.value; setDepartment(value); void loadFeed(value) }}>
-            <option value="">All departments</option>
+        <label className="gov-department-filter"><SlidersHorizontal size={15} /><span className="sr-only">{t({ en: 'Filter by department', ne: 'विभागअनुसार छान्नुहोस्' })}</span>
+          <select id="gov-department-select" value={department} onChange={event => { const value = event.target.value; setDepartment(value); void loadFeed(value) }}>
+            <option value="">{contentT("All departments")}</option>
             {departments.map(name => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
-        <label className="gov-department-filter"><span className="sr-only">Filter by topic</span><select value={category} onChange={event => setCategory(event.target.value)}><option value="">All topics</option>{categories.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-        <label className="gov-department-filter"><span className="sr-only">Filter by date</span><select value={dateWindow} onChange={event => setDateWindow(event.target.value as DateWindow)}><option value="all">Any time</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option></select></label>
+        <label className="gov-department-filter"><span className="sr-only">{t({ en: 'Filter by topic', ne: 'विषयअनुसार छान्नुहोस्' })}</span><select id="gov-topic-select" value={category} onChange={event => setCategory(event.target.value)}><option value="">{contentT("All topics")}</option>{categories.map(value => <option key={value} value={value}>{display(value)}</option>)}</select></label>
+        <label className="gov-department-filter"><span className="sr-only">{t({ en: 'Filter by date', ne: 'मितिअनुसार छान्नुहोस्' })}</span><select id="gov-date-select" value={dateWindow} onChange={event => setDateWindow(event.target.value as DateWindow)}><option value="all">{contentT("Any time")}</option><option value="7">{contentT("Past 7 days")}</option><option value="30">{contentT("Past 30 days")}</option></select></label>
         <button type="button" className="gov-refresh-btn" disabled={busy} onClick={() => { setQuery(''); setSearchResults(null); void loadFeed(department, false, true) }}>
-          <RefreshCw size={15} className={busy ? 'is-spinning' : ''} /> {busy ? 'Refreshing…' : 'Refresh'}
+          <RefreshCw size={15} className={busy ? 'is-spinning' : ''} /> {busy ? contentT("Refreshing…") : contentT("Refresh")}
         </button>
       </div>
-      <p className="[margin:.5rem_0_0] text-text-tertiary text-[.66rem]">Topics use portal tags when available; otherwise, they are inferred from the update text.</p>
 
-      <div className="gov-feed-heading"><div><span className="eyebrow">PORTAL FEED</span><h2>{searchResults ? 'Search results' : 'Recent publications'}</h2><p>{searchResults ? `${searchResults.length} matches for “${query.trim()}”` : `${visibleItems.length} shown from ${items.length} loaded`}</p></div>
-        {searchResults ? <div className="gov-feed-sort"><label htmlFor="gov-search-sort">Sort by</label><select id="gov-search-sort" value={searchSort} onChange={event => setSearchSort(event.target.value as 'relevance' | 'title')}><option value="relevance">Best match</option><option value="title">Title A–Z</option></select></div> : <div className="gov-feed-sort"><label htmlFor="gov-sort">Sort by</label><select id="gov-sort" value={sort} onChange={event => setSort(event.target.value as SortMode)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="liked">Most liked</option><option value="title">Title A–Z</option></select></div>}
+      <p className="[margin:.5rem_0_0] text-text-tertiary text-type-caption">{contentT("Topics use portal tags when available; otherwise, they are inferred from the update text.")}</p>
+
+      <div className="gov-feed-heading"><div><span className="eyebrow">{contentT("PORTAL FEED")}</span><h2>{searchResults ? contentT("Search results") : contentT("Recent publications")}</h2><p>{searchResults ? t({ en: '{count} matches for “{query}”', ne: '“{query}” सँग {count} नतिजा मिले' }, { count: localizeDigits(searchResults.length, locale), query: query.trim() }) : t({ en: '{shown} shown from {loaded} loaded', ne: 'लोड गरिएका {loaded} मध्ये {shown} देखाइएका' }, { shown: localizeDigits(visibleItems.length, locale), loaded: localizeDigits(items.length, locale) })}</p></div>
+        {searchResults ? <div className="gov-feed-sort"><label htmlFor="gov-search-sort">{contentT("Sort by")}</label><select id="gov-search-sort" value={searchSort} onChange={event => setSearchSort(event.target.value as 'relevance' | 'title')}><option value="relevance">{contentT("Best match")}</option><option value="title">{contentT("Title A–Z")}</option></select></div> : <div className="gov-feed-sort"><label htmlFor="gov-sort">{contentT("Sort by")}</label><select id="gov-sort" value={sort} onChange={event => setSort(event.target.value as SortMode)}><option value="newest">{contentT("Newest first")}</option><option value="oldest">{contentT("Oldest first")}</option><option value="liked">{contentT("Most liked")}</option><option value="title">{contentT("Title A–Z")}</option></select></div>}
       </div>
 
-      {(category || dateWindow !== 'all' || department) && !searchResults && <div className="gov-active-filters"><span>Filtered view</span>{department && <button onClick={() => { setDepartment(''); void loadFeed('') }}>{department} <X size={12} /></button>}{category && <button onClick={() => setCategory('')}>{category} <X size={12} /></button>}{dateWindow !== 'all' && <button onClick={() => setDateWindow('all')}>Past {dateWindow} days <X size={12} /></button>}<button className="gov-clear-filters" onClick={() => { setCategory(''); setDateWindow('all'); if (department) { setDepartment(''); void loadFeed('') } }}>Clear all</button></div>}
+      {(category || dateWindow !== 'all' || department) && !searchResults && <div className="gov-active-filters"><span>{contentT("Filtered view")}</span>{department && <button onClick={() => { setDepartment(''); void loadFeed('') }}>{department} <X size={12} /></button>}{category && <button onClick={() => setCategory('')}>{display(category)} <X size={12} /></button>}{dateWindow !== 'all' && <button onClick={() => setDateWindow('all')}>{contentT("Past")} {localizeDigits(dateWindow, locale)} {contentT("days")} <X size={12} /></button>}<button className="gov-clear-filters" onClick={() => { setCategory(''); setDateWindow('all'); if (department) { setDepartment(''); void loadFeed('') } }}>{contentT("Clear all")}</button></div>}
 
-      {error && <div className="gov-feed-message" role="status">{error}<button onClick={() => void loadFeed()}>Retry</button></div>}
-      {busy && <p className="[padding:.7rem_0] text-text-tertiary text-[.8rem]" role="status">Loading government updates…</p>}
-      {!busy && visibleSearchResults && visibleSearchResults.length === 0 && <div className="gov-empty">No matching updates were found. Try a different phrase.</div>}
+      {error && <div className="gov-feed-message" role="status">{display(error)}<button onClick={() => void loadFeed()}>{contentT("Retry")}</button></div>}
+      {busy && <p className="[padding:.7rem_0] text-text-tertiary text-type-support" role="status">{contentT("Loading government updates…")}</p>}
+      {!busy && visibleSearchResults && visibleSearchResults.length === 0 && <div className="gov-empty">{contentT("No matching updates were found. Try a different phrase.")}</div>}
       {!busy && visibleSearchResults && visibleSearchResults.length > 0 && (
         <div className="gov-update-list">
           {visibleSearchResults.map(result => (
             <Link className="gov-search-result text-text no-underline" key={result.id} href={`/news/${encodeURIComponent(result.id)}`} aria-labelledby={`search-title-${result.id}`}>
               <div>
-                <span className="gov-tag">Search match</span>
+                <span className="gov-tag">{contentT("Search match")}</span>
                 <h3 id={`search-title-${result.id}`} lang={isNepaliText(result.title) ? 'ne' : 'en'}>{result.title}</h3>
                 <p lang={isNepaliText(result.description) ? 'ne' : 'en'}>{result.description}</p>
               </div>
@@ -160,7 +165,7 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
           ))}
         </div>
       )}
-      {!busy && !searchResults && visibleItems.length === 0 && <div className="gov-empty">No updates are available for this department right now.</div>}
+      {!busy && !searchResults && visibleItems.length === 0 && <div className="gov-empty">{contentT("No updates are available for this department right now.")}</div>}
       {!searchResults && <div className="gov-update-list">{visibleItems.map(item => {
         const titleLang = isNepaliText(item.title) ? 'ne' : 'en'
         const summary = item.content.replace(/\s+/g, ' ').trim().slice(0, 300)
@@ -169,21 +174,21 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
             {item.thumbnailFilename && <span className="gov-update-image"><img src={nepalGovThumbnailUrl(item.id)} alt="" loading="lazy" /></span>}
             <div className="flex-1 min-w-0">
               <div className="gov-update-meta">
-                <span className="gov-tag">{departmentOf(item)}</span>
-                <time dateTime={item.updatedAt || item.createdAt}>{formatNepalGovDate(item.updatedAt || item.createdAt)}</time>
+                <span className="gov-tag">{departmentOf(item) === 'Government of Nepal' ? contentT('Government of Nepal') : departmentOf(item)}</span>
+                <time dateTime={item.updatedAt || item.createdAt}><ContentDate iso={item.updatedAt || item.createdAt} fallback={formatNepalGovDate(item.updatedAt || item.createdAt)} /></time>
               </div>
               <h3 id={`update-title-${item.id}`} className="font-bold" lang={titleLang}>{item.title}</h3>
               {summary && <p className="gov-update-summary" lang={isNepaliText(summary) ? 'ne' : 'en'}>{summary}{item.content.length > summary.length ? '…' : ''}</p>}
               <div className="gov-update-footer">
-                <span>{item.attachments.length > 0 && <><FileText size={14} aria-hidden="true" /> {item.attachments.length} {item.attachments.length === 1 ? 'attachment' : 'attachments'}</>}</span>
-                <div><span className="gov-card-open-hint">Read update <ArrowUpRight size={13} aria-hidden="true" /></span></div>
+                <span>{item.attachments.length > 0 && <><FileText size={14} aria-hidden="true" /> {localizeDigits(item.attachments.length, locale)} {item.attachments.length === 1 ? contentT("attachment") : contentT("attachments")}</>}</span>
+                <div><span className="gov-card-open-hint">{contentT("Read update")} <ArrowUpRight size={13} aria-hidden="true" /></span></div>
               </div>
             </div>
           </Link>
         )
       })}</div>}
-      {!searchResults && cursor && <button className="gov-load-more" disabled={busy} onClick={() => void loadFeed(department, true)}>{busy ? 'Loading…' : <>Load more <ArrowDown size={15} /></>}</button>}
-      {searchResults && <button className="gov-back-feed" onClick={() => { setSearchResults(null); setQuery('') }}>Back to recent updates</button>}
+      {!searchResults && cursor && <button className="gov-load-more" disabled={busy} onClick={() => void loadFeed(department, true)}>{busy ? contentT("Loading…") : <>{contentT("Load more")} <ArrowDown size={15} /></>}</button>}
+      {searchResults && <button className="gov-back-feed" onClick={() => { setSearchResults(null); setQuery('') }}>{contentT("Back to recent updates")}</button>}
     </section>
   )
 }

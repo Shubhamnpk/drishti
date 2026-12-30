@@ -1,5 +1,8 @@
 'use client'
 
+import { useLanguage } from '@/components/language-provider'
+import { placeMessages, placeMessage, placeName, placeNumber, placeDigits } from '@/lib/place-locale'
+
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
@@ -36,8 +39,6 @@ import { ProvinceStatCards } from '@/components/province-stat-map'
 
 const ProvinceMap = dynamic(() => import('@/components/province-map').then(m => m.ProvinceMap), { ssr: false })
 
-const nf = new Intl.NumberFormat('en-IN')
-
 const KIND_COLOR = {
   metropolitan: 'var(--accent)',
   sub_metropolitan: '#1a9e7a',
@@ -59,6 +60,8 @@ type DistrictRow = {
 type DistrictSortKey = 'name' | 'population' | 'households' | 'literacy' | 'area' | 'density' | 'units'
 
 export default function ProvincePage() {
+  const { locale, t } = useLanguage()
+  const nf = useMemo(() => placeNumber(locale), [locale])
   const params = useParams()
   const slug = String(params?.province ?? '')
   const province = useMemo(() => findProvince(slug), [slug])
@@ -173,10 +176,10 @@ export default function ProvincePage() {
   if (!province) {
     return (
       <main className="content-wrap">
-        <p className="eyebrow">Not found</p>
-        <h1>Province not found</h1>
+        <p className="eyebrow">{t(placeMessages["Not found"])}</p>
+        <h1>{t(placeMessages["Province not found"])}</h1>
         <p className="muted">
-          There is no province at &ldquo;{slug}&rdquo;. <Link href="/places" className="text-accent">Browse all places</Link>.
+          There is no province at &ldquo;{slug}&rdquo;. <Link href="/places" className="text-accent">{t(placeMessages["Browse all places"])}</Link>.
         </p>
       </main>
     )
@@ -304,37 +307,37 @@ export default function ProvincePage() {
 
   return (
     <main className="content-wrap">
-      <nav className="place-crumbs" aria-label="Breadcrumb">
-        <Link href="/places"><ArrowLeft size={13} /> All places</Link>
+      <nav className="place-crumbs" aria-label={t(placeMessages["Breadcrumb"])}>
+        <Link href="/places"><ArrowLeft size={13} /> {t(placeMessages["All places"])}</Link>
         <span>/</span>
-        <Link href="/nepal">Nepal</Link>
+        <Link href="/nepal">{t(placeMessages["Nepal"])}</Link>
         <span>/</span>
-        <strong>{province.name}</strong>
+        <strong>{placeName(province.name, 'province', locale)}</strong>
       </nav>
 
       <section className="place-hero">
         <div className="place-hero-copy">
-          <p className="eyebrow">{info?.region ?? 'Nepal'} · Province</p>
-          <h1>{province.name}</h1>
-          {provinceAreaRow?.nameNe && <p className="place-ne">{provinceAreaRow?.nameNe}</p>}
+          <p className="eyebrow">{locale === 'ne' ? placeName(province.name, 'province', locale) : (info?.region ?? 'Nepal')} {t(placeMessages["· Province"])}</p>
+          <h1>{placeName(province.name, 'province', locale)}</h1>
+          <p className="place-ne">{locale === 'ne' ? province.name : placeName(province.name, 'province', 'ne')}</p>
           <p className="lede">
-            {wiki?.extract
+            {locale === 'ne' ? t({en:'Census, districts, local government, geography and weather for {name} Province.',ne:'{name} प्रदेशको जनगणना, जिल्ला, स्थानीय सरकार, भूगोल र मौसम।'}, {name:placeName(province.name,'province',locale)}) : wiki?.extract
               ? wiki.extract.split('. ').slice(0, 2).join('. ') + (wiki.extract.split('. ').length > 2 ? '.' : '')
               : `Census, districts, local government, geography and weather for ${province.name} Province.`}
           </p>
           <div className="place-hero-tags">
-            {info && <span className="place-tag"><MapPin size={12} /> {info.capital} · capital</span>}
-            <span className="place-tag">{provinceDistricts.length} districts</span>
-            <span className="place-tag">{units.length} local units</span>
+            {info && <span className="place-tag"><MapPin size={12} /> {locale === 'ne' ? info.capitalNe : info.capital} {t(placeMessages["· capital"])}</span>}
+            <span className="place-tag">{nf.format(provinceDistricts.length)} {t(placeMessages["districts"])}</span>
+            <span className="place-tag">{nf.format(units.length)} {t(placeMessages["local units"])}</span>
             {provinceArea > 0 && <span className="place-tag">{nf.format(Math.round(provinceArea))} km²</span>}
             {provincePcode && <span className="place-tag">{provincePcode}</span>}
-            {sums.year && <span className="place-tag">Census {sums.year}</span>}
+            {sums.year && <span className="place-tag">{sums.year === '2021' ? t(placeMessages['Census 2021']) : t(placeMessages.Census)+' '+placeDigits(sums.year,locale)}</span>}
           </div>
         </div>
         {wiki?.image && (
           <figure className="place-hero-media">
             <img src={wiki.image} alt={province.name} loading="lazy" />
-            <figcaption>Photo: Wikimedia Commons</figcaption>
+            <figcaption>{t(placeMessages["Photo: Wikimedia Commons"])}</figcaption>
           </figure>
         )}
       </section>
@@ -342,21 +345,21 @@ export default function ProvincePage() {
       <ProvinceStatCards
         provinceName={province.name}
         cards={[
-          { metric: 'population', label: 'Population', value: sums.population ? nf.format(sums.population) : 'N/A', note: sums.year ? `Census ${sums.year}` : 'Summed from districts' },
-          { metric: 'households', label: 'Households', value: sums.households ? nf.format(sums.households) : 'N/A', note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
-          { metric: 'literacy', label: 'Literacy', value: literacy != null ? `${literacy.toFixed(1)}%` : 'N/A', note: 'age 5+' },
-          { metric: 'area', label: 'Area', value: provinceArea > 0 ? `${nf.format(Math.round(provinceArea))} km²` : 'N/A', note: `${provinceDistricts.length} districts` },
-          { metric: 'density', label: 'Density', value: density != null ? `${nf.format(Math.round(density))}/km²` : 'N/A', note: sexRatio != null ? `${sexRatio.toFixed(0)} males per 100 females` : '' },
-          { metric: 'localUnits', label: 'Local units', value: nf.format(units.length), note: `${kindCounts.find(k => k.kind === 'metropolitan')?.count ?? 0} metropolitan` },
+          { metric: 'population', label: t(placeMessages["Population"]), value: sums.population ? nf.format(sums.population) : t(placeMessages["N/A"]), note: sums.year ? `Census ${sums.year}` : t(placeMessages["Summed from districts"]) },
+          { metric: 'households', label: t(placeMessages["Households"]), value: sums.households ? nf.format(sums.households) : t(placeMessages["N/A"]), note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
+          { metric: 'literacy', label: t(placeMessages["Literacy"]), value: literacy != null ? `${literacy.toFixed(1)}%` : t(placeMessages["N/A"]), note: t(placeMessages["age 5+"]) },
+          { metric: 'area', label: t(placeMessages["Area"]), value: provinceArea > 0 ? `${nf.format(Math.round(provinceArea))} km²` : t(placeMessages["N/A"]), note: `${nf.format(provinceDistricts.length)} districts` },
+          { metric: 'density', label: t(placeMessages["Density"]), value: density != null ? `${nf.format(Math.round(density))}/km²` : t(placeMessages["N/A"]), note: sexRatio != null ? `${sexRatio.toFixed(0)} males per 100 females` : '' },
+          { metric: 'localUnits', label: t(placeMessages["Local units"]), value: nf.format(units.length), note: `${kindCounts.find(k => k.kind === 'metropolitan')?.count ?? 0} metropolitan` },
         ]}
       />
 
       {highlights.length > 0 && (
-        <section className="province-highlights" aria-label="Province highlights">
+        <section className="province-highlights" aria-label={t(placeMessages["Province highlights"])}>
           {highlights.map(item => (
             <Link key={item.label} href={item.href} className="panel province-highlight">
-              <span className="eyebrow">{item.label}</span>
-              <strong>{item.value}</strong>
+              <span className="eyebrow">{t(placeMessage(item.label))}</span>
+              <strong>{placeName(item.value,'district',locale)}</strong>
               <small>{item.note} <ArrowRight size={11} /></small>
             </Link>
           ))}
@@ -367,23 +370,23 @@ export default function ProvincePage() {
         <PlaceAboutPanel
           title={`About ${province.name}`}
           wiki={wiki}
-          emptyText={loading ? 'Loading summary…' : 'No Wikipedia summary available for this province.'}
+          emptyText={loading ? t(placeMessages["Loading summary…"]) : t(placeMessages["No Wikipedia summary available for this province."])}
         />
         <PlaceWeatherPanel
-          title="Capital weather"
-          subtitle={info?.capital}
+          title={t(placeMessages["Capital weather"])}
+          subtitle={locale === 'ne' ? info?.capitalNe : info?.capital}
           weather={weather}
           condition={condition}
           pm25={pm}
           pmBand={pmBand}
           daily={daily}
-          emptyText={loading ? 'Loading weather…' : 'Weather unavailable right now.'}
+          emptyText={loading ? t(placeMessages["Loading weather…"]) : t(placeMessages["Weather unavailable right now."])}
         >
           {climate && (
             <div className="climate-strip">
-              <div><span>12-month mean</span><strong>{climate.meanTemp != null ? `${climate.meanTemp.toFixed(1)}°C` : 'N/A'}</strong></div>
-              <div><span>12-month rainfall</span><strong>{climate.totalPrecip != null ? `${nf.format(Math.round(climate.totalPrecip))} mm` : 'N/A'}</strong></div>
-              <div><span>Rain days</span><strong>{climate.rainDays != null ? climate.rainDays : 'N/A'}</strong></div>
+              <div><span>{t(placeMessages["12-month mean"])}</span><strong>{climate.meanTemp != null ? `${climate.meanTemp.toFixed(1)}°C` : t(placeMessages["N/A"])}</strong></div>
+              <div><span>{t(placeMessages["12-month rainfall"])}</span><strong>{climate.totalPrecip != null ? `${nf.format(Math.round(climate.totalPrecip))} mm` : t(placeMessages["N/A"])}</strong></div>
+              <div><span>{t(placeMessages["Rain days"])}</span><strong>{climate.rainDays != null ? climate.rainDays : t(placeMessages["N/A"])}</strong></div>
             </div>
           )}
         </PlaceWeatherPanel>
@@ -454,14 +457,14 @@ export default function ProvincePage() {
         <section>
           <div className="panel-head province-section-head">
             <div>
-              <h3><MapPin size={16} /> Province map</h3>
+              <h3><MapPin size={16} /> {t(placeMessages["Province map"])}</h3>
             </div>
             <Link
               href={`/map?lat=${info?.lat ?? 28}&lon=${info?.lon ?? 84}&zoom=8&from=${encodeURIComponent(`/provinces/${province.slug}`)}`}
               className="text-button"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: '.72rem', fontWeight: 650 }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: 'var(--type-label)', fontWeight: 650 }}
             >
-              <Compass size={13} /> Open national map <ArrowRight size={12} />
+              <Compass size={13} /> {t(placeMessages["Open national map"])} <ArrowRight size={12} />
             </Link>
           </div>
           <div className="place-map-box province-map-box">
@@ -469,7 +472,7 @@ export default function ProvincePage() {
               href={`/map?lat=${info.lat}&lon=${info.lon}&zoom=8&from=${encodeURIComponent(`/provinces/${province.slug}`)}`}
               className="place-map-expand"
               aria-label={`Expand ${province.name} map in national map`}
-              title="Expand in national map"
+              title={t(placeMessages["Expand in national map"])}
             ><Maximize2 size={16} /></Link>}
             {info && (
               <ProvinceMap
@@ -481,30 +484,30 @@ export default function ProvincePage() {
             )}
           </div>
           <div className="province-map-legend">
-            {info && <span><i className="map-dot is-capital" /> {info.capital} capital</span>}
-            <span><i className="map-dot is-district" /> District centre</span>
-            {hasAttractions && <span><i className="map-dot is-attraction" /> Popular place</span>}
+            {info && <span><i className="map-dot is-capital" /> {locale === 'ne' ? info.capitalNe : info.capital} {t(placeMessages["capital"])}</span>}
+            <span><i className="map-dot is-district" /> {t(placeMessages["District centre"])}</span>
+            {hasAttractions && <span><i className="map-dot is-attraction" /> {t(placeMessages["Popular place"])}</span>}
           </div>
         </section>
 
         <section className="panel province-admin">
-          <div className="panel-head"><h3><Building2 size={16} /> Administration</h3></div>
+          <div className="panel-head"><h3><Building2 size={16} /> {t(placeMessages["Administration"])}</h3></div>
           <dl className="province-admin-list">
-            <div><dt>Capital</dt><dd>{info?.capital ?? 'N/A'}</dd></div>
-            <div><dt>Districts</dt><dd>{provinceDistricts.length}</dd></div>
-            <div><dt>Local units</dt><dd>{units.length}</dd></div>
-            <div><dt>OCHA code</dt><dd>{provincePcode ?? 'N/A'}</dd></div>
+            <div><dt>{t(placeMessages["Capital"])}</dt><dd>{info ? (locale === 'ne' ? info.capitalNe : info.capital) : t(placeMessages['N/A'])}</dd></div>
+            <div><dt>{t(placeMessages["Districts"])}</dt><dd>{nf.format(provinceDistricts.length)}</dd></div>
+            <div><dt>{t(placeMessages["Local units"])}</dt><dd>{nf.format(units.length)}</dd></div>
+            <div><dt>{t(placeMessages["OCHA code"])}</dt><dd>{provincePcode ?? 'N/A'}</dd></div>
           </dl>
           <div
             className="province-kind-bar"
             role="img"
-            aria-label={`Local unit mix: ${kindCounts.map(kind => `${kind.count} ${KIND_LABEL[kind.kind]}`).join(', ')}`}
+            aria-label={`Local unit mix: ${kindCounts.map(kind => `${nf.format(kind.count)} ${t(placeMessage(KIND_LABEL[kind.kind]))}`).join(', ')}`}
           >
             {kindCounts.filter(kind => kind.count > 0).map(kind => (
               <span
                 key={kind.kind}
                 style={{ width: `${(kind.count / unitTotal) * 100}%`, background: KIND_COLOR[kind.kind] }}
-                title={`${kind.count} ${KIND_LABEL[kind.kind]}`}
+                title={`${nf.format(kind.count)} ${t(placeMessage(KIND_LABEL[kind.kind]))}`}
               />
             ))}
           </div>
@@ -512,19 +515,19 @@ export default function ProvincePage() {
             {kindCounts.map(kind => (
               <span key={kind.kind}>
                 <i style={{ background: KIND_COLOR[kind.kind] }} />
-                {KIND_LABEL[kind.kind]} {kind.count}
+                {t(placeMessage(KIND_LABEL[kind.kind]))} {nf.format(kind.count)}
               </span>
             ))}
           </div>
           {metroUnits.length > 0 && (
             <>
-              <p className="province-admin-label">Metropolitan &amp; sub-metropolitan</p>
+              <p className="province-admin-label">{t(placeMessages["Metropolitan & sub-metropolitan"])}</p>
               <div className="province-unit-chips">
                 {metroUnits.map(unit => {
                   const district = provinceDistricts.find(d => d.name === unit.district)
                   return district ? (
                     <Link key={unit.slug} href={`/districts/${district.slug}/${unit.slug}`} className="province-unit-chip">
-                      {unit.name}
+                      {placeName(unit.name,'palika',locale,unit.district)}
                       <ArrowRight size={10} />
                     </Link>
                   ) : null
@@ -537,21 +540,21 @@ export default function ProvincePage() {
 
       <details open className="province-districts-section place-fold">
         <summary>
-          <span className="place-fold-title place-fold-title-lg">Districts in {province.name}</span>
-          <span className="muted place-fold-note">{provinceDistricts.length} districts · click a district for its full profile</span>
+          <span className="place-fold-title place-fold-title-lg">{t(placeMessages["Districts in"])} {placeName(province.name,'province',locale)}</span>
+          <span className="muted place-fold-note">{nf.format(provinceDistricts.length)} {t(placeMessages["districts · click a district for its full profile"])}</span>
           <ChevronDown size={16} className="place-fold-chevron" />
         </summary>
         <TableShell minWidth={780}>
           <table className="data-table">
             <thead>
               <tr>
-                <SortableTh label="District" column="name" sort={sort} onSort={toggleSort} align="left" />
-                <SortableTh label="Population" column="population" sort={sort} onSort={toggleSort} />
-                <SortableTh label="Households" column="households" sort={sort} onSort={toggleSort} />
-                <SortableTh label="Literacy" column="literacy" sort={sort} onSort={toggleSort} />
-                <SortableTh label="Area" column="area" sort={sort} onSort={toggleSort} />
-                <SortableTh label="Density" column="density" sort={sort} onSort={toggleSort} />
-                <SortableTh label="Local units" column="units" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t(placeMessages["District"])} column="name" sort={sort} onSort={toggleSort} align="left" />
+                <SortableTh label={t(placeMessages["Population"])} column="population" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t(placeMessages["Households"])} column="households" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t(placeMessages["Literacy"])} column="literacy" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t(placeMessages["Area"])} column="area" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t(placeMessages["Density"])} column="density" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t(placeMessages["Local units"])} column="units" sort={sort} onSort={toggleSort} />
               </tr>
             </thead>
             <tbody>
@@ -559,54 +562,53 @@ export default function ProvincePage() {
                 <tr key={row.slug}>
                   <td className="is-left">
                     <Link href={`/districts/${row.slug}`} className="province-district-link">
-                      {row.name}
+                      {placeName(row.name,'district',locale)}
                       <ArrowRight size={11} />
                     </Link>
                   </td>
-                  <td>{row.population != null ? nf.format(row.population) : censusLoading ? '…' : 'N/A'}</td>
-                  <td>{row.households != null ? nf.format(row.households) : censusLoading ? '…' : 'N/A'}</td>
-                  <td>{row.literacy != null ? `${row.literacy.toFixed(1)}%` : censusLoading ? '…' : 'N/A'}</td>
-                  <td>{row.areaSqKm != null ? nf.format(Math.round(row.areaSqKm)) : 'N/A'}</td>
-                  <td>{row.density != null ? nf.format(Math.round(row.density)) : 'N/A'}</td>
-                  <td>{row.units}</td>
+                  <td>{row.population != null ? nf.format(row.population) : censusLoading ? '…' : t(placeMessages["N/A"])}</td>
+                  <td>{row.households != null ? nf.format(row.households) : censusLoading ? '…' : t(placeMessages["N/A"])}</td>
+                  <td>{row.literacy != null ? `${row.literacy.toFixed(1)}%` : censusLoading ? '…' : t(placeMessages["N/A"])}</td>
+                  <td>{row.areaSqKm != null ? nf.format(Math.round(row.areaSqKm)) : t(placeMessages["N/A"])}</td>
+                  <td>{row.density != null ? nf.format(Math.round(row.density)) : t(placeMessages["N/A"])}</td>
+                  <td>{nf.format(row.units)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
-                <td className="is-left">Province total</td>
-                <td>{sums.population ? nf.format(sums.population) : 'N/A'}</td>
-                <td>{sums.households ? nf.format(sums.households) : 'N/A'}</td>
-                <td>{literacy != null ? `${literacy.toFixed(1)}%` : 'N/A'}</td>
-                <td>{provinceArea > 0 ? nf.format(Math.round(provinceArea)) : 'N/A'}</td>
-                <td>{density != null ? nf.format(Math.round(density)) : 'N/A'}</td>
-                <td>{units.length}</td>
+                <td className="is-left">{t(placeMessages["Province total"])}</td>
+                <td>{sums.population ? nf.format(sums.population) : t(placeMessages["N/A"])}</td>
+                <td>{sums.households ? nf.format(sums.households) : t(placeMessages["N/A"])}</td>
+                <td>{literacy != null ? `${literacy.toFixed(1)}%` : t(placeMessages["N/A"])}</td>
+                <td>{provinceArea > 0 ? nf.format(Math.round(provinceArea)) : t(placeMessages["N/A"])}</td>
+                <td>{density != null ? nf.format(Math.round(density)) : t(placeMessages["N/A"])}</td>
+                <td>{nf.format(units.length)}</td>
               </tr>
             </tfoot>
           </table>
         </TableShell>
         <p className="province-table-note">
-          Population, households and literacy are the official NSO Census 2021 district and province totals (including the institutional population), from the bundled NSO snapshot.
-          Area is the DataNepal / OCHA COD boundary figure.
+          {t(placeMessages["Population, households and literacy are the official NSO Census 2021 district and province totals (including the institutional population), from the bundled NSO snapshot. Area is the DataNepal / OCHA COD boundary figure."])}
         </p>
       </details>
 
       <details className="panel province-unit-browser">
         <summary>
-          <span><Building2 size={15} /> All {units.length} local units</span>
-          <small>Grouped by type · each opens the local unit inside its district</small>
+          <span><Building2 size={15} /> {t(placeMessages["All"])} {nf.format(units.length)} {t(placeMessages["local units"])}</span>
+          <small>{t(placeMessages["Grouped by type · each opens the local unit inside its district"])}</small>
           <ChevronDown size={15} className="province-unit-chevron" />
         </summary>
         {groupedUnits.map(group => (
           <div key={group.kind} className="palika-group">
-            <p className="palika-group-title">{KIND_LABEL[group.kind]} <span>({group.items.length})</span></p>
+            <p className="palika-group-title">{t(placeMessage(KIND_LABEL[group.kind]))} <span>({nf.format(group.items.length)})</span></p>
             <div className="palika-grid">
               {group.items.map(unit => {
                 const district = provinceDistricts.find(d => d.name === unit.district)
                 return district ? (
                   <Link key={`${unit.district}-${unit.slug}`} href={`/districts/${district.slug}/${unit.slug}`} className="palika-card">
-                    <strong>{unit.name}</strong>
-                    <span>{unit.district}</span>
+                    <strong>{placeName(unit.name,'palika',locale,unit.district)}</strong>
+                    <span>{placeName(unit.district,'district',locale)}</span>
                     <ArrowRight size={13} />
                   </Link>
                 ) : null
@@ -622,8 +624,8 @@ export default function ProvincePage() {
             <h2>{hasAttractions ? `Popular places in ${province.name}` : `Around ${info.capital}`}</h2>
             <span className="muted">
               {hasAttractions
-                ? 'Ranked by Wikipedia language editions · marked on the map'
-                : 'Landmarks within ~10 km of the provincial capital'}
+                ? t(placeMessages["Ranked by Wikipedia language editions · marked on the map"])
+                : t(placeMessages["Landmarks within ~10 km of the provincial capital"])}
             </span>
           </div>
           <div className="nearby-grid">

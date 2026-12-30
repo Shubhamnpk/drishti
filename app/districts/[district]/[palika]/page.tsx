@@ -1,5 +1,8 @@
 'use client'
 
+import { useLanguage } from '@/components/language-provider'
+import { placeMessages, placeMessage, placeName, placeNumber, placeDigits } from '@/lib/place-locale'
+
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
@@ -29,9 +32,9 @@ import { DistrictStatCards, type DistrictPalikaValue } from '@/components/distri
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
 
-const nf = new Intl.NumberFormat('en-IN')
-
 export default function PalikaPage() {
+  const { locale, t } = useLanguage()
+  const nf = useMemo(() => placeNumber(locale), [locale])
   const params = useParams()
   const districtSlug = String(params?.district ?? '')
   const palikaSlug = String(params?.palika ?? '')
@@ -113,10 +116,10 @@ export default function PalikaPage() {
   if (!district || !palika) {
     return (
       <main className="content-wrap">
-        <p className="eyebrow">Not found</p>
-        <h1>Local unit not found</h1>
+        <p className="eyebrow">{t(placeMessages["Not found"])}</p>
+        <h1>{t(placeMessages["Local unit not found"])}</h1>
         <p className="muted">
-          <Link href="/places" className="text-accent">Browse all places</Link>
+          <Link href="/places" className="text-accent">{t(placeMessages["Browse all places"])}</Link>
         </p>
       </main>
     )
@@ -161,31 +164,32 @@ export default function PalikaPage() {
 
   return (
     <main className="content-wrap">
-      <nav className="place-crumbs" aria-label="Breadcrumb">
-        <Link href="/places"><ArrowLeft size={13} /> All places</Link>
+      <nav className="place-crumbs" aria-label={t(placeMessages["Breadcrumb"])}>
+        <Link href="/places"><ArrowLeft size={13} /> {t(placeMessages["All places"])}</Link>
         <span>/</span>
-        <Link href="/nepal">Nepal</Link>
+        <Link href="/nepal">{t(placeMessages["Nepal"])}</Link>
         <span>/</span>
-        {provinceSlug ? <Link href={`/provinces/${provinceSlug}`}>{province}</Link> : <span>{province}</span>}
+        {provinceSlug ? <Link href={`/provinces/${provinceSlug}`}>{placeName(province,'province',locale)}</Link> : <span>{placeName(province,'province',locale)}</span>}
         <span>/</span>
-        <Link href={`/districts/${district.slug}`}>{district.name}</Link>
+        <Link href={`/districts/${district.slug}`}>{placeName(district.name,'district',locale)}</Link>
         <span>/</span>
-        <strong>{palika.name}</strong>
+        <strong>{placeName(palika.name,'palika',locale,district.name)}</strong>
       </nav>
 
       <section className="place-hero">
         <div className="place-hero-copy">
-          <p className="eyebrow">{province} · {district.name} · {KIND_LABEL[palika.kind]}</p>
-          <h1>{palika.name}</h1>
+          <p className="eyebrow">{placeName(province,'province',locale)} · {placeName(district.name,'district',locale)} · {t(placeMessage(KIND_LABEL[palika.kind]))}</p>
+          <h1>{placeName(palika.name,'palika',locale,district.name)}</h1>
+          <p className="place-ne">{locale === 'ne' ? palika.name : placeName(palika.name,'palika','ne',district.name)}</p>
           <p className="lede">
-            {wiki?.extract
+            {locale === 'ne' ? t({en:'Census, weather and places around {name}.',ne:'{name}को जनगणना, मौसम र वरपरका स्थानहरू।'},{name:placeName(palika.name,'palika',locale,district.name)}) : wiki?.extract
               ? wiki.extract.split('. ').slice(0, 2).join('. ') + (wiki.extract.split('. ').length > 2 ? '.' : '')
               : `A ${KIND_LABEL[palika.kind].toLowerCase()} in ${district.name} district, ${province}.`}
           </p>
           <div className="place-hero-tags">
-            <span className="place-tag">{KIND_LABEL[palika.kind]}</span>
-            <span className="place-tag">{district.name} district</span>
-            {area?.areaSqKm != null && <span className="place-tag">{Math.round(area.areaSqKm).toLocaleString('en-IN')} km²</span>}
+            <span className="place-tag">{t(placeMessage(KIND_LABEL[palika.kind]))}</span>
+            <span className="place-tag">{placeName(district.name,'district',locale)} {t(placeMessages['district'])}</span>
+            {area?.areaSqKm != null && <span className="place-tag">{Math.round(area.areaSqKm).toLocaleString(locale === 'ne' ? 'ne-NP' : 'en-IN')} km²</span>}
             {(() => {
               const pc = palikaPostalCode(district.name, palika.name)
               if (!pc) return null
@@ -194,14 +198,14 @@ export default function PalikaPage() {
                 : `${pc.office} post office code (click to copy)`
               return <PostalCodeTag code={pc.code} title={title} />
             })()}
-            {census && <span className="place-tag">Census {census.censusYear}</span>}
+            {census && <span className="place-tag">{census.censusYear === '2021' ? t(placeMessages['Census 2021']) : t(placeMessages.Census)+' '+placeDigits(census.censusYear ?? '',locale)}</span>}
             {coords && <span className="place-tag"><MapPin size={12} /> {coords.lat.toFixed(2)}°N, {coords.lon.toFixed(2)}°E</span>}
           </div>
         </div>
         {wiki?.image && (
           <figure className="place-hero-media">
             <img src={wiki.image} alt={palika.name} loading="lazy" />
-            <figcaption>Photo: Wikimedia Commons</figcaption>
+            <figcaption>{t(placeMessages["Photo: Wikimedia Commons"])}</figcaption>
           </figure>
         )}
       </section>
@@ -211,10 +215,10 @@ export default function PalikaPage() {
         placeLabel={palika.name} highlightSlug={palika.slug}
         palikas={palikaMapValues}
         cards={[
-          { metric: 'population', label: 'Population', value: census ? nf.format(census.population) : 'N/A', note: 'census 2021' },
-          { metric: 'households', label: 'Households', value: census ? nf.format(census.households) : 'N/A', note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
-          { metric: 'literacy', label: 'Literacy', value: census?.literacy != null ? `${census.literacy.toFixed(1)}%` : 'N/A', note: 'age 5+' },
-          { metric: 'area', label: 'Area', value: area?.areaSqKm != null ? `${area.areaSqKm.toFixed(1)} km²` : 'N/A', note: KIND_LABEL[palika.kind] },
+          { metric: 'population', label: t(placeMessages["Population"]), value: census ? nf.format(census.population) : t(placeMessages["N/A"]), note: t(placeMessages["census 2021"]) },
+          { metric: 'households', label: t(placeMessages["Households"]), value: census ? nf.format(census.households) : t(placeMessages["N/A"]), note: avgHousehold ? `${avgHousehold.toFixed(1)} people / home` : '' },
+          { metric: 'literacy', label: t(placeMessages["Literacy"]), value: census?.literacy != null ? `${census.literacy.toFixed(1)}%` : t(placeMessages["N/A"]), note: t(placeMessages["age 5+"]) },
+          { metric: 'area', label: t(placeMessages["Area"]), value: area?.areaSqKm != null ? `${area.areaSqKm.toFixed(1)} km²` : t(placeMessages["N/A"]), note: t(placeMessage(KIND_LABEL[palika.kind])) },
         ]}
       />
 
@@ -224,29 +228,29 @@ export default function PalikaPage() {
         <PlaceAboutPanel
           title={`About ${palika.name}`}
           wiki={wiki}
-          emptyText={loading ? 'Loading summary…' : 'No Wikipedia summary available for this place.'}
+          emptyText={loading ? t(placeMessages["Loading summary…"]) : t(placeMessages["No Wikipedia summary available for this place."])}
         />
         <PlaceWeatherPanel
-          title="Weather today"
+          title={t(placeMessages["Weather today"])}
           weather={weather}
           condition={condition}
           pm25={pm}
           pmBand={pmBand}
           daily={daily}
-          emptyText={loading ? 'Loading weather…' : 'Weather unavailable right now.'}
+          emptyText={loading ? t(placeMessages["Loading weather…"]) : t(placeMessages["Weather unavailable right now."])}
         />
       </div>
 
       {sexTotal > 0 && (
         <section className="panel place-sex">
-          <div className="panel-head"><h3>Population split</h3><span className="muted">Census {census?.censusYear}</span></div>
+          <div className="panel-head"><h3>{t(placeMessages["Population split"])}</h3><span className="muted">{census?.censusYear === '2021' ? t(placeMessages['Census 2021']) : t(placeMessages.Census)+' '+placeDigits(census?.censusYear ?? '',locale)}</span></div>
           <div className="sex-bar">
             <span style={{ width: `${((census?.male ?? 0) / sexTotal) * 100}%` }} className="sex-male" />
             <span style={{ width: `${((census?.female ?? 0) / sexTotal) * 100}%` }} className="sex-female" />
           </div>
           <div className="sex-legend">
-            <span><i className="dot sex-male" /> Male {nf.format(census?.male ?? 0)}</span>
-            <span><i className="dot sex-female" /> Female {nf.format(census?.female ?? 0)}</span>
+            <span><i className="dot sex-male" /> {t(placeMessages["Male"])} {nf.format(census?.male ?? 0)}</span>
+            <span><i className="dot sex-female" /> {t(placeMessages["Female"])} {nf.format(census?.female ?? 0)}</span>
           </div>
         </section>
       )}
@@ -267,15 +271,15 @@ export default function PalikaPage() {
             .catch(() => setNso(null))
         }}
       >
-        <summary className="place-age-summary" title="Click to expand official Census 2021 detail for this local unit">
+        <summary className="place-age-summary" title={t(placeMessages["Click to expand official Census 2021 detail for this local unit"])}>
           <div className="panel-head">
-            <h3>Census 2021 in detail</h3>
-            <span className="place-age-meta"><span className="muted">NSO · official</span><ChevronDown size={15} className="place-age-chevron" aria-hidden="true" /></span>
+            <h3>{t(placeMessages["Census 2021 in detail"])}</h3>
+            <span className="place-age-meta"><span className="muted">{t(placeMessages["NSO · official"])}</span><ChevronDown size={15} className="place-age-chevron" aria-hidden="true" /></span>
           </div>
         </summary>
 
-        {nso === undefined && <p className="muted" style={{ fontSize: '.78rem', margin: 0 }}>Loading official Census 2021 detail from NSO…</p>}
-        {nso === null && <p className="muted" style={{ fontSize: '.78rem', margin: 0 }}>Official Census detail could not be loaded right now.</p>}
+        {nso === undefined && <p className="muted" style={{ fontSize: 'var(--type-support)', margin: 0 }}>{t(placeMessages["Loading official Census 2021 detail from NSO…"])}</p>}
+        {nso === null && <p className="muted" style={{ fontSize: 'var(--type-support)', margin: 0 }}>{t(placeMessages["Official Census detail could not be loaded right now."])}</p>}
         {nso && (
           <div>
             <div className="census-tile-grid">
@@ -290,13 +294,13 @@ export default function PalikaPage() {
                 ['Absent abroad', pc(nso.absentAbroadPct), '#be185d'],
               ] as const).map(([label, val, c]) => (
                 <div key={label} style={{ padding: '.55rem .7rem' }} className="bg-sunken rounded-[8px]">
-                  <span style={{ fontSize: '.58rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
-                  <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '.1rem', color: c }}>{val ?? 'N/A'}</strong>
+                  <span style={{ fontSize: 'var(--type-caption)', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }} className="text-tertiary">{label}</span>
+                  <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.1rem', color: c }}>{val ?? 'N/A'}</strong>
                 </div>
               ))}
             </div>
 
-            <p className="muted" style={{ fontSize: '.78rem', margin: '.7rem 0 0', lineHeight: 1.6 }}>
+            <p className="muted" style={{ fontSize: 'var(--type-support)', margin: '.7rem 0 0', lineHeight: 1.6 }}>
               {[
                 nso.literacy?.male != null && nso.literacy?.female != null
                   ? `Literacy: men ${pc(nso.literacy.male)} · women ${pc(nso.literacy.female)}`
@@ -311,12 +315,12 @@ export default function PalikaPage() {
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '.9rem', marginTop: '.85rem' }}>
-              <NsoTopChart title="Religion" items={nso.religion} placeLabel={`${palika.name}, ${district.name}`} showCount />
-              <NsoTopChart title="Caste / ethnicity" items={nso.caste} placeLabel={`${palika.name}, ${district.name}`} showCount />
+              <NsoTopChart title={t(placeMessages["Religion"])} items={nso.religion} placeLabel={`${palika.name}, ${district.name}`} showCount />
+              <NsoTopChart title={t(placeMessages["Caste / ethnicity"])} items={nso.caste} placeLabel={`${palika.name}, ${district.name}`} showCount />
             </div>
 
-            <p className="muted" style={{ fontSize: '.68rem', margin: '.6rem 0 0' }}>
-              Official NSO Census 2021 figures for this local unit. Household figures combine NSO ward tables. The chart preview shows the top five groups; hover (or tap) a slice or its list row for the count behind the share, and click a chart to open every published group with downloads.
+            <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.6rem 0 0' }}>
+              {t(placeMessages["Official NSO Census 2021 figures for this local unit. Household figures combine NSO ward tables. The chart preview shows the top five groups; hover (or tap) a slice or its list row for the count behind the share, and click a chart to open every published group with downloads."])}
             </p>
             <OnDemandNsoTopics
               codes={{
@@ -333,16 +337,16 @@ export default function PalikaPage() {
       {mapCenter && (
         <section className="place-map-section">
           <div className="panel-head" style={{ marginBottom: '.6rem' }}>
-            <h3><MapPin size={16} /> {palika.name} in {district.name}</h3>
+            <h3><MapPin size={16} /> {palika.name} in {placeName(district.name,'district',locale)}</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap' }}>
               <Link
                 href={`/map?lat=${mapCenter.lat}&lon=${mapCenter.lon}&zoom=11&from=${encodeURIComponent(`/districts/${district.slug}/${palika.slug}`)}`}
                 className="text-button"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: '.72rem', fontWeight: 650 }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: 'var(--type-label)', fontWeight: 650 }}
               >
-                <Compass size={13} /> Open national map <ArrowRight size={12} />
+                <Compass size={13} /> {t(placeMessages["Open national map"])} <ArrowRight size={12} />
               </Link>
-              <Link href={`/districts/${district.slug}`} className="text-button">District profile <ArrowRight size={13} /></Link>
+              <Link href={`/districts/${district.slug}`} className="text-button">{t(placeMessages["District profile"])} <ArrowRight size={13} /></Link>
             </div>
           </div>
           <div className="place-map-box">
@@ -350,7 +354,7 @@ export default function PalikaPage() {
               href={`/map?lat=${mapCenter.lat}&lon=${mapCenter.lon}&zoom=11&from=${encodeURIComponent(`/districts/${district.slug}/${palika.slug}`)}`}
               className="place-map-expand"
               aria-label={`Expand ${palika.name} map in national map`}
-              title="Expand in national map"
+              title={t(placeMessages["Expand in national map"])}
             ><Maximize2 size={16} /></Link>
             <DistrictMap
               geoSlug={provinceGeoSlug}
@@ -365,10 +369,10 @@ export default function PalikaPage() {
             />
           </div>
           <div className="province-map-legend">
-            <span><i className="map-dot is-district" /> {district.name} outline</span>
-            <span><i className="map-dot is-selected" /> {palika.name} boundary</span>
-            <span><i className="map-dot is-palika" /> Other local units (click to open)</span>
-            {nearbyMarkers.length > 0 && <span><i className="map-dot is-attraction" /> Recommended place</span>}
+            <span><i className="map-dot is-district" /> {placeName(district.name,'district',locale)} {t(placeMessages['outline'])}</span>
+            <span><i className="map-dot is-selected" /> {placeName(palika.name,'palika',locale,district.name)} {t(placeMessages['boundary'])}</span>
+            <span><i className="map-dot is-palika" /> {t(placeMessages["Other local units (click to open)"])}</span>
+            {nearbyMarkers.length > 0 && <span><i className="map-dot is-attraction" /> {t(placeMessages["Recommended place"])}</span>}
           </div>
         </section>
       )}
@@ -376,8 +380,8 @@ export default function PalikaPage() {
       {nearby.length > 0 && (
         <section className="place-nearby">
           <div className="section-heading" style={{ marginBottom: '.8rem' }}>
-            <h2>Popular &amp; nearby places</h2>
-            <span className="muted">Top landmarks and attractions within ~15 km of {palika.name}</span>
+            <h2>{t(placeMessages["Popular & nearby places"])}</h2>
+            <span className="muted">{t(placeMessages["Top landmarks and attractions within ~15 km of"])} {placeName(palika.name,'palika',locale,district.name)}</span>
           </div>
           <div className="nearby-grid">
             {nearby.map(n => (
@@ -386,7 +390,7 @@ export default function PalikaPage() {
                 <div>
                   <strong>{n.title}</strong>
                   <span className="nearby-dist">
-                    {n.distanceKm} km away{n.sitelinks ? ` · ${n.sitelinks} Wikipedia editions` : ''}
+                    {nf.format(n.distanceKm)} {t(placeMessages["km away"])}{n.sitelinks ? ` · ${n.sitelinks} Wikipedia editions` : ''}
                   </span>
                   <p>{n.extract.length > 180 ? `${n.extract.slice(0, 177)}…` : n.extract}</p>
                 </div>

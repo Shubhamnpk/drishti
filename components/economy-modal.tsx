@@ -1,4 +1,7 @@
 'use client'
+import { economyLabel, economyNumber } from '@/lib/economy-messages'
+import { LocalizedText, useLanguage } from '@/components/language-provider'
+import { marketMessages, marketLabel, marketNumber, marketDate } from '@/lib/market-messages'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChartAnalysisDialog, ChartAnalysisExport, ChartAnalysisViewTabs } from '@/components/chart-analysis-dialog'
@@ -158,6 +161,8 @@ function EconomyModalInner({
   sideOptions?: EconomyModalSideOption[]
   onSelectSideOption?: (id: string) => void
 }) {
+  const { locale: uiLocale } = useLanguage()
+  const displayNumber = modal.path?.startsWith('/market') ? marketNumber : economyNumber
   const isPeriodModal = modal.rangeMode === 'period'
   const sortedKeys = [...new Set(modal.data.filter(point => point.value != null).map(point => point.year))]
     .sort((a, b) => (isPeriodModal ? a.localeCompare(b) : Number(a) - Number(b)))
@@ -322,7 +327,7 @@ function EconomyModalInner({
   const pillStyle = (active: boolean) => ({
     padding: '.34rem .62rem',
     borderRadius: 7,
-    fontSize: '.64rem',
+    fontSize: 'var(--type-caption)',
     fontWeight: 650,
     border: 'none',
     cursor: 'pointer',
@@ -365,23 +370,23 @@ function EconomyModalInner({
             <div style={{ minWidth: 0 }}>
               <h3
                 id="economy-modal-title"
-                style={{ fontFamily: 'var(--font-serif)', fontSize: '1.12rem', fontWeight: 500, margin: 0, lineHeight: 1.2 }}
+                style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--type-lead)', fontWeight: 500, margin: 0, lineHeight: 1.2 }}
               >
-                {modal.label}
+                {marketLabel(economyLabel(modal.label, uiLocale), uiLocale)}
               </h3>
               {modal.unit && (
-                <span style={{ display: 'block', marginTop: '.15rem', fontSize: '.64rem', color: 'var(--text-tertiary)' }}>
-                  {modal.unit}
+                <span style={{ display: 'block', marginTop: '.15rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
+                  {marketLabel(economyLabel(modal.unit, uiLocale), uiLocale)}
                 </span>
               )}
             </div>
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <div className="flex flex-col items-end leading-tight" title={modal.valueChange ? `Day change: ${modal.valueChange}` : undefined}>
-              <strong className="mr-1 text-[1.35rem] tracking-tight tabular-nums">{modal.value}</strong>
+            <div className="flex flex-col items-end leading-tight" title={modal.valueChange ? `Day change: ${displayNumber(modal.valueChange, uiLocale)}` : undefined}>
+              <strong className="mr-1 text-type-title tracking-tight tabular-nums">{displayNumber(modal.value, uiLocale)}</strong>
               {modal.valueChange && (
-                <span className={`${modal.valueChangePositive ? 'positive' : 'negative'} text-[.62rem] font-bold tabular-nums`}>
+                <span className={`${modal.valueChangePositive ? 'positive' : 'negative'} text-type-caption font-bold tabular-nums`}>
                   {modal.valueChange}
                 </span>
               )}
@@ -391,7 +396,7 @@ function EconomyModalInner({
 
             <button
               type="button"
-              aria-label="Close modal"
+              aria-label={marketLabel("Close modal", uiLocale)}
               onClick={onClose}
               style={{
                 background: 'var(--bg-sunken)',
@@ -414,20 +419,18 @@ function EconomyModalInner({
         <div className="min-h-0 overflow-y-auto p-3 sm:p-5 sm:col-start-1 sm:row-start-2" style={{ padding: '1.1rem 1.4rem 1.25rem' }}>
           {/* Unified Toolbar */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.55rem', marginBottom: '.75rem' }}>
-            <div role="group" aria-label="Time range" style={{ display: 'inline-flex', flexWrap: 'wrap', background: 'var(--bg-sunken)', borderRadius: 9, padding: 3, border: '1px solid var(--border-light)' }}>
+            <div role="group" aria-label={marketLabel("Time range", uiLocale)} style={{ display: 'inline-flex', flexWrap: 'wrap', background: 'var(--bg-sunken)', borderRadius: 9, padding: 3, border: '1px solid var(--border-light)' }}>
               {(isPeriodModal ? PERIOD_RANGE_OPTIONS : RANGE_OPTIONS).map(o => (
                 <button key={o.key} type="button" onClick={() => setTimeRange(o.key)} style={pillStyle(timeRange === o.key)}>
-                  {o.label}
+                  {marketLabel(o.label, uiLocale)}
                 </button>
               ))}
-              <button type="button" onClick={() => setTimeRange('custom')} style={pillStyle(timeRange === 'custom')}>
-                Custom
-              </button>
+              <button type="button" onClick={() => setTimeRange('custom')} style={pillStyle(timeRange === 'custom')}><LocalizedText message={marketMessages["Custom"]} /></button>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', flexWrap: 'wrap' }}>
               {viewMode === 'chart' && (
-                <div aria-label="Chart type" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: 3, border: '1px solid var(--border-light)', borderRadius: 9, background: 'var(--bg-sunken)' }}>
+                <div aria-label={marketLabel("Chart type", uiLocale)} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: 3, border: '1px solid var(--border-light)', borderRadius: 9, background: 'var(--bg-sunken)' }}>
                   {(['area', 'line', 'bar'] as const).map(t => (
                     <button key={t} type="button" aria-pressed={chartType === t} onClick={() => setChartType(t)} style={{ ...pillStyle(chartType === t), textTransform: 'capitalize' }}>
                       {t}
@@ -452,64 +455,60 @@ function EconomyModalInner({
                 borderRadius: 10,
                 background: 'var(--bg-sunken)',
                 border: '1px solid var(--border-light)',
-                fontSize: '.66rem',
+                fontSize: 'var(--type-caption)',
                 color: 'var(--text-secondary)',
               }}
             >
               {isPeriodModal ? (
                 <>
-                  <label>
-                    From{' '}
+                  <label><LocalizedText message={marketMessages["From"]} />{' '}
                     <input
                       type="date"
-                      aria-label="Start date"
+                      aria-label={marketLabel("Start date", uiLocale)}
                       min={sortedKeys[0]}
                       max={customEnd || sortedKeys[sortedKeys.length - 1]}
                       value={customStart}
                       onChange={e => setCustomStart(e.target.value)}
-                      style={{ marginLeft: '.25rem', padding: '.28rem .48rem', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)', fontSize: '.66rem' }}
+                      style={{ marginLeft: '.25rem', padding: '.28rem .48rem', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)', fontSize: 'var(--type-caption)' }}
                     />
                   </label>
-                  <label>
-                    To{' '}
+                  <label><LocalizedText message={marketMessages["To"]} />{' '}
                     <input
                       type="date"
-                      aria-label="End date"
+                      aria-label={marketLabel("End date", uiLocale)}
                       min={customStart || sortedKeys[0]}
                       max={sortedKeys[sortedKeys.length - 1]}
                       value={customEnd}
                       onChange={e => setCustomEnd(e.target.value)}
-                      style={{ marginLeft: '.25rem', padding: '.28rem .48rem', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)', fontSize: '.66rem' }}
+                      style={{ marginLeft: '.25rem', padding: '.28rem .48rem', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)', fontSize: 'var(--type-caption)' }}
                     />
                   </label>
                 </>
               ) : (
                 <>
-                  <label>
-                    From{' '}
+                  <label><LocalizedText message={marketMessages["From"]} />{' '}
                     <select
-                      aria-label="Start year"
+                      aria-label={marketLabel("Start year", uiLocale)}
                       value={customStart}
                       onChange={e => setCustomStart(e.target.value)}
-                      style={{ marginLeft: '.25rem', padding: '.28rem .48rem', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)', fontSize: '.66rem' }}
+                      style={{ marginLeft: '.25rem', padding: '.28rem .48rem', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)', fontSize: 'var(--type-caption)' }}
                     >
                       {sortedKeys.map(year => <option key={year} value={year}>{year}</option>)}
                     </select>
                   </label>
-                  <label>
-                    To{' '}
+                  <label><LocalizedText message={marketMessages["To"]} />{' '}
                     <select
-                      aria-label="End year"
+                      aria-label={marketLabel("End year", uiLocale)}
                       value={customEnd}
                       onChange={e => setCustomEnd(e.target.value)}
-                      style={{ marginLeft: '.25rem', padding: '.28rem .48rem', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)', fontSize: '.66rem' }}
+                      style={{ marginLeft: '.25rem', padding: '.28rem .48rem', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)', fontSize: 'var(--type-caption)' }}
                     >
                       {sortedKeys.map(year => <option key={year} value={year}>{year}</option>)}
                     </select>
                   </label>
                 </>
               )}
-              <span style={{ marginLeft: 'auto', color: 'var(--text-tertiary)' }}>{modalShown.length} observations</span>
+              <span style={{ marginLeft: 'auto', color: 'var(--text-tertiary)' }}>{modalShown.length}{' '}<LocalizedText message={marketMessages["observations"]} /></span>
             </div>
           )}
 
@@ -523,23 +522,21 @@ function EconomyModalInner({
                 background: 'var(--bg-elevated)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', flexWrap: 'wrap', marginBottom: '.45rem', fontSize: '.58rem', color: 'var(--text-tertiary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', flexWrap: 'wrap', marginBottom: '.45rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
                 <span>
                   {spanText}
                   {modalShown.length > 0 ? ` · ${modalShown.length} points` : ''}
-                  {periodSlice?.unchangedSince ? ` · active rate since ${formatIsoDate(periodSlice.unchangedSince)}` : ''}
+                  {periodSlice?.unchangedSince ? ` · active rate since ${marketDate(formatIsoDate(periodSlice.unchangedSince), uiLocale)}` : ''}
                 </span>
                 {(modalHasActual || modalHasForecast) && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.8rem', color: 'var(--text-secondary)' }}>
                     {modalHasActual && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
-                        <span style={{ display: 'inline-block', width: 18, borderTop: '2px solid', borderTopColor: modal.color }} /> actual
-                      </span>
+                        <span style={{ display: 'inline-block', width: 18, borderTop: '2px solid', borderTopColor: modal.color }} />{' '}<LocalizedText message={marketMessages["actual"]} /></span>
                     )}
                     {modalHasForecast && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem' }}>
-                        <span style={{ display: 'inline-block', width: 18, borderTop: '2px dashed', borderTopColor: modal.color }} /> forecast
-                      </span>
+                        <span style={{ display: 'inline-block', width: 18, borderTop: '2px dashed', borderTopColor: modal.color }} />{' '}<LocalizedText message={marketMessages["forecast"]} /></span>
                     )}
                   </span>
                 )}
@@ -555,7 +552,7 @@ function EconomyModalInner({
                       showDelta
                       yAxis
                       forecastFrom={modal.forecastFrom}
-                      formatValue={formatValue}
+                      formatValue={value => displayNumber(formatValue(value), uiLocale)}
                     />
                   ) : (
                     <LineChart
@@ -573,29 +570,26 @@ function EconomyModalInner({
                   )}
                 </div>
               ) : (
-                <div style={{ height: 260, display: 'grid', placeItems: 'center', color: 'var(--text-tertiary)', fontSize: '.72rem' }}>
-                  Not enough data points in this range.
-                </div>
+                <div style={{ height: 260, display: 'grid', placeItems: 'center', color: 'var(--text-tertiary)', fontSize: 'var(--type-label)' }}><LocalizedText message={marketMessages["Not enough data points in this range."]} /></div>
               )}
             </div>
           ) : (
             <div style={{ overflow: 'auto', maxHeight: 410, border: '1px solid var(--border-light)', borderRadius: 14, background: 'var(--bg-elevated)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.72rem', textAlign: 'left' }}>
-                <caption style={{ padding: '.6rem .85rem', color: 'var(--text-secondary)', textAlign: 'left', fontSize: '.64rem' }}>
-                  Underlying values for {spanText} · {modalUnit}
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-label)', textAlign: 'left' }}>
+                <caption style={{ padding: '.6rem .85rem', color: 'var(--text-secondary)', textAlign: 'left', fontSize: 'var(--type-caption)' }}><LocalizedText message={marketMessages["Underlying values for"]} />{' '}{spanText} · {marketLabel(economyLabel(modalUnit, uiLocale), uiLocale)}
                 </caption>
                 <thead>
                   <tr style={{ background: 'var(--bg-sunken)', color: 'var(--text-secondary)', position: 'sticky', top: 0 }}>
-                    <th scope="col" style={{ padding: '.55rem .85rem' }}>{isPeriodModal ? 'Date' : 'Year'}</th>
-                    <th scope="col" style={{ padding: '.55rem .85rem' }}>Value ({modalUnit})</th>
-                    <th scope="col" style={{ padding: '.55rem .85rem' }}>{isPeriodModal ? 'Status' : 'Series type'}</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem' }}>{isPeriodModal ? marketLabel("Date", uiLocale) : marketLabel("Year", uiLocale)}</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem' }}><LocalizedText message={marketMessages["Value ("]} />{marketLabel(economyLabel(modalUnit, uiLocale), uiLocale)})</th>
+                    <th scope="col" style={{ padding: '.55rem .85rem' }}>{isPeriodModal ? marketLabel("Status", uiLocale) : marketLabel("Series type", uiLocale)}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {modalShown.map(point => (
                     <tr key={point.year} style={{ borderTop: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '.5rem .85rem', fontVariantNumeric: 'tabular-nums' }}>
-                        {isPeriodModal ? formatIsoDate(point.year) : point.year}
+                        {isPeriodModal ? marketDate(formatIsoDate(point.year), uiLocale) : point.year}
                       </td>
                       <td style={{ padding: '.5rem .85rem', fontVariantNumeric: 'tabular-nums', fontWeight: 550 }}>
                         {modal.formatValue && point.value != null ? modal.formatValue(point.value) : point.value}
@@ -622,73 +616,64 @@ function EconomyModalInner({
           {/* 4-Metric Summary Strip */}
           <div style={{ marginTop: '.85rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '.55rem' }}>
             <div style={{ padding: '.68rem .85rem', background: 'var(--bg-sunken)', borderRadius: 11, border: '1px solid var(--border-light)' }}>
-              <span style={{ fontSize: '.56rem', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}>
-                Period change
-              </span>
-              <strong style={{ display: 'flex', alignItems: 'center', gap: '.2rem', fontSize: '1rem', marginTop: '.2rem', color: rangeColor, fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={marketMessages["Period change"]} /></span>
+              <strong style={{ display: 'flex', alignItems: 'center', gap: '.2rem', fontSize: 'var(--type-body)', marginTop: '.2rem', color: rangeColor, fontVariantNumeric: 'tabular-nums' }}>
                 {rangePct != null ? (
                   <>
                     {!rangeFlat && (rangeUp ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />)}
-                    {rangeFlat ? '0.0%' : `${rangeUp ? '+' : ''}${rangePct.toFixed(1)}%`}
+                    {rangeFlat ? '0.0%' : `${rangeUp ? '+' : ''}${displayNumber(rangePct.toFixed(1), uiLocale)}%`}
                   </>
                 ) : '-'}
               </strong>
-              <span style={{ display: 'block', fontSize: '.54rem', color: 'var(--text-tertiary)', marginTop: '.1rem' }}>
-                {firstPt && lastPt ? `${isPeriodModal ? formatIsoDate(firstPt.year, false) : firstPt.year} → ${isPeriodModal ? formatIsoDate(lastPt.year, false) : lastPt.year}` : '-'}
+              <span style={{ display: 'block', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.1rem' }}>
+                {firstPt && lastPt ? `${isPeriodModal ? marketDate(formatIsoDate(firstPt.year, false), uiLocale) : firstPt.year} → ${isPeriodModal ? marketDate(formatIsoDate(lastPt.year, false), uiLocale) : lastPt.year}` : '-'}
               </span>
             </div>
 
             <div style={{ padding: '.68rem .85rem', background: 'var(--bg-sunken)', borderRadius: 11, border: '1px solid var(--border-light)' }}>
-              <span style={{ fontSize: '.56rem', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}>
-                Highest
-              </span>
-              <strong style={{ display: 'block', fontSize: '1rem', marginTop: '.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
-                {high ? formatValue(high.value) : '-'}
+              <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={marketMessages["Highest"]} /></span>
+              <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+                {high ? displayNumber(formatValue(high.value), uiLocale) : '-'}
               </strong>
-              <span style={{ display: 'block', fontSize: '.54rem', color: 'var(--text-tertiary)', marginTop: '.1rem' }}>
-                {high ? (isPeriodModal ? formatIsoDate(high.year) : high.year) : '-'}
+              <span style={{ display: 'block', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.1rem' }}>
+                {high ? (isPeriodModal ? marketDate(formatIsoDate(high.year), uiLocale) : high.year) : '-'}
               </span>
             </div>
 
             <div style={{ padding: '.68rem .85rem', background: 'var(--bg-sunken)', borderRadius: 11, border: '1px solid var(--border-light)' }}>
-              <span style={{ fontSize: '.56rem', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}>
-                Lowest
-              </span>
-              <strong style={{ display: 'block', fontSize: '1rem', marginTop: '.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
-                {low ? formatValue(low.value) : '-'}
+              <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={marketMessages["Lowest"]} /></span>
+              <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+                {low ? displayNumber(formatValue(low.value), uiLocale) : '-'}
               </strong>
-              <span style={{ display: 'block', fontSize: '.54rem', color: 'var(--text-tertiary)', marginTop: '.1rem' }}>
-                {low ? (isPeriodModal ? formatIsoDate(low.year) : low.year) : '-'}
+              <span style={{ display: 'block', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.1rem' }}>
+                {low ? (isPeriodModal ? marketDate(formatIsoDate(low.year), uiLocale) : low.year) : '-'}
               </span>
             </div>
 
             <div style={{ padding: '.68rem .85rem', background: 'var(--bg-sunken)', borderRadius: 11, border: '1px solid var(--border-light)' }}>
-              <span style={{ fontSize: '.56rem', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}>
-                Average
-              </span>
-              <strong style={{ display: 'block', fontSize: '1rem', marginTop: '.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
-                {avgVal != null ? formatValue(avgVal) : '-'}
+              <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={marketMessages["Average"]} /></span>
+              <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+                {avgVal != null ? displayNumber(formatValue(avgVal), uiLocale) : '-'}
               </strong>
-              <span style={{ display: 'block', fontSize: '.54rem', color: 'var(--text-tertiary)', marginTop: '.1rem' }}>
+              <span style={{ display: 'block', fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', marginTop: '.1rem' }}>
                 {numericPoints.length ? `across ${numericPoints.length} obs` : '-'}
               </span>
             </div>
           </div>
 
           {/* Footer */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', marginTop: '.8rem', fontSize: '.58rem', color: 'var(--text-tertiary)' }}>
-            <span>
-              Values: {modalUnit} · Source:{' '}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', marginTop: '.8rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
+            <span><LocalizedText message={marketMessages["Values:"]} />{' '}{marketLabel(economyLabel(modalUnit, uiLocale), uiLocale)}{' '}<LocalizedText message={marketMessages["· Source:"]} />{' '}
               <a href={modalSourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600 }}>
                 {modalSource}
               </a>
             </span>
-            <span>Press Esc to close · Use Share to export</span>
+            <span><LocalizedText message={marketMessages["Press Esc to close · Use Share to export"]} /></span>
           </div>
         </div>
         {sideOptions && sideOptions.length > 0 && (
-          <aside aria-label="Choose an index" className="max-h-36 overflow-y-auto border-t border-[var(--border-light)] bg-[var(--bg-sunken)] p-2.5 sm:col-start-2 sm:row-start-2 sm:max-h-none sm:border-l sm:border-t-0 sm:p-3">
-            <p className="eyebrow" style={{ margin: '.2rem .35rem .55rem' }}>Indices</p>
+          <aside aria-label={marketLabel("Choose an index", uiLocale)} className="max-h-36 overflow-y-auto border-t border-[var(--border-light)] bg-[var(--bg-sunken)] p-2.5 sm:col-start-2 sm:row-start-2 sm:max-h-none sm:border-l sm:border-t-0 sm:p-3">
+            <p className="eyebrow" style={{ margin: '.2rem .35rem .55rem' }}><LocalizedText message={marketMessages["Indices"]} /></p>
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-1">
               {sideOptions.map(option => (
                 <button
@@ -701,10 +686,10 @@ function EconomyModalInner({
                   className={`flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border px-2 py-2 text-left font-[inherit] text-[var(--text)] ${option.active ? 'border-[var(--accent)] bg-[var(--accent-light)]' : 'border-transparent bg-transparent'}`}
                 >
                   <span className="min-w-0 flex-1">
-                    <strong className="block truncate text-[.68rem]">{option.label}</strong>
-                    <span className="mt-0.5 block text-[.6rem] text-[var(--text-tertiary)]">{option.value}</span>
+                    <strong className="block truncate text-type-caption">{marketLabel(option.label, uiLocale)}</strong>
+                    <span className="mt-0.5 block text-type-caption text-[var(--text-tertiary)]">{option.value}</span>
                   </span>
-                  <span className={`mt-0.5 block shrink-0 whitespace-nowrap text-[.58rem] font-bold tabular-nums ${option.positive ? 'positive' : 'negative'}`}>
+                  <span className={`mt-0.5 block shrink-0 whitespace-nowrap text-type-caption font-bold tabular-nums ${option.positive ? 'positive' : 'negative'}`}>
                     {option.changePercent}
                   </span>
                 </button>

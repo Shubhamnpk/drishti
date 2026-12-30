@@ -60,6 +60,31 @@ describe('search page entry point', () => {
     expect(html).toContain('href="/map?province=Bagmati&amp;district=Dhading&amp;palika=Thakre"')
     expect(html).toContain('Spelling match')
   })
+  test('Bilingual place search opens exact canonical profiles without duplicate place IDs', () => {
+    const cases = [
+      ['थाक्रे गाउँपालिका', '/districts/dhading/thakre'],
+      ['Thakre', '/districts/dhading/thakre'],
+      ['धनकुटा जिल्ला', '/districts/dhankuta'],
+      ['Dhankuta District', '/districts/dhankuta'],
+    ]
+    for (const [q, target] of cases) {
+      const html = renderSearch(q)
+      expect(html.match(/class="sp-hit sp-hit-[^"]* is-featured[^"]*"|href="[^"]*" class="sp-hit sp-hit-[^"]* is-featured[^"]*"/)?.[0]).toBeTruthy()
+      const anchor = html.match(/<a\b[^>]*\bis-featured\b[^>]*>/)?.[0] ?? ''
+      expect(anchor).toContain(`href="${target}"`)
+      // District agencies intentionally share the district detail link, but
+      // only one district profile row (and one palika profile row) is indexed.
+      const rows = Array.from(html.matchAll(/<a\b[^>]*class="sp-hit sp-hit-(?:district|palika)[^"]*"[^>]*>/g))
+      expect(rows.filter(row => row[0].includes(`href="${target}"`))).toHaveLength(1)
+    }
+  })
+  test('Nepali page search and Nepali coordinate search retain stable existing links', () => {
+    expect(renderSearch('न्यायपालिका')).toContain('href="/judiciary"')
+    expect(renderSearch('विधेयक')).toContain('href="/bills"')
+    expect(renderSearch('२७.७१७२, ८५.३२४०')).toContain('href="/map?lat=27.7172&amp;lng=85.324&amp;zoom=17&amp;point=1"')
+    expect(renderSearch('धनकुटाको नक्सा')).toContain('href="/map?province=Koshi&amp;district=Dhankuta"')
+    expect(renderSearch('NH१७')).toContain('href="/map?highway=NH17"')
+  })
   test('Prithvi Highway and NH17 search open the same atlas highway', () => {
     for (const q of ['Prithvi Highway','NH17','Prithvi Rajmarg','पृथ्वी राजमार्ग']) {
       const html = renderSearch(q)

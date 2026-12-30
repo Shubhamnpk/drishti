@@ -30,6 +30,24 @@ describe('coordinate queries', () => {
       expect(isCoordinateQuery(q)).toBe(false)
     }
   })
+  test('Nepali digits and explicit Nepali axes preserve the exact same point', () => {
+    for (const query of [
+      '२७.७१७२, ८५.३२४०',
+      'निर्देशाङ्क २७.७१७२ ८५.३२४०',
+      'अक्षांश: २७.७१७२, देशान्तर: ८५.३२४०',
+      'देशान्तर: ८५.३२४० अक्षांश: २७.७१७२',
+      '२७.७१७२ उत्तर, ८५.३२४० पूर्व',
+    ]) {
+      const point = parseCoordinateQuery(query)
+      expect(point).toEqual({ lat: 27.7172, lng: 85.324 })
+      expect(isCoordinateQuery(query)).toBe(true)
+      expect(coordinateMapHref(point)).toBe('/map?lat=27.7172&lng=85.324&zoom=17&point=1')
+    }
+    expect(parseCoordinateQuery('−२७.७१७२, -८५.३२४०')).toEqual({ lat: -27.7172, lng: -85.324 })
+    expect(parseCoordinateQuery('९१, ८५')).toBeNull()
+    expect(isCoordinateQuery('९१, ८५')).toBe(true)
+    expect(isCoordinateQuery('२०२४ २०२५')).toBe(false)
+  })
   test('deep link points to the requested coordinate with coordinate-card flag', () => {
     expect(coordinateMapHref({ lat: -27.7172, lng: 85.324 })).toBe('/map?lat=-27.7172&lng=85.324&zoom=17&point=1')
   })

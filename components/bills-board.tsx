@@ -1,4 +1,7 @@
 'use client'
+import { localizeDigits, normalizeNepaliDigits } from '@/lib/i18n'
+import { billsMessages, billsMessage, billDateMessage, billAgeMessage } from '@/lib/bills-messages'
+import { useLanguage } from '@/components/language-provider'
 
 import { HoverTooltip } from './chart-tooltip'
 import { useMemo, useRef, useState } from 'react'
@@ -43,6 +46,7 @@ function BillCard({
   now: Date
   onOpenOrg: (orgKey: string) => void
 }) {
+  const { t, locale } = useLanguage()
   const done = item.status === 'completed'
   const actualUpdate = billActualUpdateDate(item)
   const registrationAge = billRegistrationAge(item, now)
@@ -52,18 +56,18 @@ function BillCard({
   return (
     <article className={(`bill-card relative${done ? ' is-done' : ''}`) + " flex flex-col gap-[0.55rem] h-full [padding:.9rem_1rem_1rem] bg-elevated [border:1px_solid_var(--border-light)] rounded-md [box-shadow:var(--shadow-sm)] no-underline text-text [transition:box-shadow_.16s_ease,_border-color_.16s_ease] [background-image:linear-gradient(180deg,_var(--warning-light)_0%,_transparent_62%)] [&.is-done]:[background-image:linear-gradient(180deg,_var(--accent-light)_0%,_transparent_62%)] [&:hover]:[box-shadow:var(--shadow-md)] [&:hover]:[border-color:var(--accent)] [&.is-done_.bill-card-status]:text-accent [&:hover_.bill-card-go]:text-accent"}>
       <div className="bill-card-head flex items-center justify-between gap-[.6rem]">
-        <span className="bill-card-no [font-family:var(--font-serif)] text-[.95rem] font-semibold leading-[1] text-text-secondary tabular-nums" title="Registration number">
+        <span className="bill-card-no [font-family:var(--font-serif)] text-type-copy font-semibold leading-[1] text-text-secondary tabular-nums" title={t(billsMessages["Registration number"])}>
           {item.registrationNoRaw || item.registrationNo || '—'}
         </span>
-        <span className="bill-card-status inline-flex items-center gap-[.3rem] text-[.6rem] font-bold tracking-[.06em] uppercase text-warning">
+        <span className="bill-card-status inline-flex items-center gap-[.3rem] text-type-caption font-bold tracking-[.06em] uppercase text-warning">
           {done ? <Check size={11} aria-hidden="true" /> : <span className="bill-card-status-dot w-[6px] h-[6px] rounded-[50%] bg-current" aria-hidden="true" />}
-          {done ? 'Completed' : 'In progress'}
+          {done ? t(billsMessages["Completed"]) : t(billsMessages["In progress"])}
         </span>
       </div>
 
-      {registrationAge && <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border-light bg-sunken px-2 py-0.5 text-[.65rem] font-semibold tabular-nums text-secondary" title={formatAdDate(registration)}><Clock size={12} aria-hidden="true" className="text-accent" />{registrationAge}</span>}
+      {registrationAge && <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border-light bg-sunken px-2 py-0.5 text-type-caption font-semibold tabular-nums text-secondary" title={t(billDateMessage(registration))}><Clock size={12} aria-hidden="true" className="text-accent" />{t(billAgeMessage(registrationAge))}</span>}
 
-      <h3 className="bill-card-title [font-family:var(--font-serif)] [font-weight:550] text-[1rem] leading-[1.38] tracking-[-.01em] [margin:.1rem_0_0] flex-1 [display:-webkit-box] [-webkit-line-clamp:3] [-webkit-box-orient:vertical] overflow-hidden">
+      <h3 lang={/[\u0900-\u097F]/.test(item.title) ? 'ne' : undefined} className="bill-card-title [font-family:var(--font-serif)] [font-weight:550] text-type-body leading-[1.38] tracking-[-.01em] [margin:.1rem_0_0] flex-1 [display:-webkit-box] [-webkit-line-clamp:3] [-webkit-box-orient:vertical] overflow-hidden">
         <Link
           href={`/bills/${item.id}`}
           className="text-inherit no-underline after:absolute after:inset-0 after:z-0"
@@ -72,18 +76,17 @@ function BillCard({
         </Link>
       </h3>
 
-      <p className="bill-card-meta m-0 text-[.66rem] leading-[1.5] text-text-tertiary [display:-webkit-box] [-webkit-line-clamp:1] [-webkit-box-orient:vertical] overflow-hidden">
-        {CATEGORY_LABEL[item.category]} · {KIND_LABEL[item.kind]} ·{' '}
-        {item.originHouse === 'na' ? 'NA' : 'HoR'} origin
-        {item.sessionLabel ? ` · Session ${item.sessionLabel}` : ''}
+      <p className="bill-card-meta m-0 text-type-caption leading-[1.5] text-text-tertiary [display:-webkit-box] [-webkit-line-clamp:1] [-webkit-box-orient:vertical] overflow-hidden">
+        {t(billsMessage(CATEGORY_LABEL[item.category]))} · {t(billsMessage(KIND_LABEL[item.kind]))} ·{' '}
+        {item.originHouse === 'na' ? t(billsMessages["NA"]) : t(billsMessages["HoR"])} {t(billsMessages["origin"])}{' '}{item.sessionLabel ? ' · '+t(billsMessages['Session'])+' '+item.sessionLabel : ''}
       </p>
 
       {orgName && orgKey && (
         <button
           type="button"
           onClick={() => onOpenOrg(orgKey)}
-          title={`View ${orgName} details and bills`}
-          className="relative z-10 m-0 inline-flex max-w-full items-center gap-1.5 self-start rounded-md border-0 bg-transparent px-1 py-0.5 -mx-1 text-left text-[0.68rem] text-secondary hover:bg-accent-light hover:text-accent cursor-pointer transition-colors"
+          title={t(billsMessages['View {org} details and bills'],{org:orgName})}
+          className="relative z-10 m-0 inline-flex max-w-full items-center gap-1.5 self-start rounded-md border-0 bg-transparent px-1 py-0.5 -mx-1 text-left text-type-caption text-secondary hover:bg-accent-light hover:text-accent cursor-pointer transition-colors"
         >
           <Building2 size={11} className="shrink-0 text-tertiary" aria-hidden="true" />
           <span className="truncate underline decoration-dotted underline-offset-2">{orgName}</span>
@@ -91,43 +94,43 @@ function BillCard({
       )}
 
       {!done && item.currentStageLabel && (
-        <p className="bill-card-stage m-0 text-[.73rem] font-semibold leading-[1.4] text-text [display:-webkit-box] [-webkit-line-clamp:1] [-webkit-box-orient:vertical] overflow-hidden">
-          <span className="text-[.54rem] tracking-[0.1em] uppercase font-extrabold text-warning mr-[.35rem] [vertical-align:1px]">Now</span> {item.currentStageLabel}
+        <p className="bill-card-stage m-0 text-type-label font-semibold leading-[1.4] text-text [display:-webkit-box] [-webkit-line-clamp:1] [-webkit-box-orient:vertical] overflow-hidden">
+          <span className="text-type-micro tracking-[0.1em] uppercase font-extrabold text-warning mr-[.35rem] [vertical-align:1px]">{t(billsMessages["Now"])}</span> {t(billsMessage(item.currentStageLabel))}
         </p>
       )}
 
       <div
         className="bill-progress flex gap-[3px] mt-[.1rem]"
         role="img"
-        aria-label={`Legislative progress: ${item.progressDone} of ${item.progressTotal} stages complete`}
+        aria-label={t(billsMessages['Legislative progress: {done} of {total} stages complete'],{done:localizeDigits(item.progressDone,locale),total:localizeDigits(item.progressTotal,locale)})}
       >
         {progressSegments(item).map((seg, i) => (
           <span key={i} className={(`bill-progress-seg is-${seg}`) + " flex-1 h-[4px] rounded-[3px] bg-border-light [&.is-done]:bg-accent [&.is-current]:[background:var(--warning)]"} />
         ))}
       </div>
 
-      <div className="bill-card-foot flex items-baseline justify-between gap-[.5rem] text-[.63rem] text-text-tertiary tabular-nums">
+      <div className="bill-card-foot flex items-baseline justify-between gap-[.5rem] text-type-caption text-text-tertiary tabular-nums">
         {actualUpdate ? (
           <span
             className="inline-flex items-center gap-1"
             title={
               registration
-                ? `Latest stage: ${item.lastUpdatedStage ?? item.currentStageLabel ?? 'Update'} · Registered ${formatAdDate(registration)}`
+                ? `Latest stage: ${item.lastUpdatedStage ?? item.currentStageLabel ?? 'Update'} · Registered ${t(billDateMessage(registration))}`
                 : undefined
             }
           >
             <Clock size={11} className="text-accent" aria-hidden="true" />
             <span>
-              Updated {formatAdDate(actualUpdate)}
+              {t(billsMessages["Updated"])}{' '}{t(billDateMessage(actualUpdate))}
               {registration && (
-                <span className="text-tertiary"> · reg {formatAdDate(registration)}</span>
+                <span className="text-tertiary"> {t(billsMessages["· reg"])}{' '}{t(billDateMessage(registration))}</span>
               )}
             </span>
           </span>
         ) : (
-          <span>{registration ? <>Registered {formatAdDate(registration)}</> : 'Registration not recorded'}</span>
+          <span>{registration ? <>{t(billsMessages["Registered"])}{' '}{t(billDateMessage(registration))}</> : t(billsMessages["Registration not recorded"])}</span>
         )}
-        <span className="bill-card-go text-text-tertiary font-bold [transition:color_0.15s_ease]">Journey →</span>
+        <span className="bill-card-go text-text-tertiary font-bold [transition:color_0.15s_ease]">{t(billsMessages["Journey →"])}</span>
       </div>
     </article>
   )
@@ -146,6 +149,7 @@ function OrgDirectorySection({
   onSelect: (key: string) => void
   onClear: () => void
 }) {
+  const { t, locale } = useLanguage()
   if (groups.length === 0) return null
 
   const visibleGroups = groups.slice(0, 10)
@@ -154,22 +158,22 @@ function OrgDirectorySection({
   return (
     <section
       className="my-4 rounded-xl border border-line-light bg-card p-3 sm:p-4"
-      aria-label="Bill presenter rankings"
+      aria-label={t(billsMessages["Bill presenter rankings"])}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-sm font-semibold">Top bill presenters</h2>
+        <h2 className="m-0 text-sm font-semibold">{t(billsMessages["Top bill presenters"])}</h2>
         <PublisherRanking kind="bills" onSelect={onSelect} rows={groups.map(group => ({
           id: group.key, name: group.name, count: group.total, aliases: group.variants,
-          detail: `${group.inProgress} in progress · ${group.completed} certified`,
+          detail: `${localizeDigits(group.inProgress,locale)} in progress · ${localizeDigits(group.completed,locale)} certified`,
         }))} />
         {activeGroup && (
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-light px-3 py-1 text-[0.68rem] font-semibold text-accent cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-light px-3 py-1 text-type-caption font-semibold text-accent cursor-pointer"
           >
             <X size={12} aria-hidden="true" />
-            Clear: {activeGroup.name}
+            {t(billsMessages["Clear:"])}{' '}{activeGroup.name}
           </button>
         )}
       </div>
@@ -182,10 +186,10 @@ function OrgDirectorySection({
           const rank = idx + 1
           return (
             <HoverTooltip key={group.key} content={<>
-                <span className="block font-semibold">{group.name}</span>
+                <span className="block font-semibold">{t(billsMessage(group.name))}</span>
                 <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
-                  <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-accent" />{group.completed} certified</span>
-                  <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-warning/80" />{group.inProgress} in progress</span>
+                  <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-accent" />{localizeDigits(group.completed,locale)} {t(billsMessages["certified"])}</span>
+                  <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-warning/80" />{localizeDigits(group.inProgress,locale)} {t(billsMessages["in progress"])}</span>
                 </span>
             </>}>
               {bindings => (
@@ -196,9 +200,9 @@ function OrgDirectorySection({
                   onClick={() => onSelect(group.key)}
                   className={`${idx >= 5 ? 'hidden md:flex' : 'flex'} min-w-0 cursor-pointer items-center gap-2 border-t border-line-light py-2 text-left hover:text-accent ${active ? 'text-accent' : ''}`}
                 >
-                  <span className="w-5 shrink-0 text-center text-xs tabular-nums text-tertiary">{rank}</span>
+                  <span className="w-5 shrink-0 text-center text-xs tabular-nums text-tertiary">{localizeDigits(rank,locale)}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-medium">{group.name}</span>
+                    <span className="block truncate text-xs font-medium">{t(billsMessage(group.name))}</span>
                     <span className="mt-1 block h-1.5 rounded-full bg-sunken" aria-hidden>
                       <span className="flex h-full overflow-hidden rounded-full bg-warning/80" style={{ width: `${barPct}%` }}>
                         <span className="bg-accent" style={{ width: `${certifiedPct}%` }} />
@@ -206,7 +210,7 @@ function OrgDirectorySection({
                     </span>
                   </span>
                   <span className="shrink-0 text-xs font-semibold tabular-nums">
-                    {group.total} {group.total === 1 ? 'bill' : 'bills'}
+                    {localizeDigits(group.total,locale)} {group.total === 1 ? t(billsMessages["bill"]) : t(billsMessages["bills"])}
                   </span>
                 </button>
               )}
@@ -220,6 +224,7 @@ function OrgDirectorySection({
 }
 
 export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
+  const { t, locale } = useLanguage()
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [houseFilter, setHouseFilter] = useState<HouseFilter>('all')
@@ -263,7 +268,7 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
   )
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeNepaliDigits(query.trim()).normalize('NFC').toLowerCase()
     const out = bills.filter(
       b =>
         (statusFilter === 'all' || b.status === statusFilter) &&
@@ -272,8 +277,7 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
         (kindFilter === 'all' || b.kind === kindFilter) &&
         (orgFilter === 'all' || billOrgKeyOf(b.ministry) === orgFilter) &&
         (!q ||
-          `${b.title} ${b.ministry ?? ''} ${normalizeBillOrg(b.ministry)} ${b.presenter ?? ''} ${b.currentStageLabel ?? ''} ${b.sessionLabel ?? ''} ${HOUSE_LABEL[b.originHouse]} ${CATEGORY_LABEL[b.category]} ${KIND_LABEL[b.kind]}`
-            .toLowerCase()
+          normalizeNepaliDigits(`${b.title} ${b.ministry ?? ''} ${normalizeBillOrg(b.ministry)} ${b.presenter ?? ''} ${b.currentStageLabel ?? ''} ${b.sessionLabel ?? ''} ${HOUSE_LABEL[b.originHouse]} ${CATEGORY_LABEL[b.category]} ${KIND_LABEL[b.kind]} ${b.registrationNoRaw ?? ''} ${billsMessage(HOUSE_LABEL[b.originHouse]).ne} ${billsMessage(CATEGORY_LABEL[b.category]).ne} ${billsMessage(KIND_LABEL[b.kind]).ne}`).normalize('NFC').toLowerCase()
             .includes(q)),
     )
     return sortBills(out, sort)
@@ -292,40 +296,36 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
       <header className="bills-hero">
         <div className="bills-hero-grid">
           <div className="bills-hero-copy">
-            <p className="flex items-center gap-[.4rem] text-[.6rem] tracking-[.16em] font-bold opacity-[.75] m-0">
-              <ScrollText size={13} aria-hidden="true" /> FEDERAL PARLIAMENT · LEGISLATIVE TRACKER
-            </p>
-            <h1 className="[font-family:var(--font-serif)] font-medium tracking-[-0.03em] leading-[1.06] text-[clamp(1.9rem,_3.4vw,_2.8rem)] [margin:.45rem_0_.5rem]">Every bill, from registration to certification.</h1>
-            <p className="text-[.82rem] leading-[1.6] opacity-[.88] m-0 max-w-[52ch]">
-              Both houses, with the record behind every stage.
-            </p>
+            <p className="flex items-center gap-[.4rem] text-type-caption tracking-[.16em] font-bold opacity-[.75] m-0">
+              <ScrollText size={13} aria-hidden="true" /> {t(billsMessages["FEDERAL PARLIAMENT · LEGISLATIVE TRACKER"])}{' '}</p>
+            <h1 className="[font-family:var(--font-serif)] font-medium tracking-[-0.03em] leading-[1.06] text-[clamp(1.9rem,_3.4vw,_2.8rem)] [margin:.45rem_0_.5rem]">{t(billsMessages["Every bill, from registration to certification."])}</h1>
+            <p className="text-type-support leading-[1.6] opacity-[.88] m-0 max-w-[52ch]">
+              {t(billsMessages["Both houses, with the record behind every stage."])}{' '}</p>
             <Link href="/blog/nepal-parliament-bill-tracker" className="text-button mt-2">
-              How to find a bill and its official documents
-            </Link>
-            <div className="bills-hero-stats flex gap-[1.6rem] mt-5 flex-wrap" aria-label="Bill totals">
+              {t(billsMessages["How to find a bill and its official documents"])}{' '}</Link>
+            <div className="bills-hero-stats flex gap-[1.6rem] mt-5 flex-wrap" aria-label={t(billsMessages["Bill totals"])}>
               <div>
-                <span className="block text-[.55rem] opacity-[.62] uppercase tracking-[0.1em] font-bold">Bills tracked</span>
-                <strong className="block text-[1.4rem] tracking-[-0.03em] mt-[.12rem]">{counts.total}</strong>
+                <span className="block text-type-micro opacity-[.62] uppercase tracking-[0.1em] font-bold">{t(billsMessages["Bills tracked"])}</span>
+                <strong className="block text-type-title tracking-[-0.03em] mt-[.12rem]">{localizeDigits(counts.total,locale)}</strong>
               </div>
               <div>
-                <span className="block text-[.55rem] opacity-[.62] uppercase tracking-[0.1em] font-bold">In progress</span>
-                <strong className="block text-[1.4rem] tracking-[-0.03em] mt-[.12rem]">{counts.inProgress}</strong>
+                <span className="block text-type-micro opacity-[.62] uppercase tracking-[0.1em] font-bold">{t(billsMessages["In progress"])}</span>
+                <strong className="block text-type-title tracking-[-0.03em] mt-[.12rem]">{localizeDigits(counts.inProgress,locale)}</strong>
               </div>
               <div>
-                <span className="block text-[.55rem] opacity-[.62] uppercase tracking-[0.1em] font-bold">In committee</span>
-                <strong className="block text-[1.4rem] tracking-[-0.03em] mt-[.12rem]">{counts.inCommittee}</strong>
+                <span className="block text-type-micro opacity-[.62] uppercase tracking-[0.1em] font-bold">{t(billsMessages["In committee"])}</span>
+                <strong className="block text-type-title tracking-[-0.03em] mt-[.12rem]">{localizeDigits(counts.inCommittee,locale)}</strong>
               </div>
               <div>
-                <span className="block text-[.55rem] opacity-[.62] uppercase tracking-[0.1em] font-bold">Certified</span>
-                <strong className="block text-[1.4rem] tracking-[-0.03em] mt-[.12rem]">{counts.completed}</strong>
+                <span className="block text-type-micro opacity-[.62] uppercase tracking-[0.1em] font-bold">{t(billsMessages["Certified"])}</span>
+                <strong className="block text-type-title tracking-[-0.03em] mt-[.12rem]">{localizeDigits(counts.completed,locale)}</strong>
               </div>
             </div>
           </div>
 
-          <aside className="bills-hero-recent" aria-label="Most recent activity on bills in progress">
-            <p className="flex items-center gap-[.4rem] [margin:0_0_.7rem] text-[.58rem] tracking-[.12em] uppercase font-bold opacity-[.75]">
-              <Landmark size={13} aria-hidden="true" /> Latest activity, in progress
-            </p>
+          <aside className="bills-hero-recent" aria-label={t(billsMessages["Most recent activity on bills in progress"])}>
+            <p className="flex items-center gap-[.4rem] [margin:0_0_.7rem] text-type-caption tracking-[.12em] uppercase font-bold opacity-[.75]">
+              <Landmark size={13} aria-hidden="true" /> {t(billsMessages["Latest activity, in progress"])}{' '}</p>
             <ul className="[list-style:none] m-0 p-0 flex flex-col gap-[0.55rem]">
               {recent.map(bill => {
                 const actualUpdate = billActualUpdateDate(bill)
@@ -334,26 +334,26 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
                 return (
                   <li key={bill.id}>
                     <Link href={`/bills/${bill.id}`} className="flex flex-col gap-[.12rem] [padding:.6rem_.7rem] rounded-[10px] [background:rgba(255,255,255,.05)] [transition:background_.15s_ease] [&:hover]:[background:rgba(255,255,255,.12)]">
-                      <span className="line-clamp-2 font-[family-name:var(--font-serif)] text-[.88rem] leading-[1.3]">{bill.title}</span>
-                      <span className="bills-hero-recent-meta text-[0.64rem] opacity-70">
-                        {stage} · {actualUpdate ? `updated ${formatAdDate(when)}` : when ? `registered ${formatAdDate(when)}` : 'Date not recorded'}
+                      <span lang={/[\u0900-\u097F]/.test(bill.title) ? 'ne' : undefined} className="line-clamp-2 font-[family-name:var(--font-serif)] text-type-copy leading-[1.3]">{bill.title}</span>
+                      <span className="bills-hero-recent-meta text-type-caption opacity-70">
+                        {t(billsMessage(stage))} · {actualUpdate ? t(billsMessages['Updated'])+' '+t(billDateMessage(when)) : when ? t(billsMessages['Registered'])+' '+t(billDateMessage(when)) : t(billsMessages["Date not recorded"])}
                       </span>
                     </Link>
                   </li>
                 )
               })}
-              {recent.length === 0 && <li className="bills-hero-recent-meta text-[0.64rem] opacity-70">No bills in progress right now.</li>}
+              {recent.length === 0 && <li className="bills-hero-recent-meta text-type-caption opacity-70">{t(billsMessages["No bills in progress right now."])}</li>}
             </ul>
           </aside>
 
           <div className="bills-hero-source">
             <span>
-              Source ·{' '}
+              {t(billsMessages["Source ·"])}{' '}
               <a href="https://digital.parliament.gov.np/bills" target="_blank" rel="noreferrer" className="text-white font-bold underline [text-decoration-color:rgba(255,255,255,.45)] [text-underline-offset:2px] inline-flex items-center gap-[0.2rem] [&:hover]:[text-decoration-color:#fff]">
                 digital.parliament.gov.np <ExternalLink size={11} aria-hidden="true" />
               </a>
             </span>
-            <span>Refreshed hourly</span>
+            <span>{t(billsMessages["Refreshed hourly"])}</span>
           </div>
         </div>
       </header>
@@ -370,40 +370,39 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
       )}
 
       {/* ── Directory ── */}
-      <section ref={directoryRef} id="bill-directory" className="bills-directory" aria-label="Bill directory">
+      <section ref={directoryRef} id="bill-directory" className="bills-directory" aria-label={t(billsMessages["Bill directory"])}>
         <div className="bills-directory-head">
           <div>
-            <p className="eyebrow">BILL DIRECTORY</p>
+            <p className="eyebrow">{t(billsMessages["BILL DIRECTORY"])}</p>
             <h2 className="[font-family:var(--font-serif)] font-medium text-[clamp(1.25rem,_2vw,_1.6rem)] tracking-[-0.02em] [margin:.15rem_0_0]">
               {orgFilter !== 'all'
                 ? `${orgGroups.find(g => g.key === orgFilter)?.name ?? 'Organization'} (${filtered.length})`
-                : `All ${counts.total} bills on record`}
+                : t(billsMessages['All {count} bills on record'],{count:localizeDigits(counts.total,locale)})}
             </h2>
           </div>
-          <p className="text-[.72rem] text-text-tertiary tabular-nums m-0" aria-live="polite">
-            {filtered.length} of {counts.total} bills
-            {sort === 'updated' ? ' · actual updates first' : ''}
+          <p className="text-type-label text-text-tertiary tabular-nums m-0" aria-live="polite">
+            {t(billsMessages['{count} of {total} bills'],{count:localizeDigits(filtered.length,locale),total:localizeDigits(counts.total,locale)})}{' '}{sort === 'updated' ? t(billsMessages['· actual updates first']) : ''}
           </p>
         </div>
 
         <SearchFilterBar
           query={query}
           onQueryChange={setQuery}
-          placeholder="Search bill titles, ministries, presenters, stages or sessions"
+          placeholder={t(billsMessages["Search bill titles, ministries, presenters, stages or sessions"])}
           className="bills-search-filter [&_.search-filter-input]:[grid-column:1_/_-1]"
           filters={[
             ...(hasOrgData
               ? [
                   {
                     id: 'bill-org',
-                    label: 'Organization',
+                    label: t(billsMessages["Organization"]),
                     value: orgFilter,
                     onChange: (value: string) => setOrgFilter(value),
                     options: [
-                      { value: 'all', label: `All organizations (${orgGroups.length})` },
+                      { value: 'all', label: t(billsMessages['All organizations ({count})'],{count:localizeDigits(orgGroups.length,locale)}) },
                       ...orgGroups.map(group => ({
                         value: group.key,
-                        label: `${group.name} (${group.total})`,
+                        label: `${t(billsMessage(group.name))} (${localizeDigits(group.total,locale)})`,
                       })),
                     ],
                   },
@@ -411,89 +410,88 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
               : []),
             {
               id: 'bill-house',
-              label: 'Origin house',
+              label: t(billsMessages["Origin house"]),
               value: houseFilter,
               onChange: value => setHouseFilter(value as HouseFilter),
               options: [
-                { value: 'all', label: 'Both houses' },
-                { value: 'hor', label: `House of Representatives (${counts.total - counts.naOrigin})` },
-                { value: 'na', label: `National Assembly (${counts.naOrigin})` },
+                { value: 'all', label: t(billsMessages["Both houses"]) },
+                { value: 'hor', label: t(billsMessages['House of Representatives'])+` (${localizeDigits(counts.total-counts.naOrigin,locale)})` },
+                { value: 'na', label: t(billsMessages['National Assembly'])+` (${localizeDigits(counts.naOrigin,locale)})` },
               ],
             },
             {
               id: 'bill-category',
-              label: 'Category',
+              label: t(billsMessages["Category"]),
               value: categoryFilter,
               onChange: value => setCategoryFilter(value as CategoryFilter),
               options: [
-                { value: 'all', label: 'All categories' },
-                { value: 'ordinary', label: 'Ordinary Bill' },
-                { value: 'finance', label: `Finance Bill (${counts.finance})` },
+                { value: 'all', label: t(billsMessages["All categories"]) },
+                { value: 'ordinary', label: t(billsMessages["Ordinary Bill"]) },
+                { value: 'finance', label: t(billsMessages['Finance Bill'])+` (${localizeDigits(counts.finance,locale)})` },
               ],
             },
             {
               id: 'bill-kind',
-              label: 'Kind',
+              label: t(billsMessages["Kind"]),
               value: kindFilter,
               onChange: value => setKindFilter(value as KindFilter),
               options: [
-                { value: 'all', label: 'Original & amendment' },
-                { value: 'original', label: 'Original Bill' },
-                { value: 'amendment', label: 'Amendment Bill' },
+                { value: 'all', label: t(billsMessages["Original & amendment"]) },
+                { value: 'original', label: t(billsMessages["Original Bill"]) },
+                { value: 'amendment', label: t(billsMessages["Amendment Bill"]) },
               ],
             },
             {
               id: 'bill-sort',
-              label: 'Sort',
+              label: t(billsMessages["Sort"]),
               value: sort,
               onChange: value => setSort(value as SortKey),
               options: [
-                { value: 'latest', label: 'Latest' },
-                { value: 'updated', label: 'Latest updated' },
-                { value: 'newest', label: 'Newest registered' },
-                { value: 'oldest', label: 'Oldest registered' },
-                { value: 'progress', label: 'Furthest progressed' },
-                { value: 'title', label: 'Title A–Z' },
+                { value: 'latest', label: t(billsMessages["Latest"]) },
+                { value: 'updated', label: t(billsMessages["Latest updated"]) },
+                { value: 'newest', label: t(billsMessages["Newest registered"]) },
+                { value: 'oldest', label: t(billsMessages["Oldest registered"]) },
+                { value: 'progress', label: t(billsMessages["Furthest progressed"]) },
+                { value: 'title', label: t(billsMessages["Title A–Z"]) },
               ],
             },
           ]}
         />
 
-        <div className="bills-status-chips [&_button.selected]:bg-accent-light [&_button.selected]:[border-color:var(--accent)] [&_button.selected]:text-accent [&_button.selected_span]:text-accent [&_button.selected_span]:[border-color:var(--accent)]" role="group" aria-label="Filter bills by status and update">
+        <div className="bills-status-chips [&_button.selected]:bg-accent-light [&_button.selected]:[border-color:var(--accent)] [&_button.selected]:text-accent [&_button.selected_span]:text-accent [&_button.selected_span]:[border-color:var(--accent)]" role="group" aria-label={t(billsMessages["Filter bills by status and update"])}>
           {(
             [
-              ['all', 'All bills', counts.total],
-              ['in_progress', 'In progress', counts.inProgress],
-              ['completed', 'Completed', counts.completed],
+              ['all', t(billsMessages["All bills"]), counts.total],
+              ['in_progress', t(billsMessages["In progress"]), counts.inProgress],
+              ['completed', t(billsMessages["Completed"]), counts.completed],
             ] as [StatusFilter, string, number][]
           ).map(([value, label, count]) => (
             <button
               key={value}
               type="button"
               aria-pressed={statusFilter === value}
-              className={(statusFilter === value ? 'selected' : '') + " inline-flex items-center gap-[0.4rem] text-[0.7rem] [font-weight:650] [padding:.42rem_.75rem] rounded-[20px] bg-sunken [border:1px_solid_var(--border-light)] text-text-secondary [transition:border-color_.15s_ease,_color_.15s_ease,_background_.15s_ease] [&:hover]:[border-color:var(--accent)] [&:hover]:text-text"}
+              className={(statusFilter === value ? 'selected' : '') + " inline-flex items-center gap-[0.4rem] text-type-label [font-weight:650] [padding:.42rem_.75rem] rounded-[20px] bg-sunken [border:1px_solid_var(--border-light)] text-text-secondary [transition:border-color_.15s_ease,_color_.15s_ease,_background_.15s_ease] [&:hover]:[border-color:var(--accent)] [&:hover]:text-text"}
               onClick={() => setStatusFilter(value)}
             >
               {label}
-              <span className="text-[0.62rem] tabular-nums [padding:.05rem_.4rem] rounded-[12px] bg-elevated [border:1px_solid_var(--border-light)] text-text-tertiary">{count}</span>
+              <span className="text-type-caption tabular-nums [padding:.05rem_.4rem] rounded-[12px] bg-elevated [border:1px_solid_var(--border-light)] text-text-tertiary">{localizeDigits(count,locale)}</span>
             </button>
           ))}
           <button
             type="button"
             aria-pressed={sort === 'updated'}
-            className={(sort === 'updated' ? 'selected' : '') + " inline-flex items-center gap-[0.4rem] text-[0.7rem] [font-weight:650] [padding:.42rem_.75rem] rounded-[20px] bg-sunken [border:1px_solid_var(--border-light)] text-text-secondary [transition:border-color_.15s_ease,_color_.15s_ease,_background_.15s_ease] [&:hover]:[border-color:var(--accent)] [&:hover]:text-text"}
+            className={(sort === 'updated' ? 'selected' : '') + " inline-flex items-center gap-[0.4rem] text-type-label [font-weight:650] [padding:.42rem_.75rem] rounded-[20px] bg-sunken [border:1px_solid_var(--border-light)] text-text-secondary [transition:border-color_.15s_ease,_color_.15s_ease,_background_.15s_ease] [&:hover]:[border-color:var(--accent)] [&:hover]:text-text"}
             onClick={() => setSort(prev => (prev === 'updated' ? 'latest' : 'updated'))}
-            title="Show dated legislative updates first; bills without a confirmed update follow"
+            title={t(billsMessages["Show dated legislative updates first; bills without a confirmed update follow"])}
           >
-            Latest updated
-            <span className="text-[0.62rem] tabular-nums [padding:.05rem_.4rem] rounded-[12px] bg-elevated [border:1px_solid_var(--border-light)] text-text-tertiary">{counts.progressedAfterReg}</span>
+            {t(billsMessages["Latest updated"])}{' '}<span className="text-type-caption tabular-nums [padding:.05rem_.4rem] rounded-[12px] bg-elevated [border:1px_solid_var(--border-light)] text-text-tertiary">{localizeDigits(counts.progressedAfterReg,locale)}</span>
           </button>
         </div>
 
         {filtered.length === 0 ? (
           <div className="bills-empty mt-5 [padding:2.5rem_1.5rem] text-center bg-sunken [border:1px_dashed_var(--border)] rounded-lg">
-            <p className="m-0 [font-weight:650] text-[0.85rem]">No bills match this filter.</p>
-            <span className="block mt-[0.3rem] text-[0.75rem] text-text-tertiary">Change a filter or try another search term to see more bills.</span>
+            <p className="m-0 [font-weight:650] text-type-support">{t(billsMessages["No bills match this filter."])}</p>
+            <span className="block mt-[0.3rem] text-type-label text-text-tertiary">{t(billsMessages["Change a filter or try another search term to see more bills."])}</span>
           </div>
         ) : (
           <div className="bill-grid">
@@ -508,11 +506,8 @@ export function BillsBoard({ bills }: { bills: BillSummaryItem[] }) {
           </div>
         )}
 
-        <p className="[margin:1.25rem_0_0] text-[.68rem] leading-[1.55] text-text-tertiary">
-          Bill titles, ministries and presenter names are published in Nepali by the Parliament portal and
-          shown as-is. Registration dates and stage labels are shown in English. Numbers repeat across
-          houses and sessions (each bill&apos;s permanent id is its own record page).
-        </p>
+        <p className="[margin:1.25rem_0_0] text-type-caption leading-[1.55] text-text-tertiary">
+          {t(billsMessages["Bill titles, ministries and presenter names are published in Nepali by the Parliament portal and shown as-is. Registration dates and stage labels are shown in English. Numbers repeat across houses and sessions (each bill&apos;s permanent id is its own record page)."])}{' '}</p>
       </section>
 
       <BillMinistryModal

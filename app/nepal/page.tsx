@@ -1,3 +1,7 @@
+import { LocalizedText } from '@/components/language-provider'
+import { NepalHierarchy } from '@/components/nepal-hierarchy'
+import { placeMessages, placeMessage, placeNameMessage } from '@/lib/place-locale'
+
 import Link from 'next/link'
 import {
   ArrowLeft, ArrowRight, Building2, CalendarDays, ChartLine, ChevronDown, Compass,
@@ -26,7 +30,7 @@ import { NepalMap } from '@/components/nepal-map-lazy'
 import { pageMetadata } from '@/lib/seo'
 import { districtFacts } from '@/lib/district-facts'
 import { districtVital } from '@/lib/district-vital'
-import { NepalStatCards } from '@/components/nepal-stat-map'
+import { LocalizedNepalStatCards } from '@/components/place-localized-stats'
 import { NationalPopulationDetails } from '@/components/national-population-details'
 import { NepalOverviewDetails } from '@/components/nepal-overview-details'
 
@@ -206,36 +210,36 @@ export default async function NepalPage() {
   return (
     <main className="content-wrap">
       <nav className="place-crumbs" aria-label="Breadcrumb">
-        <Link href="/places"><ArrowLeft size={13} /> All places</Link>
+        <Link href="/places"><ArrowLeft size={13} /> <LocalizedText message={placeMessages["All places"]} /></Link>
         <span>/</span>
-        <strong>Nepal</strong>
+        <strong><LocalizedText message={placeMessages["Nepal"]} /></strong>
       </nav>
 
       <section className="place-hero">
         <div className="place-hero-copy">
-          <p className="eyebrow">Federal Democratic Republic of Nepal</p>
-          <h1>Nepal</h1>
-          <p className="place-ne">नेपाल</p>
-          <p className="lede">{lede}</p>
+          <p className="eyebrow"><LocalizedText message={placeMessages["Federal Democratic Republic of Nepal"]} /></p>
+          <h1><LocalizedText message={placeMessages["Nepal"]} /></h1>
+          <p className="place-ne"><LocalizedText message={{en:"नेपाल",ne:"Nepal"}} /></p>
+          <p className="lede"><LocalizedText message={{en:lede,ne:placeMessages["Seven provinces, 77 districts and 753 local units, with the federal government, provincial assemblies and every elected ward committee in between."].ne}} /></p>
           <div className="place-hero-tags">
-            <span className="place-tag"><Home size={12} /> Kathmandu · capital</span>
-            <span className="place-tag">{PROVINCES.length} provinces</span>
-            <span className="place-tag">{DISTRICTS.length} districts</span>
-            <span className="place-tag">{nf.format(LOCAL_UNITS.length)} local units</span>
+            <span className="place-tag"><Home size={12} /> <LocalizedText message={placeMessages["Kathmandu · capital"]} /></span>
+            <span className="place-tag">{PROVINCES.length} <LocalizedText message={placeMessages["provinces"]} /></span>
+            <span className="place-tag">{DISTRICTS.length} <LocalizedText message={placeMessages["districts"]} /></span>
+            <span className="place-tag">{nf.format(LOCAL_UNITS.length)} <LocalizedText message={placeMessages["local units"]} /></span>
             {totalArea > 0 && <span className="place-tag">{nf.format(Math.round(totalArea))} km²</span>}
-            <span className="place-tag">Population · Census 2021</span>
+            <span className="place-tag"><LocalizedText message={placeMessages["Population · Census 2021"]} /></span>
           </div>
         </div>
         {wiki?.image && (
           <figure className="place-hero-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={wiki.image} alt="Nepal" loading="lazy" />
-            <figcaption>Photo: Wikimedia Commons</figcaption>
+            <figcaption><LocalizedText message={placeMessages["Photo: Wikimedia Commons"]} /></figcaption>
           </figure>
         )}
       </section>
 
-      <NepalStatCards stats={[
+      <LocalizedNepalStatCards stats={[
         { metric: 'population', label: 'Population', value: nf.format(CENSUS_POPULATION), note: 'Census 2021' },
         { metric: 'literacy', label: 'Literacy rate', value: `${CENSUS_LITERACY_RATE}%`, note: 'Census 2021' },
         { metric: 'lifeExpectancy', label: 'Life expectancy', value: lifeExp ? `${lifeExp.value.toFixed(1)} years` : 'N/A', note: lifeExp ? `WHO ${lifeExp.year}` : 'WHO' },
@@ -263,8 +267,8 @@ export default async function NepalPage() {
       {/* Head of State + Head of Government, side by side, with a simple organogram */}
       <section className="panel nepal-government" aria-labelledby="nepal-government-title">
         <div className="panel-head">
-          <h3 id="nepal-government-title"><Landmark size={16} /> Government of Nepal</h3>
-          <span className="place-tag">Council of Ministers · {cabinet.asOf}</span>
+          <h3 id="nepal-government-title"><Landmark size={16} /> <LocalizedText message={placeMessages["Government of Nepal"]} /></h3>
+          <span className="place-tag"><LocalizedText message={placeMessages["Council of Ministers ·"]} /> {cabinet.asOf}</span>
         </div>
 
         <div className="nepal-gov-top grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
@@ -281,7 +285,7 @@ export default async function NepalPage() {
               )}
             </div>
             <div className="nepal-pm-body">
-              <p className="nepal-pm-role">President · Head of State</p>
+              <p className="nepal-pm-role"><LocalizedText message={placeMessages["President · Head of State"]} /></p>
               <a href="https://en.wikipedia.org/wiki/Ram_Chandra_Paudel" target="_blank" rel="noreferrer" className="rep-name-link">
                 <strong className="nepal-gov-name">
                   {ORG_KEY_HOLDERS.find(h => h.office === 'President')?.name || 'N/A'}
@@ -289,7 +293,7 @@ export default async function NepalPage() {
               </a>
               <div className="nepal-pm-meta">
                 <span>Since {ORG_KEY_HOLDERS.find(h => h.office === 'President')?.since || 'N/A'}</span>
-                <span>Supreme Commander · Nepal Army</span>
+                <span><LocalizedText message={placeMessages["Supreme Commander · Nepal Army"]} /></span>
               </div>
             </div>
           </article>
@@ -305,13 +309,13 @@ export default async function NepalPage() {
               )}
             </div>
             <div className="nepal-pm-body">
-              <p className="nepal-pm-role">Prime Minister{pm.alsoHolds ? ` · also ${pm.alsoHolds}` : ''}</p>
+              <p className="nepal-pm-role"><LocalizedText message={placeMessages["Prime Minister"]} />{pm.alsoHolds ? ` · also ${pm.alsoHolds}` : ''}</p>
               <Link href={`/leadership/${pm.leaderId}`} className="rep-name-link">
                 <strong className="nepal-gov-name">{pm.name}</strong>
               </Link>
               <div className="nepal-pm-meta">
                 <span className="nepal-pm-days">
-                  <b>{daysInOffice(pm.tookOffice, cabinetAsOf)}</b> days in office
+                  <b>{daysInOffice(pm.tookOffice, cabinetAsOf)}</b> <LocalizedText message={placeMessages["days in office"]} />
                 </span>
                 <span>Since {pm.tookOffice}</span>
                 {pm.party && <span className="place-tag">{pm.party}</span>}
@@ -323,11 +327,11 @@ export default async function NepalPage() {
           <article className="nepal-pm-card nepal-gov-card">
             <div className="nepal-pm-photo">
               <a href="https://en.wikipedia.org/wiki/Ram_Sahaya_Yadav" target="_blank" rel="noreferrer" aria-label="Ram Sahaya Yadav on Wikipedia" className="nepal-gov-placeholder" style={{ textDecoration: 'none' }}>
-                <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', fontWeight: 500, color: 'var(--accent)' }}>RY</span>
+                <span style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--type-title-md)', fontWeight: 500, color: 'var(--accent)' }}>RY</span>
               </a>
             </div>
             <div className="nepal-pm-body">
-              <p className="nepal-pm-role">Vice President</p>
+              <p className="nepal-pm-role"><LocalizedText message={placeMessages["Vice President"]} /></p>
               <a href="https://en.wikipedia.org/wiki/Ram_Sahaya_Yadav" target="_blank" rel="noreferrer" className="rep-name-link">
                 <strong className="nepal-gov-name">
                   {ORG_KEY_HOLDERS.find(h => h.office === 'Vice President')?.name || 'N/A'}
@@ -342,7 +346,7 @@ export default async function NepalPage() {
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '.5rem' }}>
           <Link href="/leadership/organogram" className="text-button">
-            Full organogram <ArrowRight size={12} />
+            <LocalizedText message={placeMessages["Full organogram"]} /> <ArrowRight size={12} />
           </Link>
         </div>
 
@@ -360,21 +364,21 @@ export default async function NepalPage() {
         />
 
         <p className="rep-note">
-          The Prime Minister also holds the Defence portfolio, so the council is {cabinet.ministers.length + 1} people over{' '}
+          The Prime Minister also holds the Defence portfolio, so the council is {cabinet.ministers.length + 1} <LocalizedText message={placeMessages["people over"]} />{' '}
           {cabinet.ministers.length + 2} portfolios. Portfolios and start dates as published by the Office of the Prime
           Minister and Council of Ministers, checked {cabinet.asOf}. Photos, seats and party lines come from each
           minister&apos;s House of Representatives record in the leadership directory, linked from their name and
           photo, and are frozen into the country page snapshot.{' '}
           <a href={cabinet.source} target="_blank" rel="noreferrer" className="text-button">
-            OPMCM ministers list <ExternalLink size={12} />
+            <LocalizedText message={placeMessages["OPMCM ministers list"]} /> <ExternalLink size={12} />
           </a>
         </p>
       </section>
 
       <section className="panel nepal-leadership" aria-labelledby="nepal-leadership-title">
         <div className="panel-head">
-          <h3 id="nepal-leadership-title"><Landmark size={16} /> Leadership of Nepal</h3>
-          <Link href="/leadership" className="text-button">All elected leaders <ArrowRight size={13} /></Link>
+          <h3 id="nepal-leadership-title"><Landmark size={16} /> <LocalizedText message={placeMessages["Leadership of Nepal"]} /></h3>
+          <Link href="/leadership" className="text-button"><LocalizedText message={placeMessages["All elected leaders"]} /> <ArrowRight size={13} /></Link>
         </div>
 
         <div className="nepal-leadership-grid grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
@@ -382,10 +386,10 @@ export default async function NepalPage() {
             <div className="nepal-lead-card-head">
               <span className="nepal-lead-icon"><Landmark size={17} /></span>
               <div>
-                <h4>House of Representatives</h4>
-                <p>Federal parliament · 2082 BS</p>
+                <h4><LocalizedText message={placeMessages["House of Representatives"]} /></h4>
+                <p><LocalizedText message={placeMessages["Federal parliament · 2082 BS"]} /></p>
               </div>
-              <span className="nepal-lead-total"><strong>{counts.federal}</strong><small>seats</small></span>
+              <span className="nepal-lead-total"><strong>{counts.federal}</strong><small><LocalizedText message={placeMessages["seats"]} /></small></span>
             </div>
             <TallyChips tally={federalTally} />
             <p className="nepal-lead-note">
@@ -393,19 +397,19 @@ export default async function NepalPage() {
               proportional members from the Federal Parliament registry, which the commission does not publish
               names for.
             </p>
-            <Link href="/leadership?tier=federal" className="text-button nepal-lead-more">Federal members <ArrowRight size={12} /></Link>
+            <Link href="/leadership?tier=federal" className="text-button nepal-lead-more"><LocalizedText message={placeMessages["Federal members"]} /> <ArrowRight size={12} /></Link>
           </article>
 
           <article className="nepal-lead-card">
             <div className="nepal-lead-card-head">
               <span className="nepal-lead-icon"><Building2 size={17} /></span>
               <div>
-                <h4>National Assembly</h4>
-                <p>Upper house · staggered terms</p>
+                <h4><LocalizedText message={placeMessages["National Assembly"]} /></h4>
+                <p><LocalizedText message={placeMessages["Upper house · staggered terms"]} /></p>
               </div>
               <span className="nepal-lead-total">
                 <strong>{counts.nationalAssembly}</strong>
-                <small>of {counts.nationalAssemblySeats} seats</small>
+                <small>of {counts.nationalAssemblySeats} <LocalizedText message={placeMessages["seats"]} /></small>
               </span>
             </div>
             <TallyChips tally={nationalTally} />
@@ -414,34 +418,34 @@ export default async function NepalPage() {
               nominated. Source: National Assembly secretariat registry, which publishes no election symbols or
               vote counts.
             </p>
-            <Link href="/leadership?tier=federal&chamber=na" className="text-button nepal-lead-more">National Assembly members <ArrowRight size={12} /></Link>
+            <Link href="/leadership?tier=federal&chamber=na" className="text-button nepal-lead-more"><LocalizedText message={placeMessages["National Assembly members"]} /> <ArrowRight size={12} /></Link>
           </article>
 
           <article className="nepal-lead-card">
             <div className="nepal-lead-card-head">
               <span className="nepal-lead-icon"><Users size={17} /></span>
               <div>
-                <h4>Provincial assemblies</h4>
-                <p>Seven assemblies · 2079 BS, still current</p>
+                <h4><LocalizedText message={placeMessages["Provincial assemblies"]} /></h4>
+                <p><LocalizedText message={placeMessages["Seven assemblies · 2079 BS, still current"]} /></p>
               </div>
-              <span className="nepal-lead-total"><strong>{counts.provincial}</strong><small>members</small></span>
+              <span className="nepal-lead-total"><strong>{counts.provincial}</strong><small><LocalizedText message={placeMessages["members"]} /></small></span>
             </div>
             <TallyChips tally={provincialTally} />
             <p className="nepal-lead-note">
               {counts.provincialFptp} constituency winners from the Election Commission · {counts.provincialPr}{' '}
               proportional members from the published assembly lists.
             </p>
-            <Link href="/leadership?tier=provincial" className="text-button nepal-lead-more">Provincial members <ArrowRight size={12} /></Link>
+            <Link href="/leadership?tier=provincial" className="text-button nepal-lead-more"><LocalizedText message={placeMessages["Provincial members"]} /> <ArrowRight size={12} /></Link>
           </article>
 
           <article className="nepal-lead-card">
             <div className="nepal-lead-card-head">
               <span className="nepal-lead-icon"><Home size={17} /></span>
               <div>
-                <h4>Local government</h4>
-                <p>2079 BS · all {LOCAL_UNITS.length} local units</p>
+                <h4><LocalizedText message={placeMessages["Local government"]} /></h4>
+                <p><LocalizedText message={placeMessages["2079 BS · all"]} /> {LOCAL_UNITS.length} <LocalizedText message={placeMessages["local units"]} /></p>
               </div>
-              <span className="nepal-lead-total"><strong>{nf.format(counts.local)}</strong><small>office-holders</small></span>
+              <span className="nepal-lead-total"><strong>{nf.format(counts.local)}</strong><small><LocalizedText message={placeMessages["office-holders"]} /></small></span>
             </div>
             <TallyChips tally={localTally} />
             <p className="nepal-lead-note">
@@ -449,19 +453,19 @@ export default async function NepalPage() {
               female) across all {LOCAL_UNITS.length} units.
               {counts.vacant > 0 && <> {counts.vacant} seats are marked vacant because the holder moved to parliament.</>}
             </p>
-            <Link href="/leadership?tier=local" className="text-button nepal-lead-more">Local leaders <ArrowRight size={12} /></Link>
+            <Link href="/leadership?tier=local" className="text-button nepal-lead-more"><LocalizedText message={placeMessages["Local leaders"]} /> <ArrowRight size={12} /></Link>
           </article>
         </div>
       </section>
 
       <div className="nepal-admin-map">
       <section className="panel province-admin nepal-admin">
-        <div className="panel-head"><h3><Building2 size={16} /> Administration</h3></div>
+        <div className="panel-head"><h3><Building2 size={16} /> <LocalizedText message={placeMessages["Administration"]} /></h3></div>
         <dl className="province-admin-list">
-          <div><dt>Capital</dt><dd>Kathmandu</dd></div>
-          <div><dt>Provinces</dt><dd>{PROVINCES.length}</dd></div>
-          <div><dt>Districts</dt><dd>{DISTRICTS.length}</dd></div>
-          <div><dt>Local units</dt><dd>{LOCAL_UNITS.length}</dd></div>
+          <div><dt><LocalizedText message={placeMessages["Capital"]} /></dt><dd><LocalizedText message={placeMessages["Kathmandu"]} /></dd></div>
+          <div><dt><LocalizedText message={placeMessages["Provinces"]} /></dt><dd>{PROVINCES.length}</dd></div>
+          <div><dt><LocalizedText message={placeMessages["Districts"]} /></dt><dd>{DISTRICTS.length}</dd></div>
+          <div><dt><LocalizedText message={placeMessages["Local units"]} /></dt><dd>{LOCAL_UNITS.length}</dd></div>
         </dl>
         <div
           className="province-kind-bar"
@@ -484,13 +488,13 @@ export default async function NepalPage() {
             </span>
           ))}
         </div>
-        <p className="province-admin-label">Metropolitan &amp; sub-metropolitan · {metroUnits.length}</p>
+        <p className="province-admin-label"><LocalizedText message={placeMessages["Metropolitan & sub-metropolitan ·"]} /> {metroUnits.length}</p>
         <div className="province-unit-chips">
           {metroUnits.map(unit => {
             const district = DISTRICTS.find(d => d.name === unit.district)
             return district ? (
               <Link key={`${unit.district}-${unit.slug}`} href={`/districts/${district.slug}/${unit.slug}`} className="province-unit-chip">
-                {unit.name}
+                <LocalizedText message={placeNameMessage(unit.name, "palika", unit.district)} />
                 <ArrowRight size={10} />
               </Link>
             ) : null
@@ -500,13 +504,13 @@ export default async function NepalPage() {
 
       <section className="panel nepal-map-panel" aria-labelledby="nepal-map-title">
         <div className="panel-head">
-          <h3 id="nepal-map-title"><MapPin size={16} /> Nepal map</h3>
+          <h3 id="nepal-map-title"><MapPin size={16} /> <LocalizedText message={placeMessages["Nepal map"]} /></h3>
           <Link
             href={`/map?lat=${capitalPoint.lat}&lon=${capitalPoint.lon}&zoom=7&from=${encodeURIComponent('/nepal')}`}
             className="text-button"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: '.72rem', fontWeight: 650 }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', fontSize: 'var(--type-label)', fontWeight: 650 }}
           >
-            <Compass size={13} /> Open national map <ArrowRight size={12} />
+            <Compass size={13} /> <LocalizedText message={placeMessages["Open national map"]} /> <ArrowRight size={12} />
           </Link>
         </div>
         <div className="place-map-box province-map-box">
@@ -526,13 +530,12 @@ export default async function NepalPage() {
           />
         </div>
         <div className="province-map-legend">
-          <span><i className="map-dot is-capital" /> Kathmandu capital</span>
-          <span><i className="map-dot is-district" /> District centre</span>
-          {popularPlaces.length > 0 && <span><i className="map-dot is-attraction" /> Popular place</span>}
+          <span><i className="map-dot is-capital" /> <LocalizedText message={placeMessages["Kathmandu capital"]} /></span>
+          <span><i className="map-dot is-district" /> <LocalizedText message={placeMessages["District centre"]} /></span>
+          {popularPlaces.length > 0 && <span><i className="map-dot is-attraction" /> <LocalizedText message={placeMessages["Popular place"]} /></span>}
         </div>
         <p className="rep-note">
-          Province outlines, all 77 district centres and the most linked landmarks and destinations in each
-          province. Select a pin for its Wikipedia summary, or open a district marker for that district page.
+          <LocalizedText message={placeMessages["Province outlines, all 77 district centres and the most linked landmarks and destinations in each province. Select a pin for its Wikipedia summary, or open a district marker for that district page."]} />
         </p>
       </section>
       </div>
@@ -540,7 +543,7 @@ export default async function NepalPage() {
       {popularPlaces.length > 0 && (
         <section className="place-nearby nepal-popular" aria-labelledby="nepal-popular-title">
           <div className="section-heading province-section-head">
-            <h2 id="nepal-popular-title">Popular places in Nepal</h2>
+            <h2 id="nepal-popular-title"><LocalizedText message={placeMessages["Popular places in Nepal"]} /></h2>
           </div>
           <div className="nearby-grid">
             {popularPlaces.slice(0, 12).map(place => (
@@ -558,87 +561,19 @@ export default async function NepalPage() {
 
       <section className="province-districts-section" aria-labelledby="nepal-hierarchy-title">
         <div className="section-heading province-section-head">
-          <h2 id="nepal-hierarchy-title">Provinces, districts and palikas</h2>
+          <h2 id="nepal-hierarchy-title"><LocalizedText message={placeMessages["Provinces, districts and palikas"]} /></h2>
         </div>
       </section>
 
       <NationalPopulationDetails hdi={nationalHdi} />
 
-      {/* Group provinces into rows of 2 for a nicer grid layout */}
-      {(() => {
-        const rows = []
-        const provinces = PROVINCES
-        for (let i = 0; i < provinces.length; i += 2) {
-          const rowProvinces = provinces.slice(i, i + 2)
-          rows.push(rowProvinces)
-        }
-        return rows.map((rowProvs, rowIndex) => (
-          <div key={rowIndex} className="nepal-provinces-row grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
-            {rowProvs.map(province => {
-              const districts = districtsOfProvince(province.name)
-              const info = PROVINCE_INFO[province.name]
-              const unitCount = districts.reduce((sum, d) => sum + palikasOfDistrict(d.name).length, 0)
-              return (
-                <section key={province.slug} className="panel nepal-province" aria-labelledby={`nepal-${province.slug}`}>
-                  <div className="panel-head flex-wrap">
-                    <h2 id={`nepal-${province.slug}`}>
-                      <Link href={`/provinces/${province.slug}`} className="rep-name-link">
-                        {province.name} Province
-                      </Link>
-                    </h2>
-                    <span className="place-tag">
-                      {info ? `Capital ${info.capital}` : 'Nepal'} · {districts.length} districts · {unitCount} local units
-                    </span>
-                  </div>
-
-                  <details className="place-fold place-fold-inner">
-                    <summary className="py-2">
-                      <span className="place-fold-title place-fold-title-sm">{districts.length} districts</span>
-                      <ChevronDown size={14} className="place-fold-chevron" />
-                    </summary>
-                    <div className="grid grid-cols-[repeat(auto-fill,_minmax(min(260px,_100%),_1fr))] gap-[.5rem] mt-[.65rem]">
-                    {districts.map(district => {
-                      const palikas = palikasOfDistrict(district.name)
-                      return (
-                        <article key={district.slug} className="bg-sunken [border:1px_solid_var(--border-light)] rounded-[var(--radius-md)] [padding:.55rem_.7rem_.45rem]">
-                          <div className="nepal-district-head flex-wrap">
-                            <Link href={`/districts/${district.slug}`} className="rep-name-link">
-                              <strong>{district.name}</strong>
-                            </Link>
-                            <span>
-                              {palikas.length} local unit{palikas.length === 1 ? '' : 's'}
-                            </span>
-                          </div>
-                          <details className="nepal-palikas">
-                            <summary>Show palikas</summary>
-                            <ul>
-                              {palikas.map(unit => (
-                                <li key={unit.slug}>
-                                  <Link href={`/districts/${district.slug}/${unit.slug}`}>
-                                    {unit.name}
-                                    <small> · {KIND_LABEL[unit.kind]}</small>
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        </article>
-                      )
-                    })}
-                    </div>
-                  </details>
-                </section>
-              )
-            })}
-          </div>
-        ))
-      })()}
+      <NepalHierarchy />
 
       <PlaceActiveProjects />
 
       <section className="nepal-explore mt-6 mb-5" aria-labelledby="nepal-explore-title">
         <div className="section-heading">
-          <h2 id="nepal-explore-title" className="inline-flex items-center gap-2"><Compass size={16} /> Explore Nepal in depth</h2>
+          <h2 id="nepal-explore-title" className="inline-flex items-center gap-2"><Compass size={16} /> <LocalizedText message={placeMessages["Explore Nepal in depth"]} /></h2>
         </div>
         <div className="nepal-explore-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 mt-3">
           {EXPLORE_LINKS.map(link => {
@@ -646,8 +581,8 @@ export default async function NepalPage() {
             return (
               <Link key={link.href} href={link.href} className="nepal-explore-card">
                 <span className="inline-flex self-start p-[.4rem] mb-[.25rem] rounded-[8px] bg-accent-light text-accent"><Icon size={16} /></span>
-                <strong>{link.title}</strong>
-                <span className="text-[.78rem] text-text-secondary leading-[1.45] pr-[1.1rem]">{link.note}</span>
+                <strong><LocalizedText message={placeMessage(link.title)} /></strong>
+                <span className="text-type-support text-text-secondary leading-[1.45] pr-[1.1rem]"><LocalizedText message={placeMessage(link.note)} /></span>
                 <ArrowRight size={14} className="nepal-explore-arrow" />
               </Link>
             )
@@ -665,7 +600,7 @@ export default async function NepalPage() {
         hierarchy (7 / 77 / 753) via DataNepal places snapshot in lib/geo-constants · map province and district
         outlines dissolved from the same municipality boundaries in public/geo (so province, district and palika lines
         share vertices), district centres via DataNepal and popular places via Wikidata and Wikipedia.
-        National symbols follow the Constitution of Nepal, <Link className="text-accent underline underline-offset-2" href={constitutionHref('article', 8)}>Article 8</Link> and <Link className="text-accent underline underline-offset-2" href={constitutionHref('article', 9)}>Article 9</Link>, and its first three schedules ·
+        National symbols follow the Constitution of Nepal, <Link className="text-accent underline underline-offset-2" href={constitutionHref('article', 8)}><LocalizedText message={placeMessages["Article 8"]} /></Link> and <Link className="text-accent underline underline-offset-2" href={constitutionHref('article', 9)}><LocalizedText message={placeMessages["Article 9"]} /></Link>, and its first three schedules ·
         the national sport follows the government&apos;s <a className="text-accent underline underline-offset-2" href="https://giwmscdnone.gov.np/media/pdf_upload/Statistical%20Pocket%20book%20-%20Nepal%202024-compressed_cdxhdwp_9ucxoce.pdf#page=25" target="_blank" rel="noreferrer">Statistical Pocket Book 2024</a>.
       </p>
     </main>

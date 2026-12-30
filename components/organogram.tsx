@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useEscapeScrollLock } from '@/hooks/use-escape-scroll-lock'
+import { useLanguage } from '@/components/language-provider'
+import type { Message } from '@/lib/i18n'
+import { organogramKind, organogramNodeKind } from '@/lib/organogram-labels'
+import { localizeOrgRecord } from '@/lib/organogram-records-ne'
 import { initialOrganogramExpansion, type OrganogramTarget } from '@/lib/organogram-target'
 import Link from 'next/link'
 import { ConstitutionCitation } from '@/components/constitution-citation'
@@ -55,7 +59,8 @@ import {
 
 type ViewKey = keyof typeof ORG_VIEWS
 type DisplayMode = 'chart' | 'outline'
-type OrganogramLanguage = 'en' | 'ne'
+const branchNe: Record<OrgBranch,string> = {executive:'कार्यपालिका',legislature:'व्यवस्थापिका',judiciary:'न्यायपालिका',constitutional:'संवैधानिक निकाय',state:'समन्वय'}
+const branchMessage = (branch:OrgBranch):Message => ({en:BRANCH_LABEL[branch],ne:branchNe[branch]})
 
 const BRANCH_ICON: Record<OrgBranch, typeof Crown> = {
   executive: Crown,
@@ -208,10 +213,10 @@ function OfficeBadge({ node, outline = false }: { node: OrgNode; outline?: boole
   return node.rank ? <span className={className} aria-label={`Level ${node.rank}`}>{node.rank}</span> : null
 }
 
-function holderLine(node: OrgNode): string | null {
-  if (node.id === 'local-executive') return '753 mayors, chairs & deputies'
-  if (node.id === 'dao') return '77 Chief District Officers'
-  if (node.id === 'ward-committee') return 'Ward chair & 4 members'
+function holderLine(node: OrgNode, language: 'en' | 'ne'): string | null {
+  if (node.id === 'local-executive') return language === 'ne' ? '७५३ प्रमुख, अध्यक्ष र उपप्रमुखहरू' : '753 mayors, chairs & deputies'
+  if (node.id === 'dao') return language === 'ne' ? '७७ प्रमुख जिल्ला अधिकारी' : '77 Chief District Officers'
+  if (node.id === 'ward-committee') return language === 'ne' ? 'वडाध्यक्ष र ४ सदस्य' : 'Ward chair & 4 members'
   const holders = node.holders
   if (!holders?.length) return node.tagline ?? null
   if (holders.length === 1) return holders[0].name
@@ -326,7 +331,7 @@ function SeatSnapshot({ snap }: { snap: SeatSnap }) {
           <strong>{snap.title}</strong>
           <small>{snap.subtitle}</small>
         </div>
-        <span className="org-snap-total flex-none [padding:.18rem_.5rem] rounded-[999px] bg-elevated [border:1px_solid_var(--border)] text-text text-[.68rem] font-bold tabular-nums">{snap.totalLabel}</span>
+        <span className="org-snap-total flex-none [padding:.18rem_.5rem] rounded-[999px] bg-elevated [border:1px_solid_var(--border)] text-text text-type-caption font-bold tabular-nums">{snap.totalLabel}</span>
       </div>
       <ParliamentHemicycle
         groups={groups}
@@ -516,7 +521,7 @@ function computeTreePositions(
 export function Organogram({ initialTarget = null }: { initialTarget?: OrganogramTarget | null }) {
   const [view, setView] = useState<ViewKey>('branch')
   const [displayMode, setDisplayMode] = useState<DisplayMode>('chart')
-  const [language, setLanguage] = useState<OrganogramLanguage>('en')
+  const {locale:language,setLocale:setLanguage,t}=useLanguage()
   const [expanded, setExpanded] = useState<Set<string>>(() =>
     autoExpandSingles(ORG_VIEWS.branch.tree, initialOrganogramExpansion(ORG_VIEWS.branch.tree, DEFAULT_EXPANDED.branch, initialTarget)),
   )
@@ -552,6 +557,15 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
   const envKeyRef = useRef('')
 
   const { tree } = ORG_VIEWS[view]
+  const displayRecords = useMemo(() => new Map<string, OrgNode>(), [language])
+  const displayRecord = useCallback((node: OrgNode) => {
+    if (language === 'en') return node
+    const cached = displayRecords.get(node.id)
+    if (cached) return cached
+    const localized = localizeOrgRecord(node, language)
+    displayRecords.set(node.id, localized)
+    return localized
+  }, [displayRecords, language])
   const rawQuery = query.trim().toLowerCase()
   const searching = rawQuery.length > 0
 
@@ -563,29 +577,30 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
     const found = new Set<string>()
     for (const id of ids) {
       const node = ORG_NODES[id]
-      if (node && searchableText(node).includes(rawQuery)) found.add(id)
+      if (node && (searchableText(node).includes(rawQuery) || searchableText(displayRecord(node)).includes(rawQuery) || organogramNodeKind(node, language).includes(rawQuery))) found.add(id)
     }
     return found
-  }, [rawQuery, searching, tree])
+  }, [rawQuery, searching, tree, language, displayRecord])
 
   const displayTree = useMemo(() => (searching ? pruneTree(tree, matches) : tree), [matches, searching, tree])
 
   const expandableIds = useMemo(() => new Set(collectExpandable(tree)), [tree])
   const visible = useMemo(() => buildVisible(displayTree, expanded, searching), [displayTree, expanded, searching])
 
-  const selected = ORG_NODES[selectedId] ?? ORG_NODES['president']
+  const selectedRaw = ORG_NODES[selectedId] ?? ORG_NODES['president']
+  const selected = displayRecord(selectedRaw)
   const protocol = PROTOCOL[selected.id]
   const selectedSnapshots = SNAPSHOT_BY_NODE[selected.id] ?? null
   const selectedCabinet = CABINET_BY_NODE[selected.id] ?? null
   const selectedPath = useMemo(() => {
     const pathIds = findAncestorPath(tree, selected.id) ?? []
-    return pathIds.map(id => ORG_NODES[id]).filter(Boolean)
-  }, [selected.id, tree])
+    return pathIds.map(id => ORG_NODES[id]).filter(Boolean).map(displayRecord)
+  }, [selected.id, tree, displayRecord])
 
   const selectedChildren = useMemo(() => {
     const hit = findTreeNode(tree, selectedId)
-    return (hit?.children ?? []).map(child => ORG_NODES[child.id]).filter(Boolean)
-  }, [selectedId, tree])
+    return (hit?.children ?? []).map(child => ORG_NODES[child.id]).filter(Boolean).map(displayRecord)
+  }, [selectedId, tree, displayRecord])
 
   useEscapeScrollLock(modalOpen, () => setModalOpen(false))
 
@@ -697,7 +712,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [displayMode])
+  }, [displayMode, language])
 
   useLayoutEffect(() => {
     if (searching && matches.size === 0) {
@@ -949,7 +964,8 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
   const SelectedIcon = BRANCH_ICON[selected.branch]
 
   const renderNode = (id: string) => {
-    const node = ORG_NODES[id]
+    const original = ORG_NODES[id]
+    const node = original && displayRecord(original)
     const pos = layout?.positions.get(id)
     if (!node || !layout || !pos) return null
     const isRoot = visible.parent[id] === null
@@ -960,7 +976,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
     const isSelected = node.id === selectedId
     const isMatch = searching && matches.has(node.id)
     const isDimmed = Boolean(branchFilter && node.branch !== branchFilter && !isRoot)
-    const line = holderLine(node)
+    const line = holderLine(node, language)
     const profileHref = primaryProfile(node)
     const Icon = BRANCH_ICON[node.branch]
 
@@ -971,6 +987,8 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
         style={{
           left: pos.x + layout.shiftX - env.w / 2,
           top: pos.y + layout.shiftY,
+          width: env.w,
+          height: env.h,
         }}
       >
         <button
@@ -979,6 +997,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
           data-branch={node.branch}
           data-node-id={node.id}
           aria-pressed={isSelected}
+          style={{ width: env.w, height: env.h }}
           title={node.title}
           onClick={() => selectNode(node.id)}
         >
@@ -989,15 +1008,13 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
             <span className="org-node-kind">
               <OfficeBadge node={node} />
               <span>
-                {node.id === 'state-people'
-                  ? 'Sovereign authority'
-                  : node.kind ?? `${TIER_LABEL[node.tier]} tier`}
+                {organogramNodeKind(original, language)}
               </span>
             </span>
             <strong>{language === 'ne' ? node.titleNe ?? node.title : node.title}</strong>
-            {line && <span className="org-node-sub mt-[.05rem] text-text-secondary text-[.56rem] leading-[1.2] overflow-hidden text-ellipsis whitespace-nowrap max-w-[100%]">{line}</span>}
+            {line && <span className="org-node-sub mt-[.05rem] text-text-secondary text-type-precise-0p56rem leading-[1.2] overflow-hidden text-ellipsis whitespace-nowrap max-w-[100%]">{line}</span>}
           </span>
-          {isMatch && <span className="org-node-hit absolute top-[.18rem] right-[.18rem] [padding:.08rem_.24rem] rounded-[999px] [background:var(--warning)] text-white text-[.4rem] [font-weight:750] tracking-[.05em] uppercase">Match</span>}
+          {isMatch && <span className="org-node-hit absolute top-[.18rem] right-[.18rem] [padding:.08rem_.24rem] rounded-[999px] [background:var(--warning)] text-white text-type-precise-0p4rem [font-weight:750] tracking-[.05em] uppercase">{t({en:"Match",ne:"मेल"})}</span>}
         </button>
         {profileHref && (
           <Link
@@ -1028,13 +1045,14 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
   }
 
   const renderOutlineBranch = (treeNode: OrgTree, depth = 0) => {
-    const node = ORG_NODES[treeNode.id]
+    const original = ORG_NODES[treeNode.id]
+    const node = original && displayRecord(original)
     if (!node) return null
     const hasKids = Boolean(treeNode.children?.length)
     const isExpanded = searching || expanded.has(node.id)
     const isSelected = node.id === selectedId
     const isDimmed = Boolean(branchFilter && node.branch !== branchFilter && depth > 0)
-    const line = holderLine(node)
+    const line = holderLine(node, language)
 
     return (
       <div key={node.id} className="org-outline-branch flex flex-col" style={isDimmed ? { opacity: 0.42 } : undefined}>
@@ -1060,12 +1078,12 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
           <span className="org-outline-dot w-[8px] h-[8px] rounded-[50%] shrink-0 [background:var(--org-color,_var(--accent))]" />
 
           <button type="button" className="org-outline-btn flex-1 min-w-0 flex items-baseline justify-between gap-[.75rem] text-left max-sm:min-h-9" onClick={() => selectNode(node.id)}>
-            <span className="org-outline-title inline-flex items-center flex-wrap text-[.8rem] font-semibold text-text">
+            <span className="org-outline-title inline-flex items-center flex-wrap text-type-support font-semibold text-text">
               <OfficeBadge node={node} outline />
               {language === 'ne' ? node.titleNe ?? node.title : node.title}
             </span>
-            <span className="org-outline-sub text-[.68rem] text-text-tertiary whitespace-nowrap overflow-hidden text-ellipsis">
-              {line ?? node.kind ?? BRANCH_LABEL[node.branch]}
+            <span className="org-outline-sub text-type-caption text-text-tertiary whitespace-nowrap overflow-hidden text-ellipsis">
+              {line ?? (node.kind ? organogramKind(node.kind, language) : t(branchMessage(node.branch)))}
               {hasKids ? ` · ${treeNode.children!.length}` : ''}
             </span>
           </button>
@@ -1132,14 +1150,14 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
   }
 
   return (
-    <section className="org-root" data-view={view} ref={rootRef} aria-label="Interactive organogram of Nepal's government">
+    <section className="org-root" data-view={view} ref={rootRef} aria-label={t({en:"Interactive organogram of Nepal's government",ne:"नेपाल सरकारको अन्तरक्रियात्मक संगठन संरचना"})}>
       <div className="org-toolbar flex flex-wrap items-center gap-[.55rem_.75rem] max-sm:gap-2! max-sm:mb-2.5 max-sm:[&>div>button]:flex-1 max-sm:[&>div>button]:justify-center max-sm:[&>div>button]:px-1!">
         <button type="button" className="hidden max-sm:inline-flex max-sm:items-center max-sm:gap-1.5 max-sm:min-h-9 max-sm:px-3 max-sm:rounded-lg max-sm:border max-sm:border-border max-sm:text-xs max-sm:font-semibold max-sm:text-text-secondary max-sm:aria-expanded:bg-accent-light max-sm:aria-expanded:text-accent max-sm:aria-expanded:border-accent" aria-expanded={mobileOptions}
           onClick={() => setMobileOptions(open => !open)}>
           <SlidersHorizontal size={15} aria-hidden />
-          Options{branchFilter && ' (1)'}
+          {t({en:'Options',ne:'विकल्प'})}{branchFilter && ' (1)'}
         </button>
-        <div className={`org-view-switch max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label="Organogram view">
+        <div className={`org-view-switch max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label={t({en:"Organogram view",ne:"संगठन संरचना दृश्य"})}>
           {(Object.keys(ORG_VIEWS) as ViewKey[]).map(key => (
             <button
               key={key}
@@ -1148,19 +1166,19 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
               aria-pressed={view === key}
               onClick={() => switchView(key)}
             >
-              {ORG_VIEWS[key].label}
+              {t({en:ORG_VIEWS[key].label,ne:key==='branch'?'तीन अङ्ग':'तहअनुसार'})}
             </button>
           ))}
         </div>
 
-        <div className="org-view-switch max-sm:-order-1 max-sm:flex-1" role="group" aria-label="Display mode">
+        <div className="org-view-switch max-sm:-order-1 max-sm:flex-1" role="group" aria-label={t({en:"Display mode",ne:"दृश्य प्रकार"})}>
           <button
             type="button"
             className={displayMode === 'chart' ? 'is-active' : ''}
             aria-pressed={displayMode === 'chart'}
             onClick={() => setDisplayMode('chart')}
           >
-            <Network size={13} /> Chart
+            <Network size={13} /> {t({en:'Chart',ne:'चार्ट'})}
           </button>
           <button
             type="button"
@@ -1168,7 +1186,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
             aria-pressed={displayMode === 'outline'}
             onClick={() => setDisplayMode('outline')}
           >
-            <ListTree size={13} /> Outline
+            <ListTree size={13} /> {t({en:'Outline',ne:'रूपरेखा'})}
           </button>
         </div>
 
@@ -1178,17 +1196,17 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
             type="search" className="max-sm:text-base! max-sm:truncate max-sm:placeholder:text-xs"
             value={query}
             onChange={event => setQuery(event.target.value)}
-            placeholder="Find ministry, agency, court, province, or holder…"
-            aria-label="Search offices and holders"
+            placeholder={t({en:"Find ministry, agency, court, province, or holder…",ne:"मन्त्रालय, निकाय, अदालत, प्रदेश वा पदाधिकारी खोज्नुहोस्…"})}
+            aria-label={t({en:"Search offices and holders",ne:"कार्यालय र पदाधिकारी खोज्नुहोस्"})}
           />
           {query && (
-            <button type="button" className="org-search-clear max-sm:size-6!" aria-label="Clear search" onClick={() => setQuery('')}>
+            <button type="button" className="org-search-clear max-sm:size-6!" aria-label={t({en:"Clear search",ne:"खोजी हटाउनुहोस्"})} onClick={() => setQuery('')}>
               <X size={14} />
             </button>
           )}
         </label>
 
-        <div className={`org-view-switch org-language-switch max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label="Organogram language">
+        <div className={`org-view-switch org-language-switch max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label={t({en:"Organogram language",ne:"संगठन संरचनाको भाषा"})}>
           <button type="button" className={language === 'en' ? 'is-active' : ''} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
             English
           </button>
@@ -1197,8 +1215,8 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
           </button>
         </div>
 
-        <div className={`org-toolbar-actions max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label="Expand chart to level">
-          <span className="org-toolbar-label text-text-tertiary text-[.6rem] font-bold tracking-[.08em] uppercase mr-[.1rem] max-[640.01px]:[flex-basis:100%] max-sm:basis-auto!">Depth</span>
+        <div className={`org-toolbar-actions max-sm:basis-full ${mobileOptions ? "" : "max-sm:hidden!"}`} role="group" aria-label={t({en:"Expand chart to level",ne:"तहसम्म संरचना विस्तार गर्नुहोस्"})}>
+          <span className="org-toolbar-label text-text-tertiary text-type-caption font-bold tracking-[.08em] uppercase mr-[.1rem] max-[640.01px]:[flex-basis:100%] max-sm:basis-auto!">{t({en:"Depth",ne:"तह"})}</span>
           {levelSets.map(({ level, set }) => (
             <button
               key={level}
@@ -1224,12 +1242,12 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
               setExpanded(new Set(allExpanded))
             }}
           >
-            All
+            {t({en:'All',ne:'सबै'})}
           </button>
         </div>
       </div>
 
-      <div className={`org-legend max-sm:mt-0! max-sm:gap-1! ${mobileOptions ? "" : "max-sm:hidden!"}`} aria-label="Filter by branch">
+      <div className={`org-legend max-sm:mt-0! max-sm:gap-1! ${mobileOptions ? "" : "max-sm:hidden!"}`} aria-label={t({en:"Filter by branch",ne:"अङ्गअनुसार फिल्टर"})}>
         {BRANCH_ORDER.map(branch => {
           const active = branchFilter === branch
           return (
@@ -1242,7 +1260,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
               onClick={() => setBranchFilter(current => (current === branch ? null : branch))}
             >
               <i />
-              {BRANCH_LABEL[branch]}
+              {t(branchMessage(branch))}
             </button>
           )
         })}
@@ -1276,7 +1294,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
               <div className="org-empty">
                 <Search size={20} />
                 <strong>No office or holder matches &ldquo;{query.trim()}&rdquo;</strong>
-                <p>Try a ministry, court, province, commission, or a name such as Paudel, Shah or Sharma.</p>
+                <p>{t({en:"Try a ministry, court, province, commission, or a name such as Paudel, Shah or Sharma.",ne:"मन्त्रालय, अदालत, प्रदेश, आयोग वा पदाधिकारीको नाम खोज्नुहोस्।"})}</p>
                 <button type="button" className="org-empty-clear" onClick={() => setQuery('')}>
                   Clear search
                 </button>
@@ -1315,34 +1333,34 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
           </div>
 
           {layout && !(searching && matches.size === 0) && (
-            <div className="org-zoom-dock max-sm:right-1/2! max-sm:translate-x-1/2 max-sm:[&>button]:min-w-8! max-sm:[&>button]:h-8!" role="group" aria-label="Chart zoom controls">
+            <div className="org-zoom-dock max-sm:right-1/2! max-sm:translate-x-1/2 max-sm:[&>button]:min-w-8! max-sm:[&>button]:h-8!" role="group" aria-label={t({en:"Chart zoom controls",ne:"चार्ट जुम नियन्त्रण"})}>
               <button
                 type="button"
-                aria-label="Zoom out"
-                title="Zoom out"
+                aria-label={t({en:"Zoom out",ne:"सानो बनाउनुहोस्"})}
+                title={t({en:"Zoom out",ne:"सानो बनाउनुहोस्"})}
                 disabled={zoom <= minZoom}
                 onClick={() => setZoom(z => Math.max(minZoom, Math.round((z - 0.15) * 100) / 100))}
               >
                 <Minus size={13} />
               </button>
-              <button type="button" onClick={() => setZoom(1)} title="Reset zoom to 100%">
+              <button type="button" onClick={() => setZoom(1)} title={t({en:"Reset zoom to 100%",ne:"जुम १००% मा फर्काउनुहोस्"})}>
                 {Math.round(zoom * 100)}%
               </button>
               <button
                 type="button"
-                aria-label="Zoom in"
-                title="Zoom in"
+                aria-label={t({en:"Zoom in",ne:"ठूलो बनाउनुहोस्"})}
+                title={t({en:"Zoom in",ne:"ठूलो बनाउनुहोस्"})}
                 disabled={zoom >= maxZoom}
                 onClick={() => setZoom(z => Math.min(maxZoom, Math.round((z + 0.15) * 100) / 100))}
               >
                 <Plus size={13} />
               </button>
               <span className="org-zoom-sep w-[1px] h-[16px] bg-border-light [margin-inline:2px]" />
-              <button type="button" onClick={fitToScreen} title="Fit chart to width" aria-label="Fit chart to width">
+              <button type="button" onClick={fitToScreen} title={t({en:"Fit chart to width",ne:"चार्ट चौडाइमा मिलाउनुहोस्"})} aria-label={t({en:"Fit chart to width",ne:"चार्ट चौडाइमा मिलाउनुहोस्"})}>
                 <Maximize2 size={13} />
               </button>
               {zoom !== 1 && (
-                <button type="button" onClick={() => setZoom(1)} title="Reset zoom" aria-label="Reset zoom">
+                <button type="button" onClick={() => setZoom(1)} title={t({en:"Reset zoom",ne:"जुम रिसेट"})} aria-label={t({en:"Reset zoom",ne:"जुम रिसेट"})}>
                   <RotateCcw size={12} />
                 </button>
               )}
@@ -1355,7 +1373,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
             <div className="org-empty">
               <Search size={20} />
               <strong>No office or holder matches &ldquo;{query.trim()}&rdquo;</strong>
-              <p>Try a ministry, court, province, commission, or a name such as Paudel, Shah or Sharma.</p>
+              <p>{t({en:"Try a ministry, court, province, commission, or a name such as Paudel, Shah or Sharma.",ne:"मन्त्रालय, अदालत, प्रदेश, आयोग वा पदाधिकारीको नाम खोज्नुहोस्।"})}</p>
               <button type="button" className="org-empty-clear" onClick={() => setQuery('')}>
                 Clear search
               </button>
@@ -1380,18 +1398,18 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
         aria-label={`Details for ${selected.title}`}
         aria-hidden={!modalOpen}
       >
-        <button type="button" className="org-modal-close" aria-label="Close details" onClick={() => setModalOpen(false)}>
+        <button type="button" className="org-modal-close" aria-label={t({en:"Close details",ne:"विवरण बन्द गर्नुहोस्"})} onClick={() => setModalOpen(false)}>
           <X size={17} />
         </button>
 
         <div className="org-modal-head flex-none [padding:1.15rem_1.35rem_.95rem] [border-bottom:1px_solid_var(--border-light)] [background:linear-gradient(165deg,_color-mix(in_srgb,_var(--org-bg)_52%,_var(--bg-elevated)),_var(--bg-elevated)_78%)] max-[640.01px]:[padding:1rem_1.05rem_.85rem]">
           {selectedPath.length > 1 && (
-            <nav className="org-modal-crumbs" aria-label="Chain of command">
+            <nav className="org-modal-crumbs" aria-label={t({en:"Chain of command",ne:"पदसोपान"})}>
               {selectedPath.slice(0, -1).map((ancestor, idx) => (
                 <span key={ancestor.id} className="org-modal-crumb-item inline-flex items-center gap-[.18rem]">
                   {idx > 0 && <ChevronRight size={11} className="org-modal-crumb-sep text-text-tertiary opacity-[.75] flex-none" />}
                   <button type="button" onClick={() => revealAndFocusNode(ancestor.id)}>
-                    {ancestor.title}
+                    {language === 'ne' ? ancestor.titleNe ?? ancestor.title : ancestor.title}
                   </button>
                 </span>
               ))}
@@ -1401,15 +1419,15 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
           <div className="org-panel-kicker flex flex-wrap gap-[.3rem] pr-[2.2rem]">
             <span className="org-chip" data-branch={selected.branch}>
               <SelectedIcon size={12} />
-              {BRANCH_LABEL[selected.branch]}
+              {t(branchMessage(selected.branch))}
             </span>
             {selected.rank !== undefined && (
               <span className="org-chip" data-branch={selected.branch}>
-                Level {selected.rank}
+                {t({en:"Level {rank}",ne:"तह {rank}"},{rank:selected.rank})}
               </span>
             )}
             <span className="org-chip org-chip-tier">
-              {selected.kind ?? `${TIER_LABEL[selected.tier]} tier`}
+              {organogramNodeKind(selectedRaw, language)}
             </span>
           </div>
 
@@ -1422,7 +1440,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
               onClick={() => revealAndFocusNode(selected.id, true)}
             >
               <Network size={12} />
-              Locate on chart
+              {t({en:"Locate on chart",ne:"चार्टमा देखाउनुहोस्"})}
             </button>
             {expandableIds.has(selected.id) && !searching && (
               <button
@@ -1432,7 +1450,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
               >
                 <ChevronDown size={12} className={expanded.has(selected.id) ? 'is-open' : ''} />
                 {expanded.has(selected.id)
-                  ? 'Collapse branch'
+                  ? t({en:"Collapse branch",ne:"शाखा खुम्च्याउनुहोस्"})
                   : `Expand (${directChildCounts[selected.id] ?? 0})`}
               </button>
             )}
@@ -1440,31 +1458,31 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
         </div>
 
         <div className="org-modal-scroll flex-1 min-h-0 overflow-auto [padding:1rem_1.35rem_1.4rem] [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] max-[640.01px]:[padding:.9rem_1.05rem_1.5rem]" ref={modalScrollRef}>
-          <p className="org-panel-summary m-0 text-text-secondary text-[.8rem] leading-[1.65]">{selected.summary}</p>
+          <p className="org-panel-summary m-0 text-text-secondary text-type-support leading-[1.65]">{selected.summary}</p>
           {protocol && (
             <div className="mb-3 rounded-lg border border-border-light p-3 text-xs leading-relaxed text-text-secondary">
               <a className="font-semibold text-accent underline underline-offset-2" href={PROTOCOL_URL} target="_blank" rel="noreferrer">
                 P{protocol.order} · {protocol.office} · Order of precedence
               </a>
-              <p className="mt-1">Protocol order determines ceremonial placement. It gives no authority over another office, its staff or its budget.</p>
+              <p className="mt-1">{t({en:"Protocol order determines ceremonial placement. It gives no authority over another office, its staff or its budget.",ne:"मर्यादाक्रमले औपचारिक स्थान निर्धारण गर्छ। यसले अन्य कार्यालय, कर्मचारी वा बजेटमाथि अधिकार दिँदैन।"})}</p>
             </div>
           )}
 
-          {(selected.id === 'ministry-home' || selected.title === 'Nepal Police Headquarters') && (
+          {(selected.id === 'ministry-home' || selectedRaw.title === 'Nepal Police Headquarters') && (
             <Link href="/leadership/organogram/nepal-police" data-institution-chart="nepal-police" className="org-back">
-              Nepal Police organogram <ArrowRight size={13} aria-hidden />
+              {t({en:"Nepal Police organogram",ne:"नेपाल प्रहरीको संगठन संरचना"})} <ArrowRight size={13} aria-hidden />
             </Link>
           )}
           {(selected.id === 'ministry-defence' || selected.id === 'president' || selected.id.startsWith('ministry-defence-nepali-army') || selected.id === 'army-hq') && (
             <Link href="/leadership/organogram/nepal-army" data-institution-chart="nepal-army" className="org-back">
-              Nepal Army organogram <ArrowRight size={13} aria-hidden />
+              {t({en:"Nepal Army organogram",ne:"नेपाली सेनाको संगठन संरचना"})} <ArrowRight size={13} aria-hidden />
             </Link>
           )}
 
           {selected.article && (
             <p className="org-panel-article">
               <BookOpen size={14} />
-              <ConstitutionCitation citation={selected.article} />
+              <ConstitutionCitation citation={selectedRaw.article ?? selected.article} locale={language} displayLabel={selected.article} />
             </p>
           )}
 
@@ -1499,7 +1517,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
           {selectedSnapshots && (
             <div className="org-panel-block">
               <h3>
-                Composition snapshot<span>As of {NEPAL_LEADERSHIP.snapshotDate}</span>
+                {t({en:"Composition snapshot",ne:"संरचनाको विवरण"})}<span>{t({en:"As of {date}",ne:"{date} सम्म"},{date:NEPAL_LEADERSHIP.snapshotDate})}</span>
               </h3>
               <div className="org-snap-stack grid gap-[.6rem]">
                 {selectedSnapshots.map(snap => (
@@ -1512,7 +1530,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
           {selectedCabinet && (
             <div className="org-panel-block">
               <h3>
-                {selected.id === 'pm' ? 'Prime Minister' : 'Cabinet head'}
+                {selected.id === 'pm' ? t({en:"Prime Minister",ne:"प्रधानमन्त्री"}) : t({en:"Cabinet head",ne:"मन्त्रिपरिषद् प्रमुख"})}
                 <span>OPMCM · {NEPAL_CABINET.asOf}</span>
               </h3>
               <Link href={`/leadership/${selectedCabinet.leaderId}`} className="org-cabinet-card">
@@ -1524,7 +1542,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
                   <strong>{selectedCabinet.name}</strong>
                   <span>
                     {selected.id === 'ministry-defence'
-                      ? 'Minister of Defence (held by PM)'
+                      ? t({en:"Minister of Defence (held by PM)",ne:"रक्षा मन्त्री (प्रधानमन्त्रीद्वारा सम्हालिएको)"})
                       : selectedCabinet.portfolio}
                   </span>
                   <small>
@@ -1574,17 +1592,17 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
             <div className="org-panel-block">
               <h3>
                 {selected.id === 'provincial-government'
-                  ? 'Current office holders'
+                  ? t({en:'Current office holders',ne:'वर्तमान पदाधिकारीहरू'})
                   : selected.holders.length === 1
-                    ? 'Current holder'
-                    : 'Current holders'}
+                    ? t({en:'Current holder',ne:'वर्तमान पदाधिकारी'})
+                    : t({en:'Current holders',ne:'वर्तमान पदाधिकारीहरू'})}
                 <span>{selected.holders.length}</span>
               </h3>
               <div className={`org-holder-list${selected.holders.length > 6 ? ' is-long' : ''}`}>
                 {selected.holders.map((holder, index) => {
                   const content = (
                     <>
-                      <span className="org-holder-index flex-none [color:var(--org-color)] text-[.58rem] [font-weight:750] tabular-nums mt-[.14rem]">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="org-holder-index flex-none [color:var(--org-color)] text-type-caption [font-weight:750] tabular-nums mt-[.14rem]">{String(index + 1).padStart(2, '0')}</span>
                       <span className="org-holder-text">
                         <strong>{holder.name}</strong>
                         {holder.role && <small>{holder.role}</small>}
@@ -1609,7 +1627,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
           {selected.services && selected.services.length > 0 && (
             <div className="org-panel-block">
               <h3>
-                Services and functions<span>{selected.services.length}</span>
+                {t({en:"Services and functions",ne:"सेवा तथा कार्यहरू"})}<span>{selected.services.length}</span>
               </h3>
               <div className="org-service-tags">
                 {selected.services.map(service => (
@@ -1621,7 +1639,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
 
           {selected.duties && selected.duties.length > 0 && (
             <div className="org-panel-block">
-              <h3>What this office does</h3>
+              <h3>{t({en:"What this office does",ne:"यस कार्यालयको काम"})}</h3>
               <ul className="org-duty-list">
                 {selected.duties.map(duty => (
                   <li key={duty}>
@@ -1636,7 +1654,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
           {selectedChildren.length > 0 && (
             <div className="org-panel-block">
               <h3>
-                {selected.id === 'federal-executive' ? 'Constitutional offices' : 'Connected in this view'}
+                {selected.id === 'federal-executive' ? t({en:"Constitutional offices",ne:"संवैधानिक कार्यालयहरू"}) : t({en:"Connected in this view",ne:"यस दृश्यमा जोडिएका निकायहरू"})}
                 <span>{selectedChildren.length}</span>
               </h3>
               <div className={`org-child-list${selectedChildren.length >= 4 ? ' is-grid' : ''}`}>
@@ -1651,14 +1669,14 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
                     >
                       <i />
                       <span className="org-child-copy">
-                        <strong>{child.title}</strong>
+                        <strong>{language === 'ne' ? child.titleNe ?? child.title : child.title}</strong>
                         {(child.kind || subCount > 0) && (
                           <small>
                             {child.rank !== undefined ? `${child.rank} · ` : ''}
-                            {child.id === 'president' ? 'Head of state · Art. 61'
-                              : child.id === 'vice-president' ? 'Acts during absence or vacancy · Art. 67'
-                              : child.id === 'pm' ? 'Appointed by the President · Art. 76'
-                              : child.kind ?? TIER_LABEL[child.tier]}
+                            {child.id === 'president' ? t({en:'Head of state · Art. 61',ne:'राष्ट्रप्रमुख · धारा ६१'})
+                              : child.id === 'vice-president' ? t({en:'Acts during absence or vacancy · Art. 67',ne:'अनुपस्थिति वा पद रिक्त हुँदा कार्यभार · धारा ६७'})
+                              : child.id === 'pm' ? t({en:'Appointed by the President · Art. 76',ne:'राष्ट्रपतिद्वारा नियुक्त · धारा ७६'})
+                              : child.kind ? organogramKind(child.kind, language) : organogramNodeKind(child, language)}
                             {subCount > 0 ? ` · ${subCount}` : ''}
                           </small>
                         )}
@@ -1673,7 +1691,7 @@ export function Organogram({ initialTarget = null }: { initialTarget?: Organogra
 
           {selected.links && selected.links.length > 0 && (
             <div className="org-panel-block">
-              <h3>Explore on Drishti</h3>
+              <h3>{t({en:"Explore on Drishti",ne:"दृष्टिमा थप हेर्नुहोस्"})}</h3>
               <div className="org-panel-links">
                 {selected.links.map(link => {
                   const external = link.href.startsWith('http')

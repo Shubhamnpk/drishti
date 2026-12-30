@@ -304,7 +304,7 @@ function WardView({ districtSlug, palikaSlug, palikaName, provinceName }: {
           )
         })}
       </svg>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem 1rem', alignItems: 'center', justifyContent: 'space-between', marginTop: '.35rem', fontSize: '.72rem' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem 1rem', alignItems: 'center', justifyContent: 'space-between', marginTop: '.35rem', fontSize: 'var(--type-label)' }}>
         <span className="muted" aria-live="polite">
           {hoveredShape
             ? <><strong style={{ color: 'var(--text)' }}>Ward {hoveredShape.ward}</strong> · {fmt(model.valueOf(hoveredShape) ?? 0)}{wardPop ? '' : ' (area, ward population not published for this palika)'}</>
@@ -319,18 +319,18 @@ function WardView({ districtSlug, palikaSlug, palikaName, provinceName }: {
       {model.highest && model.lowest && model.highest.ward !== model.lowest.ward && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '.6rem', marginTop: '.8rem' }}>
           <div className="bg-sunken" style={{ borderRadius: 10, padding: '.6rem .75rem' }}>
-            <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }}>{model.usePop ? 'Most populous ward' : 'Largest ward'}</span>
-            <strong style={{ display: 'block', fontSize: '.9rem', marginTop: '.15rem' }}>Ward {model.highest.ward}</strong>
-            <span className="muted" style={{ fontSize: '.74rem' }}>{fmt(model.valueOf(model.highest) ?? 0)}</span>
+            <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }}>{model.usePop ? 'Most populous ward' : 'Largest ward'}</span>
+            <strong style={{ display: 'block', fontSize: 'var(--type-copy)', marginTop: '.15rem' }}>Ward {model.highest.ward}</strong>
+            <span className="muted" style={{ fontSize: 'var(--type-label)' }}>{fmt(model.valueOf(model.highest) ?? 0)}</span>
           </div>
           <div className="bg-sunken" style={{ borderRadius: 10, padding: '.6rem .75rem' }}>
-            <span className="text-tertiary" style={{ fontSize: '.6rem', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }}>{model.usePop ? 'Least populous ward' : 'Smallest ward'}</span>
-            <strong style={{ display: 'block', fontSize: '.9rem', marginTop: '.15rem' }}>Ward {model.lowest.ward}</strong>
-            <span className="muted" style={{ fontSize: '.74rem' }}>{fmt(model.valueOf(model.lowest) ?? 0)}</span>
+            <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.07em', textTransform: 'uppercase', fontWeight: 700 }}>{model.usePop ? 'Least populous ward' : 'Smallest ward'}</span>
+            <strong style={{ display: 'block', fontSize: 'var(--type-copy)', marginTop: '.15rem' }}>Ward {model.lowest.ward}</strong>
+            <span className="muted" style={{ fontSize: 'var(--type-label)' }}>{fmt(model.valueOf(model.lowest) ?? 0)}</span>
           </div>
         </div>
       )}
-      <p className="muted" style={{ margin: '.7rem 0 0', fontSize: '.72rem', lineHeight: 1.55 }}>
+      <p className="muted" style={{ margin: '.7rem 0 0', fontSize: 'var(--type-label)', lineHeight: 1.55 }}>
         Ward boundaries: community ward layer (Lalitgis/nepalboundaries via nepal_geo, MIT), not legal boundary records.
         {model.usePop ? ' Ward population: NSO Census 2021 ward distribution.' : ' Ward population is not published for this palika, so wards are shaded by area instead.'}
       </p>
@@ -390,7 +390,7 @@ function DistrictStatDialog({
       onClose={onClose}
     >
         {vital?.lifeExpectancy != null && (
-          <p className="muted" style={{ margin: '.55rem 0 0', fontSize: '.74rem', lineHeight: 1.55 }}>
+          <p className="muted" style={{ margin: '.55rem 0 0', fontSize: 'var(--type-label)', lineHeight: 1.55 }}>
             Life expectancy for the province containing {districtName}: <strong style={{ color: 'var(--text)' }}>{vital.lifeExpectancy.toFixed(1)} years</strong> (NHDR 2020, 2019 figures, via BIPAD).
             This is a province-level value repeated on every district row, not a {districtName} measurement, so it is shown as context rather than shaded per palika.
           </p>
@@ -401,7 +401,7 @@ function DistrictStatDialog({
             {([['palikas', `Palikas of ${districtName}`], ['wards', `Wards of ${palikaName}`]] as const).map(([v, label]) => (
               <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
                 style={{
-                  border: '1px solid var(--border-light)', borderRadius: 999, padding: '.32rem .8rem', fontSize: '.76rem', fontWeight: 600, cursor: 'pointer',
+                  border: '1px solid var(--border-light)', borderRadius: 999, padding: '.32rem .8rem', fontSize: 'var(--type-label)', fontWeight: 600, cursor: 'pointer',
                   background: view === v ? 'var(--accent)' : 'var(--bg-elevated)', color: view === v ? '#fff' : 'inherit',
                 }}>
                 {label}

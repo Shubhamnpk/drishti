@@ -74,8 +74,8 @@ export function NepalMapReal({
   return (
     <div style={{ padding: '1rem 1.1rem' }} className="bg-card border border-line-light rounded-lg shadow-sm">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '.6rem', flexWrap: 'wrap', gap: '.5rem' }}>
-        <strong style={{ fontSize: '.82rem', letterSpacing: '-.02em' }}>Filter by province, click the map</strong>
-        <span style={{ fontSize: '.62rem', padding: '.2rem .5rem' }} className="text-tertiary bg-sunken rounded-[20px]">
+        <strong style={{ fontSize: 'var(--type-support)', letterSpacing: '-.02em' }}>Filter by province, click the map</strong>
+        <span style={{ fontSize: 'var(--type-caption)', padding: '.2rem .5rem' }} className="text-tertiary bg-sunken rounded-[20px]">
           {nationalCount} national projects listed separately - use National
         </span>
       </div>
@@ -104,7 +104,7 @@ export function NepalMapReal({
             />
           </MapContainer>
         ) : (
-          <div style={{ height: '100%', display: 'grid', placeItems: 'center', fontSize: '.78rem' }} className="bg-sunken text-tertiary">
+          <div style={{ height: '100%', display: 'grid', placeItems: 'center', fontSize: 'var(--type-support)' }} className="bg-sunken text-tertiary">
             Loading province boundaries…
           </div>
         )}
@@ -112,14 +112,14 @@ export function NepalMapReal({
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.35rem', marginTop: '.75rem' }}>
         <button onClick={() => onSelect('All')} style={{
-          padding: '.35rem .6rem', fontSize: '.7rem', fontWeight: 600,
+          padding: '.35rem .6rem', fontSize: 'var(--type-label)', fontWeight: 600,
           background: selected === 'All' ? 'var(--accent)' : 'var(--bg-sunken)', color: selected === 'All' ? '#fff' : 'var(--text-secondary)',
           cursor: 'pointer'
         }} className="border border-line-light rounded-[6px]">
           All provinces
         </button>
         <button onClick={() => onSelect('National')} style={{
-          padding: '.35rem .6rem', fontSize: '.7rem', fontWeight: 600,
+          padding: '.35rem .6rem', fontSize: 'var(--type-label)', fontWeight: 600,
           background: selected === 'National' ? 'var(--accent)' : 'var(--bg-sunken)', color: selected === 'National' ? '#fff' : 'var(--text-secondary)',
           cursor: 'pointer'
         }} className="border border-line-light rounded-[6px]">
@@ -130,7 +130,7 @@ export function NepalMapReal({
             key={p}
             onClick={() => onSelect(p)}
             style={{
-              padding: '.35rem .6rem', fontSize: '.7rem', fontWeight: 600,
+              padding: '.35rem .6rem', fontSize: 'var(--type-label)', fontWeight: 600,
               background: selected === p ? 'var(--accent)' : 'var(--bg-sunken)', color: selected === p ? '#fff' : 'var(--text-secondary)',
               cursor: 'pointer'
             }}
