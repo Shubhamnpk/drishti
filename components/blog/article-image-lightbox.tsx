@@ -64,10 +64,12 @@ export function BlogCoverImage({
   src,
   alt,
   caption,
+  contain = false,
 }: {
   src: string
   alt: string
   caption?: string
+  contain?: boolean
 }) {
   const { contentT } = useContentLanguage()
   const [preview, setPreview] = useState<PreviewImage | null>(null)
@@ -85,7 +87,7 @@ export function BlogCoverImage({
           <img
             src={src}
             alt={alt}
-            className="aspect-[16/9] max-h-[320px] w-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.015]"
+            className={`w-full ${contain ? "h-auto object-contain" : "aspect-[16/9] max-h-[320px] object-cover object-center"} transition-transform duration-300 ease-out group-hover:scale-[1.015]`}
           />
           <span
             aria-hidden="true"

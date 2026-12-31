@@ -34,28 +34,30 @@ const EXPLORE_LINKS = [
 
 export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
   const { contentT, locale, display, t } = useContentLanguage()
+  const [selectedKind, setSelectedKind] = useState<'all' | 'story' | 'guide'>('all')
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
   const [query, setQuery] = useState('')
 
+  const kindPosts = useMemo(() => selectedKind === 'all' ? posts : posts.filter(p => p.kind === selectedKind), [posts, selectedKind])
   const categories = useMemo(() => {
     const seen = new Set<string>()
-    for (const post of posts) seen.add(post.category)
+    for (const post of kindPosts) seen.add(post.category)
     return ['All', ...Array.from(seen)]
-  }, [posts])
+  }, [kindPosts])
 
   const featuredPost = useMemo(
-    () => posts.find(p => p.featured) ?? posts[0] ?? null,
-    [posts],
+    () => kindPosts.find(p => p.kind === 'story' && p.featured) ?? kindPosts.find(p => p.kind === 'story') ?? kindPosts.find(p => p.featured) ?? kindPosts[0] ?? null,
+    [kindPosts],
   )
 
   const filteredPosts = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    return posts.filter(post => {
+    return kindPosts.filter(post => {
       if (selectedCategory !== 'All' && post.category !== selectedCategory) return false
       const haystack = `${post.title} ${post.subtitle ?? ''} ${post.excerpt} ${post.category} ${contentLabel(post.category, 'ne')} ${post.tags.join(' ')}`.toLowerCase()
       return terms.every(term => haystack.includes(term))
     })
-  }, [posts, selectedCategory, query])
+  }, [kindPosts, selectedCategory, query])
 
   const showHero = Boolean(featuredPost && selectedCategory === 'All' && !query.trim())
   const visiblePosts = showHero && featuredPost
@@ -68,15 +70,29 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
       <header className="flex flex-col gap-4 border-b-2 border-text pb-7 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           <h1 className="font-[family-name:var(--font-editorial-serif)] text-4xl font-medium leading-[1.02] tracking-[-0.03em] text-text sm:text-type-display-lg">
-            {contentT("Guides to Nepal’s public data")}
+            {contentT("Stories that help us understand Nepal")}
           </h1>
           <p className="mt-3 max-w-xl text-type-copy leading-relaxed text-text-secondary">
-            {contentT("Look up district census figures, compare crop harvests, or find the document behind a project update.")}
+            {contentT("Explore Nepal, Explained alongside practical guides to maps, civic records and public data.")}
           </p>
           <p className="mt-2 text-xs text-text-tertiary">{contentT('Article titles and text remain in their original language.')}</p>
         </div>
 
       </header>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label={contentT("Article formats")}>
+        {([
+          ['all', 'All articles'],
+          ['story', 'Explainers'],
+          ['guide', 'Guides & notes'],
+        ] as const).map(([kind, label]) => (
+          <button key={kind} type="button" aria-pressed={selectedKind === kind}
+            onClick={() => { setSelectedKind(kind); setSelectedCategory('All') }}
+            className={`rounded-full border px-4 py-2 text-type-support font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent ${selectedKind === kind ? 'border-accent bg-accent-light text-accent' : 'border-border text-text-secondary hover:border-accent'}`}>
+            {contentT(label)}
+          </button>
+        ))}
+      </div>
 
       {/* Featured story: the one loud moment on the page, cover always present */}
       {showHero && featuredPost && (
@@ -88,6 +104,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
             <PostCover
               coverImage={featuredPost.coverImage}
               coverAlt={featuredPost.coverAlt}
+              contain={featuredPost.kind === "story"}
               title={featuredPost.title}
               category={display(featuredPost.category)}
               size="hero"
@@ -122,7 +139,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
                   {contentT("By")} <span className="font-medium text-text">{featuredPost.author}</span>
                 </span>
                 <span className="inline-flex items-center gap-2 text-xs font-bold text-accent">
-                  {contentT("Read guide")}
+                  {contentT(featuredPost.kind === "story" ? "Read story" : "Read guide")}
                   <span className="grid size-7 place-items-center rounded-full border border-accent/40 transition-all duration-200 group-hover:bg-accent group-hover:text-white">
                     <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-px" aria-hidden="true" />
                   </span>
@@ -138,15 +155,14 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
         className="mt-9 flex flex-col gap-3 border-b border-border pb-4 md:flex-row md:items-center md:justify-between"
         aria-label={contentT("Filter articles")}
       >
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={contentT("Categories")}>
-          {categories.map(category => {
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={contentT("Categories")}>
+          {(categories.length > 2 ? categories : []).map(category => {
             const active = selectedCategory === category
             return (
               <button
                 key={display(category)}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setSelectedCategory(category)}
                 className={
                   active
@@ -187,7 +203,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
           </div>
 
           <p className="shrink-0 text-xs text-text-tertiary" aria-live="polite">
-            {localizeDigits(visiblePosts.length, locale)} {visiblePosts.length === 1 ? contentT("story") : contentT("stories")}
+            {localizeDigits(filteredPosts.length, locale)} {filteredPosts.length === 1 ? contentT("story") : contentT("stories")}
           </p>
         </div>
       </section>
@@ -204,6 +220,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
               <PostCover
                 coverImage={post.coverImage}
                 coverAlt={post.coverAlt}
+                contain={post.kind === "story"}
                 title={post.title}
                 category={post.category}
                 size="thumb"
@@ -239,7 +256,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
             </Link>
           ))}
         </section>
-      ) : (
+      ) : !showHero ? (
         <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-bg-elevated/50 px-6 py-14 text-center">
           <p className="text-sm text-text-secondary">
             {contentT("No articles match")} <span className="font-semibold text-text">&ldquo;{query}&rdquo;</span>
@@ -247,13 +264,13 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
           </p>
           <button
             type="button"
-            onClick={() => { setQuery(''); setSelectedCategory('All') }}
+            onClick={() => { setQuery(''); setSelectedCategory('All'); setSelectedKind('all') }}
             className="rounded-full border border-border bg-bg-elevated px-4 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent hover:text-accent"
           >
             {contentT("Reset filters")}
           </button>
         </div>
-      )}
+      ) : null}
 
       {/* Compact live-data shortcut strip */}
       <section className="mt-14 border-t border-border pt-8" aria-label={contentT("Explore Drishti live data")}>
