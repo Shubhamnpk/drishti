@@ -10,10 +10,10 @@ The national atlas includes a useful HTML fallback for visitors who cannot run
 the map renderer. Its public-data links also remain available in the interactive
 map's legend. This does not attempt to make a full WebGL map crawlable.
 
-The sitemap includes source-backed federal, National Assembly, provincial and
-local head/deputy profiles with actual existing route IDs. The complete ward
-directory remains accessible; do not add tens of thousands of near-identical
-ward URLs merely to increase the sitemap count. Election and term information
+The sitemap includes only source-backed House of Representatives and
+National Assembly member profiles with actual existing route IDs. Provincial,
+local executive and ward profiles remain accessible through the complete
+leadership directory and place pages without adding those individual URLs to the sitemap. Election and term information
 must retain its provenance and avoid labeling historical results as a live roster.
 
 ## Review and measure

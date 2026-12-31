@@ -1,18 +1,16 @@
 import { leadersByTier, type Leader } from '@/lib/leadership'
 
 /**
- * Index the source-backed, individually addressable federal, National
- * Assembly, provincial and local executive-head records first. Ward-level
- * profiles remain discoverable from the directory and palika pages; listing
- * all ~35,000 at once would add many repetitive, mostly very thin pages.
+ * Index only source-backed, individually addressable members of the House
+ * of Representatives and National Assembly. Provincial and local profiles
+ * remain discoverable through the directory and place pages; they are not
+ * included in this sitemap expansion.
  * The underlying records (including election dates and vacancies) stay as-is.
  */
 export function sitemapLeaders(): Leader[] {
   const members = [
     ...leadersByTier('federal'),
     ...leadersByTier('national'),
-    ...leadersByTier('provincial'),
-    ...leadersByTier('local').filter(leader => /-(?:head|deputy)$/.test(leader.id) && leader.localSlug && leader.districtSlug),
   ]
   const distinct = new Map<string, Leader>()
   for (const member of members) {

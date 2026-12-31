@@ -21,17 +21,17 @@ describe('SEO entry points', () => {
     expect(readFileSync(new URL('../components/national-map.tsx', import.meta.url), 'utf8')).toContain('<AtlasOverview />')
   })
 
-  test('sitemap lists actual source-backed elected/appointed records and local executives without bulk ward profiles', () => {
+  test('sitemap lists only source-backed House and National Assembly profiles', () => {
     const list = sitemapLeaders()
-    expect(list.length).toBeGreaterThan(2000)
+    expect(list.length).toBe(leadersByTier('federal').length + leadersByTier('national').length)
     expect(new Set(list.map(l => l.id)).size).toBe(list.length)
     for (const l of list) {
       expect(leaderById(l.id)?.id).toBe(l.id)
       expect(l.sourceUrl).toBeTruthy()
-      if (l.tier === 'local') expect(l.id).toMatch(/-(head|deputy)$/)
+      expect(['federal', 'national']).toContain(l.tier)
     }
-    for (const tier of ['federal', 'national', 'provincial']) {
-      expect(list.filter(l => l.tier === tier).length).toBeGreaterThan(leadersByTier(tier).length * .95)
+    for (const tier of ['federal', 'national']) {
+      expect(list.filter(l => l.tier === tier).length).toBe(leadersByTier(tier).length)
     }
     expect(list.some(l => l.id === 'pr-2082-3753')).toBe(true)
     expect(list.some(l => l.id === 'na-3666')).toBe(true)
