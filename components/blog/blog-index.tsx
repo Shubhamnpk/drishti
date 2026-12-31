@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Clock,
+  ChevronDown,
   Search,
   X,
 } from 'lucide-react'
@@ -59,6 +60,8 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
     })
   }, [kindPosts, selectedCategory, query])
 
+  const hasFilters = selectedKind !== 'all' || selectedCategory !== 'All' || Boolean(query.trim())
+  const resetFilters = () => { setQuery(''); setSelectedCategory('All'); setSelectedKind('all') }
   const showHero = Boolean(featuredPost && selectedCategory === 'All' && !query.trim())
   const visiblePosts = showHero && featuredPost
     ? filteredPosts.filter(p => p.slug !== featuredPost.slug)
@@ -66,9 +69,9 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
 
   return (
     <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-5 pb-20 pt-6 sm:px-8 lg:pt-8">
-      <header className="border-b border-border pb-5">
+      <header className="pb-5">
         <h1 className="font-[family-name:var(--font-editorial-serif)] text-4xl font-medium leading-tight tracking-[-0.03em] text-text sm:text-5xl">
-          {contentT("Nepal, Explained")}
+          {contentT("Blog")}
         </h1>
         <p className="mt-1.5 text-type-copy leading-relaxed text-text-secondary">
           {contentT("Stories, insights and guides to Nepal’s public data.")}
@@ -76,19 +79,63 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
         {locale === 'ne' && <p className="mt-1 text-xs text-text-tertiary">{contentT('Article titles and text remain in their original language.')}</p>}
       </header>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={contentT("Article formats")}>
-        {([
-          ['all', 'All articles'],
-          ['story', 'Explainers'],
-          ['guide', 'Guides & notes'],
-        ] as const).map(([kind, label]) => (
-          <button key={kind} type="button" aria-pressed={selectedKind === kind}
-            onClick={() => { setSelectedKind(kind); setSelectedCategory('All') }}
-            className={`rounded-full border px-3 py-2 text-type-support font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-4 ${selectedKind === kind ? 'border-accent bg-accent-light text-accent' : 'border-border text-text-secondary hover:border-accent'}`}>
-            {contentT(label)}
-          </button>
-        ))}
-      </div>
+      <section aria-label={contentT("Filter articles")} className="rounded-2xl border border-border bg-bg-elevated p-3 sm:p-4">
+        <div className="grid items-center gap-3 lg:grid-cols-[minmax(14rem,1fr)_auto_minmax(10rem,13rem)]">
+          <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-bg px-4 text-text-tertiary transition-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+            <Search className="size-4 shrink-0" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') setQuery('') }}
+              placeholder={contentT("Search articles…")}
+              aria-label={contentT("Search blog posts")}
+              className="h-11 w-full min-w-0 bg-transparent text-sm text-text outline-none placeholder:text-text-tertiary"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery('')} aria-label={contentT("Clear search")}
+                className="grid size-7 shrink-0 place-items-center rounded-md text-text-tertiary hover:bg-bg-sunken hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-bg-sunken p-1" role="group" aria-label={contentT("Article formats")}>
+            {([
+              ['all', 'All articles'],
+              ['story', 'Explainers'],
+              ['guide', 'Guides & notes'],
+            ] as const).map(([kind, label]) => (
+              <button key={kind} type="button" aria-pressed={selectedKind === kind}
+                onClick={() => { setSelectedKind(kind); setSelectedCategory('All') }}
+                className={`min-h-9 flex-1 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-3 ${selectedKind === kind ? 'border-accent/25 bg-bg-elevated text-accent shadow-sm' : 'border-transparent text-text-secondary hover:text-text'}`}>
+                {contentT(label)}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative">
+            <select
+              value={selectedCategory}
+              onChange={e => setSelectedCategory(e.target.value)}
+              aria-label={contentT("Categories")}
+              className="h-11 w-full appearance-none rounded-xl border border-border bg-bg py-2 pl-3.5 pr-9 text-sm text-text outline-none transition-colors hover:border-accent focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/15"
+            >
+              {categories.map(category => (
+                <option key={category} value={category}>{category === 'All' ? contentT("All categories") : display(category)}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-text-tertiary" aria-hidden="true" />
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-light pt-2.5">
+          <p className="text-xs font-medium text-text-secondary" aria-live="polite">
+            {localizeDigits(filteredPosts.length, locale)} {filteredPosts.length === 1 ? contentT("article") : contentT("articles")}
+          </p>
+          {hasFilters && <button type="button" onClick={resetFilters} className="rounded-md px-2 py-1 text-xs font-semibold text-accent hover:bg-accent-light focus-visible:outline-2 focus-visible:outline-accent">{contentT("Reset filters")}</button>}
+        </div>
+      </section>
 
       {/* Featured story: the one loud moment on the page, cover always present */}
       {showHero && featuredPost && (
@@ -146,63 +193,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
         </section>
       )}
 
-      {/* Filter toolbar */}
-      <section
-        className="mt-7 flex flex-col gap-3 border-b border-border pb-4 md:flex-row md:items-center md:justify-between"
-        aria-label={contentT("Filter articles")}
-      >
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={contentT("Categories")}>
-          {(categories.length > 2 ? categories : []).map(category => {
-            const active = selectedCategory === category
-            return (
-              <button
-                key={display(category)}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedCategory(category)}
-                className={
-                  active
-                    ? 'rounded-full bg-text px-3.5 py-1.5 text-xs font-semibold text-bg transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2'
-                    : 'rounded-full px-3.5 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-sunken hover:text-text focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2'
-                }
-              >
-                {display(category)}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-bg-elevated px-3.5 py-1.5 text-text-tertiary transition-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15 md:w-60 md:flex-none">
-            <Search className="size-3.5 shrink-0" aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Escape') setQuery('')
-              }}
-              placeholder={contentT("Search articles…")}
-              aria-label={contentT("Search blog posts")}
-              className="w-full min-w-0 bg-transparent text-xs text-text outline-none placeholder:text-text-tertiary"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label={contentT("Clear search")}
-                className="text-text-tertiary transition-colors hover:text-text"
-              >
-                <X className="size-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <p className="shrink-0 text-xs text-text-tertiary" aria-live="polite">
-            {localizeDigits(filteredPosts.length, locale)} {filteredPosts.length === 1 ? contentT("story") : contentT("stories")}
-          </p>
-        </div>
-      </section>
+      {showHero && <div className="mt-6 border-b border-border" />}
 
       {/* Articles as a ruled ledger: every story gets a thumb, photo or typographic */}
       {visiblePosts.length > 0 ? (
@@ -255,16 +246,9 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
       ) : !showHero ? (
         <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-bg-elevated/50 px-6 py-14 text-center">
           <p className="text-sm text-text-secondary">
-            {contentT("No articles match")} <span className="font-semibold text-text">&ldquo;{query}&rdquo;</span>
+            {contentT("No articles match")}{query.trim() && <> <span className="font-semibold text-text">&ldquo;{query}&rdquo;</span></>}
             {selectedCategory !== 'All' ? t({ en: ' in {category}', ne: ' {category} श्रेणीमा' }, { category: display(selectedCategory) }) : ''}.
           </p>
-          <button
-            type="button"
-            onClick={() => { setQuery(''); setSelectedCategory('All'); setSelectedKind('all') }}
-            className="rounded-full border border-border bg-bg-elevated px-4 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent hover:text-accent"
-          >
-            {contentT("Reset filters")}
-          </button>
         </div>
       ) : null}
 
