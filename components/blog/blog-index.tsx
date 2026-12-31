@@ -65,22 +65,18 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
     : filteredPosts
 
   return (
-    <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 lg:pt-12">
-      {/* Editorial header: the title is the ornament, nothing sits above it */}
-      <header className="flex flex-col gap-4 border-b-2 border-text pb-7 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl">
-          <h1 className="font-[family-name:var(--font-editorial-serif)] text-4xl font-medium leading-[1.02] tracking-[-0.03em] text-text sm:text-type-display-lg">
-            {contentT("Stories that help us understand Nepal")}
-          </h1>
-          <p className="mt-3 max-w-xl text-type-copy leading-relaxed text-text-secondary">
-            {contentT("Explore Nepal, Explained alongside practical guides to maps, civic records and public data.")}
-          </p>
-          <p className="mt-2 text-xs text-text-tertiary">{contentT('Article titles and text remain in their original language.')}</p>
-        </div>
-
+    <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-5 pb-20 pt-6 sm:px-8 lg:pt-8">
+      <header className="border-b border-border pb-5">
+        <h1 className="font-[family-name:var(--font-editorial-serif)] text-4xl font-medium leading-tight tracking-[-0.03em] text-text sm:text-5xl">
+          {contentT("Nepal, Explained")}
+        </h1>
+        <p className="mt-1.5 text-type-copy leading-relaxed text-text-secondary">
+          {contentT("Stories, insights and guides to Nepal’s public data.")}
+        </p>
+        {locale === 'ne' && <p className="mt-1 text-xs text-text-tertiary">{contentT('Article titles and text remain in their original language.')}</p>}
       </header>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label={contentT("Article formats")}>
+      <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={contentT("Article formats")}>
         {([
           ['all', 'All articles'],
           ['story', 'Explainers'],
@@ -88,7 +84,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
         ] as const).map(([kind, label]) => (
           <button key={kind} type="button" aria-pressed={selectedKind === kind}
             onClick={() => { setSelectedKind(kind); setSelectedCategory('All') }}
-            className={`rounded-full border px-4 py-2 text-type-support font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent ${selectedKind === kind ? 'border-accent bg-accent-light text-accent' : 'border-border text-text-secondary hover:border-accent'}`}>
+            className={`rounded-full border px-3 py-2 text-type-support font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-4 ${selectedKind === kind ? 'border-accent bg-accent-light text-accent' : 'border-border text-text-secondary hover:border-accent'}`}>
             {contentT(label)}
           </button>
         ))}
@@ -96,7 +92,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
 
       {/* Featured story: the one loud moment on the page, cover always present */}
       {showHero && featuredPost && (
-        <section className="mt-8 motion-safe:animate-[blogFadeUp_.6s_ease-out_both]" aria-label={contentT("Featured article")}>
+        <section className="mt-5 motion-safe:animate-[blogFadeUp_.6s_ease-out_both]" aria-label={contentT("Featured article")}>
           <Link
             href={`/blog/${featuredPost.slug}`}
             className="group grid overflow-hidden rounded-3xl border border-border bg-bg-elevated transition-colors duration-200 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 lg:grid-cols-2"
@@ -109,10 +105,10 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
               category={display(featuredPost.category)}
               size="hero"
               eager
-              className="aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[340px]"
+              className="aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[300px]"
             />
 
-            <div className="flex flex-col p-6 sm:p-9">
+            <div className="flex flex-col p-5 sm:p-7">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-tertiary">
                 <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-type-caption font-bold text-accent">
                   {display(featuredPost.category)}
@@ -124,7 +120,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
                 </span>
               </div>
 
-              <h2 lang="en" className="mt-4 font-[family-name:var(--font-editorial-serif)] text-type-title-lg font-medium leading-[1.12] tracking-[-0.025em] text-text transition-colors group-hover:text-accent sm:text-4xl">
+              <h2 lang="en" className="mt-3 font-[family-name:var(--font-editorial-serif)] text-type-title-lg font-medium leading-[1.12] tracking-[-0.025em] text-text transition-colors group-hover:text-accent sm:text-4xl">
                 {featuredPost.title}
               </h2>
 
@@ -134,7 +130,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
                 </p>
               )}
 
-              <div className="mt-auto flex items-center justify-between gap-4 pt-7">
+              <div className="mt-auto flex items-center justify-between gap-4 pt-5">
                 <span className="text-xs text-text-tertiary">
                   {contentT("By")} <span className="font-medium text-text">{featuredPost.author}</span>
                 </span>
@@ -152,7 +148,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
 
       {/* Filter toolbar */}
       <section
-        className="mt-9 flex flex-col gap-3 border-b border-border pb-4 md:flex-row md:items-center md:justify-between"
+        className="mt-7 flex flex-col gap-3 border-b border-border pb-4 md:flex-row md:items-center md:justify-between"
         aria-label={contentT("Filter articles")}
       >
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={contentT("Categories")}>
