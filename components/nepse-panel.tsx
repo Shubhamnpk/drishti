@@ -10,7 +10,6 @@ export function findMatchingStock(stocks: NepseStock[], companyName: string): Ne
   const target = normalize(companyName)
   // split company name into tokens, try symbol or companyName match
   const tokens = companyName.toLowerCase().split(/[\s&]+/).filter(t => t.length > 2)
-  // exact symbol match attempts
   const symbolHints: Record<string, string> = {
     'nepal telecom': 'NTC',
     'rastriya banijya bank': 'RBB',
@@ -23,12 +22,10 @@ export function findMatchingStock(stocks: NepseStock[], companyName: string): Ne
     const bySymbol = stocks.find(s => s.symbol.toLowerCase() === hint.toLowerCase())
     if (bySymbol) return bySymbol
   }
-  // token match
   for (const t of tokens) {
     const hit = stocks.find(s => s.symbol.toLowerCase() === t || normalize(s.companyName).includes(normalize(t)))
     if (hit && t.length > 3) return hit
   }
-  // full phrase contained
   const hit = stocks.find(s => normalize(s.companyName).includes(target.slice(0, 10)) || target.includes(normalize(s.companyName).slice(0, 10)))
   return hit ?? null
 }
@@ -160,7 +157,6 @@ export function NepseTicker() {
         </div>
       )}
       <div id="nepse-live-details" hidden={!expanded}>
-      {/* Index hero */}
       {index && (
         <div className="flex items-end justify-between gap-4 flex-wrap px-[0.8rem] py-[0.7rem] bg-sunken rounded-[10px]">
           <div>
@@ -204,7 +200,6 @@ export function NepseTicker() {
         </div>
       )}
 
-      {/* Breadth */}
       {(adv > 0 || dec > 0) && (
         <div>
           <div className="flex justify-between text-type-caption font-bold mb-1">

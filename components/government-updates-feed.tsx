@@ -1,7 +1,7 @@
 'use client'
 
 import { ContentDate, useContentLanguage } from '@/components/content-language'
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { localizeDigits } from '@/lib/i18n'
 import { ArrowDown, ArrowUpRight, FileText, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
@@ -67,6 +67,12 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
   const [searchSort, setSearchSort] = useState<'relevance' | 'title'>('relevance')
   const [category, setCategory] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [autoLoad, setAutoLoad] = useState(true)
+  const [appendError, setAppendError] = useState(false)
+  const loadMoreRef = useRef<HTMLButtonElement>(null)
+  const busyRef = useRef(false)
+  const requestVersion = useRef(0)
   const [error, setError] = useState(initiallyUnavailable ? 'The official feed is temporarily unavailable. Please try again.' : '')
   const departments = useMemo(() => [...new Set([...knownDepartments, ...items.map(departmentOf).filter(value => value !== 'Government of Nepal')])].sort((a, b) => a.localeCompare(b)), [items, knownDepartments])
   const categories = useMemo(() => [...new Set(items.flatMap(topicsOf).filter((value): value is string => typeof value === 'string' && Boolean(value.trim())))].sort((a, b) => a.localeCompare(b)), [items])
@@ -84,8 +90,11 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
     ? [...searchResults].sort((a, b) => a.title.localeCompare(b.title))
     : searchResults, [searchResults, searchSort])
 
-  async function loadFeed(nextDepartment = department, append = false, refresh = false) {
-    setBusy(true); setError('')
+  const loadFeed = useCallback(async (nextDepartment = department, append = false, refresh = false) => {
+    if (append && (!cursor || busyRef.current)) return
+    const version = ++requestVersion.current
+    busyRef.current = true
+    setBusy(true); setLoadingMore(append); setError(''); setAppendError(false)
     try {
       const params = new URLSearchParams()
       if (nextDepartment) params.set('department', nextDepartment)
@@ -94,28 +103,61 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
       const response = await fetch(`/api/government-updates?${params}`, refresh ? { cache: 'no-store' } : undefined)
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error || 'Could not load the feed.')
+      if (version !== requestVersion.current) return
       const result = payload as NepalGovUpdatesResponse
       setKnownDepartments(current => [...new Set([...current, ...result.items.map(departmentOf).filter(value => value !== 'Government of Nepal')])])
-      setItems(current => append ? [...current, ...result.items] : result.items)
-      setCursor(result.nextCursor)
+      setItems(current => {
+        const seen = new Set<string>()
+        return [...(append ? current : []), ...result.items].filter(item => {
+          if (seen.has(item.id)) return false
+          seen.add(item.id)
+          return true
+        })
+      })
+      setCursor(append && result.nextCursor === cursor ? null : result.nextCursor)
       setSearchResults(null)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load the feed.')
-    } finally { setBusy(false) }
-  }
+      if (version === requestVersion.current) {
+        setError(cause instanceof Error ? cause.message : 'Could not load the feed.')
+        setAppendError(append)
+      }
+    } finally {
+      if (version === requestVersion.current) {
+        busyRef.current = false
+        setBusy(false); setLoadingMore(false)
+      }
+    }
+  }, [cursor, department])
 
+  // Auto-append only the chronological feed. Other local filters/sorts retain
+  // explicit pagination to avoid continuously fetching or rearranging results.
+  const canAutoLoad = !searchResults && !category && dateWindow === 'all' && sort === 'newest'
+  useEffect(() => {
+    const button = loadMoreRef.current
+    if (!autoLoad || !canAutoLoad || !cursor || busy || error || !button || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect()
+        void loadFeed(department, true)
+      }
+    }, { rootMargin: '0px 0px 320px 0px' })
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [autoLoad, canAutoLoad, cursor, busy, error, department, loadFeed])
   async function submitSearch(event: FormEvent) {
     event.preventDefault()
-    if (busy) return
+    if (busyRef.current) return
     if (!query.trim()) { setSearchResults(null); return }
-    setBusy(true); setError('')
+    const version = ++requestVersion.current
+    busyRef.current = true
+    setBusy(true); setError(''); setAppendError(false)
     try {
       const response = await fetch(`/api/government-updates?q=${encodeURIComponent(query.trim())}`)
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error || 'Search is temporarily unavailable.')
-      setSearchResults(payload.updates as NepalGovSearchResult[])
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Search is temporarily unavailable.') }
-    finally { setBusy(false) }
+      if (version === requestVersion.current) setSearchResults(payload.updates as NepalGovSearchResult[])
+    } catch (cause) { if (version === requestVersion.current) setError(cause instanceof Error ? cause.message : 'Search is temporarily unavailable.') }
+    finally { if (version === requestVersion.current) { busyRef.current = false; setBusy(false) } }
   }
 
   return (
@@ -148,8 +190,8 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
 
       {(category || dateWindow !== 'all' || department) && !searchResults && <div className="gov-active-filters"><span>{contentT("Filtered view")}</span>{department && <button onClick={() => { setDepartment(''); void loadFeed('') }}>{department} <X size={12} /></button>}{category && <button onClick={() => setCategory('')}>{display(category)} <X size={12} /></button>}{dateWindow !== 'all' && <button onClick={() => setDateWindow('all')}>{contentT("Past")} {localizeDigits(dateWindow, locale)} {contentT("days")} <X size={12} /></button>}<button className="gov-clear-filters" onClick={() => { setCategory(''); setDateWindow('all'); if (department) { setDepartment(''); void loadFeed('') } }}>{contentT("Clear all")}</button></div>}
 
-      {error && <div className="gov-feed-message" role="status">{display(error)}<button onClick={() => void loadFeed()}>{contentT("Retry")}</button></div>}
-      {busy && <p className="[padding:.7rem_0] text-text-tertiary text-type-support" role="status">{contentT("Loading government updates…")}</p>}
+      {error && !appendError && <div className="gov-feed-message" role="status">{display(error)}<button onClick={() => void loadFeed()}>{contentT("Retry")}</button></div>}
+      {busy && !loadingMore && <p className="[padding:.7rem_0] text-text-tertiary text-type-support" role="status">{contentT("Loading government updates…")}</p>}
       {!busy && visibleSearchResults && visibleSearchResults.length === 0 && <div className="gov-empty">{contentT("No matching updates were found. Try a different phrase.")}</div>}
       {!busy && visibleSearchResults && visibleSearchResults.length > 0 && (
         <div className="gov-update-list">
@@ -187,7 +229,13 @@ export function GovernmentUpdatesFeed({ initial, initiallyUnavailable }: Props) 
           </Link>
         )
       })}</div>}
-      {!searchResults && cursor && <button className="gov-load-more" disabled={busy} onClick={() => void loadFeed(department, true)}>{busy ? contentT("Loading…") : <>{contentT("Load more")} <ArrowDown size={15} /></>}</button>}
+      {!searchResults && cursor && <div className="flex flex-wrap items-center justify-center gap-3 py-3">
+        {appendError && <p className="w-full text-center text-type-support text-text-secondary" role="status">{display(error)}</p>}
+        <button ref={loadMoreRef} className="gov-load-more" disabled={busy} onClick={() => void loadFeed(department, true)}>{busy ? contentT("Loading…") : <>{contentT("Load more")} <ArrowDown size={15} /></>}</button>
+        {canAutoLoad && <button type="button" className="text-type-caption text-text-secondary underline underline-offset-2 hover:text-accent" onClick={() => setAutoLoad(value => !value)}>
+          {autoLoad ? t({ en: 'Pause automatic loading', ne: 'स्वतः लोड हुने क्रम रोक्नुहोस्' }) : t({ en: 'Resume automatic loading', ne: 'स्वतः लोड हुने क्रम जारी राख्नुहोस्' })}
+        </button>}
+      </div>}
       {searchResults && <button className="gov-back-feed" onClick={() => { setSearchResults(null); setQuery('') }}>{contentT("Back to recent updates")}</button>}
     </section>
   )

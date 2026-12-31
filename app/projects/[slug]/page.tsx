@@ -170,7 +170,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      {/* Hero image */}
       <section
         className="project-detail-hero bg-card border border-line-light rounded-lg shadow-sm"
         style={{
@@ -247,7 +246,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </div>
         </div>
 
-        {/* Hero stats */}
         <div className="project-detail-stat-wrap" style={{ padding: '1.1rem clamp(1rem, 3vw, 1.5rem)', display: 'grid', gap: '.85rem' }}>
           <div className="project-detail-stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '.6rem' }}>
             {[
@@ -280,7 +278,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
       <div className="detail-grid project-detail-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '1rem', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 }}>
-          {/* Description */}
           <section className="panel">
             <p className="eyebrow" style={{ margin: 0 }}>
               OVERVIEW
@@ -300,7 +297,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </section>
           )}
 
-          {/* Updates & Timeline - like GovTrack */}
           <section className="panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
               <div>
@@ -355,7 +351,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </section>
 
 
-          {/* Completion note if present */}
           {project.completionNote && (
             <section
               className="bg-primary-50 rounded-lg"
@@ -376,7 +371,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </section>
           )}
 
-          {/* Management & contractors roster if present */}
           {(project.management || (project.contractors && project.contractors.length > 0)) && (
             <section className="panel">
               <p className="eyebrow" style={{ margin: 0 }}><LocalizedText message={{en:"ACCOUNTABILITY",ne:"जवाफदेहिता"}} /></p>
@@ -423,7 +417,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </section>
           )}
 
-          {/* Checklist */}
           <section className="panel">
             <p className="eyebrow" style={{ margin: 0 }}>
               IMPLEMENTATION

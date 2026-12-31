@@ -127,7 +127,6 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      {/* Hero */}
       <section
         className="bg-card border border-line-light rounded-lg shadow-sm"
         style={{
@@ -205,7 +204,6 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
           </div>
         </div>
 
-        {/* Stats grid */}
         <div
           style={{
             display: 'grid',
@@ -287,7 +285,6 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
 
       <CompanyAccountability company={company} />
 
-      {/* Bottom nav */}
       <div className="border-t border-line-light" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.5rem', paddingTop: '1rem' }}>
         {prev ? (
           <Link href={`/companies/${slugify(prev.name)}`} className="text-secondary" style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: 'var(--type-support)', fontWeight: 600 }}>

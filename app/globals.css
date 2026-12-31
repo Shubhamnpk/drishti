@@ -109,7 +109,7 @@
 /* ─── RESET & BASE ─── */
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
-  html { background: var(--bg); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  html { background: var(--bg); overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
   body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--type-body-default); line-height: 1.5; }
   button, input, select { font: inherit; color: inherit; }
   button { cursor: pointer; border: 0; background: none; }
@@ -320,12 +320,12 @@ html[lang="ne"] :is(.home-province-caption > div > strong, .home-snapshot-story 
 }
 @media (max-width: 359px) {
   html[lang="ne"] :is(.home-hero h1, .companies-hero-copy h1) { font-size: clamp(1.8rem, 8.6vw, 2rem); }
-  /* A 120px donut plus a long Devanagari legend cannot fit side by side
+  /* A 120px donut plus a legend cannot fit side by side
      on the narrowest phones. Stack this one homepage chart instead. */
-  html[lang="ne"] .feature-grid > .grid { grid-template-columns: minmax(0, 1fr); }
-  html[lang="ne"] .feature-grid .panel { min-width: 0; }
-  html[lang="ne"] .home-project-progress { flex-direction: column; gap: .8rem; }
-  html[lang="ne"] .home-project-progress .progress-list { width: 100%; min-width: 0; }
+  .feature-grid > .grid { grid-template-columns: minmax(0, 1fr); }
+  .feature-grid .panel { min-width: 0; }
+  .home-project-progress { flex-direction: column; gap: .8rem; }
+  .home-project-progress .progress-list { width: 100%; min-width: 0; }
 }
 
 

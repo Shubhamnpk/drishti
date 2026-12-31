@@ -2,7 +2,6 @@ import { fetchNepseData } from './nepse'
 import { fetchProjectNepalDistricts, fetchProjectNepalProjects } from './project-nepal'
 import { getRelevantDatasets } from './opendatanepal'
 
-// Re-export new modules
 export { fetchNepseData, fetchNepseStocks, fetchNepseMarketSummary, fetchNepseIndices, fetchNepseIndex, fetchNepseTopStocks, fetchNepseMarketStatus, fetchUpcomingIpos } from './nepse'
 export { fetchProjectNepalDistricts, fetchProjectNepalProjects } from './project-nepal'
 export { getRelevantDatasets, searchDatasets } from './opendatanepal'

@@ -90,7 +90,6 @@ function ReleaseNotes({ body }: { body: string | null }) {
     const line = raw.trim()
     if (!line) { i++; continue }
 
-    // Fenced code block
     if (line.startsWith('```')) {
       const code: string[] = []
       i++
@@ -100,7 +99,6 @@ function ReleaseNotes({ body }: { body: string | null }) {
       continue
     }
 
-    // Heading
     const heading = line.match(HEADING)
     if (heading) {
       const level = heading[1].length
@@ -112,7 +110,6 @@ function ReleaseNotes({ body }: { body: string | null }) {
       continue
     }
 
-    // Horizontal rule
     if (HR.test(line)) { blocks.push(<hr key={`hr-${i}`} />); i++; continue }
 
     // Table: header row, separator row, body rows
@@ -123,12 +120,12 @@ function ReleaseNotes({ body }: { body: string | null }) {
       const rows: string[][] = []
       while (i < lines.length && lines[i].trim().startsWith('|')) { rows.push(cells(lines[i])); i++ }
       blocks.push(
-        <table key={`tbl-${i}`}>
+        <div key={`tbl-${i}`} className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Release notes table"><table>
           <thead><tr>{head.map((c, ci) => <th key={ci}>{inlineMarkdown(c, `th-${i}-${ci}`)}</th>)}</tr></thead>
           <tbody>{rows.map((row, ri) => (
             <tr key={ri}>{row.map((c, ci) => <td key={ci}>{inlineMarkdown(c, `td-${i}-${ri}-${ci}`)}</td>)}</tr>
           ))}</tbody>
-        </table>,
+        </table></div>,
       )
       continue
     }
@@ -178,7 +175,7 @@ function ReleaseNotes({ body }: { body: string | null }) {
 
   if (!blocks.length) return <p className="mt-4 text-type-label italic text-tertiary"><LocalizedText message={releaseMessage("No release notes were added for this version.")} /></p>
   return (
-    <div className="mt-4 max-w-none border-t border-line pt-3 text-type-label leading-[1.65] text-secondary
+    <div className="mt-4 min-w-0 max-w-full [overflow-wrap:anywhere] pt-0 text-type-label leading-[1.65] text-secondary
       [&_h3]:mt-4 [&_h3]:mb-1 [&_h3]:text-type-support [&_h3]:font-bold [&_h3]:text-ink [&_h3]:first:mt-0
       [&_h4]:mt-3 [&_h4]:mb-1 [&_h4]:text-type-label [&_h4]:font-semibold [&_h4]:text-ink first:[&_h4]:mt-0
       [&_h5]:mt-2.5 [&_h5]:mb-0.5 [&_h5]:text-type-caption [&_h5]:font-bold [&_h5]:uppercase [&_h5]:tracking-wide [&_h5]:text-accent
@@ -188,7 +185,7 @@ function ReleaseNotes({ body }: { body: string | null }) {
       [&_li]:pl-[0.15rem] [&_li]:leading-[1.65]
       [&_strong]:font-bold [&_strong]:text-ink
       [&_em]:italic
-      [&_a]:inline-flex [&_a]:items-center [&_a]:gap-0.5 [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2
+      [&_a]:inline-flex [&_a]:items-center [&_a]:gap-0.5 max-sm:[&_a]:inline max-sm:[&_a>svg]:inline-block max-sm:[&_a>svg]:ml-0.5 [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2
       [&_code]:rounded [&_code]:bg-sunken [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.92em] [&_code]:text-ink
       [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-sunken [&_pre]:p-3 [&_pre]:text-[0.92em]
       [&_pre_code]:bg-transparent [&_pre_code]:p-0
@@ -213,14 +210,14 @@ function ChannelBadge({ label, preview = false }: { label: string; preview?: boo
 
 export function ReleaseTimeline({ releases, currentVersion }: { releases: ReleaseEntry[]; currentVersion: string }) {
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_240px]">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_240px]">
       <div className="grid min-w-0 gap-5">
         {releases.map((release, idx) => {
           const isCurrent = release.tag_name === currentVersion
           const releasedAt = release.published_at || release.created_at
           const date = formatDate(releasedAt)
           return (
-            <article key={release.id} id={`release-${release.tag_name}`} className="scroll-mt-28 rounded-2xl border border-line bg-card p-4 shadow-sm sm:p-6">
+            <article key={release.id} id={`release-${release.tag_name}`} className="scroll-mt-28 min-w-0 max-w-full rounded-2xl border border-line bg-card p-4 shadow-sm sm:p-6">
               <div className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -231,17 +228,17 @@ export function ReleaseTimeline({ releases, currentVersion }: { releases: Releas
                   <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <h3 className="text-type-lead font-bold tracking-tight text-ink">{release.tag_name}</h3>
                     {release.name && release.name !== release.tag_name && (
-                      <span className="text-sm font-semibold text-secondary">{release.name}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-semibold text-secondary">{release.name}</span>
                     )}
                   </div>
                   {release.target_commitish && (
                     <div className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-tertiary">
                       <Tag size={13} className="text-accent" />
-                      <span className="font-mono">{release.target_commitish}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere] font-mono">{release.target_commitish}</span>
                     </div>
                   )}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-3 text-xs text-tertiary">
+                <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs text-tertiary sm:shrink-0">
                   {date && (
                     <span className="inline-flex items-center gap-1.5">
                       <CalendarDays size={13} />
@@ -260,12 +257,12 @@ export function ReleaseTimeline({ releases, currentVersion }: { releases: Releas
               <ReleaseNotes body={release.body} />
 
               {release.assets.length > 0 && (
-                <div className="mt-6 grid gap-2 border-t border-line pt-4">
+                <div className="mt-6 grid min-w-0 gap-2 border-t border-line pt-4">
                   <span className="text-type-caption font-extrabold uppercase tracking-[0.12em] text-tertiary"><LocalizedText message={releaseMessage("Downloads")} /></span>
                   {release.assets.map(asset => (
-                    <a key={asset.name} href={asset.browser_download_url} className="flex items-center gap-2 text-sm text-secondary hover:text-accent">
+                    <a key={asset.name} href={asset.browser_download_url} className="flex min-w-0 items-center gap-2 text-sm text-secondary hover:text-accent">
                       <ArrowDownToLine size={13} className="shrink-0 text-accent" />
-                      <span className="truncate">{asset.name}</span>
+                      <span className="min-w-0 truncate">{asset.name}</span>
                       <small className="ml-auto whitespace-nowrap text-xs text-tertiary"><LocalizedText message={{ en: formatSize(asset.size), ne: localizeDigits(formatSize(asset.size), 'ne') }} /></small>
                     </a>
                   ))}
@@ -283,18 +280,18 @@ export function ReleaseTimeline({ releases, currentVersion }: { releases: Releas
         })}
       </div>
 
-      <aside aria-label="Release versions" className="order-first rounded-2xl border border-line bg-card p-3 shadow-sm lg:order-none lg:sticky lg:top-24">
+      <aside aria-label="Release versions" className="order-first min-w-0 max-w-full rounded-2xl border border-line bg-card p-3 shadow-sm lg:order-none lg:sticky lg:top-24">
         <div className="flex items-center justify-between gap-2 border-b border-line px-1 pb-2.5">
           <span className="text-type-caption font-extrabold uppercase tracking-[0.12em] text-tertiary"><LocalizedText message={releaseMessage("Versions")} /></span>
           <span className="text-type-caption text-tertiary"><LocalizedText message={{ en: `${releases.length} total`, ne: `जम्मा ${localizeDigits(releases.length, 'ne')}` }} /></span>
         </div>
-        <nav className="mt-2 flex gap-1 overflow-x-auto pb-1 lg:max-h-[70vh] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:pb-0" aria-label="Jump to a release">
+        <nav className="mt-2 flex min-w-0 max-w-full gap-1 overflow-x-auto pb-1 lg:max-h-[70vh] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:pb-0" aria-label="Jump to a release">
           {releases.map(release => {
             const isCurrent = release.tag_name === currentVersion
             const versionDate = formatDate(release.published_at || release.created_at)
             return (
               <a key={release.id} href={`#release-${release.tag_name}`} aria-current={isCurrent ? 'true' : undefined}
-                className="grid min-w-[150px] shrink-0 gap-0.5 rounded-lg px-2.5 py-2 hover:bg-sunken lg:min-w-0">
+                className="grid w-[150px] min-w-0 shrink-0 gap-0.5 rounded-lg px-2.5 py-2 hover:bg-sunken lg:w-auto lg:min-w-0">
                 <span className="flex items-center justify-between gap-2">
                   <strong className="text-sm font-bold tabular-nums text-ink">{release.tag_name}</strong>
                   {isCurrent && <span className="rounded-full bg-accent px-1.5 py-px text-type-micro font-extrabold uppercase tracking-wide text-white"><LocalizedText message={releaseMessage("Current")} /></span>}

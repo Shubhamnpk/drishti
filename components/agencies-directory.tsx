@@ -242,7 +242,6 @@ export function AgenciesDirectory() {
   return (
     <>
       <div className="content-wrap agencies-page">
-        {/* Minimal Breadcrumbs */}
         <nav className="place-crumbs" aria-label={t({en:"Breadcrumb",ne:"नेभिगेसन मार्ग"})} style={{ marginBottom: '.65rem' }}>
           <Link href="/">{t({en:"Home",ne:"गृहपृष्ठ"})}</Link>
           <span>/</span>
@@ -251,7 +250,6 @@ export function AgenciesDirectory() {
           <strong>{t({en:"Agencies",ne:"सरकारी निकाय"})}</strong>
         </nav>
 
-        {/* Clean Editorial Header */}
         <header className="agencies-hero">
           <div className="min-w-0 max-w-[680px]">
             <p className="eyebrow">{t({en:"PUBLIC OFFICES · NEPAL",ne:"सार्वजनिक कार्यालय · नेपाल"})}</p>
@@ -275,7 +273,6 @@ export function AgenciesDirectory() {
           </Link>
         </header>
 
-        {/* Segmented Level Tabs + View Switch */}
         <div className="flex items-center justify-between flex-wrap gap-[.65rem] mb-[.9rem]">
           <div className="agencies-segmented" role="tablist" aria-label={t({en:"Government tier",ne:"सरकारको तह"})}>
             {tiers.map(tier => {
@@ -318,7 +315,6 @@ export function AgenciesDirectory() {
           </div>
         </div>
 
-        {/* Unified Search & Inline Filters */}
         <SearchFilterBar
           layout="directory"
           query={query}
@@ -394,7 +390,6 @@ export function AgenciesDirectory() {
         />
 
 
-        {/* Quiet Quick Hints */}
         <div className="flex flex-wrap items-center [gap:.25rem_.65rem] mb-[1rem] text-type-label text-text-tertiary">
           <span>{t({en:"Quick:",ne:"छिटो खोजी:"})}</span>
           {QUICK_HINTS.map((item, idx) => {
@@ -417,7 +412,6 @@ export function AgenciesDirectory() {
           })}
         </div>
 
-        {/* Quiet Results Line */}
         <div className="agencies-results-bar">
           <span>
             {t({en:'Showing {shown} of {total} {unit}',ne:'{total} मध्ये {shown} कार्यालय देखाइएको छ'},{shown:num(displayed.length),total:num(filtered.length),unit:filtered.length===1?'office':'offices'})}
@@ -430,7 +424,6 @@ export function AgenciesDirectory() {
           )}
         </div>
 
-        {/* Results */}
         {displayed.length > 0 ? (
           <>
             {viewMode === 'cards' ? (

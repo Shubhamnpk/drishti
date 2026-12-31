@@ -1481,7 +1481,6 @@ export function NationalMap() {
         return
       }
     }
-    // Default fallback: return directly to the home page
     router.push('/')
   }, [router])
   const [basemap, setBasemap] = useState<BasemapKey>(initialMapView?.basemap ?? 'satellite')
@@ -1821,7 +1820,6 @@ export function NationalMap() {
         const { latitude: lat, longitude: lng, accuracy } = pos.coords
         setGpsPosition({ lat, lng, accuracy })
         setGpsLoading(false)
-        // Fly to user location
         mapInstance?.flyTo([lat, lng], Math.max(13, zoomLevel), { duration: 1.2 })
         map3dRef.current?.flyTo({ center: [lng, lat], zoom: Math.max(13, zoomLevel), duration: 1200 })
       },

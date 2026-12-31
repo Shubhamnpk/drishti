@@ -116,7 +116,6 @@ export default async function BlogPostPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
 
-        {/* Top back link */}
         <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link
             href="/blog"
@@ -133,7 +132,6 @@ export default async function BlogPostPage({ params }: Props) {
         </div>
 
         <article>
-          {/* Article header */}
           <header className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-tertiary">
               <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-type-caption font-bold text-accent">
@@ -270,7 +268,6 @@ export default async function BlogPostPage({ params }: Props) {
           </div>
         </article>
 
-        {/* Related stories */}
         {related.length > 0 && (
           <section className="mt-16 border-t border-border pt-10" aria-label="Keep reading">
             <div className="mb-5 flex items-center justify-between">

@@ -689,13 +689,13 @@ export function StockDetail({ stock, sector, history, peers, profile, rank, fina
                     )}
                   </div>
                 </div>
-                <div className="grid gap-[.45rem] mt-[.55rem]">
+                <div className="grid grid-cols-[minmax(0,1fr)] min-w-0 gap-[.45rem] mt-[.55rem]">
                   {fyGroups.map(group => {
                     const rows = sortRows([...(group.annual ? [group.annual] : []), ...group.quarters], finSort, finSortAccessors)
                     return (
                       <details
                         key={group.fy}
-                        className="stock-fy-group"
+                        className="stock-fy-group min-w-0"
                         open={openFys.has(group.fy)}
                         onToggle={event => {
                           const open = event.currentTarget.open

@@ -73,7 +73,6 @@ function CategoryBadge({ category }: { category: string | null | undefined }) {
   )
 }
 
-// Stats computed from tenders
 function useStats(tenders: EgpTender[], now: number) {
   return useMemo(() => {
     const agencyMap = new Map<string, number>()
@@ -171,7 +170,6 @@ export function LiveProcurementTable({
   const filtered = useMemo(() => {
     const q = normalizeNepaliDigits(query.trim()).normalize('NFC').toLowerCase()
     return tenders.filter(t => {
-      // Category filter
       if (categoryFilter !== 'all') {
         const cat = (t.category_name || t.category || '').toLowerCase()
         if (categoryFilter === 'works' && !cat.includes('work')) return false
@@ -180,17 +178,14 @@ export function LiveProcurementTable({
         if (categoryFilter === 'others' && (cat.includes('work') || cat.includes('good') || cat.includes('consult'))) return false
       }
 
-      // Urgency filter
       if (urgencyFilter !== 'all' && !tenderDeadline(t, now)[urgencyFilter]) return false
 
-      // Agency filter
       if (agencyFilter && t.office_name !== agencyFilter) {
         return false
       }
 
       if (statusFilter !== 'all' && t.status.toLowerCase() !== statusFilter.toLowerCase()) return false
 
-      // Text query
       if (q) {
         const match = normalizeNepaliDigits(`${t.title} ${t.office_name} ${t.reference} ${t.location} ${t.category_name} ${t.method} ${procurementMessage(t.category_name || t.category || '').ne} ${procurementStatusMessage(t.status).ne}`).normalize('NFC').toLowerCase().includes(q)
         if (!match) return false
@@ -237,7 +232,6 @@ export function LiveProcurementTable({
     <div>
       {/* Top agencies stay separate from the search controls. */}
       <div className="mt-3">
-        {/* Top agencies leaderboard strip */}
         {!hideTopAgencies && stats.topAgencies.length > 0 && (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 0 .4rem' }}>
@@ -411,7 +405,6 @@ export function LiveProcurementTable({
         </div>
       </div>
 
-      {/* Tender list */}
       {!shown.length ? (
         <div className="bg-sunken rounded-lg border border-dashed border-line" style={{ marginTop: '.9rem', padding: '2rem', textAlign: 'center' }}>
           <p style={{ margin: 0, fontWeight: 600, fontSize: 'var(--type-support)' }}>{t(procurementMessages["No live notices match your current filters."])}</p>

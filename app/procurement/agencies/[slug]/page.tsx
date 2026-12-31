@@ -67,7 +67,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
 
   const profileAgencyName = agencyTenders[0]?.office_name || ocdsMatches[0]?.buyer || agencyName
 
-  // Statistics calculation
   let works = 0, goods = 0, consult = 0, others = 0, urgent = 0, soon = 0
   const locationMap = new Map<string, number>()
   const methodMap = new Map<string, number>()
@@ -108,13 +107,11 @@ export default async function AgencyProcurementPage({ params }: Props) {
   const sortedMethods = Array.from(methodMap.entries())
     .sort((a, b) => b[1] - a[1])
 
-  // Upcoming deadlines sorted by closest
   const upcomingDeadlines = agencyTenders
     .filter(t => tenderDeadline(t, now).days !== null)
     .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
     .slice(0, 4)
 
-  // Rank among all agencies in feed
   const allAgencyCounts = new Map<string, number>()
   for (const t of feed.tenders) {
     const key = t.office_code?.toLowerCase() || t.office_name.trim().toLocaleLowerCase('en')
@@ -127,7 +124,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
 
   return (
     <div className="content-wrap">
-      {/* Breadcrumb Navigation */}
       <nav style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 'var(--type-caption)', margin: '.6rem 0 .75rem', flexWrap: 'wrap' }}>
         <Link href="/procurement" className="text-secondary hover:text-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', textDecoration: 'none' }}>
           <ArrowLeft size={12} /> <LocalizedText message={procurementMessages["All procurement"]}/>{' '}</Link>
@@ -139,7 +135,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
         </span>
       </nav>
 
-      {/* Hero Header */}
       <div
         className="eco-hero"
         style={{
@@ -272,11 +267,8 @@ export default async function AgencyProcurementPage({ params }: Props) {
         </div>
       </div>
 
-      {/* Two-Column Grid: Main Content + Sticky Detail Aside */}
       <div className="grid grid-cols-1 min-[961px]:grid-cols-[minmax(0,1fr)_340px] gap-[1.1rem] items-start">
-        {/* Main Column */}
         <div className="flex flex-col gap-4 min-w-0">
-          {/* Quick Metrics Strip */}
           <div
             style={{
               display: 'grid',
@@ -325,7 +317,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
             </div>
           </div>
 
-          {/* Imminent Deadlines Timeline Banner */}
           {upcomingDeadlines.length > 0 && (
             <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '1rem 1.1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.65rem' }}>
@@ -384,7 +375,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
             </div>
           )}
 
-          {/* Live Procurement Tenders Table */}
           <section className="panel">
             <div className="section-heading">
               <div>
@@ -405,7 +395,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
             />
           </section>
 
-          {/* Historical OCDS record if any exist for this entity */}
           {ocdsMatches.length > 0 && (
             <details className="panel">
               <summary style={{ cursor: 'pointer', padding: '1rem 1.1rem', display: 'flex', alignItems: 'center', gap: '.55rem', fontWeight: 650, fontSize: 'var(--type-support)' }}>
@@ -430,9 +419,7 @@ export default async function AgencyProcurementPage({ params }: Props) {
           )}
         </div>
 
-        {/* Sticky Detail Side Panel */}
         <aside className="static min-[961px]:sticky min-[961px]:top-20 flex flex-col gap-[0.9rem]">
-          {/* Entity Profile Snapshot Card */}
           <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '1rem 1.1rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.45rem', marginBottom: '.65rem' }}>
               <div className="rounded-[8px] bg-sunken text-primary" style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
@@ -481,7 +468,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
             </dl>
           </div>
 
-          {/* Portfolio Category Mix Card */}
           <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '1rem 1.1rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.65rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>
@@ -491,7 +477,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
               <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)' }}>{totalNotices} <LocalizedText message={procurementMessages["notices"]}/></span>
             </div>
 
-            {/* Segmented bar */}
             <div style={{ height: 8, background: 'var(--bg-sunken)', borderRadius: 99, overflow: 'hidden', display: 'flex', marginBottom: '.75rem' }}>
               {worksPct > 0 && <div title={`Works: ${worksPct}%`} style={{ width: `${worksPct}%`, background: '#7c3aed' }} />}
               {goodsPct > 0 && <div title={`Goods: ${goodsPct}%`} style={{ width: `${goodsPct}%`, background: '#16a34a' }} />}
@@ -523,7 +508,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
             </div>
           </div>
 
-          {/* Project Locations Card */}
           {sortedLocations.length > 0 && (
             <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '1rem 1.1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginBottom: '.65rem' }}>
@@ -543,7 +527,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
             </div>
           )}
 
-          {/* Bidding Methods Card */}
           {sortedMethods.length > 0 && (
             <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '1rem 1.1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginBottom: '.65rem' }}>
@@ -563,7 +546,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
             </div>
           )}
 
-          {/* Regulatory Note Card */}
           <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '.85rem 1rem' }}>
             <strong style={{ display: 'block', fontSize: 'var(--type-label)', color: 'var(--text)' }}><LocalizedText message={procurementMessages["Legal Framework"]}/></strong>
             <p className="text-secondary" style={{ margin: '.3rem 0 0', fontSize: 'var(--type-caption)', lineHeight: 1.55 }}>
@@ -572,7 +554,6 @@ export default async function AgencyProcurementPage({ params }: Props) {
         </aside>
       </div>
 
-      {/* Bottom Navigation */}
       <div className="border-t border-line-light" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.5rem', paddingTop: '1rem', flexWrap: 'wrap', gap: '.5rem' }}>
         <Link href="/procurement" className="outline-button" style={{ display: 'inline-flex', alignItems: 'center', gap: '.3rem', textDecoration: 'none', fontSize: 'var(--type-label)' }}>
           <ArrowLeft size={13} /> <LocalizedText message={procurementMessages["Back to all procurement notices"]}/>{' '}</Link>

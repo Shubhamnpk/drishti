@@ -352,11 +352,11 @@ export default function CityDetailPage() {
           <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 500, fontSize: 'var(--type-lead)', margin: '.15rem 0 .6rem' }}>{t(environmentMessages["What&apos;s coming"])}</h3>
           {dayRows.map((row, i) =>
             row.d ? (
-              <div key={row.d.day ?? i} style={{ display: 'flex', alignItems: 'center', gap: '.8rem', padding: '.7rem 0', borderTop: i ? '1px solid var(--border-light)' : 0 }}>
+              <div key={row.d.day ?? i} className="flex flex-wrap items-center gap-x-[.8rem] gap-y-1.5 sm:flex-nowrap sm:gap-[.8rem]" style={{ padding: '.7rem 0', borderTop: i ? '1px solid var(--border-light)' : 0 }}>
                 <span style={{ fontSize: 'var(--type-caption)', fontWeight: 700, color: 'var(--text-tertiary)', minWidth: 76 }}>{t(environmentMessage(row.label))}{row.sub ? ` · ${row.sub}` : ''}</span>
                 <WeatherIcon kind={skyKind(row.d.weather?.name)} size={36} night={night} />
                 <strong style={{ fontSize: 'var(--type-body)' }}><Val v={row.d.from_temperature} model={row.fromModel} /> / <Val v={row.to} model={row.toModel} /></strong>
-                <span style={{ fontSize: 'var(--type-label)', color: 'var(--text-secondary)', flex: 1 }}>{t(weatherMessage(row.d.weather?.name ?? ''))}</span>
+                <span className="min-w-[5rem] break-words sm:min-w-0" style={{ fontSize: 'var(--type-label)', color: 'var(--text-secondary)', flex: 1 }}>{t(weatherMessage(row.d.weather?.name ?? ''))}</span>
                 <span className={`status-badge ${row.d.rain_probability > 40 ? 'status-warn' : 'status-good'}`}>
                   <Droplets size={11} /> {row.d.rain_probability}%
                 </span>

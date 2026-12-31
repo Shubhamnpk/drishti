@@ -884,7 +884,6 @@ function SearchInner() {
           /* results */
           <div className="sp-results-wrap">
 
-            {/* meta bar */}
             <div className="sp-meta">
               <span className="sp-meta-text">
                 {searching ? (
@@ -912,7 +911,6 @@ function SearchInner() {
               )}
             </div>
 
-            {/* zero state */}
             {results.length === 0 ? (
               <div className="flex flex-col items-center [padding:3.5rem_1rem_4.5rem] text-center gap-[0.65rem]">
                 <div className="flex items-center justify-center w-[58px] h-[58px] rounded-[50%] bg-sunken text-text-tertiary mb-[0.35rem]" aria-hidden="true"><Search size={26} /></div>

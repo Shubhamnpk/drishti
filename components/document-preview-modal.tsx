@@ -183,7 +183,6 @@ export function DocumentPreviewModal({
           animation: 'docModalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        {/* Top Header Bar */}
         <header
           style={{
             display: 'flex',
@@ -196,7 +195,6 @@ export function DocumentPreviewModal({
             minHeight: 56,
           }}
         >
-          {/* Title and Badge */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0, flex: 1 }}>
             <span
               style={{
@@ -243,9 +241,7 @@ export function DocumentPreviewModal({
             </div>
           </div>
 
-          {/* Action buttons */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
-            {/* Image zoom tools */}
             {isImg && (
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', marginRight: '0.4rem' }}>
                 <button
@@ -284,7 +280,6 @@ export function DocumentPreviewModal({
               </div>
             )}
 
-            {/* Download */}
             <button
               type="button"
               onClick={handleDownload}
@@ -308,7 +303,6 @@ export function DocumentPreviewModal({
               <span className="hidden sm:inline">Download</span>
             </button>
 
-            {/* Open in new tab */}
             <button
               type="button"
               onClick={handleOpenInNewTab}
@@ -331,7 +325,6 @@ export function DocumentPreviewModal({
               <span className="hidden sm:inline">New tab</span>
             </button>
 
-            {/* Close */}
             <button
               type="button"
               onClick={onClose}
@@ -354,7 +347,6 @@ export function DocumentPreviewModal({
           </div>
         </header>
 
-        {/* Document Body Viewport */}
         <div
           style={{
             position: 'relative',
@@ -367,7 +359,6 @@ export function DocumentPreviewModal({
             justifyContent: 'center',
           }}
         >
-          {/* Loading spinner */}
           {loading && !error && (
             <div
               style={{
@@ -389,7 +380,6 @@ export function DocumentPreviewModal({
             </div>
           )}
 
-          {/* Error fallback card */}
           {error && (
             <div
               style={{
@@ -488,7 +478,6 @@ export function DocumentPreviewModal({
             />
           )}
 
-          {/* Image Viewer with interactive Pan and Zoom */}
           {isImg && (
             <div
               onPointerDown={handlePointerDown}

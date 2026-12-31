@@ -126,7 +126,6 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
         className="relative ml-auto flex h-full w-full max-w-[620px] flex-col border-l border-line-light bg-card text-foreground shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-line-light px-5 py-4">
           <div className="flex items-start gap-3 min-w-0">
             <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-light text-accent">
@@ -164,9 +163,7 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
           </button>
         </div>
 
-        {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-          {/* Stats summary */}
           <div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="rounded-lg border border-line-light bg-sunken/60 px-3 py-2.5">
@@ -191,7 +188,6 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
               </div>
             </div>
 
-            {/* Completion bar */}
             <div className="mt-3">
               <div className="flex items-center justify-between text-type-caption text-tertiary mb-1">
                 <span>{localizeDigits(stats.doneShare,locale)}{t(billsMessages["% certified into law"])}</span>
@@ -205,7 +201,6 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
               </div>
             </div>
 
-            {/* Breakdown pills */}
             <div className="mt-3 flex flex-wrap gap-1.5 text-type-caption">
               <span className="rounded-full border border-line-light bg-sunken px-2.5 py-0.5 text-secondary tabular-nums">
                 {t(billsMessages["HoR origin:"])}{' '}<strong className="text-foreground">{localizeDigits(stats.hor,locale)}</strong>
@@ -226,7 +221,6 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
             </div>
           </div>
 
-          {/* Matched federal agency details */}
           {matchedAgency && (
             <div className="rounded-xl border border-line-light bg-sunken/50 p-3.5">
               <div className="flex items-start justify-between gap-2">
@@ -267,7 +261,6 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
             </div>
           )}
 
-          {/* Bills list inside modal */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <h3 className="m-0 text-type-label font-bold uppercase tracking-[0.06em] text-secondary">
@@ -387,7 +380,6 @@ export function BillMinistryModal({ group, bills, onClose, onFilterDirectory }: 
           </div>
         </div>
 
-        {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-light bg-sunken/40 px-5 py-3">
           <button
             type="button"

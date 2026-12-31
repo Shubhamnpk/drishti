@@ -306,7 +306,7 @@ export function NepalOverviewDetails() {
           {selected.flag && <figure className="mb-4 rounded-xl border border-border-light bg-bg-sunken p-4">
             {/* Official geometry is supplied as a public-domain SVG. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="https://upload.wikimedia.org/wikipedia/commons/9/9b/Flag_of_Nepal.svg" alt="Nepal’s national flag with two connected crimson pennons, a blue border, a white moon and a white sun" className="mx-auto h-48 w-auto max-w-full object-contain sm:h-56" />
+            <img src="/images/flag-nepal.svg" alt="Nepal’s national flag with two connected crimson pennons, a blue border, a white moon and a white sun" className="mx-auto h-48 w-auto max-w-full object-contain sm:h-56" />
             <figcaption className="mt-2 text-center text-type-caption text-text-tertiary">{t(placeMessages["National flag of Nepal · Wikimedia Commons, public-domain SVG"])}</figcaption>
           </figure>}
           {selected.image && <figure className="mb-4 overflow-hidden rounded-xl border border-border-light bg-bg-sunken">
