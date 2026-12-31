@@ -7,6 +7,7 @@ import { fetchBills } from '@/lib/parliament'
 import { resolveCompanyFinancials } from '@/lib/financials'
 import { SITE_URL } from '@/lib/site'
 import { PARTY_GROUPS } from '@/lib/leadership'
+import { sitemapLeaders } from '@/lib/leadership-sitemap'
 import { getAllPosts } from '@/lib/blog'
 
 /** Live feeds move, so the sitemap is refreshed a few times a day. */
@@ -104,6 +105,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   ]
 
+  const leaders = sitemapLeaders().map(leader => entry(`/leadership/${leader.id}`, 0.5, 'monthly'))
+
   const entities = [
     ...companies.map(company => {
       const lastUpdated = resolveCompanyFinancials(company).lastUpdated
@@ -175,5 +178,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry(`/blog/${post.slug}`, 0.6, 'monthly', parseRecordDate(post.updated ?? post.date)),
   )
 
-  return [...core, ...blogPosts, ...places, ...entities, ...market, ...brokers, ...funds, ...bills]
+  return [...core, ...blogPosts, ...places, ...leaders, ...entities, ...market, ...brokers, ...funds, ...bills]
 }

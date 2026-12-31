@@ -60,6 +60,7 @@ import type { Map as LeafletMap } from 'leaflet'
 import { chooseMapEngine, resolveMapPlace } from '@/components/map/map-engine'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { MapLayerBar, type Layers } from '@/components/map/layers-panel'
+import { AtlasOverview } from '@/components/map/atlas-overview'
 import { capitalIcon, hydroIcon, hydroPinScale, incidentIcon, INCIDENT_PIN_SCALE, quakeIcon, riverIcon, RIVER_PIN_SCALE, skyIcon } from '@/components/map/atlas-pin-icons'
 import { DATA_FOLDERS, dataColor, dataGradient, withDataVariant } from '@/components/map/data-maps'
 
@@ -5160,6 +5161,7 @@ export function NationalMap() {
       {/* Bottom-left: Legend + Scale Bar */}
       <div className="atlas-bottom-left">
         <div className="atlas-legend-dock">
+          <AtlasOverview />
           <button type="button" className="legend-header" aria-expanded={isLegendExpanded} onClick={() => setIsLegendExpanded(v => !v)}>
             <span className="text-xs font-semibold text-text-secondary">{mapT("Legend")}</span>
             <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{isLegendExpanded ? '▲' : '▼'}</span>

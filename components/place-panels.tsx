@@ -24,8 +24,10 @@ export function PlaceAboutPanel({
   title,
   wiki,
   emptyText,
+  summary,
 }: {
   title: string
+  summary?: ReactNode
   wiki: PlaceWikiLike | null | undefined
   emptyText: string
 }) {
@@ -35,6 +37,7 @@ export function PlaceAboutPanel({
       <div className="panel-head">
         <h3><BookOpen size={16} /> {t(placeMessage(title))}</h3>
       </div>
+      {summary && <p className="text-text-secondary text-type-support leading-[1.65]">{summary}</p>}
       {wiki ? (
         <>
           {locale === "ne" && <small className="muted">{t(placeMessages["Source text (English)"])}</small>}
@@ -43,7 +46,7 @@ export function PlaceAboutPanel({
             {t(placeMessages["Read on Wikipedia"])} <ExternalLink size={13} />
           </a>
         </>
-      ) : (
+      ) : summary ? null : (
         <p className="muted">{t(placeMessage(emptyText))}</p>
       )}
     </section>

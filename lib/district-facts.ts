@@ -35,7 +35,7 @@ export type ProvinceFacts = {
 }
 
 /** Institutional-population gap between the official NSO district total and a
- *  BIPAD palika-row sum: the residents (and households) the palika rows omit. */
+ *  local-level census sum: residents (and households) the palika rows omit. */
 export function censusInstitutionalGap(
   facts: DistrictFacts,
   palikaSum: { population: number; households: number } | null | undefined,
