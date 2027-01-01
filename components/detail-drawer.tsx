@@ -8,7 +8,7 @@ import { formatFiscalYearLabel } from '@/lib/fiscal-year'
 import { formatMoney, formatPercent, parseMoney, quarterRank, resolveCompanyFinancials, withPeriodChanges, type CompanyFinancials } from '@/lib/financials'
 import { StatusBadge } from './shared'
 import { projectProgressLabel } from '@/lib/data'
-import { CompanyLogo } from './company-logo'
+import { CompanyLogo } from './companies/logo'
 import type { Company, Project } from '@/lib/types'
 
 type DetailDrawerProps = {
@@ -100,7 +100,7 @@ function CompanyBody({ company, financials }: { company: Company; financials: Co
           <strong>{filing.period}{filing.fy ? ` · FY ${formatFiscalYearLabel(filing.fy)}` : ''}</strong>
         </div>
       )}
-      <div className="drawer-source">
+      <div className="drawer-source min-w-0 [overflow-wrap:anywhere] [&>div]:min-w-0 [&>div]:flex-1 [&>svg]:shrink-0">
         <FileText size={17} />
         <div>
           <strong><LocalizedText message={{en:"Evidence attached",ne:"स्रोत प्रमाण"}} /></strong>
@@ -134,7 +134,7 @@ function ProjectBody({ project }: { project: Project }) {
       <div className="drawer-stat"><span><LocalizedText message={{en:"Last updated",ne:"अन्तिम अद्यावधिक"}} /></span><strong>{project.updated}</strong></div>
       <StatusBadge status={project.status} />
       {project.completionNote && (
-        <div className="drawer-source">
+        <div className="drawer-source min-w-0 [overflow-wrap:anywhere] [&>div]:min-w-0 [&>div]:flex-1 [&>svg]:shrink-0">
           <Check size={17} />
           <div>
             <strong><LocalizedText message={{en:"How it got done",ne:"कसरी सम्पन्न भयो"}} /></strong>
@@ -154,7 +154,7 @@ function ProjectBody({ project }: { project: Project }) {
           </div>
         ))}
       </div>
-      <div className="drawer-source">
+      <div className="drawer-source min-w-0 [overflow-wrap:anywhere] [&>div]:min-w-0 [&>div]:flex-1 [&>svg]:shrink-0">
         <FileText size={17} />
         <div>
           <strong><LocalizedText message={{en:"Evidence attached",ne:"स्रोत प्रमाण"}} /></strong>

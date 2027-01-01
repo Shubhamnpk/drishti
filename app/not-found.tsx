@@ -91,7 +91,7 @@ export default function NotFound() {
           </div>
 
           <div className="flex items-baseline justify-between gap-[1rem] [margin:1.2rem_0_0.8rem] relative z-[1]">
-            <span className="font-[family-name:var(--font-serif)] text-[clamp(3.8rem,_6.5vw,_5.2rem)] font-medium leading-[0.95] tracking-[-0.05em] [background:linear-gradient(180deg,_#ffffff_35%,_#b8e4cc_100%)] [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]">404</span>
+            <span className="font-[family-name:var(--font-serif)] text-[clamp(3.8rem,_6.5vw,_5.2rem)] font-medium leading-[0.95] tracking-[-0.05em] text-white">404</span>
             <span className="font-[family-name:var(--font-serif)] text-[clamp(2.4rem,_4vw,_3.2rem)] font-medium leading-[0.95] text-[#e5ad45] [text-shadow:0_0_20px_rgba(229,_173,_69,_0.25)] select-none">४०४</span>
           </div>
 

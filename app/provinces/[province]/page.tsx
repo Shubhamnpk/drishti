@@ -28,13 +28,13 @@ import {
 } from '@/lib/meteo'
 import { pm25Band } from '@/lib/condition'
 import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
-import { AgeStructurePanel } from '@/components/age-structure-panel'
-import { OnDemandNsoTopics } from '@/components/national-population-details'
-import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
+import { AgeStructurePanel } from '@/components/census/age-structure'
+import { OnDemandNsoTopics } from '@/components/census/population-details'
+import { LocalAgencyDirectory } from '@/components/agencies/local-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { SortableTh, TableShell, useTableSort } from '@/components/data-table'
 import { sortRows } from '@/lib/table-sort'
-import { ProvinceLeadership } from '@/components/leadership-strip'
+import { ProvinceLeadership } from '@/components/leadership/strip'
 import { ProvinceStatCards } from '@/components/province-stat-map'
 
 const ProvinceMap = dynamic(() => import('@/components/province-map').then(m => m.ProvinceMap), { ssr: false })
@@ -647,7 +647,7 @@ export default function ProvincePage() {
       <ProvinceLeadership province={province.name} />
 
       <div className="place-civic-row">
-        <GovernmentAgencyDirectory scope="province" place={province.name} />
+        <LocalAgencyDirectory scope="province" place={province.name} />
         <PlaceActiveProjects province={province.name} />
       </div>
 

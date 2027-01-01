@@ -1,7 +1,7 @@
 import { ContentText } from '@/components/content-language'
 import type { Metadata } from 'next'
 import { Newspaper } from 'lucide-react'
-import { GovernmentUpdatesFeed } from '@/components/government-updates-feed'
+import { GovernmentUpdatesFeed } from '@/components/news/government-feed'
 import { fetchNepalGovUpdates } from '@/lib/nepal-gov-updates'
 import { pageMetadata } from '@/lib/seo'
 

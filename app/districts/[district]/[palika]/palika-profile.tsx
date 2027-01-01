@@ -20,14 +20,14 @@ import { PostalCodeTag } from '@/components/postal-code-tag'
 import { PROVINCE_INFO } from '@/lib/province-info'
 import type { LocalCensusFacts } from '@/lib/palika-census'
 import { fetchNsoPalikaExtra, nsoDistrictCode, nsoMunicipalityCode, nsoProvinceCodeForName, type NsoPalikaExtra } from '@/lib/nso-census'
-import { NsoTopChart } from '@/components/nso-top-chart'
-import { OnDemandNsoTopics } from '@/components/national-population-details'
+import { NsoTopChart } from '@/components/census/top-chart'
+import { OnDemandNsoTopics } from '@/components/census/population-details'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
 import { pm25Band } from '@/lib/condition'
 import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
-import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
+import { LocalAgencyDirectory } from '@/components/agencies/local-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
-import { LocalLeadershipCard } from '@/components/leadership-strip'
+import { LocalLeadershipCard } from '@/components/leadership/strip'
 import { DistrictStatCards, type DistrictPalikaValue } from '@/components/district-stat-map'
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
@@ -314,8 +314,8 @@ export default function PalikaProfile({ districtCensus }: { districtCensus: Reco
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '.9rem', marginTop: '.85rem' }}>
-              <NsoTopChart title={t(placeMessages["Religion"])} items={nso.religion} placeLabel={`${palika.name}, ${district.name}`} showCount />
-              <NsoTopChart title={t(placeMessages["Caste / ethnicity"])} items={nso.caste} placeLabel={`${palika.name}, ${district.name}`} showCount />
+              <NsoTopChart title={t(placeMessages["Religion"])} items={nso.religion} placeLabel={`${palika.name}, ${district.name}`} />
+              <NsoTopChart title={t(placeMessages["Caste / ethnicity"])} items={nso.caste} placeLabel={`${palika.name}, ${district.name}`} />
             </div>
 
             <p className="muted" style={{ fontSize: 'var(--type-caption)', margin: '.6rem 0 0' }}>
@@ -400,7 +400,7 @@ export default function PalikaProfile({ districtCensus }: { districtCensus: Reco
       )}
 
       <div className="place-civic-row">
-        <GovernmentAgencyDirectory scope="palika" place={palika.name} districtName={district.name} />
+        <LocalAgencyDirectory scope="palika" place={palika.name} districtName={district.name} />
         <PlaceActiveProjects district={district.name} />
       </div>
 

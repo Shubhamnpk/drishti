@@ -228,7 +228,7 @@ export function BarChart({
 /* ─── LINE / AREA CHART ─── */
 export function LineChart({
   data, color = 'var(--primary)', height = 120, formatValue, title, showArea = true, showDelta = false, yAxis = false, forecastFrom, xTicks, onHover, showForecastDots = false, tickColor, showForecastChange = false,
-  highlightLastColor, lineType = 'monotone', tightDomain = false,
+  highlightLastColor, lineType = 'monotone', tightDomain = false, showXAxis = true,
 }: {
   data: DataPoint[]
   color?: string
@@ -255,6 +255,8 @@ export function LineChart({
   lineType?: 'monotone' | 'stepAfter' | 'linear'
   /** Fit the Y domain tightly around the data (with padding for flat series). */
   tightDomain?: boolean
+  /** Keep the X axis registered for tooltips while hiding its labels on sparklines. */
+  showXAxis?: boolean
 }) {
   const { resolved, grid, tick } = useResolved(color)
   const axisTick = tickColor ?? tick
@@ -284,6 +286,7 @@ export function LineChart({
       <CartesianGrid vertical={false} stroke={grid} strokeDasharray="3,3" />
       <XAxis
         dataKey="name"
+        hide={!showXAxis}
         tick={{ fill: axisTick, fontSize: 8 }}
         tickLine={false}
         axisLine={false}

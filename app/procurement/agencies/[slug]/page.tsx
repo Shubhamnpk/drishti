@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   TrendingUp,
 } from 'lucide-react'
-import { LiveProcurementTable } from '@/components/live-procurement'
+import { LiveProcurementTable } from '@/components/procurement/live'
 import { egpAgencySlug, fetchEgpFeed, type EgpTender } from '@/lib/egp'
 import { fetchOcdsTenders, type OcdsTender } from '@/lib/ocds'
 import { slugify } from '@/lib/data'

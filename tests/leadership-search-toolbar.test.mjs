@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import LeadershipPage from '../app/leadership/page'
-import { leadershipSearchHref } from '../components/leadership-search-toolbar'
+import { leadershipSearchHref } from '../components/leadership/search-toolbar'
 import { politicalMessage } from '../lib/political-locale'
 import { translate } from '../lib/i18n'
 

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { OpenEndFunds } from '@/components/open-end-funds'
+import { OpenEndFunds } from '@/components/market/funds'
 import { fetchFundManagers, fetchOpenEndFundIndex, fetchOpenEndFunds } from '@/lib/mutual-funds'
 import { pageMetadata } from '@/lib/seo'
 

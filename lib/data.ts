@@ -1,5 +1,6 @@
 import type { Company, Project, Source } from './types'
 import { financialRecords } from './financials/records'
+import { companyProfiles } from './companies/profiles'
 
 export function slugify(name: string): string {
   return name
@@ -37,12 +38,12 @@ const companyRegistry: CompanyRegistry[] = [
   {
     "name": "Nepal Telecom",
     "sector": "Telecommunications",
-    "ownership": "91.49% Government of Nepal",
+    "ownership": "91.50% Government of Nepal",
     "operatingStatus": "Operating",
     "source": "MoF 2083 review / Nepal Telecom audited statements",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "/logos/companies/nepal-telecom.webp",
-    "note": "Ministry review gives operating income and net result for FY 2081/82; the standalone audited profit is NPR 6.007B. Government owns 91.49%. For FY 2082/83, the board proposed a Rs. 32 per share cash dividend on Rs. 18B paid-up capital and called the 19th AGM for 28 Poush 2083 (book closure 18-28 Poush; ShareSansar, 22 Dec 2026: https://www.sharesansar.com/newsdetail/nepal-doorsanchar-company-ntc-calls-19th-agm-whens-the-book-closure-for-rs-32-per-share-cash-dividend-2026-12-22). Nepal Telecom's official notice confirms the 19th AGM date as 12 Jan 2027 (https://www.ntc.net.np/post/19th-agm-nepal-telecom). On 28 Dec 2026 the communications minister instructed the operator to improve service access across Sudurpaschim within a year, including wireless coverage, tower expansion and a technical assessment; this is a direction, not completed expansion (RSS in The Rising Nepal: https://www.risingnepaldaily.com/news/90351)."
+    "note": "Ministry review gives operating income and net result for FY 2081/82; the standalone audited profit is NPR 6.007B. Government owns 91.50%. For FY 2082/83, the board proposed a Rs. 32 per share cash dividend on Rs. 18B paid-up capital and called the 19th AGM for 28 Poush 2083 (book closure 18-28 Poush; ShareSansar, 22 Dec 2026: https://www.sharesansar.com/newsdetail/nepal-doorsanchar-company-ntc-calls-19th-agm-whens-the-book-closure-for-rs-32-per-share-cash-dividend-2026-12-22). Nepal Telecom's official notice confirms the 19th AGM date as 12 Jan 2027 (https://www.ntc.net.np/post/19th-agm-nepal-telecom). On 28 Dec 2026 the communications minister instructed the operator to improve service access across Sudurpaschim within a year, including wireless coverage, tower expansion and a technical assessment; this is a direction, not completed expansion (RSS in The Rising Nepal: https://www.risingnepaldaily.com/news/90351)."
   },
   {
     "name": "Citizen Investment Trust",
@@ -71,7 +72,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF Annual Status Review of Public Institutions 2083 / NOC audited statements",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
     "logo": "/logos/companies/nepal-oil-corporation.webp",
-    "note": "FY 2081/82 Ministry table. NOC states that 99.46% is held by GoN and the rest by four state-owned enterprises. Revenue is operating income, not profit; high turnover reflects petroleum trading."
+    "note": "FY 2081/82 Ministry table. NOC financial statements separately describe 99.46% direct government ownership and 0.54% other state-owned enterprises, whereas the Ministry ownership table reports 100% government. These are distinct disclosures, not a confirmed shareholding change. Revenue is operating income, not profit; high turnover reflects petroleum trading."
   },
   {
     "name": "Salt Trading Corporation",
@@ -259,7 +260,7 @@ const companyRegistry: CompanyRegistry[] = [
     "source": "MoF Annual Status Review of Public Institutions 2083",
     "logo": "/logos/companies/nepal-ban-nigam.webp",
     "sourceUrl": "https://mof.gov.np/content/1739/annual-status-review-of-public-institutions-2083/",
-    "note": "State-controlled timber trading enterprise. Latest operating income and net profit in the Ministry review; ownership is presented as government majority because the MoF summary does not state a single direct percentage."
+    "note": "State-controlled timber trading enterprise. Latest operating income and net profit in the Ministry review; the MoF 2083 ownership table reports 96.27% direct government ownership and 3.73% combined other ownership."
   },
   {
     "name": "Nepal Transport and Warehouse Management Company",
@@ -405,7 +406,12 @@ export const companies: Company[] = companyRegistry.map((company) => {
   const record = financialRecords[slugify(company.name)]
   if (!record) throw new Error(`Missing financial record for ${company.name}`)
   // A record only lists quarters when they carry a real figure or state.
-  return { quarters: [], ...company, ...record }
+  const profile = companyProfiles[company.name]
+  const shares = profile?.ownershipSlices
+  const ownership = shares?.length
+    ? shares.map(({ label, percent }) => `${label} ${percent}%`).join('; ')
+    : profile?.ownershipContext ?? company.ownership
+  return { quarters: [], ...company, ...record, ownership }
 })
 
 
@@ -420,16 +426,16 @@ export const projects: Project[] = [
     "province": "National",
     "budget": "211.93B (revised DPR)",
     "budgetNote": "The revised Detailed Project Report cost, quoting the Army/progress reporting; planning-stage estimates were far lower - about रु 116B when the Army took over and about रु 85B in early DPR drafts.",
-    "progress": 51.39,
+    "progress": 52.01,
     "status": "Delayed",
     "category": "Highway",
     "description": "Nepal’s first expressway - 70.977 km high-speed corridor shaving Kathmandu-Terai travel to about 1 hour. Managed by the Nepali Army since 2017, built in 13 packages, 12 of which are under contract; the Khokana starting-point (package 11) is still unstarted over land and heritage disputes.",
-    "updated": "18 Dec 2026",
+    "updated": "31 Dec 2026",
     "spent": "94.22B",
-    "spentNote": "Cumulative expenditure to end-Ason 2083 (Sept 2026) as reported by the Nepali Army; रु 92.68B was the FY-end NPC figure. Reported financial progress of 51.47% includes mobilization advances and is measured against award values, so it does not equal 94.22/211.93 (44%) - the two figures use different bases.",
+    "spentNote": "Cumulative expenditure to end-Ason 2083 (Sept 2026) as reported by the Nepali Army; रु 92.68B was the FY-end NPC figure. Previously reported financial progress of 51.47% (Sept 2026) includes mobilization advances and is measured against award values, so it does not equal 94.22/211.93 (44%) - the two figures use different bases.",
     "target": "Chaitra end 2086 / Apr 2030 (3rd extension)",
-    "source": "Nepali Army and National Planning Commission officials, reported by The Kathmandu Post",
-    "sourceUrl": "https://kathmandupost.com/national/2026/12/18/expressway-starting-point-to-shift-from-khokana-to-chobhar",
+    "source": "Nepali Army project office briefing to the parliamentary committee, reported by Ratopati and corroborated by The Kathmandu Post",
+    "sourceUrl": "https://www.ratopati.com/story/615512/nine-years-have-passed-with-52-percent-of-the-work-done-how-can-we-achieve-fast-track-in-three-years",
     "image": "/images/projects/kathmandu-terai-madhes-expressway-01.webp",
     "gallery": [
       "/images/projects/kathmandu-terai-madhes-expressway-02.webp",
@@ -524,6 +530,15 @@ export const projects: Project[] = [
     ],
     "changeLog": [
       {
+        "date": "31 Dec 2026",
+        "field": "Physical and financial progress / parliamentary oversight",
+        "from": "51.39% physical progress (reported 18 Dec 2026)",
+        "to": "52.01% physical and 53.30% financial progress as of 30 Dec 2026 (Poush 15)",
+        "source": "Nepali Army project office briefing to Parliament, reported by Ratopati and corroborated by The Kathmandu Post",
+        "sourceUrl": "https://www.ratopati.com/story/615512/nine-years-have-passed-with-52-percent-of-the-work-done-how-can-we-achieve-fast-track-in-three-years",
+        "note": "The project office reported the figures to the parliamentary committee on 31 December; a five-member oversight subcommittee was formed. The committee meeting record is at https://digital.parliament.gov.np/baithak-detail/645a469b-82b3-4223-a6a9-1b4994e6161f (minutes not published in the accessible record). The Kathmandu Post corroborated the rounded progress on 1 January 2027: https://kathmandupost.com/national/2027/01/01/lamsal-threatens-contractors-but-defends-army-over-kathmandu-tarai-expressway-delays. No new comparable cumulative rupee expenditure or revised completion deadline was verified; the April 2030 target is retained."
+      },
+      {
         "date": "FY 2082/83",
         "field": "Completion forecast",
         "from": "Apr 2027 (second-extension target)",
@@ -605,6 +620,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "31 Dec 2026",
+        "title": "Army reports physical progress at 52.01%",
+        "type": "Update",
+        "text": "The Army project office told the parliamentary committee that physical progress was 52.01% and financial progress 53.30% as of 30 December 2026 (Poush 15). A five-member oversight subcommittee was formed. Financial progress is not a new cumulative rupee expenditure figure; the April 2030 deadline remains unchanged."
+      },
       {
         "date": "18 Dec 2026",
         "title": "Chobhar starting point proposed; physical progress at 51.39%",
@@ -1870,9 +1891,9 @@ export const projects: Project[] = [
         "field": "Compact deadline formalisation",
         "from": "Aug 2028 (Cabinet authorized extension request on 29 Nov 2026)",
         "to": "Extended by one year to August 2029 at no additional cost after MCC Washington countersigned on 7 Dec 2026",
-        "source": "Kathmandu Post / OnlineKhabar",
-        "sourceUrl": "https://kathmandupost.com/national/2026/12/08/nepal-us-formalise-extension-of-mcc-projects-by-a-year",
-        "note": "Finance Minister Dr. Swarnim Wagle signed the amendment on 25 Nov 2026 and MCC headquarters in Washington countersigned on 7 Dec 2026 ahead of the 8 Dec MCC Board meeting chaired by US Secretary of State Marco Rubio (https://english.onlinekhabar.com/mcc-compact-one-year-extension.html). Total $747M budget ($550M US grant, $197M Nepal) remains unchanged."
+        "source": "MCC signed Second Amendment (primary legal text); Kathmandu Post / OnlineKhabar",
+        "sourceUrl": "https://assets.mcc.gov/content/uploads/second-amendment-nepal-compact.pdf",
+        "note": "Finance Minister Dr. Swarnim Wagle signed the amendment on 25 Nov 2026 and MCC headquarters in Washington countersigned on 7 Dec 2026 ahead of the 8 Dec MCC Board meeting chaired by US Secretary of State Marco Rubio (https://english.onlinekhabar.com/mcc-compact-one-year-extension.html). Total $747M budget ($550M US grant, $197M Nepal) remains unchanged. The signed Second Amendment, published by MCC on 23 Dec 2026 (https://www.mcc.gov/resources/doc/second-amendment-nepal-compact/), confirms the six-year compact term and the 7 Dec 2026 last signature; it corroborates the existing 30 Aug 2029 target. Original reporting: https://kathmandupost.com/national/2026/12/08/nepal-us-formalise-extension-of-mcc-projects-by-a-year."
       },
       {
         "date": "10 Dec 2026",
@@ -3295,11 +3316,11 @@ export const projects: Project[] = [
     "status": "Delayed",
     "category": "Irrigation",
     "description": "13.3 km tunnel diverting 67 cumecs of Sunkoshi water to Marin to irrigate 122,000 ha in Bara-Rautahat - dam and powerhouse re-bidding after the contractor was terminated.",
-    "updated": "30 Nov 2026",
+    "updated": "31 Dec 2026",
     "spent": "16.81B",
     "target": "FY 2089/90 (NPC estimate)",
-    "source": "Sunkoshi-Marin project office / DWRI, reported by Kathmandu Post & Ratopati",
-    "sourceUrl": "https://kathmandupost.com/money/2026/11/01/sunkoshi-marin-contract-cancellation-defers-madhesh-irrigation-dream",
+    "source": "Sunkoshi-Marin project office / DWRI (existing progress); parliamentary committee direction reported by Ratopati and Himal Press",
+    "sourceUrl": "https://english.ratopati.com/story/92495/parliamentary-committee-directs-to-resume-sunkoshi-marin-diversion-contract-within-a-month",
     "image": "/images/projects/sunkoshi-marin-diversion-multipurpose-project-01.webp",
     "management": {
       "agency": "Department of Water Resources and Irrigation - Sunkoshi-Marin project office",
@@ -3325,6 +3346,15 @@ export const projects: Project[] = [
     ],
     "changeLog": [
       {
+        "date": "31 Dec 2026",
+        "field": "Headworks tender reinitiation direction",
+        "from": "DWRI cancelled the re-tender before opening financial bids",
+        "to": "Parliamentary committee directs reinitiation of the tender process within one month",
+        "source": "Parliamentary committee and Energy Minister, reported by Ratopati and Himal Press",
+        "sourceUrl": "https://english.ratopati.com/story/92495/parliamentary-committee-directs-to-resume-sunkoshi-marin-diversion-contract-within-a-month",
+        "note": "The committee directed the government to restart the tender process within one month. The Energy Minister expressed hope that a new contract could be reached within a month following procurement revisions. This was a direction and stated expectation, not evidence of a new tender issued, contract award or restarted construction. Corroboration: https://en.himalpress.com/restart-sunkoshi-marin-tender-process-within-a-month-house-panel-tells-govt/. Parliamentary meeting record: https://digital.parliament.gov.np/baithak-detail/cbf15eca-7b51-4b27-a892-2c09528c77a4 (minutes not published in the accessible record). Existing 37.81% overall progress, spending, delayed status and final target remain unchanged."
+      },
+      {
         "date": "13 Oct 2026",
         "field": "Dam contract / completion outlook",
         "from": "Patel-Raman JV dam contract (रु 14.08B) nominally active",
@@ -3348,10 +3378,16 @@ export const projects: Project[] = [
         "to": "DWRI cancelled the dam and powerhouse tender before financial bids opened, stalling headworks procurement again",
         "source": "Kathmandu Post / Ratopati",
         "sourceUrl": "https://english.ratopati.com/story/88929/sunkoshi-marine-diversion-project-heading-towards-an-uncertain-future-as-a-front-for-selfish-interests",
-        "note": "Senior divisional engineer Ashok Raj Gautam confirmed DWRI cancelled the tender days before financial proposals were to be opened (Kathmandu Post, 1 Nov 2026), and Ratopati (30 Nov 2026) reported the project remains stalled with no active dam/powerhouse contractor while tunnel finishing continues."
+        "note": "Senior divisional engineer Ashok Raj Gautam confirmed DWRI cancelled the tender days before financial proposals were to be opened (Kathmandu Post, 1 Nov 2026: https://kathmandupost.com/money/2026/11/01/sunkoshi-marin-contract-cancellation-defers-madhesh-irrigation-dream), and Ratopati (30 Nov 2026) reported the project remains stalled with no active dam/powerhouse contractor while tunnel finishing continues."
       }
     ],
     "updates":     [
+      {
+        "date": "31 Dec 2026",
+        "title": "Parliament directs Sunkoshi-Marin tender process to resume within a month",
+        "type": "Update",
+        "text": "Following the cancelled dam and powerhouse re-tender, the parliamentary committee directed the government to reinitiate tendering within one month. This is not an award or confirmation of resumed construction; the previous project-level progress of 37.81% remains unchanged."
+      },
       {
         "date": "30 Nov 2026",
         "title": "Dam and powerhouse re-tender cancelled ahead of financial bid opening",
@@ -3625,16 +3661,16 @@ export const projects: Project[] = [
     "province": "Bagmati",
     "budget": "862.48M (contract after variation)",
     "budgetNote": "Contract signed with Himalayan Kalinchowk-BBR JV in July 2024 at रु 785.091M; varied contract value increased to रु 862.484M (reported 11 Dec 2026). Bharatpur Metro has separately sought रु 889.9M from the federal government for additional floodlight/seating and finishing infrastructure - preliminary estimates pending a DPR, not yet sanctioned.",
-    "progress": 72,
+    "progress": 73,
     "status": "At risk",
     "category": "Sports",
     "description": "15,000-seat stadium for Nepal’s national team - from the Dhurmus Suntali rescue to a federal-province-city joint venture.",
-    "updated": "23 Dec 2026",
+    "updated": "29 Dec 2026",
     "spent": "420M",
     "spentNote": "Government funding confirmed by August 2026: रु 230M from Bagmati Province, रु 150M federal and रु 40M paid by Bharatpur Metro. The contractor separately reports ~45% financial progress (~रु 350M against the contract) - billing and disbursement are counted differently.",
-    "target": "06 Jan 2027 (extension likely)",
-    "source": "Bharatpur Metro senior divisional engineer Santosh Acharya, reported by Kantipur",
-    "sourceUrl": "https://ekantipur.com/sports/2026/12/23/work-to-plant-trees-and-build-a-pitch-at-gautam-buddha-stadium-from-magh-04-56.html",
+    "target": "11 Jan 2027 (current contract expiry; extension unapproved)",
+    "source": "Bharatpur Metro senior divisional engineer Santosh Acharya, reported by OnlineKhabar",
+    "sourceUrl": "https://english.onlinekhabar.com/extension-complete-gautam-buddha-international-cricket-stadium.html",
     "image": "/images/projects/gautam-buddha-international-cricket-stadium-01.webp",
     "gallery": [
       "/images/projects/gautam-buddha-international-cricket-stadium-01.webp",
@@ -3653,6 +3689,15 @@ export const projects: Project[] = [
       }
     ],
     "changeLog": [
+      {
+        "date": "29 Dec 2026",
+        "field": "Current contract physical progress / expiry and extension request",
+        "from": "72% physical progress (23 Dec 2026); January contract expiry",
+        "to": "73% physical progress under the current contract; 11 Jan 2027 expiry (Poush 27); municipal engineer expects completion by mid-July 2027",
+        "source": "Bharatpur Metro senior divisional engineer and contractor, reported by OnlineKhabar",
+        "sourceUrl": "https://english.onlinekhabar.com/extension-complete-gautam-buddha-international-cricket-stadium.html",
+        "note": "The contractor formally sought a 24-month extension; the municipality said it was unwilling to extend beyond six months. The engineer expects the current contract works to finish by mid-July 2027, not an approved revised deadline. The 73% applies to the current first-phase contract, not future separately funded finishing works including floodlights. DUDBC's stated intention to start floodlight works within the current fiscal year was reported separately on 30 December (https://english.onlinekhabar.com/floodlights-gautam-buddha-cricket-stadium.html) and corroborated on 31 December (https://thehimalayantimes.com/sports/gautam-buddha-cricket-stadium-to-get-floodlights-work-to-begin-this-fiscal-year); it is not evidence of award or construction start. Existing contract value and spending are unchanged."
+      },
       {
         "date": "23 Dec 2026",
         "field": "Physical progress / pitch preparation",
@@ -3700,6 +3745,12 @@ export const projects: Project[] = [
       }
     ],
     "updates": [
+      {
+        "date": "29 Dec 2026",
+        "title": "Current stadium contract reaches 73%; extension sought",
+        "type": "Update",
+        "text": "Bharatpur Metro reported 73% physical progress on the current first-phase contract, expiring 11 January 2027. The contractor sought 24 additional months; the city would not extend beyond six and its engineer expects current works to finish by mid-July 2027. No extension has been approved, and the percentage does not include future floodlight and other separately funded finishing works."
+      },
       {
         "date": "23 Dec 2026",
         "title": "Municipal engineer reports 72% progress; pitch preparation underway",

@@ -3,7 +3,7 @@ import { PROVINCES } from '@/lib/geo-constants'
 import { PROVINCE_SEO } from '@/lib/place-seo'
 import { notFound } from 'next/navigation'
 import { pageMetadata } from '@/lib/seo'
-import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
+import { BreadcrumbJsonLd } from '@/components/seo/breadcrumb-json-ld'
 
 export const dynamicParams = false
 export function generateStaticParams() {

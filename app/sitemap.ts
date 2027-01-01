@@ -1,3 +1,4 @@
+import { NPR_BANKNOTES } from '@/lib/currency'
 import type { MetadataRoute } from 'next'
 import { companies, projects, slugify } from '@/lib/data'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
@@ -9,6 +10,7 @@ import { SITE_URL } from '@/lib/site'
 import { PARTY_GROUPS } from '@/lib/leadership'
 import { sitemapLeaders } from '@/lib/leadership-sitemap'
 import { getAllPosts } from '@/lib/blog'
+import { CURRENT_NEPAL_MAP, HISTORICAL_NEPAL_MAPS, HISTORICAL_NEPAL_FLAGS } from '@/lib/nepal-map-images'
 
 /** Live feeds move, so the sitemap is refreshed a few times a day. */
 export const revalidate = 21600
@@ -81,7 +83,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/sources', 0.5, 'monthly'],
     ['/about', 0.5, 'monthly'],
   ]
-  const core = corePages.map(([path, priority, freq]) => entry(path, priority, freq))
+  const nepalImages = [
+    CURRENT_NEPAL_MAP.src,
+    ...HISTORICAL_NEPAL_MAPS.map(image => image.src),
+    ...HISTORICAL_NEPAL_FLAGS.map(image => image.src),
+    '/images/flag-nepal.svg',
+    '/images/national-symbols/emblem.svg',
+    '/images/national-symbols/cow.jpg',
+    '/images/national-symbols/himalayan-monal.jpg',
+    '/images/national-symbols/laligurans.jpg',
+    '/images/national-symbols/volleyball.webp',
+    ...NPR_BANKNOTES.map(value => '/images/national-symbols/npr-' + value + '.webp'),
+  ].map(path => SITE_URL + path)
+  const core = corePages.map(([path, priority, freq]) => ({
+    ...entry(path, priority, freq),
+    ...(path === '/nepal' ? { images: nepalImages } : {}),
+  }))
 
   // The floor sheet is a live contract feed that changes every session, so it
   // gets a modest crawl hint instead of competing with the stable hubs.

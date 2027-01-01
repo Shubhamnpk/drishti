@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { BillsBoard } from '@/components/bills-board'
+import { BillsBoard } from '@/components/bills/board'
 import { fetchBillsEnriched } from '@/lib/parliament'
 import { pageMetadata } from '@/lib/seo'
-import { DatasetJsonLd } from '@/components/dataset-json-ld'
+import { DatasetJsonLd } from '@/components/seo/dataset-json-ld'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Federal Parliament bills tracker (विधेयक)',

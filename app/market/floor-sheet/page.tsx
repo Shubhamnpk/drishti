@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { MarketFloorSheet } from '@/components/market-floor-sheet'
+import { MarketFloorSheet } from '@/components/market/floor-sheet'
 import { fetchNepseFloorSheetOverview, fetchNepseFloorSheetPage, fetchNepseTopBrokers } from '@/lib/nepse'
 import { pageMetadata } from '@/lib/seo'
 

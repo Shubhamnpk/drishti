@@ -4,9 +4,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { contentLabel, ContentText } from '../components/content-language'
 import { CONTENT_MESSAGES } from '../lib/content-messages'
 import { translate } from '../lib/i18n'
-import { OriginalArticle } from '../components/original-article'
+import { OriginalArticle } from '../components/news/original'
 import ConstitutionPage from '../app/constitution/page'
-import { GovernmentUpdatesFeed } from '../components/government-updates-feed'
+import { GovernmentUpdatesFeed } from '../components/news/government-feed'
 
 test('content labels keep English fallback and localize UI in Nepali', () => {
   expect(contentLabel('All articles', 'en')).toBe('All articles')
@@ -34,3 +34,32 @@ test('news feed and original content retain English SSR controls and unmodified 
   expect(original).toContain('lang="en"')
 })
 
+
+
+import { BlogIndex, filterBlogPosts } from '../components/blog/blog-index'
+import { getAllPosts } from '../lib/blog'
+
+test('blog prioritizes full-width search before category filters and keeps all posts in the list', () => {
+  const posts = getAllPosts()
+  expect(posts.length).toBeGreaterThan(0)
+  const html = renderToStaticMarkup(createElement(BlogIndex,{posts}))
+  expect(html).toContain('Blogs and guides')
+  expect(html).not.toContain('Featured article')
+  expect(html).not.toContain('Look up district census figures')
+  expect(html.indexOf('aria-label="Search blog posts"')).toBeLessThan(html.indexOf('aria-label="Filters"'))
+  expect(html).toContain('min-w-0 flex-1 w-full items-center')
+  expect(html).toContain('aria-expanded="false" aria-controls="blog-filters-panel"')
+  expect(html).toContain('id="blog-filters-panel" hidden=""')
+  expect(html).toContain('Featured only')
+  expect(html).toContain('Newest first')
+  expect(html).toContain('Oldest first')
+  for(const post of posts) expect(html).toContain('href="/blog/'+post.slug+'"')
+  const fixture = [
+    { ...posts[0], slug: 'a', title: 'Zulu Census', date: '2026-01-01', category: 'Census', featured: true },
+    { ...posts[0], slug: 'b', title: 'Alpha Map', date: '2026-02-01', category: 'Map', featured: false },
+    { ...posts[0], slug: 'c', title: 'Beta Census', date: '2026-03-01', category: 'Census', featured: true },
+  ]
+  expect(filterBlogPosts(fixture, 'Census', 'Census', true, 'oldest').map(p => p.slug)).toEqual(['a','c'])
+  expect(filterBlogPosts(fixture, '', 'All', false, 'title').map(p => p.slug)).toEqual(['b','c','a'])
+  expect(filterBlogPosts(fixture, '', 'All', false, 'newest').map(p => p.slug)).toEqual(['c','b','a'])
+})

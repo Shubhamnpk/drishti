@@ -1,7 +1,7 @@
 import { ContentText } from '@/components/content-language'
 import type { Metadata } from 'next'
 import { ArrowUpRight, Download } from 'lucide-react'
-import { ConstitutionReader } from '@/components/constitution-reader'
+import { ConstitutionReader } from '@/components/constitution/reader'
 import index from '@/lib/constitution-index.json'
 import { CONSTITUTION_PDF, CONSTITUTION_READER, CONSTITUTION_SOURCE } from '@/lib/constitution'
 import { pageMetadata } from '@/lib/seo'

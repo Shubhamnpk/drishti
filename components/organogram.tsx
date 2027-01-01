@@ -8,7 +8,7 @@ import { organogramKind, organogramNodeKind } from '@/lib/organogram-labels'
 import { localizeOrgRecord } from '@/lib/organogram-records-ne'
 import { initialOrganogramExpansion, type OrganogramTarget } from '@/lib/organogram-target'
 import Link from 'next/link'
-import { ConstitutionCitation } from '@/components/constitution-citation'
+import { ConstitutionCitation } from '@/components/constitution/citation'
 import {
   ArrowRight,
   ArrowUpRight,

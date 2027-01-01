@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { MarketBrokerDetail } from '@/components/market-broker-detail'
+import { MarketBrokerDetail } from '@/components/market/broker-detail'
 import { fetchNepseBrokerActivity, fetchNepseTopBrokers } from '@/lib/nepse'
 import { formatNpr, formatNprOrNA } from '@/lib/currency'
 import { pageMetadata } from '@/lib/seo'

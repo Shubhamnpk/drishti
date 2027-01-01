@@ -1,4 +1,4 @@
-import { LeadershipSearchToolbar, type LeadershipToolbarFilter } from '@/components/leadership-search-toolbar'
+import { LeadershipSearchToolbar, type LeadershipToolbarFilter } from '@/components/leadership/search-toolbar'
 import { LocalizedText } from '@/components/language-provider'
 import { politicalMessage, politicalNumber, politicalPlace } from '@/lib/political-locale'
 
@@ -6,8 +6,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Landmark, Search, Vote } from 'lucide-react'
 import { pageMetadata } from '@/lib/seo'
-import { LeaderCard } from '@/components/leader-card'
-import { LeaderParliamentDots } from '@/components/leader-parliament-dots'
+import { LeaderCard } from '@/components/leadership/card'
+import { LeaderParliamentDots } from '@/components/leadership/parliament-dots'
 import {
   PARTY_GROUPS,
   leadershipCounts,
@@ -128,7 +128,7 @@ const nf = new Intl.NumberFormat('en-IN')
 // sortLeaders lives in lib/leadership.ts so party pages sort leaders the
 // exact same way as this directory.
 
-// The hero parliament chart (components/leader-parliament-dots.tsx) scales
+// The hero parliament chart (components/leadership/parliament-dots.tsx) scales
 // its rows and dot size to the filtered total, and hovering a dot highlights
 // every dot of that party. Colours come from lib/party-branding.ts.
 

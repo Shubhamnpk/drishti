@@ -3,7 +3,7 @@ import { LocalizedText, useLanguage } from '@/components/language-provider'
 import { economyMessages, economyLabel, economyDate, economyNumber } from '@/lib/economy-messages'
 
 import { useEffect, useState } from 'react'
-import { Coins, Droplet, Droplets, Flame, FlaskConical, Fuel, Gem, Maximize2 } from 'lucide-react'
+import { Coins, Droplet, Droplets, Flame, Fuel, Gem, Maximize2 } from 'lucide-react'
 import { LineChart } from '@/components/charts'
 import { formatNprExact } from '@/lib/currency'
 import { cutoffIsoDate, fmtIsoShort } from '@/lib/date-series'
@@ -11,7 +11,7 @@ import { kathmanduTodayIso } from '@/lib/time'
 import type { WbDataPoint } from '@/lib/api'
 import type { CommodityPrices, PricePoint } from '@/lib/commodity-prices'
 
-type PriceKey = 'gold' | 'acidGold' | 'silver' | 'petrol' | 'diesel' | 'kerosene' | 'lpg'
+type PriceKey = 'gold' | 'silver' | 'petrol' | 'diesel' | 'kerosene' | 'lpg'
 
 export type CommodityModalPayload = {
   label: string
@@ -42,7 +42,6 @@ type CommodityMeta = {
 
 const COMMODITIES: CommodityMeta[] = [
   { key: 'gold', label: 'Gold', unit: 'per tola', color: '#c8952a', icon: Coins, isFuel: false, sourceName: 'FENEGOSIDA', sourceUrl: 'https://www.fenegosida.org' },
-  { key: 'acidGold', label: 'Acid gold', unit: 'per tola', color: '#b45309', icon: FlaskConical, isFuel: false, sourceName: 'FENEGOSIDA', sourceUrl: 'https://www.fenegosida.org' },
   { key: 'silver', label: 'Silver', unit: 'per tola', color: '#8f9bb3', icon: Gem, isFuel: false, sourceName: 'FENEGOSIDA', sourceUrl: 'https://www.fenegosida.org' },
   { key: 'petrol', label: 'Petrol', unit: 'per litre', color: '#e11d48', icon: Fuel, isFuel: true, sourceName: 'Nepal Oil Corporation (NOC)', sourceUrl: 'https://noc.org.np' },
   { key: 'diesel', label: 'Diesel', unit: 'per litre', color: '#6366f1', icon: Droplets, isFuel: true, sourceName: 'Nepal Oil Corporation (NOC)', sourceUrl: 'https://noc.org.np' },
@@ -52,7 +51,6 @@ const COMMODITIES: CommodityMeta[] = [
 
 function seriesFor(prices: CommodityPrices, key: PriceKey): PricePoint[] {
   if (key === 'gold') return prices.metals.gold
-  if (key === 'acidGold') return prices.metals.acidGold ?? []
   if (key === 'silver') return prices.metals.silver
   return prices.fuel[key]
 }
@@ -222,6 +220,7 @@ export function EverydayPrices({ onExpand }: { onExpand?: (modal: CommodityModal
                       height={72}
                       showArea
                       tightDomain
+                      showXAxis={false}
                       lineType={item.isFuel ? 'stepAfter' : 'monotone'}
                       formatValue={v => formatNprExact(v)}
                     />

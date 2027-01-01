@@ -2,6 +2,12 @@ import type { Message } from '@/lib/i18n'
 
 /** Content-page UI only; original article and legal text is never translated here. */
 export const CONTENT_MESSAGES = {
+  "Filters": {"en":"Filters","ne":"फिल्टर"},
+  "Hide filters": {"en":"Hide filters","ne":"फिल्टर लुकाउनुहोस्"},
+  "All categories": {"en":"All categories","ne":"सबै वर्ग"},
+  "Featured only": {"en":"Featured only","ne":"विशेष लेख मात्र"},
+  "Featured": {"en":"Featured","ne":"विशेष"},
+  "Blogs and guides": {"en":"Blogs and guides","ne":"ब्लग र मार्गदर्शिका"},
   "All articles": {"en":"All articles","ne":"सबै लेखहरू"},
   "Guide index": {"en":"Guide index","ne":"मार्गदर्शिका सूची"},
   "min read": {"en":"min read","ne":"मिनेटको पढाइ"},

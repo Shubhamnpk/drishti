@@ -571,7 +571,6 @@ html[data-a11y-focus="enhanced"] :focus-visible {
   .header-actions { gap: .25rem; }
 }
 
-/* ─── CONTENT WRAPPER ─── */
 /* MOBILE DRAWER */
 .mobile-drawer-backdrop { position: absolute; inset: 0; background: rgba(10,15,20,.45); backdrop-filter: blur(2px); animation: fadeIn .18s ease; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -897,7 +896,6 @@ html[data-a11y-focus="enhanced"] :focus-visible {
 .drawer-visual { height: 130px; margin: -2rem -1.75rem 1.25rem; overflow: hidden; }
 .drawer-visual img { width: 100%; height: 100%; object-fit: cover; opacity: .8; }
 
-/* ─── QUARTER TABS ─── */
 /* Project photo gallery and full-screen viewer */
 .project-gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 132px; gap: .6rem; margin-top: .8rem; }
 .project-gallery-tile { position: relative; min-width: 0; overflow: hidden; padding: 0; border: 1px solid var(--border-light); border-radius: 11px; background: var(--bg-sunken); cursor: zoom-in; text-align: left; }
@@ -1776,9 +1774,7 @@ details.place-fold.panel { padding: .85rem 1.1rem; }
   padding-bottom: 3.5rem;
 }
 
-/* ── Section label ── */
 
-/* ── Landing page ── */
 
 /* ── Suggestion chips ── */
 .sp-chips-sm .sp-chip {
@@ -2092,7 +2088,6 @@ mark.sp-mark {
   color: #dc2626;
 }
 
-/* ── Empty State ── */
 
 /* ── Dark Mode Tweaks ── */
 [data-theme="dark"] .sp-bar {
@@ -4958,14 +4953,11 @@ html:is([data-atlas-viewport="true"], :has(.app-shell > .atlas-page)) .app-shell
    is done, the ringed marker is where the bill stands now. Phases unfold
    on demand, so the page stays short until the reader asks for detail. */
 
-/* Phases, unfolded on demand */
 
-/* Summary prose */
 
 /* Side column */
 .bill-side { display: flex; flex-direction: column; gap: 1.8rem; position: sticky; top: 80px; }
 
-/* Related */
 
 @media (max-width: 1024px) {
   .bills-hero-grid { grid-template-columns: 1fr; }
@@ -5027,18 +5019,6 @@ a.leader-dot-legend-item:hover { color: var(--accent); text-decoration: underlin
   .place-hero:has(.leader-hero-dots) { grid-template-columns: 1fr; }
 }
 
-.leader-chambers {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
-  margin: 0 0 .9rem; font-size: var(--type-support); color: var(--text-tertiary);
-}
-.leader-chamber-select {
-  padding: .35rem .5rem; border-radius: var(--radius-md); border: 1px solid var(--border-light);
-  background: var(--bg-elevated); color: var(--text); font: inherit; font-size: var(--type-support); font-weight: 650;
-}
-.leader-chamber-select:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent-light); }
-/* The chamber (and its provincial/local equivalents) now sit in the filter
-   row itself, so they drop their standalone row margin. */
-.leader-search .leader-chambers { margin: 0; }
 
 .leader-search {
   display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;

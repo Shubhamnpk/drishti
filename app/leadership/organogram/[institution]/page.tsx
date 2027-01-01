@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { InstitutionOrganogram } from '@/components/institution-organogram'
+import { InstitutionOrganogram } from '@/components/institutions/organogram'
 import { OrganogramNavigation } from '@/components/organogram-navigation'
 import { getInstitutionOrganogram, INSTITUTION_ORGANOGRAMS, ORGANOGRAM_PAGES } from '@/lib/institution-organograms'
 import { pageMetadata } from '@/lib/seo'

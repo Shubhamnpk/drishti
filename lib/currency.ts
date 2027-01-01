@@ -2,6 +2,7 @@
  *  NPR uses the Nepali scale: Lakh 1e5 · Crore 1e7 · Arba 1e9 · Kharab 1e11 (press style, e.g. budget रु 19 Kharab).
  *  USD uses the international scale: T · B · M. */
 export const NPR_CODE = 'NPR'
+export const NPR_BANKNOTES = [5, 10, 20, 50, 100, 500, 1000] as const
 export const NPR_SYMBOL = '\u0930\u0941'
 export const USD_CODE = 'USD'
 export const USD_SYMBOL = '$'

@@ -1,5 +1,5 @@
 import { LocalizedText } from '@/components/language-provider'
-import { NepalHierarchy } from '@/components/nepal-hierarchy'
+import { NepalHierarchy } from '@/components/nepal/hierarchy'
 import { placeMessages, placeMessage, placeNameMessage } from '@/lib/place-locale'
 
 import Link from 'next/link'
@@ -18,21 +18,22 @@ import { PROVINCE_INFO } from '@/lib/province-info'
 import { NEPAL_CABINET, NEPAL_LEADERSHIP, type NepalTally } from '@/lib/nepal-snapshot'
 import { ORG_KEY_HOLDERS, ORG_PHOTOS } from '@/lib/organogram'
 import { constitutionHref } from '@/lib/constitution'
-import { NepalMinisters } from '@/components/nepal-ministers'
+import { NepalMinisters } from '@/components/nepal/ministers'
 import { partyBranding } from '@/lib/party-branding'
 import { fetchWhoNpl, WHO_CODES } from '@/lib/who'
 import { fetchCurrentPm25, fetchCurrentWeather, NEPAL_DISTRICT_CENTERS } from '@/lib/meteo'
 import { pm25Band } from '@/lib/condition'
 import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
-import { NepalTallyChips } from '@/components/nepal-tally-chips'
+import { NepalTallyChips } from '@/components/nepal/tally-chips'
 import { NepalMap } from '@/components/nepal-map-lazy'
 import { pageMetadata } from '@/lib/seo'
 import { districtFacts } from '@/lib/district-facts'
 import { districtVital } from '@/lib/district-vital'
 import { LocalizedNepalStatCards } from '@/components/place-localized-stats'
-import { NationalPopulationDetails } from '@/components/national-population-details'
-import { NepalOverviewDetails } from '@/components/nepal-overview-details'
+import { PopulationDetails } from '@/components/census/population-details'
+import { NepalDetails } from '@/components/nepal/details'
+import { officeTenureMessage, officeSinceMessage, officeMetaMessage } from '@/lib/office-tenure'
 
 export const metadata = pageMetadata({
   title: 'Nepal profile: Census 2021, population, cabinet and provinces',
@@ -69,22 +70,19 @@ function latestPoint(points: { year: string; value: number | null }[] | undefine
   return real.reduce((best, point) => (Number(point.year) > Number(best.year) ? point : best), real[0])
 }
 
-/** Whole days served since a cabinet start date, counted to the day the page
- *  was rendered. Dates in lib/cabinet.ts are the published OPMCM dates. */
-function daysInOffice(since: string, asOf: Date): number {
-  const start = new Date(`${since} UTC`)
-  if (Number.isNaN(start.getTime())) return 0
-  return Math.max(0, Math.floor((asOf.getTime() - start.getTime()) / 86_400_000))
-}
-
-function officeSpan(days: number): string {
-  if (days < 1) return 'less than a day'
-  if (days < 60) return `${days} day${days === 1 ? '' : 's'}`
-  const months = Math.floor(days / 30.44)
-  if (months < 12) return `${months} month${months === 1 ? '' : 's'}`
-  const years = Math.floor(months / 12)
-  const rest = months % 12
-  return `${years} year${years === 1 ? '' : 's'}${rest ? ` ${rest} month${rest === 1 ? '' : 's'}` : ''}`
+function OfficeTime({ since, asOf }: { since: string | undefined; asOf: Date }) {
+  const start = officeSinceMessage(since)
+  const tenure = officeTenureMessage(since, asOf)
+  return (
+    <>
+      {tenure && (
+        <span className="nepal-pm-days">
+          <b><LocalizedText message={tenure} /></b> <LocalizedText message={{ en: 'in office', ne: '\u092a\u0926\u092e\u093e' }} />
+        </span>
+      )}
+      {start && <span><LocalizedText message={start} /></span>}
+    </>
+  )
 }
 
 const KIND_COLOR = {
@@ -262,7 +260,7 @@ export default async function NepalPage() {
         />
       </div>
 
-      <NepalOverviewDetails />
+      <NepalDetails />
 
       {/* Head of State + Head of Government, side by side, with a simple organogram */}
       <section className="panel nepal-government" aria-labelledby="nepal-government-title">
@@ -292,7 +290,7 @@ export default async function NepalPage() {
                 </strong>
               </a>
               <div className="nepal-pm-meta">
-                <span>Since {ORG_KEY_HOLDERS.find(h => h.office === 'President')?.since || 'N/A'}</span>
+                <OfficeTime since={ORG_KEY_HOLDERS.find(h => h.office === 'President')?.since} asOf={cabinetAsOf} />
                 <span><LocalizedText message={placeMessages["Supreme Commander · Nepal Army"]} /></span>
               </div>
             </div>
@@ -314,10 +312,7 @@ export default async function NepalPage() {
                 <strong className="nepal-gov-name">{pm.name}</strong>
               </Link>
               <div className="nepal-pm-meta">
-                <span className="nepal-pm-days">
-                  <b>{daysInOffice(pm.tookOffice, cabinetAsOf)}</b> <LocalizedText message={placeMessages["days in office"]} />
-                </span>
-                <span>Since {pm.tookOffice}</span>
+                <OfficeTime since={pm.tookOffice} asOf={cabinetAsOf} />
                 {pm.party && <span className="place-tag">{pm.party}</span>}
               </div>
             </div>
@@ -338,7 +333,7 @@ export default async function NepalPage() {
                 </strong>
               </a>
               <div className="nepal-pm-meta">
-                <span>Since {ORG_KEY_HOLDERS.find(h => h.office === 'Vice President')?.since || 'N/A'}</span>
+                <OfficeTime since={ORG_KEY_HOLDERS.find(h => h.office === 'Vice President')?.since} asOf={cabinetAsOf} />
               </div>
             </div>
           </article>
@@ -359,7 +354,7 @@ export default async function NepalPage() {
             portfolio: minister.portfolio.replace(/^Minister of /, ''),
             photo: minister.photo,
             leaderId: minister.leaderId,
-            meta: `${minister.seatType && minister.area ? `${minister.seatType} · ${minister.area} · ` : ''}Since ${minister.tookOffice} · ${officeSpan(daysInOffice(minister.tookOffice, cabinetAsOf))}`,
+            meta: officeMetaMessage(minister.tookOffice, cabinetAsOf, minister.seatType && minister.area ? `${minister.seatType} · ${minister.area}` : ''),
           }))}
         />
 
@@ -565,7 +560,7 @@ export default async function NepalPage() {
         </div>
       </section>
 
-      <NationalPopulationDetails hdi={nationalHdi} />
+      <PopulationDetails hdi={nationalHdi} />
 
       <NepalHierarchy />
 

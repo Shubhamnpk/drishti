@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { AgenciesDirectory } from '@/components/agencies-directory'
+import { AgenciesDirectory } from '@/components/agencies/directory'
 
 export default function AgenciesPage() {
   return (

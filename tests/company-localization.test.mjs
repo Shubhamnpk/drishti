@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { companyMessages, companyLabel, companyValue, companyDate } from '../lib/company-messages'
-import { COMPANY_CATEGORIES } from '../lib/company-categories'
+import { companyMessages, companyLabel, companyValue, companyDate } from '../lib/companies/messages'
+import { COMPANY_CATEGORIES } from '../lib/companies/categories'
 import { parseMoney, formatMoney, fyLabel } from '../lib/financials'
 
 describe('Nepali Companies UI labels', () => {

@@ -28,11 +28,11 @@ import type { LocalCensusFacts } from '@/lib/palika-census'
 import { fetchCurrentWeather, fetchCurrentPm25, type CurrentWeather } from '@/lib/meteo'
 import { pm25Band } from '@/lib/condition'
 import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
-import { AgeStructurePanel } from '@/components/age-structure-panel'
-import { OnDemandNsoTopics } from '@/components/national-population-details'
-import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
+import { AgeStructurePanel } from '@/components/census/age-structure'
+import { OnDemandNsoTopics } from '@/components/census/population-details'
+import { LocalAgencyDirectory } from '@/components/agencies/local-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
-import { DistrictLeadersPanel } from '@/components/leadership-strip'
+import { DistrictLeadersPanel } from '@/components/leadership/strip'
 import { DistrictStatCards, type DistrictPalikaValue } from '@/components/district-stat-map'
 
 const DistrictMap = dynamic(() => import('@/components/district-map').then(m => m.DistrictMap), { ssr: false })
@@ -378,7 +378,7 @@ export default function DistrictProfileView({ census }: { census: Record<string,
       )}
 
       <div className="place-civic-row">
-        <GovernmentAgencyDirectory scope="district" place={district.name} />
+        <LocalAgencyDirectory scope="district" place={district.name} />
         <PlaceActiveProjects district={district.name} />
       </div>
 

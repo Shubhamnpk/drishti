@@ -1,9 +1,9 @@
 import { fetchNepseData } from './nepse'
-import { fetchProjectNepalDistricts, fetchProjectNepalProjects } from './project-nepal'
+import { fetchProjectNepalDistricts, fetchProjectNepalProjects } from './projects/nepal'
 import { getRelevantDatasets } from './opendatanepal'
 
 export { fetchNepseData, fetchNepseStocks, fetchNepseMarketSummary, fetchNepseIndices, fetchNepseIndex, fetchNepseTopStocks, fetchNepseMarketStatus, fetchUpcomingIpos } from './nepse'
-export { fetchProjectNepalDistricts, fetchProjectNepalProjects } from './project-nepal'
+export { fetchProjectNepalDistricts, fetchProjectNepalProjects } from './projects/nepal'
 export { getRelevantDatasets, searchDatasets } from './opendatanepal'
 export { getNrbUsdRate, fetchLatestForex, fetchUsdNprSeries } from './nrb'
 export type { NrbForexRate, NrbForexDay } from './nrb'

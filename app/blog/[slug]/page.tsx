@@ -12,7 +12,7 @@ import { ShareButton } from '@/components/blog/share-button'
 import { formatPostDate, getAllSlugs, getPostBySlug, getRelatedPosts } from '@/lib/blog'
 import { renderMarkdown } from '@/lib/markdown'
 import { absoluteUrl, dynamicOgUrl, truncate } from '@/lib/seo'
-import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
+import { BreadcrumbJsonLd } from '@/components/seo/breadcrumb-json-ld'
 import { STN as SITE_NAME, SITE_URL } from '@/lib/site'
 
 type Props = {

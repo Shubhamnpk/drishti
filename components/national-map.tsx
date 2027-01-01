@@ -30,7 +30,7 @@ import { AREA_UNITS, formatAreaIn, imperialAreaLine, metricAreaLine, type AreaUn
 import { sampleElevationPath, type ElevationProfile } from '@/lib/elevation'
 import { isSimpleMeasureRing, measureDistanceM, measurePath, type MeasurePoint as Pt } from '@/lib/measure-geometry'
 import { projects, projectProgressLabel, slugify } from '@/lib/data'
-import { projectSite } from '@/lib/project-coords'
+import { projectSite } from '@/lib/projects/coords'
 import { forecastDayLabel, isNptDay, isDayBySun, shortClock } from '@/lib/time'
 import { formatNpr, formatNprText, formatNum } from '@/lib/currency'
 import { matchDistricts } from '@/lib/geo'

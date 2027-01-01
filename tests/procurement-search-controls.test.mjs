@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
-import { LiveProcurementTable } from '../components/live-procurement'
+import { LiveProcurementTable } from '../components/procurement/live'
 
 const base = {
   id: 'one', title: 'Water supply works', office_name: 'Water Agency',

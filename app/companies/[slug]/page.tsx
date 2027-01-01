@@ -1,21 +1,22 @@
 import { LocalizedText } from '@/components/language-provider'
-import { companyMessages } from '@/lib/company-messages'
-import { CompanyDisplayText } from '@/components/company-localized'
+import { companyMessages } from '@/lib/companies/messages'
+import { CompanyDisplayText } from '@/components/companies/localized'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowRight, ExternalLink, FileText, Building2, CalendarDays } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, Building2, CalendarDays } from 'lucide-react'
 import { companies, slugify, findCompanyBySlug } from '@/lib/data'
 import { StatusBadge } from '@/components/shared'
-import { CompanyLogo } from '@/components/company-logo'
-import { CompanyFinancialYear, CompanyLiveResult, CompanyMarketProvider, CompanyMarketSections, CompanyRevenue, CompanyUpdatedDate } from '@/components/company-market'
-import { RelatedDatasets } from '@/components/related-datasets'
-import { CompanyAccountability } from '@/components/company-accountability'
-import { companyProfiles } from '@/lib/company-profiles'
+import { CompanyLogo } from '@/components/companies/logo'
+import { CompanyFinancialYear, CompanyLiveResult, CompanyMarketProvider, CompanyMarketSections, CompanyRevenue, CompanyUpdatedDate } from '@/components/companies/market'
+import { CompanyAccountability } from '@/components/companies/accountability'
+import { OwnershipEvidence } from '@/components/companies/ownership-evidence'
+import { SourceEvidenceCard, SourceEvidenceDescription } from '@/components/source-evidence-card'
+import { companyProfiles } from '@/lib/companies/profiles'
 import { formatNprText } from '@/lib/currency'
-import { getCompanyCategory } from '@/lib/company-categories'
+import { getCompanyCategory } from '@/lib/companies/categories'
 import { resolveCompanyFinancials, formatMoney, fyLabel } from '@/lib/financials'
 import { pageMetadata, truncate } from '@/lib/seo'
-import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
+import { BreadcrumbJsonLd } from '@/components/seo/breadcrumb-json-ld'
 
 export function generateStaticParams() {
   return companies.map(c => ({ slug: slugify(c.name) }))
@@ -49,7 +50,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
   const next = idx < companies.length - 1 ? companies[idx + 1] : null
   const companyProfile = companyProfiles[company.name]
   return (
-    <CompanyMarketProvider company={company}>
+    <CompanyMarketProvider key={company.name} company={company}>
     <BreadcrumbJsonLd
       items={[
         { name: 'Home', path: '/' },
@@ -220,11 +221,12 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
             <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.15rem' }}><CompanyFinancialYear company={company} /></strong>
             <span className="text-secondary" style={{ fontSize: 'var(--type-caption)' }}>{<CompanyDisplayText text={company.operatingStatus} />}</span>
           </div>
-          {company.ownership && <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
-            <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>{company.entityType ? <LocalizedText message={companyMessages["Public status"]} /> : <LocalizedText message={companyMessages["Government ownership"]} />}</span>
-            <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.15rem' }}>{company.ownership}</strong>
-            <span className="text-secondary" style={{ fontSize: 'var(--type-caption)' }}>{company.entityType ? <LocalizedText message={companyMessages["Not a share-based ownership structure"]} /> : <LocalizedText message={companyMessages["As stated in the attached ownership record"]} />}</span>
-          </div>}
+          <div className="min-w-0 bg-sunken rounded-[10px] [overflow-wrap:anywhere]" style={{ padding: '.85rem .95rem' }}>
+            <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}>{company.entityType ? <LocalizedText message={companyMessages["Public status"]} /> : <LocalizedText message={companyMessages["Ownership"]} />}</span>
+            <strong style={{ display: 'block', fontSize: 'var(--type-body)', marginTop: '.15rem' }}>{company.ownership ?? <LocalizedText message={companyMessages["Ownership not disclosed"]} />}</strong>
+            {company.entityType && <span className="text-secondary" style={{ fontSize: 'var(--type-caption)' }}><LocalizedText message={companyMessages["Not a share-based ownership structure"]} /></span>}
+            <OwnershipEvidence profile={companyProfile} statutory={!!company.entityType} />
+          </div>
           <div className="bg-sunken rounded-[10px]" style={{ padding: '.85rem .95rem' }}>
             <span className="text-tertiary" style={{ fontSize: 'var(--type-caption)', letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700 }}><LocalizedText message={companyMessages["Last updated"]} /></span>
             <strong style={{ display: 'flex', alignItems: 'center', gap: '.35rem', fontSize: 'var(--type-copy)', marginTop: '.2rem' }}><CalendarDays size={14} className="text-primary" /><CompanyUpdatedDate /></strong>
@@ -240,29 +242,17 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
         </div>
 
         {/* Sticky rail: single source of truth for provenance + market */}
-        <aside className="static min-[901px]:sticky min-[901px]:top-20 flex flex-col gap-4">
-          <div
-            className="bg-card border border-line-light rounded-lg shadow-sm"
-            style={{
-              padding: '1.1rem',
-            }}
-          >
-            <div style={{ display: 'flex', gap: '.6rem', alignItems: 'flex-start' }}>
-              <div className="rounded-[8px] bg-sunken text-primary" style={{ width: 32, height: 32, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                <FileText size={16} />
-              </div>
-              <div>
+        <aside className="static min-[901px]:sticky min-[901px]:top-20 flex min-w-0 flex-col gap-4">
+          <SourceEvidenceCard>
                 <strong style={{ display: 'block', fontSize: 'var(--type-support)' }}><LocalizedText message={companyMessages["Source evidence"]} /></strong>
-                <p className="text-secondary" style={{ margin: '.25rem 0 0', fontSize: 'var(--type-label)', lineHeight: 1.55 }}>
-                  {formatNprText(company.note)}
-                </p>
+                <SourceEvidenceDescription text={formatNprText(company.note)} />
                 <p className="text-secondary" style={{ margin: '.6rem 0 0', fontSize: 'var(--type-label)' }}><LocalizedText message={companyMessages["Reported by"]} />{' '}<strong className="text-ink">{company.source}</strong>
                 </p>
                 <a
                   href={company.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-primary bg-primary-50 rounded-[6px]"
+                  className="max-w-full text-primary bg-primary-50 rounded-[6px]"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -275,11 +265,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                 ><LocalizedText message={companyMessages["View official source"]} />{' '}<ExternalLink size={13} />
                 </a>
                 <p className="text-tertiary" style={{ margin: '.6rem 0 0', fontSize: 'var(--type-caption)', lineHeight: 1.5 }}><LocalizedText message={companyMessages["Evidence attached from the latest public record. Quarter figures are shown only where the publication provides a usable breakdown; otherwise marked Unavailable."]} /></p>
-              </div>
-            </div>
-          </div>
-
-          <RelatedDatasets query={company.sector} title={`Open data: ${getCompanyCategory(company)}`} />
+          </SourceEvidenceCard>
         </aside>
       </div>
 

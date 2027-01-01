@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import { CompaniesList } from '@/components/companies-list'
+import { CompaniesList } from '@/components/companies/list'
 import { companies } from '@/lib/data'
-import { symbolForCompany } from '@/lib/company-symbols'
+import { symbolForCompany } from '@/lib/companies/symbols'
 import { fetchNepseCompanyFinancials, fetchNepseStocks } from '@/lib/nepse'
 import { resolveCompanyFinancials, toDirectoryFinancials, type DirectoryFinancials } from '@/lib/financials'
 import { pageMetadata } from '@/lib/seo'
-import { DatasetJsonLd } from '@/components/dataset-json-ld'
+import { DatasetJsonLd } from '@/components/seo/dataset-json-ld'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Nepal state-owned companies and public enterprise finances',

@@ -6,8 +6,8 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ExternalLink, Flag, Landmark, MapPin, Users, Vote } from 'lucide-react'
-import { LeaderAvatar } from '@/components/leader-card'
-import { LeaderPhotoLightbox } from '@/components/leader-photo-lightbox'
+import { LeaderAvatar } from '@/components/leadership/card'
+import { LeaderPhotoLightbox } from '@/components/leadership/photo-lightbox'
 import { pageMetadata } from '@/lib/seo'
 import {
   leaderById,

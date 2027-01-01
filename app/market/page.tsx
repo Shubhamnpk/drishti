@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { MarketBoard } from '@/components/market-board'
+import { MarketBoard } from '@/components/market/board'
 import {
   fetchNepseStocks,
   fetchNepseMarketSummary,

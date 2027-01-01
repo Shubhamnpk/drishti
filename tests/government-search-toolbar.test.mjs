@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import AgenciesPage from '../app/agencies/page'
-import { GovernmentUpdatesFeed } from '../components/government-updates-feed'
+import { GovernmentUpdatesFeed } from '../components/news/government-feed'
 import { SearchFilterBar } from '../components/search-filter-bar'
 
 const recent = {
