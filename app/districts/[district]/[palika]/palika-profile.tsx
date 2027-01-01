@@ -187,9 +187,9 @@ export default function PalikaProfile({ districtCensus }: { districtCensus: Reco
               const pc = palikaPostalCode(district.name, palika.name)
               if (!pc) return null
               const title = pc.isDistrictFallback
-                ? `${district.name} district post office code (click to copy)`
-                : `${pc.office} post office code (click to copy)`
-              return <PostalCodeTag code={pc.code} title={title} />
+                ? `${district.name} legacy district post office code (click to copy)`
+                : `${pc.office} legacy post office code (click to copy)`
+              return <PostalCodeTag code={pc.code} title={title} prefix={pc.isDistrictFallback ? t({en:'Legacy district post',ne:'पुरानो जिल्ला हुलाक'}) : t({en:'Legacy postal',ne:'पुरानो हुलाक'})} />
             })()}
             {census && <span className="place-tag">{t(placeMessages['Census 2021'])}</span>}
             {coords && <span className="place-tag"><MapPin size={12} /> {coords.lat.toFixed(2)}°N, {coords.lon.toFixed(2)}°E</span>}

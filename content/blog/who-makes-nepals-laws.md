@@ -7,6 +7,11 @@ authorRole: "Drishti editorial"
 category: "Nepal, Explained"
 kind: "story"
 editorialOrder: 4
+video:
+  provider: "facebook"
+  id: "1936976934129219"
+  title: "Nepal, Explained — Episode 03: Who makes our laws?"
+  orientation: "portrait"
 tags: ["who makes laws in Nepal", "Nepal parliament", "House of Representatives Nepal", "National Assembly Nepal", "local law", "प्रदेश सभा", "कानून"]
 coverImage: "/blog/nepal-explained/who-makes-laws.png"
 coverAlt: "Federal Parliament, provincial assemblies and local assemblies each make laws within their own powers; a document and service vehicle illustrate an enacted local law being implemented."

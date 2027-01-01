@@ -7,6 +7,11 @@ authorRole: "Drishti editorial"
 category: "Nepal, Explained"
 kind: "story"
 editorialOrder: 3
+video:
+  provider: "facebook"
+  id: "2740235759768786"
+  title: "Nepal, Explained — Episode 02: Three levels of government"
+  orientation: "portrait"
 tags: ["three levels of government in Nepal", "Nepal federalism", "federal provincial local government", "government responsibilities", "संघीयता"]
 coverImage: "/blog/nepal-explained/three-levels.png"
 coverAlt: "Three equal-sized cards for Nepal's federal, provincial and local governments, connected to a shared road, with counts of 1, 7 and 753."

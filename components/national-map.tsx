@@ -4342,8 +4342,8 @@ export function NationalMap() {
                   if (!pc) return null
                   const copied = copiedPostal === pc.code
                   const tip = pc.isDistrictFallback
-                    ? `District post office code (click to copy)`
-                    : `${pc.office} post office (click to copy)`
+                    ? `Legacy district post office code (click to copy)`
+                    : `${pc.office} legacy post office (click to copy)`
                   return (
                     <button
                       type="button"
@@ -4352,7 +4352,7 @@ export function NationalMap() {
                       className="bg-sunken"
                       style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '.2rem .45rem', borderRadius: 6, border: 0, cursor: 'pointer', fontSize: 'var(--type-caption)', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: copied ? 'var(--accent)' : 'var(--text)' }}
                     >
-                      <span>{pc.code}</span>
+                      <span>{pc.isDistrictFallback ? mapT("Legacy district post") : mapT("Legacy postal")} {pc.code}</span>
                       {copied ? <Check size={11} aria-hidden /> : <Copy size={11} className="text-tertiary" aria-hidden />}
                     </button>
                   )
@@ -5002,12 +5002,12 @@ export function NationalMap() {
                     <button
                       type="button"
                       onClick={() => copyPostalCode(postal)}
-                      title={`Click to copy ${d.name} postal code`}
+                      title={`Click to copy ${d.name} legacy postal code`}
                       className="bg-sunken rounded-[9px]"
                       style={{ padding: '.42rem .55rem', border: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}
                     >
                       <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }} className="text-tertiary">
-                        <span>{copied ? mapT("Copied") : 'Postal'}</span>
+                        <span>{copied ? mapT("Copied") : mapT("Legacy postal")}</span>
                         {copied ? <Check size={10} style={{ color: 'var(--accent)' }} aria-hidden /> : <Copy size={10} aria-hidden />}
                       </span>
                       <strong style={{ fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1, color: copied ? 'var(--accent)' : 'var(--text)' }}>{postal}</strong>

@@ -64,6 +64,8 @@ describe('editorial articles and guides', () => {
     expect(getRelatedPosts(slugs[0]).some(p => p.kind === 'story')).toBe(true)
   })
   test('external player accepts only validated video IDs and does not contact third parties before consent', () => {
+    expect(blogVideoUrl(getPostBySlug(slugs[2]).video)).toBe('https://www.facebook.com/reel/2740235759768786/')
+    expect(blogVideoUrl(getPostBySlug(slugs[3]).video)).toBe('https://www.facebook.com/reel/1936976934129219/')
     const fb = getPostBySlug(slugs[0]).video
     expect(fb).toBeTruthy()
     expect(blogVideoUrl(fb)).toBe('https://www.facebook.com/reel/1424731039571329/')

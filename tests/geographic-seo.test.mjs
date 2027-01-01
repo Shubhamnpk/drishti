@@ -49,6 +49,14 @@ describe('official local-level facts used by geographic profile HTML', () => {
     expect(PROVINCE_SEO.gandaki).toContain('Capital: Pokhara.')
   })
 
+  test('municipal metadata never promotes legacy post-office matches as present-day codes', () => {
+    for (const unit of LOCAL_UNITS) {
+      const district = DISTRICTS.find(d => d.name === unit.district)
+      expect(palikaSeoTitle(district, unit)).not.toMatch(/postal code/i)
+      expect(palikaSeoDescription(district, unit)).not.toMatch(/postal code/i)
+    }
+  })
+
   test('bundled area map covers all canonical local units before client fetch', () => {
     const areas = bundledPlaceAreas()
     for (const unit of LOCAL_UNITS) {

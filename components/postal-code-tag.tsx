@@ -23,7 +23,7 @@ export function PostalCodeTag({ code, title, prefix = 'Postal' }: Props) {
       type="button"
       onClick={handleCopy}
       title={title ?? `Click to copy postal code ${code}`}
-      aria-label={`Copy postal code ${code}`}
+      aria-label={`Copy ${prefix} ${code}`}
       className="place-tag cursor-pointer border-0 bg-sunken transition-colors hover:text-accent"
       style={copied ? { color: 'var(--accent)' } : undefined}
     >

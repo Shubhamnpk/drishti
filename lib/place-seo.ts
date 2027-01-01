@@ -7,7 +7,6 @@ import { districtFacts, provinceFacts } from '@/lib/district-facts'
 import { DISTRICTS, LOCAL_UNITS, PROVINCES, type DistrictDef, type LocalUnitDef } from '@/lib/geo-constants'
 import { PROVINCE_INFO } from '@/lib/province-info'
 import { KIND_LABEL, bundledPlaceAreas, palikaKey } from '@/lib/places'
-import { palikaPostalCode } from '@/lib/postal-codes'
 import { localCensusFacts } from '@/lib/palika-census'
 
 const DISTRICT_INTRO: Record<string, string> = {
@@ -125,17 +124,16 @@ export function palikaSeoTitle(district: DistrictDef, palika: LocalUnitDef): str
   const name = `${palika.name} ${kind}`
   const facts = localCensusFacts(district.slug, palika.slug)
   const area = bundledPlaceAreas().palikas[palikaKey(district.name, palika.slug)]
-  const code = palikaPostalCode(district.name, palika.name)
-  const detail = [facts && 'Population', area?.lat != null && area?.lon != null && 'Map', code && !code.isDistrictFallback && 'Postal Code'].filter(Boolean).join(', ')
+  // The legacy office lookup is not a verified current municipality/ward code.
+  const detail = [facts && 'Population', area?.lat != null && area?.lon != null && 'Map'].filter(Boolean).join(', ')
   return `${name}, ${district.name}${detail ? `: ${detail}` : ''}`
 }
 
 export function palikaSeoDescription(district: DistrictDef, palika: LocalUnitDef): string {
   const facts = localCensusFacts(district.slug, palika.slug)
   const area = bundledPlaceAreas().palikas[palikaKey(district.name, palika.slug)]
-  const code = palikaPostalCode(district.name, palika.name)
   const intro = `${palika.name} ${KIND_LABEL[palika.kind]} in ${district.name}, ${district.province}.`
   const census = facts ? `Census 2021: ${number.format(facts.population)} people, ${number.format(facts.households)} households.` : ''
-  const geography = [area?.areaSqKm != null && `${number.format(area.areaSqKm)} km²`, code && !code.isDistrictFallback && `postal code ${code.code}`].filter(Boolean).join(', ')
+  const geography = area?.areaSqKm != null ? `${number.format(area.areaSqKm)} km²` : ''
   return [intro, census, geography && `${geography}.`].filter(Boolean).join(' ')
 }

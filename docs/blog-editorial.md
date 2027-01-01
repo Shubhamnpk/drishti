@@ -3,9 +3,10 @@
 The `content/blog/*.md` format now supports two editorial formats: `kind: story`
 for Nepal, Explained articles and `kind: guide` (the default for existing
 guides and notes). The category remains separate: the existing guide
-categories, routes, search and related links are unchanged. The blog's format
-filter and its featured story are selected from the same records, including
-the hero in the result count.
+categories, routes, search and related links are retained. The simplified search
+and collapsible category, sort and featured-only controls remain. The featured
+story appears once above the list when the default filters are active, and is
+included in the result count.
 
 For an original explainer, include a clear title and excerpt, publication date,
 author, topic tags, descriptive cover alt text and caption, sources inline
@@ -29,14 +30,16 @@ video:
 Use a verified public YouTube ID (11 characters) or public Facebook Reel ID
 (numeric). No player is loaded until a reader chooses to load it, and the
 official video link works independently. Do not guess an ID for a scheduled
-or unpublished video. The Episode 1 article links to the public Bit Nepal
-reel; add the Episode 2 and 3 companion links when the official URLs have
-been confirmed. Each article remains complete with the player closed.
+or unpublished video. Episodes 1–3 link to the corresponding published Bit Nepal Facebook Reels;
+actual provider playback must still be checked independently. Each article
+remains complete with the player closed.
 
 The postal-code explainer compares the verified current official Nepal Post
 municipality and ward codes with the legacy office codes. The existing
-Drishti postal lookup remains unchanged in this content PR, and readers are
-directed to the official table rather than promised current data from it.
+Drishti postal lookup dataset remains historical; the place and map labels
+explicitly mark those office codes as legacy, and municipal search metadata
+omits them. Readers are directed to the official table rather than promised
+current data from the legacy lookup.
 
 ## Verification
 

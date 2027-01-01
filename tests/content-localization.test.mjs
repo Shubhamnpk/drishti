@@ -39,12 +39,13 @@ test('news feed and original content retain English SSR controls and unmodified 
 import { BlogIndex, filterBlogPosts } from '../components/blog/blog-index'
 import { getAllPosts } from '../lib/blog'
 
-test('blog prioritizes full-width search before category filters and keeps all posts in the list', () => {
+test('blog prioritizes full-width search and keeps each article reachable exactly once', () => {
   const posts = getAllPosts()
   expect(posts.length).toBeGreaterThan(0)
   const html = renderToStaticMarkup(createElement(BlogIndex,{posts}))
   expect(html).toContain('Blogs and guides')
-  expect(html).not.toContain('Featured article')
+  expect(html).toContain('Featured article')
+  expect(html.indexOf('aria-label="Search blog posts"')).toBeLessThan(html.indexOf('aria-label="Featured article"'))
   expect(html).not.toContain('Look up district census figures')
   expect(html.indexOf('aria-label="Search blog posts"')).toBeLessThan(html.indexOf('aria-label="Filters"'))
   expect(html).toContain('min-w-0 flex-1 w-full items-center')
@@ -53,7 +54,9 @@ test('blog prioritizes full-width search before category filters and keeps all p
   expect(html).toContain('Featured only')
   expect(html).toContain('Newest first')
   expect(html).toContain('Oldest first')
-  for(const post of posts) expect(html).toContain('href="/blog/'+post.slug+'"')
+  for(const post of posts) expect(html.split('href="/blog/'+post.slug+'"').length - 1).toBe(1)
+  const guidesOnly = renderToStaticMarkup(createElement(BlogIndex,{posts: posts.filter(p => p.kind === 'guide')}))
+  expect(guidesOnly).not.toContain('Featured article')
   const fixture = [
     { ...posts[0], slug: 'a', title: 'Zulu Census', date: '2026-01-01', category: 'Census', featured: true },
     { ...posts[0], slug: 'b', title: 'Alpha Map', date: '2026-02-01', category: 'Map', featured: false },

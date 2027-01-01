@@ -198,7 +198,7 @@ export default function DistrictProfileView({ census }: { census: Record<string,
             <span className="place-tag">{nf.format(palikas.length)} {t(placeMessages["local units"])}</span>
             {(() => {
               const code = districtPostalCode(district.name)
-              return code ? <PostalCodeTag code={code} title={`${district.name} district post office code (click to copy)`} /> : null
+              return code ? <PostalCodeTag code={code} title={`${district.name} legacy district post office code (click to copy)`} prefix={t({en:'Legacy postal',ne:'पुरानो हुलाक'})} /> : null
             })()}
             {facts?.censusYear && <span className="place-tag">{facts.censusYear === '2021' ? t(placeMessages['Census 2021']) : t(placeMessages.Census)+' '+placeDigits(facts.censusYear ?? '',locale)}</span>}
             {coords && <span className="place-tag"><MapPin size={12} /> {coords.lat.toFixed(2)}°N, {coords.lon.toFixed(2)}°E</span>}
