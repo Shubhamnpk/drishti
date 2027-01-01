@@ -575,6 +575,33 @@ export async function fetchBillDetail(id: string): Promise<BillDetail | null> {
   }
 }
 
+/** Preserve the portal's wording and citations, separating citation-ended statements for reading. */
+export function billSummaryStatements(paragraphs: string[]): string[] {
+  return paragraphs.flatMap(paragraph => paragraph.trim().split(/(?<=\)[.!?।])\s+/u)).filter(Boolean)
+}
+
+/** Style explicit references without guessing document page offsets or changing their text. */
+export function billSummaryParts(statement: string): { text: string; reference: boolean }[] {
+  return statement.split(/(\((?:Section|Subsection|Clause|Article|Preamble|Explanatory Note|Financial Note|Schedule|Page|दफा|उपदफा|प्रस्तावना|व्याख्यात्मक टिप्पणी|आर्थिक टिप्पणी|पेज)(?:[^()]|\([^()]*\))*\))/giu)
+    .map((text, index) => ({ text, reference: index % 2 === 1 })).filter(part => part.text)
+}
+type BillSummaryGroupKind = 'purpose' | 'provisions' | 'financial' | 'commencement'
+export type BillSummaryGroup = { kind: BillSummaryGroupKind; statements: string[] }
+
+export function billSummaryGroups(statements: string[]): BillSummaryGroup[] {
+  const groups: BillSummaryGroup[] = []
+  for (const statement of statements) {
+    const kind: BillSummaryGroupKind =
+      /\((?:Financial Note|आर्थिक टिप्पणी)[^)]*\)/iu.test(statement) ? 'financial' :
+      /\b(?:come into (?:force|effect)|commence|commencement|shall take effect)\b|प्रमाणीकरण[^।]*प्रारम्भ/iu.test(statement) ? 'commencement' :
+      /\((?:Preamble|प्रस्तावना)[^)]*\)|\b(?:main purpose|main objective|purpose of this bill|name of this (?:bill|act))\b|विधेयकको (?:नाम|मुख्य उद्देश्य)/iu.test(statement) ? 'purpose' :
+      'provisions'
+    const previous = groups.at(-1)
+    if (previous?.kind === kind) previous.statements.push(statement)
+    else groups.push({ kind, statements: [statement] })
+  }
+  return groups
+}
 /** Flat step list across all phases, in journey order. */
 export function billSteps(detail: BillDetail): BillStep[] {
   return detail.phases.flatMap(phase => phase.processes.flatMap(process => process.steps))

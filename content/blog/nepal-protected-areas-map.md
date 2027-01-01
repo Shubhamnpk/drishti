@@ -5,6 +5,9 @@ date: "2026-12-27"
 author: "Drishti"
 authorRole: "Drishti maintainers"
 category: "Atlas & maps"
+coverImage: "/blog/guides/nepal-protected-areas-map.webp"
+coverAlt: "A schematic green park footprint inside a buffer zone, with a separate approximate location marker and map legend."
+coverCaption: "Conceptual illustration only; official protected-area boundary source notes determine the mapped and legal coverage."
 tags: ["Nepal protected areas map","Nepal national parks map","Chitwan National Park","Annapurna Conservation Area","buffer zone","Nepal Atlas"]
 exercise:
   question: "Search for Chhayanath and then Shey Phoksundo. Could you use the two features to compare their current official areas?"

@@ -15,6 +15,7 @@ import { SearchFilterBar } from '@/components/search-filter-bar'
 import { useLanguage, LocalizedText } from '@/components/language-provider'
 import { formatLocaleNumber, localizeDigits, normalizeNepaliDigits } from '@/lib/i18n'
 import { statusMessage, categoryMessage, provinceMessage, sortMessage } from '@/lib/i18n-projects'
+import { paginateProjects } from '@/lib/projects/pagination'
 
 const NepalMapReal = dynamic(() => import('@/components/nepal-map-real').then(m => m.NepalMapReal), {
   ssr: false,
@@ -31,6 +32,7 @@ export default function ProjectsPage() {
   const num = (value: number) => locale === 'en' ? String(value) : formatLocaleNumber(value, locale)
   const searchQuery = (value: string) => normalizeNepaliDigits(value.normalize('NFKC')).trim().toLowerCase()
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>('All')
   const [catFilter, setCatFilter] = useState<(typeof CATEGORY_FILTERS)[number]>('All')
   const [provinceFilter, setProvinceFilter] = useState<string>('All')
@@ -59,6 +61,7 @@ export default function ProjectsPage() {
   }, [])
 
   const selectProvince = (p: string) => {
+    setPage(1)
     setProvinceFilter(p)
     setDistrictFilter(null)
   }
@@ -103,6 +106,12 @@ export default function ProjectsPage() {
     return out
   }, [query, statusFilter, catFilter, provinceFilter, districtFilter, sort])
 
+  const { page: currentPage, totalPages, visible: visibleProjects, start: pageStart, end: pageEnd } = paginateProjects(filtered, page)
+  const goToPage = (target: number) => {
+    setPage(target)
+    requestAnimationFrame(() => document.getElementById('project-results')?.scrollIntoView({ block: 'start' }))
+  }
+
   const isConcreteProvince = (PROVINCES as readonly string[]).includes(provinceFilter)
   const provinceItems = useMemo(
     () => projects.filter(x => projectMatchesProvince(x, provinceFilter)),
@@ -135,7 +144,7 @@ export default function ProjectsPage() {
         <div><span>{t({en:"Completed",ne:"सम्पन्न"})}</span><strong>{num(counts.completed)}</strong><small>{t({en:"Reported complete",ne:"सम्पन्न भएको प्रतिवेदन"})}</small></div>
       </section>
       <section id="tracker" className="projects-tracker" style={{ scrollMarginTop: 80 }}>
-        <div className="section-heading"><div><p className="eyebrow">{t({en:"PROJECT DIRECTORY",ne:"आयोजना निर्देशिका"})}</p><h2>{t({en:"Explore the portfolio",ne:"आयोजनाहरू अन्वेषण गर्नुहोस्"})}</h2></div><span className="projects-result-count" aria-live="polite">{t({en:'{shown} of {total} projects',ne:'{total} मध्ये {shown} आयोजना'}, {shown:num(filtered.length),total:num(projects.length)})}</span></div>
+        <div className="section-heading"><div><p className="eyebrow">{t({en:"PROJECT DIRECTORY",ne:"आयोजना निर्देशिका"})}</p><h2>{t({en:"Explore the portfolio",ne:"आयोजनाहरू अन्वेषण गर्नुहोस्"})}</h2></div><span className="projects-result-count" aria-live="polite">{t({en:'{shown} of {total} projects match',ne:'{total} मध्ये {shown} आयोजना मिल्छन्'}, {shown:num(filtered.length),total:num(projects.length)})}</span></div>
         <details className="projects-data-note">
           <summary>{t({en:"About project data and reporting dates",ne:"आयोजना तथ्याङ्क र प्रतिवेदन मितिबारे"})}</summary>
           <p>{t({en:'National Pride figures use the NPC cumulative progress report through FY 2082/83; other projects may use different reporting dates.',ne:'राष्ट्रिय गौरवका आयोजनाका तथ्याङ्क राष्ट्रिय योजना आयोगको आ.व. २०८२/८३ सम्मको सञ्चित प्रगति प्रतिवेदनबाट लिइएका हुन्; अन्य आयोजनाका प्रतिवेदन मिति फरक हुन सक्छन्।'})} {PROJECT_FX_NOTE} <a href={PROJECT_FX_SOURCE} target="_blank" rel="noreferrer">{t({en:"Rate source",ne:"विनिमय दरको स्रोत"})}</a></p>
@@ -144,24 +153,24 @@ export default function ProjectsPage() {
         <SearchFilterBar
           className="projects-toolbar"
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={value => { setQuery(value); setPage(1) }}
           placeholder={t({en:"Search project, agency, location or sector",ne:"आयोजना, निकाय, स्थान वा क्षेत्र खोज्नुहोस्"})}
           filters={[
-            { id: 'project-sector', label: t({en:'Sector',ne:'क्षेत्र'}), value: catFilter, onChange: value => setCatFilter(value as typeof catFilter), options: CATEGORY_FILTERS.map(value => ({ value, label: value === 'All' ? t({en:'All sectors',ne:'सबै क्षेत्र'}) : t(categoryMessage(value)) })) },
+            { id: 'project-sector', label: t({en:'Sector',ne:'क्षेत्र'}), value: catFilter, onChange: value => { setCatFilter(value as typeof catFilter); setPage(1) }, options: CATEGORY_FILTERS.map(value => ({ value, label: value === 'All' ? t({en:'All sectors',ne:'सबै क्षेत्र'}) : t(categoryMessage(value)) })) },
             { id: 'project-province', label: t({en:'Province',ne:'प्रदेश'}), value: provinceFilter, onChange: selectProvince, options: [{ value: 'All', label: t({en:'All provinces',ne:'सबै प्रदेश'}) }, { value: 'National', label: t(provinceMessage('National')) }, ...PROVINCES.map(value => ({ value, label: t(provinceMessage(value)) }))] },
-            { id: 'project-sort', label: t({en:'Sort',ne:'क्रम'}), value: sort, onChange: value => setSort(value as typeof sort), options: SORTS.map(value => ({ value, label: t(sortMessage(value)) })) },
+            { id: 'project-sort', label: t({en:'Sort',ne:'क्रम'}), value: sort, onChange: value => { setSort(value as typeof sort); setPage(1) }, options: SORTS.map(value => ({ value, label: t(sortMessage(value)) })) },
           ]}
           trailing={<button type="button" className={showMap ? 'projects-map-toggle is-active' : 'projects-map-toggle'} onClick={() => setShowMap(v => !v)} aria-expanded={showMap}><Map size={15} /> {showMap ? t({en:'Hide map',ne:'नक्सा लुकाउनुहोस्'}) : t({en:'Map',ne:'नक्सा'})}</button>}
         />
         <div className="projects-filter-row">
           <span className="projects-filter-label">{t({en:"Status",ne:"स्थिति"})}</span>
           <div className="projects-status-filters" aria-label={t({en:"Filter by status",ne:"स्थितिअनुसार फिल्टर"})}>
-            {STATUS_FILTERS.map(f => <button key={f} type="button" aria-pressed={statusFilter === f} className={statusFilter === f ? 'selected' : ''} onClick={() => setStatusFilter(f)}>{t(statusMessage(f))}<span>{num(f !== 'All' ? projects.filter(p => p.status === f).length : projects.length)}</span></button>)}
+            {STATUS_FILTERS.map(f => <button key={f} type="button" aria-pressed={statusFilter === f} className={statusFilter === f ? 'selected' : ''} onClick={() => { setStatusFilter(f); setPage(1) }}>{t(statusMessage(f))}<span>{num(f !== 'All' ? projects.filter(p => p.status === f).length : projects.length)}</span></button>)}
           </div>
           {hasActiveFilters && <button type="button" className="projects-reset" onClick={() => { setQuery(''); setStatusFilter('All'); setCatFilter('All'); setSort('Newest'); selectProvince('All') }}>{t({en:'Clear filters',ne:'फिल्टर हटाउनुहोस्'})} <X size={13} /></button>}
         </div>
         {showMap && <div className="projects-map-panel"><NepalMapReal selected={provinceFilter} onSelect={selectProvince} counts={provinceCounts} /></div>}
-        {isConcreteProvince && <DistrictDrilldown province={provinceFilter} items={provinceItems} selected={districtFilter} onSelect={setDistrictFilter} />}
+        {isConcreteProvince && <DistrictDrilldown province={provinceFilter} items={provinceItems} selected={districtFilter} onSelect={value => { setDistrictFilter(value); setPage(1) }} />}
         {filtered.length === 0 ? (
           <div
             className="bg-sunken rounded-lg border border-dashed border-line"
@@ -194,8 +203,8 @@ export default function ProjectsPage() {
             </button>
           </div>
         ) : (
-          <div className="project-grid">
-            {filtered.map(p => (
+          <div id="project-results" className="project-grid scroll-mt-24">
+            {visibleProjects.map(p => (
               <div
                 key={p.name}
                 style={{ position: 'relative' }}
@@ -244,6 +253,16 @@ export default function ProjectsPage() {
               </div>
             ))}
           </div>
+        )}
+        {totalPages > 1 && (
+          <nav aria-label={t({en:'Project pages',ne:'आयोजनाका पृष्ठहरू'})} className="mt-4 flex flex-wrap items-center justify-between gap-3 pb-2 text-type-label text-text-secondary">
+            <span aria-live="polite">{t({en:'Showing {start}–{end} of {total} matching projects',ne:'मिलेका {total} आयोजनामध्ये {start}–{end} देखाइँदै'}, {start:num(pageStart),end:num(pageEnd),total:num(filtered.length)})}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" aria-label={t({en:'Previous page',ne:'अघिल्लो पृष्ठ'})} aria-controls="project-results" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)} className="rounded-md border border-line px-2.5 py-1.5 font-semibold disabled:opacity-40">{t({en:'Previous',ne:'अघिल्लो'})}</button>
+              <span aria-live="polite">{t({en:'Page {page} of {total}',ne:'पृष्ठ {page} / {total}'}, {page:num(currentPage),total:num(totalPages)})}</span>
+              <button type="button" aria-label={t({en:'Next page',ne:'अर्को पृष्ठ'})} aria-controls="project-results" disabled={currentPage === totalPages} onClick={() => goToPage(currentPage + 1)} className="rounded-md border border-line px-2.5 py-1.5 font-semibold disabled:opacity-40">{t({en:'Next',ne:'अर्को'})}</button>
+            </div>
+          </nav>
         )}
       </section>
 

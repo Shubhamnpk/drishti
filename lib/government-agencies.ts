@@ -1005,10 +1005,8 @@ export function searchGovernmentAgencies(query: string, limit = 50): GovernmentA
     }
   }
 
-  // Sort by score
   results.sort((a, b) => b.score - a.score || a.agency.name.localeCompare(b.agency.name))
 
-  // Deduplicate by ID
   const seen = new Set<string>()
   const deduped: GovernmentAgency[] = []
   for (const r of results) {
@@ -1076,7 +1074,6 @@ export function getAllCompiledAgencies(options?: AgencyFilterOptions): {
     }
   }
 
-  // Filters
   if (level) {
     pool = pool.filter(a => a.level === level)
   }

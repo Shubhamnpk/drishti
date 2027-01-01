@@ -39,5 +39,4 @@ docs/map-rendering-research-*.md
 docs/project-image-research-workflow.md
 build.log
 server.log
-components/document-preview-modal.tsx
 AGENTS.md

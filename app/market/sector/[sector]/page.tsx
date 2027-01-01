@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
-import { MarketSectorDetail } from '@/components/market-sector-detail'
+import { MarketSectorDetail } from '@/components/market/sector-detail'
 import { fetchNepseSectorMap, fetchNepseSectorPerformance, fetchNepseStocks } from '@/lib/nepse'
 import { isOpenEndFund } from '@/lib/mutual-funds'
 import { pageMetadata } from '@/lib/seo'

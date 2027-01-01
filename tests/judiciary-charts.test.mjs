@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { JudiciaryHistoryCharts, JudiciaryDispositionBar, judiciaryChartCsv } from '../components/judiciary-charts'
+import { JudiciaryHistoryCharts, JudiciaryDispositionBar, judiciaryChartCsv } from '../components/judiciary/charts'
 import { JUDICIARY_LATEST, summarizeCourtRows } from '../lib/judiciary'
 import { JUDICIARY_HISTORY } from '../lib/judiciary-history'
 
@@ -38,7 +38,7 @@ describe('interactive judiciary history charts',()=>{
 import { chartTooltipPosition } from '../components/chart-tooltip'
 import { ChartAnalysisDialog, ChartAnalysisExport, ChartAnalysisSplit } from '../components/chart-analysis-dialog'
 import { EconomyModal } from '../components/economy-modal'
-import { ChartModal } from '../components/nso-top-chart'
+import { ChartModal } from '../components/census/top-chart'
 import { Scale } from 'lucide-react'
 
 describe('shared chart analysis UI',()=>{

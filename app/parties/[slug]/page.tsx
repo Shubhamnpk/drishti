@@ -20,7 +20,7 @@ import {
 import { PARTY_LOGO_SOURCE, partyBranding } from '@/lib/party-branding'
 import { pageMetadata } from '@/lib/seo'
 import { PROVINCES } from '@/lib/geo-constants'
-import { LeaderCard } from '@/components/leader-card'
+import { LeaderCard } from '@/components/leadership/card'
 import { PartyLogo, TIER_ORDER, TIER_SHORT, tierCounts } from '@/components/party-card'
 import { SmoothFilterForm } from '@/components/smooth-filter-form'
 

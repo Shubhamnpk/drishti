@@ -100,7 +100,6 @@ export function NotFoundInteractive() {
 
   return (
     <div className="not-found-interactive">
-      {/* Search Input */}
       <form onSubmit={handleSubmit} className="w-full max-w-[520px] mb-[0.85rem]" role="search">
         <div className="not-found-search-input-wrap">
           <Search size={16} className="not-found-search-icon" aria-hidden="true" />
@@ -118,7 +117,6 @@ export function NotFoundInteractive() {
         </div>
       </form>
 
-      {/* Suggested Search Terms with Color Accents */}
       <div className="flex items-center gap-[0.5rem] flex-wrap text-type-label">
         <span className="text-text-tertiary font-semibold">{t({en:"Try searching:",ne:"यी शब्द खोज्नुहोस्:"})}</span>
         <div className="flex flex-wrap gap-[0.35rem]">
@@ -134,7 +132,6 @@ export function NotFoundInteractive() {
         </div>
       </div>
 
-      {/* Dynamic Actions based on Referrer / History */}
       <div className="not-found-actions">
         {referrerPage ? (
           <>

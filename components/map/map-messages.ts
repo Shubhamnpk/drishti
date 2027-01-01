@@ -436,6 +436,8 @@ export const MAP_MESSAGES = {
   "Open path": {"en":"Open path","ne":"खुला बाटो"},
   "Distance or area": {"en":"Distance or area","ne":"दूरी वा क्षेत्रफल"},
   "Click the map to start": {"en":"Click the map to start","ne":"सुरु गर्न नक्सामा थिच्नुहोस्"},
+  "Legacy postal": {"en":"Legacy postal","ne":"पुरानो हुलाक"},
+  "Legacy district post": {"en":"Legacy district post","ne":"पुरानो जिल्ला हुलाक"},
   "Copied": {"en":"Copied","ne":"प्रतिलिपि भयो"},
   "Copy measurement summary": {"en":"Copy measurement summary","ne":"मापन सारांश प्रतिलिपि गर्नुहोस्"},
   "Measurement summary copied": {"en":"Measurement summary copied","ne":"मापन सारांश प्रतिलिपि भयो"},

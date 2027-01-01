@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { OpenEndFundDetail } from '@/components/open-end-fund-detail'
+import { OpenEndFundDetail } from '@/components/market/fund-detail'
 import { fetchOpenEndFundDetail } from '@/lib/mutual-funds'
 import { formatNpr } from '@/lib/currency'
 import { pageMetadata } from '@/lib/seo'

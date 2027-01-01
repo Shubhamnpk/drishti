@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Nepal's new postal codes explained</title>
+  <desc id="desc">An illustrated postal address for Birtamod showing the municipal code 11112 and the ward 5 code 1111205.</desc>
+  <rect width="1200" height="630" fill="#f5faf7"/>
+  <rect width="1200" height="12" fill="#0d7c5f"/>
+  <g font-family="DejaVu Sans,sans-serif">
+    <text x="60" y="67" font-size="20" font-weight="700" fill="#0d7c5f" letter-spacing="2">DRISHTI  /  NEPAL, EXPLAINED</text>
+    <text x="60" y="137" font-size="49" font-weight="700" fill="#163d32">Nepal's new postal codes</text>
+    <text x="60" y="180" font-size="24" fill="#4c675d">From local level to ward: a real example from Birtamod, Jhapa</text>
+    <path d="M60 204H1140" stroke="#c7d9d0" stroke-width="2"/>
+    <rect x="60" y="230" width="1080" height="325" rx="24" fill="#e9f3ef"/>
+    <!-- Envelope / address card -->
+    <rect x="85" y="254" width="430" height="275" rx="18" fill="#fff" stroke="#c7d9d0" stroke-width="2"/>
+    <path d="M85 520L235 417M515 520L365 417" fill="none" stroke="#e5ece8" stroke-width="2"/>
+    <path d="M86 272L300 413L514 272" fill="none" stroke="#c7d9d0" stroke-width="2"/>
+    <rect x="112" y="281" width="376" height="218" rx="12" fill="#fff" stroke="#dfeae3" stroke-width="2"/>
+    <path d="M432 299h34v45h-34z" fill="#dbede4" stroke="#0d7c5f" stroke-width="2" stroke-dasharray="3 3"/>
+    <path d="M442 330l8-13 8 13z" fill="#0d7c5f"/>
+    <text x="136" y="326" font-size="17" font-weight="700" letter-spacing="1" fill="#0d7c5f">POSTAL ADDRESS</text>
+    <text x="136" y="373" font-size="30" font-weight="700" fill="#163d32">Birtamod</text>
+    <text x="136" y="408" font-size="24" fill="#52665d">Ward 5 · Jhapa, Nepal</text>
+    <text x="136" y="465" font-size="42" font-weight="700" fill="#163d32">1111205</text>
+    <!-- Code decomposition -->
+    <text x="553" y="281" font-size="18" font-weight="700" fill="#0d7c5f">NEW ADDRESS FORMAT</text>
+    <rect x="553" y="301" width="387" height="90" rx="10" fill="#0d7c5f"/>
+    <rect x="952" y="301" width="160" height="90" rx="10" fill="#b87d2a"/>
+    <text x="746.5" y="362" font-size="49" font-weight="700" text-anchor="middle" fill="#fff">11112</text>
+    <text x="1032" y="362" font-size="49" font-weight="700" text-anchor="middle" fill="#fff">05</text>
+    <path d="M747 399V415M1032 399V415" stroke="#55776b" stroke-width="2"/>
+    <text x="746.5" y="438" font-size="21" font-weight="700" text-anchor="middle" fill="#163d32">Local level</text>
+    <text x="1032" y="438" font-size="21" font-weight="700" text-anchor="middle" fill="#5f431b">Ward</text>
+    <text x="553" y="489" font-size="18" fill="#52665d">Earlier office code: 57204 (historical)</text>
+    <text x="553" y="518" font-size="18" font-weight="700" fill="#163d32">Check the current official table before use.</text>
+    <text x="60" y="590" font-size="18" fill="#52665d">Source: Nepal Post · Jhapa office and ward code listing</text>
+  </g>
+</svg>

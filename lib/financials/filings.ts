@@ -25,7 +25,7 @@ export function getCompanyFinancialFilings(company: CompanyFilingSource): Compan
   const seen = new Set<string>()
   return [...(company.financialFilings ?? []), ...fallback]
     .filter(filing => {
-      const key = `${filing.title}|${filing.period}|${filing.sourceUrl}`
+      const key = `${filing.title}|${filing.period}|${filing.sourceUrl.split('#')[0]}`
       if (seen.has(key)) return false
       seen.add(key)
       return true

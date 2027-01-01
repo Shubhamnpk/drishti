@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { OpenEndFundManagerDetail } from '@/components/open-end-fund-manager-detail'
+import { FundManagerView } from '@/components/market/fund-manager'
 import { fetchFundManagerDetail, fetchFundManagers } from '@/lib/mutual-funds'
 import { pageMetadata } from '@/lib/seo'
 
@@ -24,5 +24,5 @@ export default async function FundManagerPage({ params }: Props) {
   const slug = (await params).slug
   const manager = await fetchFundManagerDetail(slug)
   if (!manager) notFound()
-  return <OpenEndFundManagerDetail manager={manager} />
+  return <FundManagerView manager={manager} />
 }

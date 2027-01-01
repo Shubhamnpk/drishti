@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { StockDetail } from '@/components/stock-detail'
-import { OpenEndFundDetail } from '@/components/open-end-fund-detail'
+import { StockDetail } from '@/components/market/stock-detail'
+import { OpenEndFundDetail } from '@/components/market/fund-detail'
 import { fetchOpenEndFundDetail, isOpenEndFund } from '@/lib/mutual-funds'
 import {
   fetchLtpRecent,

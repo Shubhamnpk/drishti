@@ -30,7 +30,7 @@ import { AREA_UNITS, formatAreaIn, imperialAreaLine, metricAreaLine, type AreaUn
 import { sampleElevationPath, type ElevationProfile } from '@/lib/elevation'
 import { isSimpleMeasureRing, measureDistanceM, measurePath, type MeasurePoint as Pt } from '@/lib/measure-geometry'
 import { projects, projectProgressLabel, slugify } from '@/lib/data'
-import { projectSite } from '@/lib/project-coords'
+import { projectSite } from '@/lib/projects/coords'
 import { forecastDayLabel, isNptDay, isDayBySun, shortClock } from '@/lib/time'
 import { formatNpr, formatNprText, formatNum } from '@/lib/currency'
 import { matchDistricts } from '@/lib/geo'
@@ -60,6 +60,7 @@ import type { Map as LeafletMap } from 'leaflet'
 import { chooseMapEngine, resolveMapPlace } from '@/components/map/map-engine'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { MapLayerBar, type Layers } from '@/components/map/layers-panel'
+import { AtlasOverview } from '@/components/map/atlas-overview'
 import { capitalIcon, hydroIcon, hydroPinScale, incidentIcon, INCIDENT_PIN_SCALE, quakeIcon, riverIcon, RIVER_PIN_SCALE, skyIcon } from '@/components/map/atlas-pin-icons'
 import { DATA_FOLDERS, dataColor, dataGradient, withDataVariant } from '@/components/map/data-maps'
 
@@ -1480,7 +1481,6 @@ export function NationalMap() {
         return
       }
     }
-    // Default fallback: return directly to the home page
     router.push('/')
   }, [router])
   const [basemap, setBasemap] = useState<BasemapKey>(initialMapView?.basemap ?? 'satellite')
@@ -1820,7 +1820,6 @@ export function NationalMap() {
         const { latitude: lat, longitude: lng, accuracy } = pos.coords
         setGpsPosition({ lat, lng, accuracy })
         setGpsLoading(false)
-        // Fly to user location
         mapInstance?.flyTo([lat, lng], Math.max(13, zoomLevel), { duration: 1.2 })
         map3dRef.current?.flyTo({ center: [lng, lat], zoom: Math.max(13, zoomLevel), duration: 1200 })
       },
@@ -4343,8 +4342,8 @@ export function NationalMap() {
                   if (!pc) return null
                   const copied = copiedPostal === pc.code
                   const tip = pc.isDistrictFallback
-                    ? `District post office code (click to copy)`
-                    : `${pc.office} post office (click to copy)`
+                    ? `Legacy district post office code (click to copy)`
+                    : `${pc.office} legacy post office (click to copy)`
                   return (
                     <button
                       type="button"
@@ -4353,7 +4352,7 @@ export function NationalMap() {
                       className="bg-sunken"
                       style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '.2rem .45rem', borderRadius: 6, border: 0, cursor: 'pointer', fontSize: 'var(--type-caption)', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: copied ? 'var(--accent)' : 'var(--text)' }}
                     >
-                      <span>{pc.code}</span>
+                      <span>{pc.isDistrictFallback ? mapT("Legacy district post") : mapT("Legacy postal")} {pc.code}</span>
                       {copied ? <Check size={11} aria-hidden /> : <Copy size={11} className="text-tertiary" aria-hidden />}
                     </button>
                   )
@@ -5003,12 +5002,12 @@ export function NationalMap() {
                     <button
                       type="button"
                       onClick={() => copyPostalCode(postal)}
-                      title={`Click to copy ${d.name} postal code`}
+                      title={`Click to copy ${d.name} legacy postal code`}
                       className="bg-sunken rounded-[9px]"
                       style={{ padding: '.42rem .55rem', border: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}
                     >
                       <span style={{ fontSize: 'var(--type-micro)', letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }} className="text-tertiary">
-                        <span>{copied ? mapT("Copied") : 'Postal'}</span>
+                        <span>{copied ? mapT("Copied") : mapT("Legacy postal")}</span>
                         {copied ? <Check size={10} style={{ color: 'var(--accent)' }} aria-hidden /> : <Copy size={10} aria-hidden />}
                       </span>
                       <strong style={{ fontSize: 'var(--type-support)', fontVariantNumeric: 'tabular-nums', display: 'block', marginTop: 1, color: copied ? 'var(--accent)' : 'var(--text)' }}>{postal}</strong>
@@ -5160,6 +5159,7 @@ export function NationalMap() {
       {/* Bottom-left: Legend + Scale Bar */}
       <div className="atlas-bottom-left">
         <div className="atlas-legend-dock">
+          <AtlasOverview />
           <button type="button" className="legend-header" aria-expanded={isLegendExpanded} onClick={() => setIsLegendExpanded(v => !v)}>
             <span className="text-xs font-semibold text-text-secondary">{mapT("Legend")}</span>
             <span style={{ fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{isLegendExpanded ? '▲' : '▼'}</span>

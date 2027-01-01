@@ -76,7 +76,11 @@ const PROVINCE_PCODE: Record<string, string> = {
  *  `district-facts.json` carries the OCHA COD district areas,
  *  `palika-facts.json` the palika areas and centroids, and a province area
  *  is the sum of its districts. */
-export async function fetchPlaceAreas(): Promise<PlaceAreas> {
+let cachedPlaceAreas: PlaceAreas | undefined
+
+/** Snapshot-only lookup: safe to use in the initial HTML without a network call. */
+export function bundledPlaceAreas(): PlaceAreas {
+  if (cachedPlaceAreas) return cachedPlaceAreas
   const out: PlaceAreas = { provinces: {}, districts: {}, palikas: {} }
   const base = (): PlaceArea => ({ areaSqKm: null, nameNe: null, lat: null, lon: null, pcode: null })
 
@@ -97,7 +101,13 @@ export async function fetchPlaceAreas(): Promise<PlaceAreas> {
     const sum = DISTRICTS.filter(d => d.province === p.name).reduce((s, d) => s + (out.districts[d.slug]?.areaSqKm ?? 0), 0)
     out.provinces[p.slug] = { ...base(), areaSqKm: sum > 0 ? sum : null, pcode: PROVINCE_PCODE[p.slug] ?? null }
   }
+  cachedPlaceAreas = out
   return out
+}
+
+/** Retain async contract for other existing client consumers. */
+export async function fetchPlaceAreas(): Promise<PlaceAreas> {
+  return bundledPlaceAreas()
 }
 
 export type DistrictGeoMeta = { id: number | null; lat: number | null; lon: number | null }

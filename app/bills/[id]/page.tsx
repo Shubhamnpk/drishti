@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { BillDetailView } from '@/components/bill-detail-view'
+import { BillDetailView } from '@/components/bills/detail'
 import { fetchBillDetail, fetchBills, billSteps } from '@/lib/parliament'
 import { CATEGORY_LABEL, formatAdDate } from '@/lib/bill-labels'
 import { pageMetadata, truncate } from '@/lib/seo'
-import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
+import { BreadcrumbJsonLd } from '@/components/seo/breadcrumb-json-ld'
 
 export const revalidate = 3600
 

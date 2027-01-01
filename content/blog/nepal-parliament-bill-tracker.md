@@ -5,6 +5,9 @@ date: "2026-12-27"
 author: "Drishti"
 authorRole: "Drishti maintainers"
 category: "Public records"
+coverImage: "/blog/guides/nepal-parliament-bill-tracker.webp"
+coverAlt: "A registered bill document connected to a checklist of its title and House, latest recorded stage and official documents."
+coverCaption: "Illustrated reading checklist for legislative records, not a diagram of mandatory legislative stages."
 tags: ["Nepal Parliament bill tracker","Federal Parliament Nepal","Nepal legislation","विधेयक","House of Representatives","National Assembly"]
 exercise:
   question: "A news headline says a bill has moved forward. What should you check before describing it as a law?"

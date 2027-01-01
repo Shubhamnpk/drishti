@@ -3,8 +3,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { csvCell, downloadBlob } from '../lib/client-file-export'
 import { downloadMeasureFile } from '../components/map/saved-measures'
-import { MarketBackLink } from '../components/market-back-link'
-import { FundHoldingsList } from '../components/fund-holdings-list'
+import { MarketBackLink } from '../components/market/back-link'
+import { FundHoldingsList } from '../components/market/fund-holdings'
 
 describe('shared file exports', () => {
   test('CSV retains numbers, comma, quote, and multiline fields', () => {
@@ -69,4 +69,48 @@ describe('shared market presentation', () => {
     expect(html).toContain('This scheme has not published its portfolio holdings.')
     expect(html).not.toContain('href=')
   })
+})
+
+
+import { loadPdfPreview } from '../components/documents/preview'
+import { CompanyLogo } from '../components/companies/logo'
+
+test('PDF preview retries a temporary or non-PDF response once, then reports persistent failures', async () => {
+  const attempts = []
+  let retries = 0
+  const signal = new AbortController().signal
+  const blob = await loadPdfPreview('/api/pdf?url=fixture', signal, async (url, options) => {
+    attempts.push(options.cache)
+    return attempts.length === 1 ? new Response('missing', {status:404}) : new Response('%PDF-1.7\nfixture', {headers:{'content-type':'application/pdf'}})
+  }, () => retries++)
+  expect(blob.type).toBe('application/pdf')
+  expect(attempts).toEqual(['default','no-store'])
+  expect(retries).toBe(1)
+  let failures = 0
+  await expect(loadPdfPreview('/api/pdf?url=fixture', signal, async () => {
+    failures++
+    return new Response('<html>not a document</html>')
+  })).rejects.toThrow('Source did not return a PDF')
+  expect(failures).toBe(2)
+  let denied = 0
+  await expect(loadPdfPreview('/api/pdf?url=fixture', signal, async () => {
+    denied++
+    return new Response('denied', {status:403})
+  })).rejects.toThrow('HTTP 403')
+  expect(denied).toBe(1)
+  const controller = new AbortController()
+  controller.abort()
+  await expect(loadPdfPreview('/api/pdf?url=fixture', controller.signal, async () => {
+    throw new Error('Should not fetch')
+  })).rejects.toThrow()
+})
+
+test('missing company logos use a centered business icon and real images remain centered', () => {
+  const fallback = renderToStaticMarkup(createElement(CompanyLogo,{alt:'Health Insurance Board (HIB)',size:34}))
+  expect(fallback).toContain('items-center justify-center')
+  expect(fallback).toContain('<svg')
+  expect(fallback).not.toContain('>HI<')
+  const actual = renderToStaticMarkup(createElement(CompanyLogo,{alt:'Nepal Telecom',src:'/logos/companies/nepal-telecom.webp'}))
+  expect(actual).toContain('items-center justify-center')
+  expect(actual).toContain('object-contain object-center')
 })

@@ -11,7 +11,7 @@ type LogoProps = {
 
 export function Logo({ size = 32, showText = true }: LogoProps) {
   const { theme } = useTheme()
-  const { t } = useLanguage()
+  const { locale, t } = useLanguage()
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
@@ -57,14 +57,14 @@ export function Logo({ size = 32, showText = true }: LogoProps) {
         <div style={{ lineHeight: 1.1 }}>
           <strong className="font-serif text-ink" style={{
             fontSize: 'var(--type-title)',
-            letterSpacing: '-.04em',
+            letterSpacing: locale === 'ne' ? 'normal' : '-.04em',
           }}>
             {t(m.Drishti)}
           </strong>
           <small className="text-tertiary" style={{
             display: 'block',
             fontSize: 'var(--type-micro)',
-            letterSpacing: '.2em',
+            letterSpacing: locale === 'ne' ? 'normal' : '.2em',
             textTransform: 'uppercase',
             marginTop: '1px',
           }}>

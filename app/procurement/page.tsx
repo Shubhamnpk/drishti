@@ -2,10 +2,10 @@ import { procurementMessages, procurementMessage, procurementNumberMessage } fro
 import { LocalizedText } from '@/components/language-provider'
 import Link from 'next/link'
 import { ArrowUpRight, Database, ExternalLink, FileArchive, Radio } from 'lucide-react'
-import { LiveProcurementTable, ProcurementHighlights } from '@/components/live-procurement'
-import { ProcurementTable } from '@/components/procurement-table'
-import { ProcurementYearChart } from '@/components/procurement-chart'
-import { ProcurementPublisherLeaderboard, type ProcurementPublisher } from '@/components/procurement-publisher-leaderboard'
+import { LiveProcurementTable, ProcurementHighlights } from '@/components/procurement/live'
+import { ProcurementTable } from '@/components/procurement/table'
+import { ProcurementYearChart } from '@/components/procurement/chart'
+import { PublisherLeaderboard, type ProcurementPublisher } from '@/components/procurement/publishers'
 import { egpAgencySlug, fetchEgpFeed } from '@/lib/egp'
 import { fetchOcdsTenders, summarizeOcds } from '@/lib/ocds'
 import { pageMetadata } from '@/lib/seo'
@@ -60,7 +60,7 @@ export default async function ProcurementPage() {
       {summaryCards.length > 0 && <section className="projects-summary procurement-summary" aria-label="Live e-GP overview">
         {summaryCards.map(card => <div key={card.label}><span><LocalizedText message={procurementMessage(card.label)}/></span><strong><LocalizedText message={procurementNumberMessage(card.value)}/></strong><small><LocalizedText message={typeof card.note==='string' ? procurementMessage(card.note) : card.note}/></small></div>)}
       </section>}
-      <ProcurementPublisherLeaderboard publishers={publishers} totalPublishers={publisherCounts.size} sampledNotices={live.tenders.length} totalNotices={live.total} complete={live.complete} />
+      <PublisherLeaderboard publishers={publishers} totalPublishers={publisherCounts.size} sampledNotices={live.tenders.length} totalNotices={live.total} complete={live.complete} />
       {!live.tenders.length ? (
         <section className="panel" style={{ marginBottom: '.75rem' }}>
           <div style={{ padding: '1.5rem', textAlign: 'center' }}>

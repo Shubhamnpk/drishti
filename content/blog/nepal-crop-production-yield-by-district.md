@@ -5,6 +5,9 @@ date: "2026-12-27"
 author: "Drishti"
 authorRole: "Drishti maintainers"
 category: "Agriculture"
+coverImage: "/blog/guides/nepal-crop-production-yield-by-district.webp"
+coverAlt: "Two zero-based bar comparisons: Chitwan 128,742 tonnes and Bhaktapur 19,830 tonnes harvested; yields 4.40 and 5.51 tonnes per hectare respectively."
+coverCaption: "FY 2081/82 (2024/25), Total Paddy, Ministry agriculture yearbook Table 1.4. Each chart has its own scale."
 tags: ["Nepal agriculture data", "Nepal crop production", "paddy yield", "rice production", "maize", "wheat", "MoALD", "Nepal Atlas", "धान उत्पादन"]
 interactive: "paddy-comparison"
 relatedRoutes:

@@ -1,4 +1,4 @@
-import { FloorSheetSkeleton } from '@/components/loading-skeletons'
+import { FloorSheetSkeleton } from '@/components/market/skeletons'
 
 export default function Loading() {
   return <FloorSheetSkeleton />

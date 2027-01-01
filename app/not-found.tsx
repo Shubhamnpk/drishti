@@ -74,7 +74,6 @@ const DIRECTORY_HUBS = [
 export default function NotFound() {
   return (
     <main className="content-wrap not-found-page">
-      {/* ─── Hero Row ─── */}
       <section className="not-found-hero">
         <div className="flex flex-col">
 
@@ -85,7 +84,6 @@ export default function NotFound() {
           <NotFoundInteractive />
         </div>
 
-        {/* ─── 404 Visual Showcase Card (Rich Color Palette) ─── */}
         <aside className="not-found-snapshot" aria-label="404 Record Not Found">
           <div className="flex justify-between items-center relative z-[1]">
             <span className="text-type-caption tracking-[0.16em] font-bold uppercase text-[#e5ad45]"><LocalizedText message={{en:"STATUS CODE",ne:"स्थिति कोड"}} /></span>
@@ -93,7 +91,7 @@ export default function NotFound() {
           </div>
 
           <div className="flex items-baseline justify-between gap-[1rem] [margin:1.2rem_0_0.8rem] relative z-[1]">
-            <span className="font-[family-name:var(--font-serif)] text-[clamp(3.8rem,_6.5vw,_5.2rem)] font-medium leading-[0.95] tracking-[-0.05em] [background:linear-gradient(180deg,_#ffffff_35%,_#b8e4cc_100%)] [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]">404</span>
+            <span className="font-[family-name:var(--font-serif)] text-[clamp(3.8rem,_6.5vw,_5.2rem)] font-medium leading-[0.95] tracking-[-0.05em] text-white">404</span>
             <span className="font-[family-name:var(--font-serif)] text-[clamp(2.4rem,_4vw,_3.2rem)] font-medium leading-[0.95] text-[#e5ad45] [text-shadow:0_0_20px_rgba(229,_173,_69,_0.25)] select-none">४०४</span>
           </div>
 
@@ -104,7 +102,6 @@ export default function NotFound() {
         </aside>
       </section>
 
-      {/* ─── Directory Grid ─── */}
       <section className="flex flex-col" aria-label="Explore public data registers">
         <div className="section-heading">
           <div>
@@ -146,7 +143,6 @@ export default function NotFound() {
         </div>
       </section>
 
-      {/* ─── Quiet Bottom Note ─── */}
       <div className="not-found-footer-note">
         <p>
           <LocalizedText message={{en:'Looking for a specific official gazette or public filing? Trace verified endpoints in our',ne:'कुनै विशेष राजपत्र वा सार्वजनिक अभिलेख खोज्दै हुनुहुन्छ? प्रमाणित स्रोतहरू हेर्नुहोस्:'}} />{' '}

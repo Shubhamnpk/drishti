@@ -4,7 +4,10 @@
  * agree with the district/province profile, including institutional residents.
  */
 import { districtFacts, provinceFacts } from '@/lib/district-facts'
-import { DISTRICTS, LOCAL_UNITS, PROVINCES } from '@/lib/geo-constants'
+import { DISTRICTS, LOCAL_UNITS, PROVINCES, type DistrictDef, type LocalUnitDef } from '@/lib/geo-constants'
+import { PROVINCE_INFO } from '@/lib/province-info'
+import { KIND_LABEL, bundledPlaceAreas, palikaKey } from '@/lib/places'
+import { localCensusFacts } from '@/lib/palika-census'
 
 const DISTRICT_INTRO: Record<string, string> = {
   'achham': 'Mangalsen, the Budhiganga valley and far-western hills.',
@@ -108,9 +111,29 @@ export const PROVINCE_SEO: Record<string, string> = Object.fromEntries(
     const census = facts?.population != null
       ? `, ${number.format(facts.population)} people at the 2021 census`
       : ''
-    return [province.slug, `Explore ${province.name} Province, Nepal: ${districts} districts, ${units} local units${census}, plus weather, maps and district profiles.`]
+    const capital = PROVINCE_INFO[province.name]?.capital
+    return [province.slug, `${province.name} Province: ${districts} districts, ${units} local units${census}${capital ? `. Capital: ${capital}.` : '.'} District profiles and maps.`]
   }),
 )
 
 // Preserve the legacy spelling for consumers of this description map.
 PROVINCE_SEO['sudur-paschim'] = PROVINCE_SEO.sudurpashchim
+
+export function palikaSeoTitle(district: DistrictDef, palika: LocalUnitDef): string {
+  const kind = KIND_LABEL[palika.kind]
+  const name = `${palika.name} ${kind}`
+  const facts = localCensusFacts(district.slug, palika.slug)
+  const area = bundledPlaceAreas().palikas[palikaKey(district.name, palika.slug)]
+  // The legacy office lookup is not a verified current municipality/ward code.
+  const detail = [facts && 'Population', area?.lat != null && area?.lon != null && 'Map'].filter(Boolean).join(', ')
+  return `${name}, ${district.name}${detail ? `: ${detail}` : ''}`
+}
+
+export function palikaSeoDescription(district: DistrictDef, palika: LocalUnitDef): string {
+  const facts = localCensusFacts(district.slug, palika.slug)
+  const area = bundledPlaceAreas().palikas[palikaKey(district.name, palika.slug)]
+  const intro = `${palika.name} ${KIND_LABEL[palika.kind]} in ${district.name}, ${district.province}.`
+  const census = facts ? `Census 2021: ${number.format(facts.population)} people, ${number.format(facts.households)} households.` : ''
+  const geography = area?.areaSqKm != null ? `${number.format(area.areaSqKm)} km²` : ''
+  return [intro, census, geography && `${geography}.`].filter(Boolean).join(' ')
+}

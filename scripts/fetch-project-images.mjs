@@ -9,7 +9,7 @@
  *
  * Three places carry a photo URL:
  *   lib/data.ts            project.image and project.gallery
- *   lib/project-photos.ts  PROJECT_PHOTOS[projectName][].src (credited editorial set)
+ *   lib/projects/photos.ts  PROJECT_PHOTOS[projectName][].src (credited editorial set)
  *
  * Output
  *   public/images/projects/<project-slug>-<nn>.webp   1400px max edge, webp q78
@@ -28,7 +28,7 @@ const execFileAsync = promisify(execFile)
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const DATA_FILE = path.join(ROOT, 'lib/data.ts')
-const PHOTOS_FILE = path.join(ROOT, 'lib/project-photos.ts')
+const PHOTOS_FILE = path.join(ROOT, 'lib/projects/photos.ts')
 const OUT_DIR = path.join(ROOT, 'public/images/projects')
 const MANIFEST = path.join(ROOT, 'lib/project-images.json')
 const SHEET = path.join(os.tmpdir(), 'project-image-sheet.png')
@@ -78,7 +78,7 @@ function readProjects(source) {
   return projects
 }
 
-/** Every `'Project name': [ { src, ... } ]` map in lib/project-photos.ts, base and legacy. */
+/** Every `'Project name': [ { src, ... } ]` map in lib/projects/photos.ts, base and legacy. */
 function readPhotoSets(source) {
   const sets = []
   for (const match of source.matchAll(/'([^']+)':\s*\[/g)) {
@@ -343,7 +343,7 @@ for (const [file, record] of Object.entries(manifest)) {
 nextData = nextData.slice(0, dataStart) + dataBlock + nextData.slice(dataEnd)
 if (nextData !== dataSource) await writeFile(DATA_FILE, nextData)
 
-// Rewrite lib/project-photos.ts: every src that now has a local file.
+// Rewrite lib/projects/photos.ts: every src that now has a local file.
 let nextPhotos = photoSource
 for (const [url, file] of urlToFile) {
   if (!storedFiles.has(file)) continue

@@ -14,8 +14,8 @@ import {
 import { DISTRICTS, LOCAL_UNITS } from '@/lib/geo-constants'
 import { PROVINCE_INFO } from '@/lib/province-info'
 import {
-  KIND_LABEL, KIND_ORDER, fetchDailyForecast, fetchNearbyPlaces, fetchPlaceAreas, fetchProvinceAttractions,
-  fetchWikiSummary, findProvince, wmoText, type DailyForecast, type NearbyPlace, type PlaceAreas,
+  KIND_LABEL, KIND_ORDER, bundledPlaceAreas, fetchDailyForecast, fetchNearbyPlaces, fetchProvinceAttractions,
+  fetchWikiSummary, findProvince, wmoText, type DailyForecast, type NearbyPlace,
   type ProvinceAttraction, type WikiSummary,
 } from '@/lib/places'
 import { canonDistrictKey, fetchBipadDistricts, type BipadDistrict } from '@/lib/district-geo'
@@ -28,13 +28,13 @@ import {
 } from '@/lib/meteo'
 import { pm25Band } from '@/lib/condition'
 import { PlaceAboutPanel, PlaceWeatherPanel } from '@/components/place-panels'
-import { AgeStructurePanel } from '@/components/age-structure-panel'
-import { OnDemandNsoTopics } from '@/components/national-population-details'
-import { GovernmentAgencyDirectory } from '@/components/government-agency-directory'
+import { AgeStructurePanel } from '@/components/census/age-structure'
+import { OnDemandNsoTopics } from '@/components/census/population-details'
+import { LocalAgencyDirectory } from '@/components/agencies/local-directory'
 import { PlaceActiveProjects } from '@/components/place-active-projects'
 import { SortableTh, TableShell, useTableSort } from '@/components/data-table'
 import { sortRows } from '@/lib/table-sort'
-import { ProvinceLeadership } from '@/components/leadership-strip'
+import { ProvinceLeadership } from '@/components/leadership/strip'
 import { ProvinceStatCards } from '@/components/province-stat-map'
 
 const ProvinceMap = dynamic(() => import('@/components/province-map').then(m => m.ProvinceMap), { ssr: false })
@@ -67,7 +67,7 @@ export default function ProvincePage() {
   const province = useMemo(() => findProvince(slug), [slug])
   const info = province ? PROVINCE_INFO[province.name] : undefined
 
-  const [areas, setAreas] = useState<PlaceAreas | null>(null)
+  const areas = useMemo(bundledPlaceAreas, [])
   const [bipad, setBipad] = useState<BipadDistrict[]>([])
   const [nsoAge, setNsoAge] = useState<NsoNationalPopulation | null>(null)
   const [districtIds, setDistrictIds] = useState<Record<string, number>>({})
@@ -99,7 +99,6 @@ export default function ProvincePage() {
     }
     let cancelled = false
 
-    setAreas(null)
     setBipad([])
     setNsoAge(null)
     setDistrictIds({})
@@ -121,14 +120,12 @@ export default function ProvincePage() {
     const at = { lat: info.lat, lon: info.lon }
 
     ;(async () => {
-      const [places, bipadRows, wikiSummary] = await Promise.all([
-        fetchPlaceAreas(),
+      const [bipadRows, wikiSummary] = await Promise.all([
         fetchBipadDistricts(),
         fetchWikiSummary(`${province.name} Province`, province.name),
       ])
       if (cancelled) return
 
-      setAreas(places)
       setBipad(bipadRows)
       setWiki(wikiSummary)
 
@@ -318,7 +315,7 @@ export default function ProvincePage() {
       <section className="place-hero">
         <div className="place-hero-copy">
           <p className="eyebrow">{locale === 'ne' ? placeName(province.name, 'province', locale) : (info?.region ?? 'Nepal')} {t(placeMessages["· Province"])}</p>
-          <h1>{placeName(province.name, 'province', locale)}</h1>
+          <h1>{placeName(province.name, 'province', locale)} {t(placeMessages.Province)}</h1>
           <p className="place-ne">{locale === 'ne' ? province.name : placeName(province.name, 'province', 'ne')}</p>
           <p className="lede">
             {locale === 'ne' ? t({en:'Census, districts, local government, geography and weather for {name} Province.',ne:'{name} प्रदेशको जनगणना, जिल्ला, स्थानीय सरकार, भूगोल र मौसम।'}, {name:placeName(province.name,'province',locale)}) : wiki?.extract
@@ -369,6 +366,10 @@ export default function ProvincePage() {
       <div className="place-two">
         <PlaceAboutPanel
           title={`About ${province.name}`}
+          summary={info && sums.year === '2021' ? t({
+            en: '{name} Province has {districts} districts and {units} local units. Its capital is {capital}. The official 2021 census recorded {population} residents in {households} households.',
+            ne: '{name} प्रदेशमा {districts} जिल्ला र {units} स्थानीय तह छन्। यसको राजधानी {capital} हो। राष्ट्रिय जनगणना २०७८ अनुसार {households} घरपरिवारमा {population} जनसङ्ख्या छ।',
+          }, { name: placeName(province.name, 'province', locale), districts: nf.format(provinceDistricts.length), units: nf.format(units.length), capital: locale === 'ne' ? info.capitalNe : info.capital, population: nf.format(sums.population), households: nf.format(sums.households) }) : undefined}
           wiki={wiki}
           emptyText={loading ? t(placeMessages["Loading summary…"]) : t(placeMessages["No Wikipedia summary available for this province."])}
         />
@@ -646,7 +647,7 @@ export default function ProvincePage() {
       <ProvinceLeadership province={province.name} />
 
       <div className="place-civic-row">
-        <GovernmentAgencyDirectory scope="province" place={province.name} />
+        <LocalAgencyDirectory scope="province" place={province.name} />
         <PlaceActiveProjects province={province.name} />
       </div>
 

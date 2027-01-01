@@ -89,6 +89,9 @@ export type CompanyProfile = {
   earningsCaveat?: string
   ownershipContext: string
   ownershipSlices?: OwnershipSlice[]
+  ownershipAsOf?: string
+  ownershipSource?: string
+  ownershipSourceUrl?: string
   ministry?: string
   ministryUrl?: string
   websiteUrl?: string

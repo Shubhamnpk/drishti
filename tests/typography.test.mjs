@@ -37,7 +37,7 @@ describe('shared accessible typography', () => {
   })
   test('nested variants and reported company-source metadata use shared roles', () => {
     const about = readFileSync('app/about/page.tsx','utf8')
-    const company = readFileSync('components/companies-list.tsx','utf8')
+    const company = readFileSync('components/companies/list.tsx','utf8')
     expect(about).toContain('[&_>_span]:text-type-')
     expect(about).toContain('about-badge')
     expect(company).toMatch(/text-type-micro[\s\S]{0,130}originLabel\(summary\.revenue\.origin/)

@@ -47,32 +47,26 @@ export default async function ReleasesPage() {
   const repositoryUrl = validRepository ? `https://github.com/${validRepository}` : null
 
   return (
-    <main className="release-page flex-1 w-[min(1160px,_100%_-_2.5rem)] [margin:0_auto] [padding:2.25rem_0_4.5rem] max-[760.01px]:w-[min(100%_-_1.25rem,_600px)] max-[760.01px]:pt-[1rem]">
-      <section className="release-hero relative isolate grid [grid-template-columns:minmax(0,_1.3fr)_minmax(270px,_.7fr)] min-h-[350px] overflow-hidden [padding:clamp(1.6rem,_5vw,_4rem)] [border:1px_solid_color-mix(in_srgb,_var(--accent)_22%,_var(--border))] rounded-[24px] [background:radial-gradient(ellipse_at_83%_42%,_color-mix(in_srgb,_var(--accent)_16%,_transparent),_transparent_34%),_linear-gradient(135deg,_var(--bg-elevated),_color-mix(in_srgb,_var(--accent)_5%,_var(--bg-elevated)))] [box-shadow:var(--shadow-md)] max-[760.01px]:[grid-template-columns:minmax(0,_1fr)] max-[760.01px]:min-h-[440px] max-[760.01px]:[padding:1.4rem_1.25rem_4.4rem] max-[440.01px]:min-h-[460px]">
-        <div className="release-hero-copy relative z-[1] self-center max-w-[650px] max-[760.01px]:[align-self:start]">
+    <main id="main-content" className="release-page min-w-0 max-w-full flex-1 w-[min(1160px,_100%_-_2.5rem)] [margin:0_auto] [padding:2.25rem_0_4.5rem] max-[760.01px]:w-[min(100%_-_1.25rem,_600px)] max-[760.01px]:pt-[1rem]">
+      <section className="release-hero min-w-0 pb-3">
+        <div className="release-hero-copy min-w-0 max-w-full">
           <div className="flex items-center gap-[8px] text-accent text-type-caption font-extrabold tracking-[.14em]"><span className="grid place-items-center w-[24px] h-[24px] [border:1px_solid_color-mix(in_srgb,_var(--accent)_25%,_var(--border))] rounded-[8px] bg-accent-light"><Sparkles size={13} /></span> <LocalizedText message={releaseMessage("THE DRISHTI CHANGELOG")} /></div>
-          <h1><LocalizedText message={releaseMessage("Built in the open.")} /><br /><span><LocalizedText message={releaseMessage("Improved over time.")} /></span></h1>
+          <h1><LocalizedText message={releaseMessage("Built in the open.")} />{' '}<span><LocalizedText message={releaseMessage("Improved over time.")} /></span></h1>
           <p><LocalizedText message={releaseMessage("A clear record of what changes in Drishti: new public data, sharper tools, and a more useful view of Nepal.")} /></p>
-          <div className="release-hero-actions flex items-center flex-wrap gap-[1rem] mt-[1.5rem] max-[440.01px]:gap-[.8rem]">
+          <div className="release-hero-actions flex items-center flex-wrap gap-[1rem] mt-[1.5rem] max-[440.01px]:gap-[.8rem] max-[440.01px]:items-start max-[440.01px]:flex-col">
             {repositoryUrl ? <a className="release-primary-link [padding:.7rem_.95rem] [border:1px_solid_var(--accent)] rounded-[9px] bg-accent text-white [box-shadow:var(--shadow-sm)]" href={`${repositoryUrl}/releases`} target="_blank" rel="noreferrer"><GitBranch size={16} /> <LocalizedText message={releaseMessage("View on GitHub")} /> <ArrowUpRight size={14} /></a> : <span className="release-primary-link [padding:.7rem_.95rem] [border:1px_solid_var(--accent)] rounded-[9px] bg-accent text-white [box-shadow:var(--shadow-sm)] release-link-disabled opacity-[.58] cursor-default"><GitBranch size={16} /> <LocalizedText message={releaseMessage("GitHub releases")} /></span>}
             <Link href="/sources" className="release-secondary-link"><LocalizedText message={releaseMessage("How we source data")} /> <ArrowUpRight size={14} /></Link>
           </div>
         </div>
-        <div className="release-hero-art relative self-center justify-self-center w-[min(100%,_300px)] aspect-[1] grid [place-items:center] max-[760.01px]:absolute max-[760.01px]:right-[-32px] max-[760.01px]:bottom-[38px] max-[760.01px]:w-[210px] max-[760.01px]:opacity-[.42]" aria-hidden="true">
-          <div className="release-orbit release-orbit-one" /><div className="release-orbit release-orbit-two" />
-          <div className="release-art-core relative grid [place-items:center] w-[118px] h-[118px] [border:1px_solid_color-mix(in_srgb,_var(--accent)_30%,_var(--border))] rounded-[32px] [background:color-mix(in_srgb,_var(--bg-elevated)_78%,_transparent)] [box-shadow:0_18px_50px_color-mix(in_srgb,_var(--accent)_13%,_transparent),_inset_0_1px_0_rgba(255,255,255,.6)] [transform:rotate(-8deg)]"><span>दृष्टि</span><i /></div>
-          <span className="release-art-coordinate absolute text-text-tertiary text-type-micro font-bold tracking-[.13em] release-art-coordinate-top top-[11%] right-[0]">27°42′N · 85°19′E</span>
-          <span className="release-art-coordinate absolute text-text-tertiary text-type-micro font-bold tracking-[.13em] release-art-coordinate-bottom bottom-[12%] left-[0]"><LocalizedText message={releaseMessage("NEPAL · OPEN DATA")} /></span>
-        </div>
-        <div className="release-hero-foot absolute right-[clamp(1.6rem,_5vw,_4rem)] bottom-[1.4rem] left-[clamp(1.6rem,_5vw,_4rem)] flex justify-between gap-[1rem] pt-[.8rem] [border-top:1px_solid_var(--border-light)] text-text-tertiary text-type-caption max-[760.01px]:right-[1.25rem] max-[760.01px]:left-[1.25rem] max-[760.01px]:bottom-[1rem] max-[440.01px]:text-type-caption"><span><CircleDot size={13} /> <LocalizedText message={releaseMessage("Version history")} /></span><span><LocalizedText message={{
-            en: releases.length ? `${releases.length} GitHub ${releases.length === 1 ? 'release' : 'releases'} · running v${APP_VERSION}` : `Running v${APP_VERSION} · release notes load from GitHub`,
-            ne: releases.length ? `GitHub का ${localizeDigits(releases.length, 'ne')} संस्करण · चलिरहेको v${APP_VERSION}` : `चलिरहेको v${APP_VERSION} · संस्करण विवरण GitHub बाट लोड हुन्छ`,
-          }} /></span></div>
       </section>
 
-      <section className="mt-[1.2rem]" aria-label="Release catalog">
+      <section className="mt-[1.2rem] min-w-0" aria-label="Release catalog">
         <div className="release-section-heading flex items-end justify-between gap-[1rem] mb-[1rem] max-[760.01px]:items-start max-[760.01px]:flex-col">
-          <div><p className="eyebrow"><LocalizedText message={releaseMessage("CHANGE HISTORY")} /></p><h2><LocalizedText message={releaseMessage("Release catalog")} /></h2><p><LocalizedText message={releaseMessage("Every published version, newest first, rendered live from GitHub. Pick a version in the catalog to jump straight to it.")} /></p></div>
+          <div><h2><LocalizedText message={releaseMessage("Release catalog")} /></h2><p><LocalizedText message={releaseMessage("Every published version, newest first, rendered live from GitHub. Pick a version in the catalog to jump straight to it.")} /></p></div>
+          <span className="shrink-0 text-text-tertiary text-type-caption"><LocalizedText message={{
+            en: releases.length ? `${releases.length} GitHub ${releases.length === 1 ? 'release' : 'releases'} · running v${APP_VERSION}` : `Running v${APP_VERSION} · release notes load from GitHub`,
+            ne: releases.length ? `GitHub का ${localizeDigits(releases.length, 'ne')} संस्करण · चलिरहेको v${APP_VERSION}` : `चलिरहेको v${APP_VERSION} · संस्करण विवरण GitHub बाट लोड हुन्छ`,
+          }} /></span>
         </div>
         {failed && <p className="[margin:0_0_.75rem] [padding:.65rem_.8rem] [border:1px_solid_var(--border-light)] rounded-[10px] text-text-secondary bg-elevated text-type-caption"><LocalizedText message={releaseMessage("GitHub could not be reached just now. Release notes will appear once the API responds.")} /></p>}
         {releases.length ? (

@@ -2,12 +2,13 @@ import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { Inter, Noto_Sans_Devanagari } from 'next/font/google'
 import { ThemeProvider } from '@/components/theme-provider'
+import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme'
 import { LanguageProvider } from '@/components/language-provider'
 import { AccessibilityProvider } from '@/components/accessibility'
-import { DocumentViewerProvider } from '@/components/document-viewer-provider'
+import { DocumentProvider } from '@/components/documents/provider'
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
-import { WebsiteStructuredData } from '@/components/website-structured-data'
+import { WebsiteStructuredData } from '@/components/seo/website-json-ld'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { OG_IMAGE } from '@/lib/seo'
 import { DEFAULT_LOCALE, LANGUAGE_BOOTSTRAP_SCRIPT } from '@/lib/i18n'
@@ -106,6 +107,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang={DEFAULT_LOCALE} className={`${inter.variable} ${devanagari.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LANGUAGE_BOOTSTRAP_SCRIPT }} />
       </head>
       <body className="antialiased">
@@ -117,13 +119,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <LanguageProvider>
           <AccessibilityProvider>
             <ThemeProvider>
-              <DocumentViewerProvider>
+              <DocumentProvider>
                 <div className="app-shell">
                   <Header />
                 {children}
                   <Footer />
                 </div>
-              </DocumentViewerProvider>
+              </DocumentProvider>
             </ThemeProvider>
           </AccessibilityProvider>
         </LanguageProvider>

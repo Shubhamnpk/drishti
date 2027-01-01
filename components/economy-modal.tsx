@@ -339,7 +339,6 @@ function EconomyModalInner({
 
   return (
     <ChartAnalysisDialog titleId="economy-modal-title" onClose={onClose} onEscape={() => exportMenuOpen ? setExportMenuOpen(false) : onClose()} hasSidebar={Boolean(sideOptions?.length)}>
-        {/* Header */}
         <div
           style={{
             display: 'flex',
@@ -415,9 +414,7 @@ function EconomyModalInner({
           </div>
         </div>
 
-        {/* Scrollable Body */}
         <div className="min-h-0 overflow-y-auto p-3 sm:p-5 sm:col-start-1 sm:row-start-2" style={{ padding: '1.1rem 1.4rem 1.25rem' }}>
-          {/* Unified Toolbar */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.55rem', marginBottom: '.75rem' }}>
             <div role="group" aria-label={marketLabel("Time range", uiLocale)} style={{ display: 'inline-flex', flexWrap: 'wrap', background: 'var(--bg-sunken)', borderRadius: 9, padding: 3, border: '1px solid var(--border-light)' }}>
               {(isPeriodModal ? PERIOD_RANGE_OPTIONS : RANGE_OPTIONS).map(o => (
@@ -512,7 +509,6 @@ function EconomyModalInner({
             </div>
           )}
 
-          {/* Chart / Table Stage */}
           {viewMode === 'chart' ? (
             <div
               style={{
@@ -613,7 +609,6 @@ function EconomyModalInner({
             </div>
           )}
 
-          {/* 4-Metric Summary Strip */}
           <div style={{ marginTop: '.85rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '.55rem' }}>
             <div style={{ padding: '.68rem .85rem', background: 'var(--bg-sunken)', borderRadius: 11, border: '1px solid var(--border-light)' }}>
               <span style={{ fontSize: 'var(--type-micro)', color: 'var(--text-tertiary)', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.06em' }}><LocalizedText message={marketMessages["Period change"]} /></span>
@@ -661,7 +656,6 @@ function EconomyModalInner({
             </div>
           </div>
 
-          {/* Footer */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', marginTop: '.8rem', fontSize: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
             <span><LocalizedText message={marketMessages["Values:"]} />{' '}{marketLabel(economyLabel(modalUnit, uiLocale), uiLocale)}{' '}<LocalizedText message={marketMessages["· Source:"]} />{' '}
               <a href={modalSourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 600 }}>

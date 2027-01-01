@@ -1,0 +1,70 @@
+'use client'
+import { type Locale, formatLocaleNumber, localizeDigits, translate } from '@/lib/i18n'
+import { judiciaryMessages, judiciaryMessage } from '@/lib/judiciary-messages'
+import { useLanguage } from '@/components/language-provider'
+
+import { useMemo, useState } from 'react'
+import { ArrowUpRight, Scale } from 'lucide-react'
+import { DataTable, useTableSort, type DataTableColumn } from '@/components/data-table'
+import { sortRows } from '@/lib/table-sort'
+import { JudiciaryHistoryCharts, JudiciaryDispositionBar } from '@/components/judiciary/charts'
+import { annualCarryoverDifferences, caseMetrics, summarizeCourtRows, JUDICIARY_SOURCES, type JudiciaryAnnualPeriod, type JudiciaryAnnualRow } from '@/lib/judiciary'
+
+const annualNumber = (value: number, locale: Locale) => locale === 'ne' ? formatLocaleNumber(value, locale) : value.toLocaleString('en-US')
+const pageLabel = (item: JudiciaryAnnualPeriod) => item.reportEndPage && item.reportEndPage !== item.reportPage ? `pp. ${item.reportPage}–${item.reportEndPage}` : `p. ${item.reportPage}`
+const annualPct = (value: number | null, locale: Locale) => value === null ? '—' : localizeDigits(value.toFixed(2) + '%', locale)
+type Tier = JudiciaryAnnualRow['id'] | 'all'
+const tiers: { id: Tier; label: string }[] = [{id:'all',label:'All three court levels'}, {id:'supreme',label:'Supreme Court'}, {id:'high',label:'High Courts'}, {id:'district',label:'District Courts'}]
+type AnnualColumn = 'label' | 'opening' | 'filed' | 'disposed' | 'pending' | 'share' | 'clearance'
+const annualKinds = { label:'text', opening:'number', filed:'number', disposed:'number', pending:'number', share:'number', clearance:'number' } as const
+const annualAccessors = { label:(r:JudiciaryAnnualRow)=>r.label,opening:(r:JudiciaryAnnualRow)=>r.opening,filed:(r:JudiciaryAnnualRow)=>r.filed,disposed:(r:JudiciaryAnnualRow)=>r.disposed,pending:(r:JudiciaryAnnualRow)=>r.pending,share:(r:JudiciaryAnnualRow)=>r.publishedDisposalShare,clearance:(r:JudiciaryAnnualRow)=>caseMetrics(r).clearanceRate }
+function annualTableColumns(locale: Locale): DataTableColumn<JudiciaryAnnualRow,AnnualColumn>[] {
+ const number = (n:number) => annualNumber(n, locale)
+ const pct = (n:number|null) => annualPct(n, locale)
+ const label = (value:string) => translate(judiciaryMessage(value), locale)
+ return [
+  {key:'label',label:label('Court level'),align:'left',render:r=><strong>{label(r.label)}</strong>},
+  {key:'opening',label:label('Pending at start'),render:r=>number(r.opening)}, {key:'filed',label:label('New cases filed'),render:r=>number(r.filed)},
+  {key:'disposed',label:label('Finalized'),render:r=><strong className="text-accent">{number(r.disposed)}</strong>}, {key:'pending',label:label('Pending at end'),render:r=>number(r.pending)},
+  {key:'share',label:label('Finalized share'),render:r=>pct(r.publishedDisposalShare)}, {key:'clearance',label:label('Clearance rate'),render:r=>pct(caseMetrics(r).clearanceRate)},
+]
+}
+
+export function JudiciaryAnnual({ periods }: { periods: readonly JudiciaryAnnualPeriod[] }) {
+  const { t, locale } = useLanguage()
+  const number = (n:number) => annualNumber(n, locale)
+  const pct = (n:number|null) => annualPct(n, locale)
+  const annualColumns = annualTableColumns(locale)
+  const sorted = useMemo(() => [...periods].sort((a,b) => a.bs.localeCompare(b.bs)), [periods])
+  const [period, setPeriod] = useState(sorted.at(-1)!.bs)
+  const [tier, setTier] = useState<Tier>('all')
+  const {sort,toggleSort}=useTableSort<AnnualColumn>({key:'label',dir:0},annualKinds)
+  const active=sorted.find(item=>item.bs===period)??sorted.at(-1)!
+  const history=sorted.map(item=>({period:item,totals:summarizeCourtRows(item.rows.filter(row=>tier==='all'||row.id===tier))}))
+  const activeCounts=history.find(item=>item.period.bs===active.bs)!.totals
+  const pendingShare=activeCounts.workload>0?activeCounts.pending/activeCounts.workload*100:0
+  const disposedShare=activeCounts.disposalShare??0
+  const activeRows=sortRows(active.rows,sort,annualAccessors)
+  const discontinuities=annualCarryoverDifferences(sorted)
+  const tierLabel=tiers.find(item=>item.id===tier)!.label
+  const visibleTierLabel=t(judiciaryMessage(tierLabel))
+  return <>
+    <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="flex items-center gap-1.5 text-type-caption font-bold uppercase tracking-[.15em] text-accent"><Scale size={14} aria-hidden="true"/> {t(judiciaryMessages["Judiciary of Nepal · न्यायपालिका"])}</p><h1 className="mt-1 font-[family-name:var(--font-serif)] text-[clamp(2rem,4vw,2.8rem)] font-medium leading-tight tracking-[-.03em]">{t(judiciaryMessages["Justice Tracker"])}</h1><p className="mt-1 text-sm text-text-secondary">{t(judiciaryMessages["How many cases were before Nepal’s courts, finalized, and still pending?"])}</p></div><a href={JUDICIARY_SOURCES.annualIndex} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-accent">{t(judiciaryMessages["Official annual reports"])}{' '}<ArrowUpRight size={13} aria-hidden="true"/></a></header>
+    <section id="annual-statistics" aria-labelledby="annual-title" className="scroll-mt-20 overflow-clip rounded-xl border border-line bg-elevated shadow-sm">
+      <div className="flex flex-wrap justify-between gap-3 border-b border-line-light px-4 py-4 sm:px-6"><div><h2 id="annual-title" className="text-xl font-semibold tracking-tight">{t(judiciaryMessages["What happened to the cases?"])}</h2><p className="mt-1 text-xs text-text-secondary">{t(judiciaryMessages["Cases and writs only · fiscal year"])}{' '}{localizeDigits(active.bs, locale)} ({localizeDigits(active.ad, locale)})</p></div><div className="flex w-full flex-wrap gap-2 sm:w-auto"><label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-text-secondary sm:flex-none"><span className="sr-only">{t(judiciaryMessages["Fiscal year"])}</span><select aria-label={t(judiciaryMessages["Court tier fiscal year"])} value={active.bs} onChange={e=>setPeriod(e.target.value)} className="w-full rounded-md border border-line bg-elevated px-3 py-2 text-xs font-medium text-text sm:w-auto">{sorted.map(item=><option key={item.bs} value={item.bs}>{t(judiciaryMessages["FY"])}{' '}{localizeDigits(item.bs, locale)}</option>)}</select></label><label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-text-secondary sm:flex-none"><span className="sr-only">{t(judiciaryMessages["Court level"])}</span><select aria-label={t(judiciaryMessages["Historical comparison court tier"])} value={tier} onChange={e=>setTier(e.target.value as Tier)} className="w-full rounded-md border border-line bg-elevated px-3 py-2 text-xs font-medium text-text sm:w-auto">{tiers.map(item=><option key={item.id} value={item.id}>{t(judiciaryMessage(item.label))}</option>)}</select></label></div></div>
+      <div className="px-4 py-5 sm:px-6 sm:py-6">
+        <p className="text-xs font-semibold text-text-secondary">{visibleTierLabel} {t(judiciaryMessages["· FY"])}{' '}{localizeDigits(active.bs, locale)}</p>
+        <p className="mt-2 max-w-4xl text-base leading-relaxed sm:text-lg">{t(judiciaryMessages["Of"])}{' '}<strong className="tabular-nums">{number(activeCounts.workload)}</strong> {t(judiciaryMessages["cases and writs on the courts’ books,"])}{' '}<strong className="tabular-nums text-accent">{number(activeCounts.disposed)} {t(judiciaryMessages["were finalized"])}</strong> {t(judiciaryMessages["and"])}{' '}<strong className="tabular-nums">{number(activeCounts.pending)} {t(judiciaryMessages["remained pending"])}</strong> {t(judiciaryMessages["at year-end."])}</p>
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1.1fr] lg:gap-6">
+          <div className="min-w-0 rounded-lg bg-sunken/50 p-4"><p className="text-xs font-semibold text-text-secondary">{t(judiciaryMessages["How the total is calculated"])}</p><div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2"><div><p className="text-type-label text-text-secondary">{t(judiciaryMessages["Pending at start"])}</p><strong className="mt-1 block text-lg font-semibold tabular-nums">{number(activeCounts.opening)}</strong></div><span aria-hidden="true" className="text-xl text-text-tertiary">+</span><div><p className="text-type-label text-text-secondary">{t(judiciaryMessages["Newly filed this year"])}</p><strong className="mt-1 block text-lg font-semibold tabular-nums">{number(activeCounts.filed)}</strong></div></div><div className="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3"><span className="text-xs font-semibold">{t(judiciaryMessages["= Total cases on the books"])}</span><strong className="text-xl font-bold tabular-nums">{number(activeCounts.workload)}</strong></div></div>
+          <div className="min-w-0 rounded-lg border border-line-light p-4"><p className="text-xs font-semibold text-text-secondary">{t(judiciaryMessages["What happened to that total"])}</p><JudiciaryDispositionBar counts={activeCounts} period={localizeDigits(active.bs, locale)}/><dl className="mt-4 grid grid-cols-2 divide-x divide-line-light"><div className="pr-2"><dt className="flex items-center gap-1.5 text-xs text-text-secondary"><i className="size-2.5 shrink-0 rounded-sm bg-accent"/>{t(judiciaryMessages["Finalized"])}</dt><dd className="mt-1 text-lg font-bold tabular-nums text-accent">{number(activeCounts.disposed)}</dd><dd className="text-xs text-text-secondary">{t(judiciaryMessages['{percent} of total'],{percent:pct(disposedShare)})}</dd></div><div className="pl-3"><dt className="flex items-center gap-1.5 text-xs text-text-secondary"><i className="size-2.5 shrink-0 rounded-sm bg-[#9ca7b3] dark:bg-[#677582]"/>{t(judiciaryMessages["Left pending"])}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{number(activeCounts.pending)}</dd><dd className="text-xs text-text-secondary">{t(judiciaryMessages['{percent} of total'],{percent:pct(pendingShare)})}</dd></div></dl></div>
+        </div>
+        {!activeCounts.reconciles && <p className="mt-3 text-xs text-warning">{t(judiciaryMessages["The reported totals do not reconcile. Values are retained as published."])}</p>}
+        <p className="mt-4 text-xs leading-relaxed text-text-secondary"><strong className="text-text">{t(judiciaryMessages[activeCounts.backlogChange<=0 ? '{count} fewer cases pending' : '{count} more cases pending'], {count:number(Math.abs(activeCounts.backlogChange))})}</strong> {t(judiciaryMessages["compared with the start of the year. The"])}{' '}<strong className="text-text">{pct(activeCounts.clearanceRate)} {t(judiciaryMessages["clearance rate"])}</strong> {t(judiciaryMessages["compares finalized cases with new filings, not with all cases on the books."])}</p>
+        <a href={active.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent">{t(judiciaryMessages["Source: Supreme Court annual report,"])}{' '}{localizeDigits(pageLabel(active).replace(/^pp?\./,prefix=>t(judiciaryMessage(prefix))),locale)} <ArrowUpRight size={12} aria-hidden="true"/></a>
+      </div>
+      <div className="border-t border-line-light px-4 py-5 sm:px-6"><div className="mb-4 flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-lg font-semibold">{t(judiciaryMessages["Five-year comparison"])}</h2><span className="text-xs text-text-secondary">{visibleTierLabel}</span></div><JudiciaryHistoryCharts history={history} tierLabel={tierLabel}/><div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-type-label text-text-secondary">{history.map(item=><a key={item.period.bs} href={item.period.sourceUrl} target="_blank" rel="noreferrer" className="font-semibold text-accent hover:underline">{t(judiciaryMessages["FY"])}{' '}{localizeDigits(item.period.bs, locale)}, {localizeDigits(pageLabel(item.period).replace(/^pp?\./,prefix=>t(judiciaryMessage(prefix))),locale)} ↗</a>)}</div>{discontinuities.length>0&&<details className="mt-3 text-xs leading-relaxed text-text-secondary"><summary className="cursor-pointer font-semibold text-text">{t(judiciaryMessages["Reported carry-over difference ("])}{number(discontinuities.length)})</summary><ul className="mt-2 space-y-1">{discontinuities.map(item=><li key={`${item.tier}-${item.currentPeriod}`}>{t(judiciaryMessage(item.tier))}{t(judiciaryMessages[": FY"])}{' '}{localizeDigits(item.previousPeriod, locale)} {t(judiciaryMessages["closed with"])}{' '}{number(item.pending)} {t(judiciaryMessages["pending; FY"])}{' '}{localizeDigits(item.currentPeriod, locale)} {t(judiciaryMessages["opened with"])}{' '}{number(item.opening)}{t(judiciaryMessages[". Both are kept as published."])}</li>)}</ul></details>}</div>
+      <div className="border-t border-line-light px-4 py-5 sm:px-6"><h2 className="text-lg font-semibold">{t(judiciaryMessages["Compare the three court levels"])}</h2><p className="mt-1 text-xs text-text-secondary">{t(judiciaryMessages["All court levels for FY"])}{' '}{localizeDigits(active.bs, locale)} {t(judiciaryMessages["· select a column to sort"])}</p><DataTable rows={activeRows} columns={annualColumns} sort={sort} onSort={toggleSort} rowKey={row=>row.id} minWidth={750} rowClassName={row=>tier===row.id?'bg-accent-light/50':undefined}/><p className="mt-3 text-type-label text-text-secondary">{t(judiciaryMessages["Scroll horizontally to see every column on smaller screens."])}</p><details className="mt-3 text-xs leading-relaxed text-text-secondary"><summary className="cursor-pointer font-semibold text-text">{t(judiciaryMessages["Definitions and methodology"])}</summary><p className="mt-2">{t(judiciaryMessages["Finalized means cases and writs disposed of during the fiscal year, as reported. Finalized share = finalized / (pending at start + new filings). Clearance rate = finalized / new filings and can exceed 100% when earlier cases are resolved. Pending is the remaining workload at year-end. Court-level proceedings, not unique disputes, are counted across levels; miscellaneous applications are excluded."])}</p></details></div>
+    </section>
+  </>
+}

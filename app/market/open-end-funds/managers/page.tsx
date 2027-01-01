@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { OpenEndFundManagers } from '@/components/open-end-fund-managers'
+import { FundManagers } from '@/components/market/fund-managers'
 import { fetchFundManagers } from '@/lib/mutual-funds'
 import { pageMetadata } from '@/lib/seo'
 
@@ -13,5 +13,5 @@ export const revalidate = 3600
 
 export default async function FundManagersPage() {
   const managers = await fetchFundManagers()
-  return <OpenEndFundManagers managers={managers} />
+  return <FundManagers managers={managers} />
 }

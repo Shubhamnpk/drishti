@@ -71,7 +71,7 @@ describe('Judiciary source integrity', () => {
     expect(summarizeDailyCourtRows([rows[2]]).fields.orders).toEqual({total:null,reported:0})
   })
   test('daily table sorts and filters full list before ten-row pagination with technical columns opt-in', () => {
-    const source = readFileSync('components/judiciary-daily.tsx','utf8')
+    const source = readFileSync('components/judiciary/daily.tsx','utf8')
     expect(source).toContain('rows={visibleRows}')
     expect(source).toContain('filtered.slice(currentPage * PAGE_SIZE')
     expect(source).toContain('dailyColumns.slice(0,5)')
@@ -89,7 +89,7 @@ describe('Judiciary source integrity', () => {
     expect(sortRows(rows,{key:'scheduled',dir:-1},accessors).map(row=>row.court)).toEqual(['C','D','A','B'])
     expect(nextSort({key:'court',dir:0},'scheduled','number')).toEqual({key:'scheduled',dir:-1})
     expect(rows.map(row=>row.court)).toEqual(['A','B','C','D'])
-    for (const path of ['components/judiciary-annual.tsx','components/judiciary-daily.tsx','components/market-board.tsx']) {
+    for (const path of ['components/judiciary/annual.tsx','components/judiciary/daily.tsx','components/market/board.tsx']) {
       const source=readFileSync(path,'utf8')
       expect(source).toContain("from '@/components/data-table'")
       expect(source).toContain('<DataTable')

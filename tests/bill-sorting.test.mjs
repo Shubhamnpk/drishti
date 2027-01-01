@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { BillsBoard } from '../components/bills-board'
+import { BillsBoard } from '../components/bills/board'
 import { billLatestUpdate, inferBillStepDate } from '../lib/parliament'
 import { billActualUpdateDate, billLatestActivityDate, billRegistrationAge, sortBills, validBillDate } from '../lib/bill-sorting'
 
@@ -140,4 +140,33 @@ describe('real Parliament out-of-order stage date regression', () => {
     }
     expect(billLatestUpdate(detail,today)).toEqual({dateIso:'2026-09-08',stageTitle:'Committee discussion'})
   })
+})
+
+import { billSummaryGroups, billSummaryParts, billSummaryStatements } from '../lib/parliament'
+
+test('dense official summaries become readable without changing their words or references', () => {
+  const original = 'The main purpose is to update ministry names (Preamble, Page 1). This bill amends the National Inclusive Commission Act (Section 6), the Indigenous Nationalities Commission Act (Section 7), and the Muslim Commission Act (Section 12) (Explanatory Note). It shall come into force upon authentication (Section 1, Subsection 2, Page 1).'
+  const statements = billSummaryStatements([original])
+  expect(statements).toHaveLength(3)
+  expect(statements.join(' ')).toBe(original)
+  expect(billSummaryParts(statements[1]).filter(part => part.reference).map(part => part.text)).toEqual(['(Section 6)', '(Section 7)', '(Section 12)', '(Explanatory Note)'])
+  for (const statement of statements) expect(billSummaryParts(statement).map(part => part.text).join('')).toBe(statement)
+})
+
+test('existing paragraphs, uncited prose, nested section references and Nepali punctuation remain intact', () => {
+  expect(billSummaryStatements(['', 'Uncited prose. Another sentence.', 'A proposal (Section 3(1), Page 8). The draft continues.', 'यो विधेयक हो (दफा १)। अर्को विवरण (दफा २)।'])).toEqual(['Uncited prose. Another sentence.', 'A proposal (Section 3(1), Page 8).', 'The draft continues.', 'यो विधेयक हो (दफा १)।', 'अर्को विवरण (दफा २)।'])
+  expect(billSummaryParts('A proposal (Section 3(1), Page 8).')).toEqual([{text: 'A proposal ', reference: false}, {text: '(Section 3(1), Page 8)', reference: true}, {text: '.', reference: false}])
+  expect(billSummaryParts('A term (ordinary aside).')).toEqual([{text: 'A term (ordinary aside).', reference: false}])
+  expect(billSummaryParts('यो विधेयक हो (दफा १)।').filter(part => part.reference)).toEqual([{text:'(दफा १)', reference:true}])
+  expect(billSummaryStatements([])).toEqual([])
+})
+
+
+test('groups the supplied order of purpose, amendments, fiscal note and commencement without losing content', () => {
+  const statements = ['The name of this bill is Example (Section 1).', 'The main purpose is to update ministry names (Preamble).', 'This bill amends a law (Section 2).', 'It amends another law (Section 3).', 'No additional liability (Financial Note).', 'This Act shall come into force upon authentication (Section 1, Subsection 2).']
+  const groups = billSummaryGroups(statements)
+  expect(groups.map(group => group.kind)).toEqual(['purpose','provisions','financial','commencement'])
+  expect(groups.map(group => group.statements.length)).toEqual([2,2,1,1])
+  expect(groups.flatMap(group => group.statements)).toEqual(statements)
+  expect(billSummaryGroups([statements[0],statements[5],statements[2]]).flatMap(group => group.statements)).toEqual([statements[0],statements[5],statements[2]])
 })

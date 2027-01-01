@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { NationalMapLoader } from '@/components/national-map-loader'
+import { AtlasEntryFallback } from '@/components/map/atlas-overview'
 import { pageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Interactive Nepal map: agriculture, census, wards, highways and hazards',
-  description: 'Full-screen 2D and 3D interactive atlas of Nepal with agriculture production, Census 2021, economy, police, women safety, highways, 6,720 wards, hydropower plants, weather, earthquakes and disasters.',
+  description: 'Full-screen 2D and 3D interactive atlas of Nepal with agriculture production, Census 2021, economy, police, women safety, highways, mapped wards, hydropower plants, weather, earthquakes and disasters.',
   path: '/map',
   keywords: [
     'Nepal map',
@@ -38,6 +39,7 @@ export default function MapPage() {
   return (
     <main className="atlas-page">
       <NationalMapLoader />
+      <AtlasEntryFallback />
     </main>
   )
 }

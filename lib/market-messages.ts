@@ -113,10 +113,6 @@ export const marketMessages = {
     "en": "Turnover heatmap",
     "ne": "कारोबारको तापचित्र"
   },
-  "Where the money moved": {
-    "en": "Where the money moved",
-    "ne": "कारोबार रकमको वितरण"
-  },
   "By sector": {
     "en": "By sector",
     "ne": "क्षेत्रअनुसार"

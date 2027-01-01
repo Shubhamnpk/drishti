@@ -109,7 +109,7 @@
 /* ─── RESET & BASE ─── */
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
-  html { background: var(--bg); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  html { background: var(--bg); overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
   body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--type-body-default); line-height: 1.5; }
   button, input, select { font: inherit; color: inherit; }
   button { cursor: pointer; border: 0; background: none; }
@@ -320,12 +320,12 @@ html[lang="ne"] :is(.home-province-caption > div > strong, .home-snapshot-story 
 }
 @media (max-width: 359px) {
   html[lang="ne"] :is(.home-hero h1, .companies-hero-copy h1) { font-size: clamp(1.8rem, 8.6vw, 2rem); }
-  /* A 120px donut plus a long Devanagari legend cannot fit side by side
+  /* A 120px donut plus a legend cannot fit side by side
      on the narrowest phones. Stack this one homepage chart instead. */
-  html[lang="ne"] .feature-grid > .grid { grid-template-columns: minmax(0, 1fr); }
-  html[lang="ne"] .feature-grid .panel { min-width: 0; }
-  html[lang="ne"] .home-project-progress { flex-direction: column; gap: .8rem; }
-  html[lang="ne"] .home-project-progress .progress-list { width: 100%; min-width: 0; }
+  .feature-grid > .grid { grid-template-columns: minmax(0, 1fr); }
+  .feature-grid .panel { min-width: 0; }
+  .home-project-progress { flex-direction: column; gap: .8rem; }
+  .home-project-progress .progress-list { width: 100%; min-width: 0; }
 }
 
 
@@ -571,7 +571,6 @@ html[data-a11y-focus="enhanced"] :focus-visible {
   .header-actions { gap: .25rem; }
 }
 
-/* ─── CONTENT WRAPPER ─── */
 /* MOBILE DRAWER */
 .mobile-drawer-backdrop { position: absolute; inset: 0; background: rgba(10,15,20,.45); backdrop-filter: blur(2px); animation: fadeIn .18s ease; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -897,7 +896,6 @@ html[data-a11y-focus="enhanced"] :focus-visible {
 .drawer-visual { height: 130px; margin: -2rem -1.75rem 1.25rem; overflow: hidden; }
 .drawer-visual img { width: 100%; height: 100%; object-fit: cover; opacity: .8; }
 
-/* ─── QUARTER TABS ─── */
 /* Project photo gallery and full-screen viewer */
 .project-gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 132px; gap: .6rem; margin-top: .8rem; }
 .project-gallery-tile { position: relative; min-width: 0; overflow: hidden; padding: 0; border: 1px solid var(--border-light); border-radius: 11px; background: var(--bg-sunken); cursor: zoom-in; text-align: left; }
@@ -1776,9 +1774,7 @@ details.place-fold.panel { padding: .85rem 1.1rem; }
   padding-bottom: 3.5rem;
 }
 
-/* ── Section label ── */
 
-/* ── Landing page ── */
 
 /* ── Suggestion chips ── */
 .sp-chips-sm .sp-chip {
@@ -2092,7 +2088,6 @@ mark.sp-mark {
   color: #dc2626;
 }
 
-/* ── Empty State ── */
 
 /* ── Dark Mode Tweaks ── */
 [data-theme="dark"] .sp-bar {
@@ -2863,6 +2858,26 @@ html:is([data-atlas-viewport="true"], :has(.app-shell > .atlas-page)) .app-shell
 }
 .atlas-page { position: relative; flex: none; min-height: 0; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; overscroll-behavior: none; background: #0a0f14; }
 .atlas-map { position: absolute; inset: 0; }
+/* A useful initial atlas document, replaced visually by the interactive map.
+   The same overview and links remain in its legend dock. */
+.atlas-entry-fallback {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+  max-width: 700px; margin: auto; padding: 24px; overflow-y: auto;
+  color: #dce3e8; background: #0a0f14;
+}
+.atlas-entry-fallback h1 { font-size: clamp(var(--type-title-md), 4vw, var(--type-heading-lg)); font-weight: 700; line-height: 1.25; margin-bottom: .75rem; }
+.atlas-entry-fallback p, .atlas-overview p { line-height: 1.6; font-weight: 400; }
+.atlas-entry-fallback nav, .atlas-overview nav { display: grid; gap: .45rem; margin: .75rem 0; }
+.atlas-entry-fallback a { color: #6ee7b7; text-decoration: underline; }
+.atlas-entry-note { font-size: var(--type-support); opacity: .8; }
+.atlas-map ~ .atlas-entry-fallback { display: none; }
+.atlas-overview { font-weight: 600; margin-bottom: .35rem; color: var(--text-secondary); }
+.atlas-overview summary { cursor: pointer; }
+.atlas-overview summary h1 { display: inline; font: inherit; }
+.atlas-overview-body { max-width: min(310px, 70vw); max-height: min(38dvh, 300px); overflow-y: auto; overscroll-behavior: contain; }
+.atlas-overview-body h2 { font-size: var(--type-label); font-weight: 700; margin: .45rem 0; }
+.atlas-overview-body a { color: var(--accent); text-decoration: underline; }
+
 .atlas-map .leaflet-container { height: 100%; width: 100%; outline: none; }
 .atlas-maplibre { position: absolute; inset: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 42%, #0d1a33 0%, #081226 45%, #04070f 100%); }
 .atlas-view-switch { display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 3px; border: 1px solid var(--border-light); border-radius: 10px; background: var(--bg-elevated); box-shadow: var(--shadow-sm); }
@@ -4938,14 +4953,11 @@ html:is([data-atlas-viewport="true"], :has(.app-shell > .atlas-page)) .app-shell
    is done, the ringed marker is where the bill stands now. Phases unfold
    on demand, so the page stays short until the reader asks for detail. */
 
-/* Phases, unfolded on demand */
 
-/* Summary prose */
 
 /* Side column */
 .bill-side { display: flex; flex-direction: column; gap: 1.8rem; position: sticky; top: 80px; }
 
-/* Related */
 
 @media (max-width: 1024px) {
   .bills-hero-grid { grid-template-columns: 1fr; }
@@ -5007,18 +5019,6 @@ a.leader-dot-legend-item:hover { color: var(--accent); text-decoration: underlin
   .place-hero:has(.leader-hero-dots) { grid-template-columns: 1fr; }
 }
 
-.leader-chambers {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
-  margin: 0 0 .9rem; font-size: var(--type-support); color: var(--text-tertiary);
-}
-.leader-chamber-select {
-  padding: .35rem .5rem; border-radius: var(--radius-md); border: 1px solid var(--border-light);
-  background: var(--bg-elevated); color: var(--text); font: inherit; font-size: var(--type-support); font-weight: 650;
-}
-.leader-chamber-select:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent-light); }
-/* The chamber (and its provincial/local equivalents) now sit in the filter
-   row itself, so they drop their standalone row margin. */
-.leader-search .leader-chambers { margin: 0; }
 
 .leader-search {
   display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;

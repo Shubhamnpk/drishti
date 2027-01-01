@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { pageMetadata } from '@/lib/seo'
-import { DatasetJsonLd } from '@/components/dataset-json-ld'
+import { DatasetJsonLd } from '@/components/seo/dataset-json-ld'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Nepal government agencies directory (सरकारी कार्यालयहरू)',

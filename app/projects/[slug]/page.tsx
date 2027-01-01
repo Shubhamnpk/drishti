@@ -1,19 +1,22 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowRight, ExternalLink, FileText, Check, Clock, AlertTriangle, HelpCircle, MapPin, Megaphone, Bell } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, Check, Clock, AlertTriangle, HelpCircle, MapPin, Megaphone, Bell } from 'lucide-react'
 import { projects, slugify, findProjectBySlug, parseBudgetCr, utilizationPct, projectProgressLabel, PROJECT_FX_NOTE, PROJECT_FX_SOURCE } from '@/lib/data'
 import { StatusBadge } from '@/components/shared'
 import { LocalizedText } from '@/components/language-provider'
+import { SourceEvidenceCard } from '@/components/source-evidence-card'
 import { categoryMessage, statusMessage } from '@/lib/i18n-projects'
 import type { Message } from '@/lib/i18n'
 const statsLabels: Record<string, Message> = { Budget:{en:'Budget',ne:'बजेट'}, Spent:{en:'Spent',ne:'खर्च'}, Target:{en:'Target',ne:'लक्ष्य'}, 'Last updated':{en:'Last updated',ne:'अन्तिम अद्यावधिक'}, Progress:{en:'Progress',ne:'प्रगति'} }
 import { RelatedDatasets } from '@/components/related-datasets'
-import { ProjectGallery } from '@/components/project-gallery'
-import { PROJECT_PHOTOS } from '@/lib/project-photos'
+import { ProjectGallery } from '@/components/projects/gallery'
+import { ProjectRecords } from '@/components/projects/records'
+import { localizeDigits } from '@/lib/i18n'
+import { PROJECT_PHOTOS } from '@/lib/projects/photos'
 import type { ProjectUpdate } from '@/lib/types'
 import { formatNpr, formatNprText } from '@/lib/currency'
 import { pageMetadata, truncate } from '@/lib/seo'
-import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
+import { BreadcrumbJsonLd } from '@/components/seo/breadcrumb-json-ld'
 
 export function generateStaticParams() {
   return projects.map(p => ({ slug: slugify(p.name) }))
@@ -105,6 +108,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   ]
   const heroPhoto = [...curatedPhotos].sort((a, b) => (b.capturedAt || b.publishedAt || '').localeCompare(a.capturedAt || a.publishedAt || ''))[0]
 
+  const timeline = getTimeline(project)
   const idx = projects.findIndex(p => slugify(p.name) === slug)
   const prev = idx > 0 ? projects[idx - 1] : null
   const next = idx < projects.length - 1 ? projects[idx + 1] : null
@@ -170,7 +174,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      {/* Hero image */}
       <section
         className="project-detail-hero bg-card border border-line-light rounded-lg shadow-sm"
         style={{
@@ -247,7 +250,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </div>
         </div>
 
-        {/* Hero stats */}
         <div className="project-detail-stat-wrap" style={{ padding: '1.1rem clamp(1rem, 3vw, 1.5rem)', display: 'grid', gap: '.85rem' }}>
           <div className="project-detail-stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '.6rem' }}>
             {[
@@ -278,9 +280,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </div>
       </section>
 
-      <div className="detail-grid project-detail-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '1rem', alignItems: 'start' }}>
+      <div className="detail-grid project-detail-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 320px', gap: '1rem', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 }}>
-          {/* Description */}
           <section className="panel">
             <p className="eyebrow" style={{ margin: 0 }}>
               OVERVIEW
@@ -300,42 +301,35 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </section>
           )}
 
-          {/* Updates & Timeline - like GovTrack */}
           <section className="panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
               <div>
-                <p className="eyebrow" style={{ margin: 0 }}><LocalizedText message={{en:"UPDATES & TIMELINE",ne:"अद्यावधिक र समयरेखा"}} /></p>
-                <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}><LocalizedText message={{en:"Updates & timeline",ne:"अद्यावधिक र समयरेखा"}} /></h2>
+                <h2 className="m-0 font-serif text-type-lead font-medium"><LocalizedText message={{en:"Updates & timeline",ne:"अद्यावधिक र समयरेखा"}} /></h2>
                 <p className="muted" style={{ marginTop: '.25rem' }}><LocalizedText message={{en:"Milestones, alerts, and news from the project timeline.",ne:"आयोजनाका प्रमुख उपलब्धि, सूचना र समाचार।"}} /></p>
               </div>
               <span className="bg-sunken border border-line-light rounded-[20px] text-tertiary" style={{ fontSize: 'var(--type-caption)', fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', padding: '.25rem .5rem', whiteSpace: 'nowrap' }}>
-                {getTimeline(project).length} updates
+                <LocalizedText message={{
+                  en: `${timeline.length} ${timeline.length === 1 ? 'update' : 'updates'}`,
+                  ne: `${localizeDigits(timeline.length, 'ne')} अद्यावधिक`,
+                }} />
               </span>
             </div>
-            <div style={{ position: 'relative', marginTop: '.85rem', paddingLeft: 28 }}>
-              <div className="rounded-[1px]" style={{ position: 'absolute', left: 13, top: 6, bottom: 6, width: 2, background: 'var(--border-light)' }} />
-              {getTimeline(project).map(u => {
+            <ProjectRecords
+              key={`${slug}-updates`}
+              kind="updates"
+              className="mt-[.85rem] flex flex-col gap-[.85rem]"
+              items={timeline.map(u => {
                 const meta = updateMeta(u.type)
                 const Icon = meta.Icon
                 return (
-                  <div key={`${u.date}-${u.title}`} style={{ display: 'flex', gap: '.75rem', position: 'relative', marginBottom: '.85rem' }}>
+                  <div key={`${u.date}-${u.title}`} className="relative flex gap-3 before:pointer-events-none before:absolute before:top-7 before:bottom-[-.85rem] before:left-[13px] before:w-[2px] before:rounded-full before:bg-line-light before:content-[''] last:before:hidden">
                     <span
-                      className="rounded-full"
-                      style={{
-                        width: 28,
-                        height: 28,
-                        background: meta.bg,
-                        color: meta.color,
-                        display: 'grid',
-                        placeItems: 'center',
-                        border: `1px solid ${meta.color}14`,
-                        flexShrink: 0,
-                        zIndex: 1,
-                      }}
+                      className="relative z-10 grid size-7 shrink-0 place-items-center rounded-full"
+                      style={{ background: meta.bg, color: meta.color, border: `1px solid ${meta.color}14` }}
                     >
                       <Icon size={13} />
                     </span>
-                    <div className="bg-sunken border border-line-light rounded-[10px]" style={{ flex: 1, padding: '.65rem .75rem' }}>
+                    <div className="min-w-0 flex-1 rounded-[10px] border border-line-light bg-sunken px-3 py-[.65rem]">
                       <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                         <span className="rounded-[20px]" style={{ fontSize: 'var(--type-caption)', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', padding: '.15rem .4rem', background: meta.bg, color: meta.color, border: `1px solid ${meta.color}14` }}>
                           {u.type}
@@ -351,11 +345,10 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                   </div>
                 )
               })}
-            </div>
+            />
           </section>
 
 
-          {/* Completion note if present */}
           {project.completionNote && (
             <section
               className="bg-primary-50 rounded-lg"
@@ -376,11 +369,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </section>
           )}
 
-          {/* Management & contractors roster if present */}
           {(project.management || (project.contractors && project.contractors.length > 0)) && (
             <section className="panel">
-              <p className="eyebrow" style={{ margin: 0 }}><LocalizedText message={{en:"ACCOUNTABILITY",ne:"जवाफदेहिता"}} /></p>
-              <h2 className="font-serif" style={{ fontWeight: 500, fontSize: 'var(--type-lead)', margin: '.2rem 0 0' }}><LocalizedText message={{en:"Management & contractors",ne:"व्यवस्थापन र ठेकेदार"}} /></h2>
+              <h2 className="m-0 font-serif text-type-lead font-medium"><LocalizedText message={{en:"Management & contractors",ne:"व्यवस्थापन र ठेकेदार"}} /></h2>
               <p className="muted" style={{ marginTop: '.25rem' }}><LocalizedText message={{en:"Who runs this project and who holds the contracts, with official websites listed only where they could be verified.",ne:"आयोजना सञ्चालन गर्ने निकाय र ठेकेदारहरू, पुष्टि भएका आधिकारिक वेबसाइटसहित।"}} /></p>
               {project.management && (
                 <div className="bg-sunken border border-line-light rounded-[10px]" style={{ marginTop: '.75rem', padding: '.7rem .8rem', display: 'flex', flexDirection: 'column', gap: '.3rem', borderColor: 'rgba(13,124,95,.25)' }}>
@@ -402,8 +393,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 </div>
               )}
               {project.contractors && project.contractors.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '.5rem', marginTop: '.6rem' }}>
-                  {project.contractors.map((c, i) => (
+                <ProjectRecords
+                  key={`${slug}-contractors`}
+                  kind="contractors"
+                  className="mt-[.6rem] flex flex-col gap-2"
+                  items={project.contractors.map((c, i) => (
                     <div key={`${c.name}-${i}`} className="bg-sunken border border-line-light rounded-[10px]" style={{ padding: '.7rem .8rem', display: 'flex', flexDirection: 'column', gap: '.3rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem', flexWrap: 'wrap' }}>
                         <strong style={{ fontSize: 'var(--type-support)' }}>{c.name}</strong>
@@ -418,12 +412,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                       {c.note && <p className="muted" style={{ margin: 0, fontSize: 'var(--type-caption)', lineHeight: 1.5 }}>{c.note}</p>}
                     </div>
                   ))}
-                </div>
+                />
               )}
             </section>
           )}
 
-          {/* Checklist */}
           <section className="panel">
             <p className="eyebrow" style={{ margin: 0 }}>
               IMPLEMENTATION
@@ -470,13 +463,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </div>
 
         {/* Sticky source card */}
-        <aside className="detail-aside" style={{ position: 'sticky', top: 80, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div className="bg-card border border-line-light rounded-lg shadow-sm" style={{ padding: '1.1rem' }}>
-            <div style={{ display: 'flex', gap: '.6rem' }}>
-              <div className="rounded-[8px] bg-sunken text-primary" style={{ width: 32, height: 32, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                <FileText size={16} />
-              </div>
-              <div>
+        <aside className="detail-aside min-w-0" style={{ position: 'sticky', top: 80, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <SourceEvidenceCard>
                 <strong style={{ display: 'block', fontSize: 'var(--type-support)' }}><LocalizedText message={{en:"Source evidence",ne:"स्रोत प्रमाण"}} /></strong>
                 <p className="text-secondary" style={{ margin: '.25rem 0 0', fontSize: 'var(--type-label)', lineHeight: 1.55 }}>
                   <LocalizedText message={{en:'Progress reported by {source}. Spending and budget figures are shown only where the published record provides a usable figure.',ne:'प्रगतिको स्रोत {source} हो। प्रकाशित अभिलेखमा उपयोग गर्न मिल्ने तथ्याङ्क भएमा मात्र खर्च र बजेट देखाइन्छ।'}} values={{source:project.source}} /> {PROJECT_FX_NOTE} <a href={PROJECT_FX_SOURCE} target="_blank" rel="noreferrer" className="text-primary"><LocalizedText message={{en:"NRB rate source",ne:"नेपाल राष्ट्र बैंकको दरको स्रोत"}} /></a>
@@ -488,7 +476,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                   href={project.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-primary bg-primary-50 rounded-[6px]"
+                  className="max-w-full text-primary bg-primary-50 rounded-[6px]"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -515,11 +503,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                     <StatusBadge status={project.status} />
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
+          </SourceEvidenceCard>
 
-           <div className="bg-sunken rounded-lg border border-line-light" style={{ padding: '1rem' }}>
+           <div className="min-w-0 bg-sunken rounded-lg border border-line-light [overflow-wrap:anywhere]" style={{ padding: '1rem' }}>
             <strong style={{ display: 'block', fontSize: 'var(--type-support)' }}><LocalizedText message={{en:"Provenance",ne:"तथ्याङ्कको मूल स्रोत"}} /></strong>
             <p className="text-secondary" style={{ margin: '.35rem 0 0', fontSize: 'var(--type-caption)', lineHeight: 1.5 }}>
               Physical progress is based on the latest published progress report ({project.updated}). Dates in the checklist reflect the most recent indexed update; earlier milestones should be verified against primary documents.
