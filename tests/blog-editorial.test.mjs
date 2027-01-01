@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { getAllPosts, getAllSlugs, getPostBySlug, getRelatedPosts } from '../lib/blog'
 import { parseBlogVideo, blogVideoUrl, blogVideoEmbedUrl } from '../lib/blog-video'
 import { renderMarkdown } from '../lib/markdown'
-import { BlogIndex } from '../components/blog/blog-index'
+import { BlogIndex, filterBlogPosts } from '../components/blog/blog-index'
 import { ArticleVideo } from '../components/blog/article-video'
 import { contentLabel } from '../components/content-language'
 import { createElement } from 'react'
@@ -29,11 +29,17 @@ describe('editorial articles and guides', () => {
     expect(posts.find(post => post.slug === 'drishti-guides')?.kind).toBe('guide')
     const html = renderToStaticMarkup(createElement(BlogIndex, { posts }))
     for (const slug of slugs) expect(html).toContain(`href="/blog/${slug}"`)
-    expect(html).toContain('Explainers')
-    expect(html).toContain('Guides &amp; notes')
+    expect(html).toContain('Blogs and guides')
+    expect(html).toContain('blog-filters-panel')
+    expect(html).toContain('Featured only')
+    expect(html).toContain('Featured article')
+    expect(html.split('href="/blog/why-nepal-has-77-districts"').length - 1).toBe(1)
     expect(html).toContain('Read story')
     expect(html).toContain('/blog/drishti-guides')
-    expect(contentLabel('Explainers', 'ne')).not.toBe('Explainers')
+    expect(contentLabel('Blogs and guides', 'ne')).not.toBe('Blogs and guides')
+    expect(filterBlogPosts(posts, '', 'Nepal, Explained', false, 'newest').map(post => post.slug)).toEqual(slugs)
+    expect(filterBlogPosts(posts, 'Lumle', 'All', false, 'newest').map(post => post.slug)).toEqual([slugs[4]])
+    expect(filterBlogPosts(posts, '', 'All', true, 'newest').every(post => post.featured)).toBe(true)
   })
   test('source-backed stories have unique metadata, useful covers, headings and citations in readable HTML', async () => {
     const titles = new Set()
