@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Who makes Nepal’s laws?</title>
+  <desc id="desc">Federal Parliament, provincial and local assemblies make laws in their own domains. A local law document leads to a service vehicle.</desc>
+  <rect width="1200" height="630" fill="#f4f6ed"/>
+  <path d="M0 449Q140 361 280 421T560 414T840 400T1200 378V630H0Z" fill="#daeadd"/>
+  <text x="68" y="85" fill="#0d7c5f" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="4">NEPAL, EXPLAINED  /  03</text>
+  <text x="68" y="145" fill="#153c30" font-family="DejaVu Sans" font-size="49" font-weight="700">Who makes Nepal’s laws?</text>
+  <text x="68" y="188" fill="#425e50" font-family="DejaVu Sans" font-size="23">Elected assemblies make laws. Executives put them into practice.</text>
+  <g transform="translate(68 225)" font-family="DejaVu Sans">
+    <rect width="336" height="159" rx="20" fill="#fffdf6" stroke="#b9cebf" stroke-width="2"/>
+    <text x="20" y="36" font-size="21" font-weight="700" fill="#153c30">Federal Parliament</text>
+    <text x="20" y="62" font-size="16" fill="#425e50">Two chambers</text>
+    <g transform="translate(20 81)" fill="#dceee2">
+      <rect width="141" height="53" rx="9"/><rect x="154" width="142" height="53" rx="9"/>
+      <text x="12" y="24" font-size="23" font-weight="700" fill="#0d7c5f">275</text>
+      <text x="12" y="43" font-size="12" fill="#153c30">House seats</text>
+      <text x="166" y="24" font-size="23" font-weight="700" fill="#0d7c5f">59</text>
+      <text x="166" y="43" font-size="12" fill="#153c30">National Assembly</text>
+    </g>
+  </g>
+  <g transform="translate(432 225)" font-family="DejaVu Sans">
+    <rect width="336" height="159" rx="20" fill="#fffdf6" stroke="#b9cebf" stroke-width="2"/>
+    <text x="20" y="36" font-size="21" font-weight="700" fill="#153c30">Provincial Assemblies</text>
+    <text x="20" y="62" font-size="16" fill="#425e50">Provincial laws</text>
+    <g fill="#0d7c5f" transform="translate(24 95)">
+      <circle cx="10" cy="19" r="9"/><circle cx="29" cy="2" r="9"/><circle cx="52" cy="-3" r="9"/><circle cx="75" cy="2" r="9"/><circle cx="94" cy="19" r="9"/><circle cx="29" cy="37" r="9"/><circle cx="75" cy="37" r="9"/>
+    </g>
+    <text x="151" y="126" font-size="24" font-weight="700" fill="#0d7c5f">7 assemblies</text>
+  </g>
+  <g transform="translate(796 225)" font-family="DejaVu Sans">
+    <rect width="336" height="159" rx="20" fill="#fffdf6" stroke="#b27d2b" stroke-width="3"/>
+    <text x="20" y="36" font-size="21" font-weight="700" fill="#153c30">Local Assemblies</text>
+    <text x="20" y="62" font-size="16" fill="#425e50">Local laws</text>
+    <g fill="#0d7c5f" transform="translate(20 88)">
+      <circle cx="12" cy="10" r="8"/><circle cx="39" cy="10" r="8"/><circle cx="66" cy="10" r="8"/><circle cx="93" cy="10" r="8"/>
+      <path d="M0 40q12-20 24 0zM27 40q12-20 24 0zM54 40q12-20 24 0zM81 40q12-20 24 0z"/>
+    </g>
+    <text x="145" y="126" font-size="24" font-weight="700" fill="#0d7c5f">753 local units</text>
+  </g>
+  <path d="M964 386V418Q964 430 952 430H732Q720 430 720 441V450" stroke="#b27d2b" stroke-width="4" fill="none"/>
+  <path d="M713 441l7 12 7-12" stroke="#b27d2b" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="68" y="463" font-family="DejaVu Sans" font-size="22" fill="#153c30" font-weight="700">Example: waste management</text>
+  <text x="68" y="493" font-family="DejaVu Sans" font-size="18" fill="#425e50">A local assembly makes the rule.</text>
+  <text x="68" y="521" font-family="DejaVu Sans" font-size="18" fill="#425e50">The local executive puts it into practice.</text>
+  <g transform="translate(672 453)">
+    <path d="M0 0H65L94 29V103H0Z" fill="#fffdf6" stroke="#0d7c5f" stroke-width="3"/>
+    <path d="M65 0v29h29" fill="#dceee2" stroke="#0d7c5f" stroke-width="3"/>
+    <path d="M16 38h56M16 53h56M16 68h31" stroke="#0d7c5f" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="68" cy="79" r="12" fill="#e2c07f"/><path d="M62 79l5 5 8-10" fill="none" stroke="#153c30" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M788 502H886" stroke="#b27d2b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M877 495l11 7-11 7" stroke="#b27d2b" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="translate(901 453)" stroke="#153c30" stroke-width="3" stroke-linejoin="round">
+    <rect x="1" y="10" width="111" height="65" rx="6" fill="#0d7c5f"/><path d="M112 37h40l26 28v10h-66z" fill="#e2c07f"/><path d="M124 43h22l15 17h-37z" fill="#f4f6ed"/><circle cx="29" cy="78" r="13" fill="#153c30"/><circle cx="145" cy="78" r="13" fill="#153c30"/>
+    <path d="M36 35l13-9 7 7M58 50l13-10 7 7M57 31l4 10-10 6" stroke="#fffdf6" fill="none" stroke-linecap="round"/>
+    <path d="M-9 92H186" stroke="#597d6d"/>
+  </g>
+  <rect x="68" y="563" width="288" height="41" rx="20" fill="#153c30"/>
+  <text x="212" y="590" font-family="DejaVu Sans" font-size="18" fill="#fffdf6" text-anchor="middle" font-weight="700">DRISHTI  •  PUBLIC DATA</text>
+</svg>

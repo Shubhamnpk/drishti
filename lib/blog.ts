@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
+import { parseBlogVideo, type BlogVideo } from './blog-video'
 
 const POSTS_DIR = path.join(process.cwd(), 'content', 'blog')
 
@@ -20,6 +21,9 @@ export type BlogPostMeta = {
   author: string
   authorRole?: string
   category: string
+  /** Existing articles remain guides/notes unless explicitly classified as editorial stories. */
+  kind: 'story' | 'guide'
+  editorialOrder?: number
   tags: string[]
   coverImage?: string
   coverAlt?: string
@@ -32,6 +36,7 @@ export type BlogPostMeta = {
 
 export type BlogPost = BlogPostMeta & {
   content: string
+  video?: BlogVideo
   interactive?: 'paddy-comparison'
   exercise?: { question: string; answer: string }
 }
@@ -66,6 +71,8 @@ function parsePostFile(fileName: string): BlogPost {
     author: String(data.author ?? 'Drishti Maintainers'),
     authorRole: data.authorRole ? String(data.authorRole) : undefined,
     category: String(data.category ?? 'Guide'),
+    kind: data.kind === 'story' ? 'story' : 'guide',
+    editorialOrder: Number.isSafeInteger(data.editorialOrder) && data.editorialOrder > 0 ? data.editorialOrder : undefined,
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     coverImage: data.coverImage ? String(data.coverImage) : undefined,
     coverAlt: data.coverAlt ? String(data.coverAlt) : undefined,
@@ -83,6 +90,7 @@ function parsePostFile(fileName: string): BlogPost {
           }))
       : [],
     content,
+    video: parseBlogVideo(data.video),
     interactive: data.interactive === 'paddy-comparison' ? data.interactive : undefined,
     exercise: typeof data.exercise?.question === 'string' && typeof data.exercise?.answer === 'string'
       ? { question: data.exercise.question, answer: data.exercise.answer }
@@ -93,8 +101,8 @@ function parsePostFile(fileName: string): BlogPost {
 export function getAllPosts(): BlogPostMeta[] {
   if (!fs.existsSync(POSTS_DIR)) return []
   const files = fs.readdirSync(POSTS_DIR).filter(file => /\.mdx?$/.test(file))
-  const posts = files.map(parsePostFile).map(({ content: _content, interactive: _interactive, exercise: _exercise, ...meta }) => meta)
-  return posts.sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
+  const posts = files.map(parsePostFile).map(({ content: _content, video: _video, interactive: _interactive, exercise: _exercise, ...meta }) => meta)
+  return posts.sort((a, b) => b.date.localeCompare(a.date) || (a.editorialOrder ?? Infinity) - (b.editorialOrder ?? Infinity) || a.slug.localeCompare(b.slug))
 }
 
 export function getAllSlugs(): string[] {

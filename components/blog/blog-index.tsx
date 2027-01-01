@@ -61,6 +61,10 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
 
   const visiblePosts = useMemo(() => filterBlogPosts(posts, query, selectedCategory, featuredOnly, sort), [posts, query, selectedCategory, featuredOnly, sort])
 
+  const featuredPost = visiblePosts.find(post => post.kind === 'story' && post.featured) ?? null
+  const showHero = Boolean(featuredPost && !query.trim() && selectedCategory === 'All' && !featuredOnly && sort === 'newest')
+  const listedPosts = showHero && featuredPost ? visiblePosts.filter(post => post.slug !== featuredPost.slug) : visiblePosts
+
   return (
     <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8 lg:pt-8">
       <header className="mb-5">
@@ -119,10 +123,68 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
         </p>
       </section>
 
+      {/* Featured story: the one loud moment on the page, cover always present */}
+      {showHero && featuredPost && (
+        <section className="mt-5 motion-safe:animate-[blogFadeUp_.6s_ease-out_both]" aria-label={contentT("Featured article")}>
+          <Link
+            href={`/blog/${featuredPost.slug}`}
+            className="group grid overflow-hidden rounded-3xl border border-border bg-bg-elevated transition-colors duration-200 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 lg:grid-cols-2"
+          >
+            <PostCover
+              coverImage={featuredPost.coverImage}
+              coverAlt={featuredPost.coverAlt}
+              contain={featuredPost.kind === "story"}
+              title={featuredPost.title}
+              category={display(featuredPost.category)}
+              size="hero"
+              eager
+              className="aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[300px]"
+            />
+
+            <div className="flex flex-col p-5 sm:p-7">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-tertiary">
+                <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-type-caption font-bold text-accent">
+                  {display(featuredPost.category)}
+                </span>
+                <time dateTime={featuredPost.date}><ContentDate iso={featuredPost.date} fallback={formatDate(featuredPost.date)} /></time>
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="size-3" aria-hidden="true" />
+                  {localizeDigits(featuredPost.readingMinutes, locale)} {contentT("min read")}
+                </span>
+              </div>
+
+              <h2 lang="en" className="mt-3 font-[family-name:var(--font-editorial-serif)] text-type-title-lg font-medium leading-[1.12] tracking-[-0.025em] text-text transition-colors group-hover:text-accent sm:text-4xl">
+                {featuredPost.title}
+              </h2>
+
+              {(featuredPost.subtitle || featuredPost.excerpt) && (
+                <p className="mt-3 text-type-copy leading-relaxed text-text-secondary">
+                  {featuredPost.subtitle || featuredPost.excerpt}
+                </p>
+              )}
+
+              <div className="mt-auto flex items-center justify-between gap-4 pt-5">
+                <span className="text-xs text-text-tertiary">
+                  {contentT("By")} <span className="font-medium text-text">{featuredPost.author}</span>
+                </span>
+                <span className="inline-flex items-center gap-2 text-xs font-bold text-accent">
+                  {contentT(featuredPost.kind === "story" ? "Read story" : "Read guide")}
+                  <span className="grid size-7 place-items-center rounded-full border border-accent/40 transition-all duration-200 group-hover:bg-accent group-hover:text-white">
+                    <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-px" aria-hidden="true" />
+                  </span>
+                </span>
+              </div>
+            </div>
+          </Link>
+        </section>
+      )}
+
+      {showHero && <div className="mt-6 border-b border-border" />}
+
       {/* Articles as a ruled ledger: every story gets a thumb, photo or typographic */}
-      {visiblePosts.length > 0 ? (
+      {listedPosts.length > 0 ? (
         <section aria-label={contentT("Articles")}>
-          {visiblePosts.map(post => (
+          {listedPosts.map(post => (
             <Link
               key={post.slug}
               href={`/blog/${post.slug}`}
@@ -131,6 +193,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
               <PostCover
                 coverImage={post.coverImage}
                 coverAlt={post.coverAlt}
+                contain={post.kind === "story"}
                 title={post.title}
                 category={post.category}
                 size="thumb"
@@ -167,7 +230,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
             </Link>
           ))}
         </section>
-      ) : (
+      ) : !showHero ? (
         <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-bg-elevated/50 px-6 py-14 text-center">
           <p className="text-sm text-text-secondary">
             {contentT("No articles match")} <span className="font-semibold text-text">&ldquo;{query}&rdquo;</span>
@@ -181,7 +244,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
             {contentT("Reset filters")}
           </button>
         </div>
-      )}
+      ) : null}
 
       {/* Compact live-data shortcut strip */}
       <section className="mt-14 border-t border-border pt-8" aria-label={contentT("Explore Drishti live data")}>
