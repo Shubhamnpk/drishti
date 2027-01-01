@@ -5,6 +5,7 @@ type PostCoverProps = {
   category: string
   size?: 'thumb' | 'card' | 'hero'
   eager?: boolean
+  contain?: boolean
   className?: string
 }
 
@@ -13,7 +14,7 @@ type PostCoverProps = {
  * quiet typographic cover (ledger rules, category in italic serif) so the
  * layout never collapses or looks unfinished.
  */
-export function PostCover({ coverImage, coverAlt, title, category, size = 'card', eager = false, className = '' }: PostCoverProps) {
+export function PostCover({ coverImage, coverAlt, title, category, size = 'card', eager = false, contain = false, className = '' }: PostCoverProps) {
   if (coverImage) {
     return (
       <div className={`relative overflow-hidden bg-sunken ${className}`}>
@@ -21,7 +22,7 @@ export function PostCover({ coverImage, coverAlt, title, category, size = 'card'
           src={coverImage}
           alt={coverAlt ?? title}
           loading={eager ? 'eager' : 'lazy'}
-          className="size-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          className={`size-full ${contain ? "object-contain object-center" : "object-cover object-top"} transition-transform duration-500 ease-out group-hover:scale-[1.03]`}
         />
       </div>
     )

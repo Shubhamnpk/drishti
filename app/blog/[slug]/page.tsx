@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Calendar, Clock, ExternalLink } from 'lucide-react'
+import { ArticleVideo } from '@/components/blog/article-video'
 import { ArticleToc } from '@/components/blog/article-toc'
 import { PostCover } from '@/components/blog/post-cover'
 import { PaddyComparison } from '@/components/blog/paddy-comparison'
@@ -75,6 +76,7 @@ export default async function BlogPostPage({ params }: Props) {
     : null
   if (paddyData) toc.push({ id: 'compare-paddy', text: 'Compare paddy across districts', level: 2 })
   if (post.exercise) toc.push({ id: 'try-it-yourself', text: 'Try it yourself', level: 2 })
+  if (post.video) toc.push({ id: 'related-video', text: 'Watch the related episode', level: 2 })
   const related = getRelatedPosts(post.slug, 3)
   const canonicalUrl = absoluteUrl(`/blog/${post.slug}`)
 
@@ -125,7 +127,7 @@ export default async function BlogPostPage({ params }: Props) {
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <ContentText label="All articles" />
           </Link>
-          {post.slug !== 'drishti-guides' && (
+          {post.kind === 'guide' && post.slug !== 'drishti-guides' && (
             <Link href="/blog/drishti-guides" className="text-xs font-semibold text-text-secondary transition-colors hover:text-accent">
               <ContentText label="Guide index" />
             </Link>
@@ -169,6 +171,7 @@ export default async function BlogPostPage({ params }: Props) {
                   src={post.coverImage}
                   alt={post.coverAlt ?? post.title}
                   caption={post.coverCaption}
+                  contain={post.kind === "story"}
                 />
               )}
               <div lang="en"><BlogProseLightbox html={html} /></div>
@@ -183,6 +186,8 @@ export default async function BlogPostPage({ params }: Props) {
                   </details>
                 </section>
               )}
+
+              {post.video && <ArticleVideo video={post.video} />}
 
               <footer className="mt-8 rounded-2xl border border-border bg-bg-elevated p-5 sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -295,6 +300,7 @@ export default async function BlogPostPage({ params }: Props) {
                   <PostCover
                     coverImage={item.coverImage}
                     coverAlt={item.coverAlt}
+                    contain={item.kind === "story"}
                     title={item.title}
                     category={item.category}
                     size="card"

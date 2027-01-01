@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Three levels of government</title>
+  <desc id="desc">Three equal government cards, 1 federal, 7 provincial and 753 local, connected by a single shared road.</desc>
+  <rect width="1200" height="630" fill="#f4f6ed"/>
+  <path d="M0 355 Q120 251 240 343T475 350T730 320T980 340T1200 286V630H0Z" fill="#e4eee2"/>
+  <path d="M0 443 Q144 360 310 440T650 440T950 390T1200 407V630H0Z" fill="#d3e7d8"/>
+  <text x="68" y="85" fill="#0d7c5f" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" letter-spacing="4">NEPAL, EXPLAINED  /  02</text>
+  <text x="68" y="145" fill="#153c30" font-family="DejaVu Sans, sans-serif" font-size="49" font-weight="700">Three levels of government</text>
+  <text x="68" y="188" fill="#425e50" font-family="DejaVu Sans, sans-serif" font-size="23">One country. Different responsibilities.</text>
+  <g transform="translate(68 224)">
+    <rect width="336" height="214" rx="19" fill="#fffdf6" stroke="#b9cebf" stroke-width="2"/>
+    <text x="23" y="59" fill="#0d7c5f" font-family="DejaVu Sans" font-size="43" font-weight="700">1</text>
+    <text x="23" y="94" fill="#153c30" font-family="DejaVu Sans" font-size="23" font-weight="700">Federal</text>
+    <text x="23" y="126" fill="#425e50" font-family="DejaVu Sans" font-size="18">National affairs</text>
+    <g transform="translate(219 35)" stroke="#0d7c5f" stroke-width="4" stroke-linejoin="round" fill="none">
+      <path d="M0 37L44 6l44 31Z" fill="#d4e8da"/><path d="M7 37H81V83H7Z" fill="#e9f3ea"/><path d="M22 37V83M44 37V83M65 37V83M0 89H88"/><path d="M44 6V-5"/>
+    </g>
+    <rect x="23" y="155" width="290" height="32" rx="16" fill="#e4f0e7"/>
+    <circle cx="40" cy="171" r="5" fill="#0d7c5f"/><text x="53" y="177" font-family="DejaVu Sans" font-size="15" fill="#153c30">National highway</text>
+  </g>
+  <g transform="translate(432 224)">
+    <rect width="336" height="214" rx="19" fill="#fffdf6" stroke="#b9cebf" stroke-width="2"/>
+    <text x="23" y="59" fill="#0d7c5f" font-family="DejaVu Sans" font-size="43" font-weight="700">7</text>
+    <text x="23" y="94" fill="#153c30" font-family="DejaVu Sans" font-size="23" font-weight="700">Provincial</text>
+    <text x="23" y="126" fill="#425e50" font-family="DejaVu Sans" font-size="18">Regional affairs</text>
+    <g transform="translate(218 53)" fill="#d4e8da" stroke="#0d7c5f" stroke-width="4" stroke-linejoin="round">
+      <path d="M1 0h35v67H1zM46 22h41v45H46z"/><path d="M12 14h12m-12 14h12m-12 14h12m44-7h10M2 73h91" fill="none"/>
+    </g>
+    <rect x="23" y="155" width="290" height="32" rx="16" fill="#e4f0e7"/>
+    <circle cx="40" cy="171" r="5" fill="#0d7c5f"/><text x="53" y="177" font-family="DejaVu Sans" font-size="15" fill="#153c30">Provincial highway</text>
+  </g>
+  <g transform="translate(796 224)">
+    <rect width="336" height="214" rx="19" fill="#fffdf6" stroke="#b9cebf" stroke-width="2"/>
+    <text x="23" y="59" fill="#0d7c5f" font-family="DejaVu Sans" font-size="43" font-weight="700">753</text>
+    <text x="23" y="94" fill="#153c30" font-family="DejaVu Sans" font-size="23" font-weight="700">Local</text>
+    <text x="23" y="126" fill="#425e50" font-family="DejaVu Sans" font-size="18">Local services</text>
+    <g transform="translate(235 32)" fill="#d4e8da" stroke="#0d7c5f" stroke-width="4" stroke-linejoin="round">
+      <path d="M0 35L36 4l36 31Z"/><path d="M7 35h58v49H7z"/><path d="M27 84V55h18v29M0 90h72"/>
+    </g>
+    <rect x="23" y="155" width="290" height="32" rx="16" fill="#e4f0e7"/>
+    <circle cx="40" cy="171" r="5" fill="#0d7c5f"/><text x="53" y="177" font-family="DejaVu Sans" font-size="15" fill="#153c30">Neighbourhood road</text>
+  </g>
+  <path d="M236 438v50m364-50v50m364-50v50M236 488H964" stroke="#b27d2b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="236" cy="488" r="6" fill="#b27d2b"/><circle cx="600" cy="488" r="6" fill="#b27d2b"/><circle cx="964" cy="488" r="6" fill="#b27d2b"/>
+  <path d="M-24 572 Q350 480 600 565T1224 536" stroke="#456c59" stroke-width="72" fill="none"/>
+  <path d="M-24 572 Q350 480 600 565T1224 536" stroke="#f2e5a8" stroke-width="5" fill="none" stroke-dasharray="26 21"/>
+  <rect x="442" y="559" width="316" height="46" rx="23" fill="#153c30"/>
+  <text x="600" y="589" font-family="DejaVu Sans" font-size="19" fill="#fffdf6" text-anchor="middle" font-weight="700">DRISHTI  •  PUBLIC DATA</text>
+</svg>
