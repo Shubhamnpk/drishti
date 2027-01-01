@@ -5,6 +5,9 @@ date: "2026-12-27"
 author: "Drishti"
 authorRole: "Drishti maintainers"
 category: "Public records"
+coverImage: "/blog/guides/how-to-cite-nepal-public-data.webp"
+coverAlt: "A source document connected to Kathmandu district’s 2021 population count of 2,041,587, with publisher NSO, Annex 2 and unit residents."
+coverCaption: "Worked citation from the National Population and Housing Census 2021, Population Composition, Annex 2."
 tags: ["cite Nepal public data","Nepal government datasets","open data Nepal","source registry","public records"]
 exercise:
   question: "A draft says “Bhaktapur produced 5.51 tonnes of paddy”. What is missing from the citation?"

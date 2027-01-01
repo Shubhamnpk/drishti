@@ -169,7 +169,7 @@ export default async function BlogPostPage({ params }: Props) {
                   src={post.coverImage}
                   alt={post.coverAlt ?? post.title}
                   caption={post.coverCaption}
-                  contain={post.kind === "story"}
+                  contain={post.kind === "story" || post.coverImage?.startsWith("/blog/guides/")}
                 />
               )}
               <div lang="en"><BlogProseLightbox html={html} /></div>
@@ -297,7 +297,7 @@ export default async function BlogPostPage({ params }: Props) {
                   <PostCover
                     coverImage={item.coverImage}
                     coverAlt={item.coverAlt}
-                    contain={item.kind === "story"}
+                    contain={item.kind === "story" || item.coverImage?.startsWith("/blog/guides/")}
                     title={item.title}
                     category={item.category}
                     size="card"

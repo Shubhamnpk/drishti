@@ -5,6 +5,9 @@ date: "2026-12-27"
 author: "Drishti"
 authorRole: "Drishti maintainers"
 category: "Agriculture"
+coverImage: "/blog/guides/nepal-livestock-milk-fruit-fish-data.webp"
+coverAlt: "Illustrated cow and buffalo with stacked bars: Chitwan 99,030 tonnes total, Jhapa 90,093 tonnes total, showing their cow and buffalo milk components."
+coverCaption: "FY 2081/82 (2024/25) milk production, Ministry agriculture yearbook Table 4.4. Bars use the same zero-based scale."
 tags: ["Nepal livestock statistics","Nepal milk production","fruit production","fisheries Nepal","Nepal agriculture data","MoALD","Nepal Atlas"]
 exercise:
   question: "In FY 2081/82, which district in the table would you put first on a cow milk chart? What if the title was “Total milk production”?"

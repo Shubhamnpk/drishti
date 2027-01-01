@@ -5,6 +5,9 @@ date: "2026-12-27"
 author: "Drishti"
 authorRole: "Drishti maintainers"
 category: "Public records"
+coverImage: "/blog/guides/nepal-infrastructure-project-progress.webp"
+coverAlt: "An illustrated tunnel and two progress bars for Siddhababa Tunnel: 62.75% physical and 53.09% financial progress in mid-November 2025."
+coverCaption: "The dated figures are reported in The Kathmandu Post, 4 December 2025; the tunnel drawing is illustrative, not a photograph."
 tags: ["Nepal infrastructure projects tracker","national priority projects Nepal","physical progress","project budget","hydropower","public expenditure"]
 exercise:
   question: "You have the dated water reform loan agreement and you’re building a table with columns for amount, amount type and physical progress. What goes in the row?"

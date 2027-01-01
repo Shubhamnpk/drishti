@@ -48,3 +48,11 @@ route, `/sitemap.xml`, filters and search at mobile width and desktop. Check
 the full cover (not a cropped thumbnail) and article source links. The
 existing site language preference still localizes the UI; article body copy
 remains in its original language.
+
+The ten illustrated guide covers live in `public/blog/guides/`: original
+1200×630 SVGs with optimized WebP counterparts, each linked in frontmatter
+with useful alt text and a caption. Charts reuse the guide's dated source
+figures; schematic maps and infrastructure drawings are not photographic or
+legal-boundary evidence. The Blog list, related cards and article lightbox
+contain these covers without cropping the artwork. Existing photos and
+editorial covers are unchanged.

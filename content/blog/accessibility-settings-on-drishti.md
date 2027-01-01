@@ -6,6 +6,9 @@ date: "2026-12-24"
 author: "Shubham & contributors"
 authorRole: "Drishti maintainers"
 category: "Guide"
+coverImage: "/blog/guides/accessibility-settings-on-drishti.webp"
+coverAlt: "Illustration of large text controls, line spacing and high-contrast reading with underlined links."
+coverCaption: "Illustrated accessibility controls; the guide explains where to find each real setting."
 tags: ["accessibility", "reading", "settings", "keyboard", "nepal"]
 relatedRoutes:
   - href: "/search"

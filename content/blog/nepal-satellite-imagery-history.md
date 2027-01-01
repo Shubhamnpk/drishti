@@ -5,6 +5,9 @@ date: "2026-12-27"
 author: "Drishti"
 authorRole: "Drishti maintainers"
 category: "Atlas & maps"
+coverImage: "/blog/guides/nepal-satellite-imagery-history.webp"
+coverAlt: "Two stylized aerial river-bend views in the same position, illustrating earlier and later image comparison."
+coverCaption: "Schematic aerial illustrations, not satellite captures or evidence of an actual river change. Check imagery release and capture dates."
 tags: ["Nepal historical satellite imagery","satellite history","Esri Wayback","Nepal Atlas","land change"]
 exercise:
   question: "On the Narayani view, pick one bend and compare an older image with a newer one. Which visible differences could plausibly come from the season?"

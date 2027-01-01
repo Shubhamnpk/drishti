@@ -5,6 +5,9 @@ date: "2026-12-27"
 author: "Drishti"
 authorRole: "Drishti maintainers"
 category: "Atlas & maps"
+coverImage: "/blog/guides/measure-area-in-nepal-atlas.webp"
+coverAlt: "A schematic aerial map with a closed polygon and corner points, beside ropani, bigha and square metre unit choices."
+coverCaption: "Illustrative land trace, not a real parcel or legal survey; the same boundary can be read in different units."
 tags: ["Nepal area measurement map","measure land area","measure distance","GeoJSON export","saved areas","Nepal Atlas"]
 exercise:
   question: "Draw the outline of a familiar school ground. What happens if you move the final corner inward and close the shape again?"

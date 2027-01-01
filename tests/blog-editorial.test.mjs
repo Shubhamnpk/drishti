@@ -63,6 +63,26 @@ describe('editorial articles and guides', () => {
     expect(titles.size).toBe(slugs.length)
     expect(getRelatedPosts(slugs[0]).some(p => p.kind === 'story')).toBe(true)
   })
+  test('every published guide and story has a local cover with descriptive alt text', () => {
+    const posts = getAllPosts()
+    for (const post of posts) {
+      expect(post.coverImage, post.slug).toBeTruthy()
+      expect(post.coverAlt, post.slug).toBeTruthy()
+      expect(existsSync(path.join(process.cwd(), 'public', post.coverImage)), post.slug).toBe(true)
+    }
+    const illustratedGuides = posts.filter(post => post.coverImage?.startsWith('/blog/guides/'))
+    expect(illustratedGuides.length).toBe(10)
+    expect(new Set(illustratedGuides.map(post => post.coverImage)).size).toBe(illustratedGuides.length)
+    for (const post of illustratedGuides) {
+      expect(post.coverCaption).toBeTruthy()
+      expect(existsSync(path.join(process.cwd(), 'public', post.coverImage.replace(/\.webp$/, '.svg')))).toBe(true)
+    }
+    const html = renderToStaticMarkup(createElement(BlogIndex, { posts }))
+    for (const post of illustratedGuides) {
+      const img = html.match(new RegExp('<img[^>]*src="' + post.coverImage + '"[^>]*>'))?.[0]
+      expect(img).toContain('object-contain')
+    }
+  })
   test('external player accepts only validated video IDs and does not contact third parties before consent', () => {
     expect(blogVideoUrl(getPostBySlug(slugs[2]).video)).toBe('https://www.facebook.com/reel/2740235759768786/')
     expect(blogVideoUrl(getPostBySlug(slugs[3]).video)).toBe('https://www.facebook.com/reel/1936976934129219/')

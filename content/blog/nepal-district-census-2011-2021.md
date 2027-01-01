@@ -5,6 +5,9 @@ date: "2026-12-27"
 author: "Drishti"
 authorRole: "Drishti maintainers"
 category: "Census & places"
+coverImage: "/blog/guides/nepal-district-census-2011-2021.webp"
+coverAlt: "Kathmandu district grew from 1,744,240 to 2,041,587 people while Manang fell from 6,538 to 5,658."
+coverCaption: "Source: National Population and Housing Census 2021, Population Composition, Annex 2. These are district census counts, not current estimates."
 tags: ["Nepal census 2021 district data", "2011 Nepal census", "district literacy rate Nepal", "population by district", "households", "Nepal Atlas", "जनगणना"]
 exercise:
   question: "Use the table to work out Manang’s population change as a share of its 2011 count."

@@ -133,7 +133,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
             <PostCover
               coverImage={featuredPost.coverImage}
               coverAlt={featuredPost.coverAlt}
-              contain={featuredPost.kind === "story"}
+              contain={featuredPost.kind === "story" || featuredPost.coverImage?.startsWith("/blog/guides/")}
               title={featuredPost.title}
               category={display(featuredPost.category)}
               size="hero"
@@ -193,7 +193,7 @@ export function BlogIndex({ posts }: { posts: BlogPostMeta[] }) {
               <PostCover
                 coverImage={post.coverImage}
                 coverAlt={post.coverAlt}
-                contain={post.kind === "story"}
+                contain={post.kind === "story" || post.coverImage?.startsWith("/blog/guides/")}
                 title={post.title}
                 category={post.category}
                 size="thumb"
